@@ -167,6 +167,7 @@ cmake -B build && cmake --build build --config Release
 | **OBS 直播配置指南** | [kurocat.cc/obs-guide](https://kurocat.cc/obs-guide/) | OBS 透明捕获 / `#00FF00` 绿幕抠像、抖音直播伴侣、B 站直播姬教程 |
 | **KuroCat MCP Server** | [mcp/README.md](mcp/README.md) | 零依赖 Node.js MCP Server：让 Claude / Cursor / Antigravity 直接 AI 捏猫与安装皮肤 |
 | **皮肤格式规范** | [中文](docs/skin-format.md) · [English](docs/skin-format.en.md) · [Русский](docs/skin-format.ru.md) | `.kurocat` v1 完整字段规范与坐标图解 |
+| **鸿蒙 PC 移植版**（社区） | [544138272/kurocatforharmonyos](https://github.com/544138272/kurocatforharmonyos) | 由 @544138272 维护的社区移植版，已同步最新版并支持皮肤广场拖入加载。因权限较多未上架官方市场，可通过 DevEco Studio 或小白调试助手安装；受系统限制 Dock 栏图标无法隐藏 |
 
 ---
 

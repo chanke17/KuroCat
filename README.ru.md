@@ -165,6 +165,7 @@ cmake -B build && cmake --build build --config Release
 | **Гайд по OBS** | [kurocat.cc/obs-guide](https://kurocat.cc/obs-guide/) | Захват прозрачного окна, хромакей `#00FF00` и настройка пропуска кликов для игр |
 | **MCP-сервер KuroCat** | [mcp/README.md](mcp/README.md) | MCP-сервер на Node.js без зависимостей: Claude, Cursor и Antigravity могут создавать и устанавливать скины |
 | **Спецификация формата скинов** | [Русский](docs/skin-format.ru.md) · [English](docs/skin-format.en.md) · [中文](docs/skin-format.md) | Схема `.kurocat` v1 и схема координат |
+| **Порт для HarmonyOS PC** (сообщество) | [544138272/kurocatforharmonyos](https://github.com/544138272/kurocatforharmonyos) | Порт от @544138272 с поддержкой перетаскивания скинов из Skin Plaza. Не опубликован в официальном магазине из‑за требуемых разрешений; установка через DevEco Studio. Значок в Dock скрыть нельзя из‑за ограничений системы |
 
 ---
 
