@@ -604,6 +604,12 @@ enum CatRenderer {
         ctx.restoreGState()
     }
 
+    static func alarmShakeProgress(elapsed: TimeInterval) -> CGFloat {
+        guard elapsed >= 0 else { return 1 }
+        return CGFloat(elapsed).truncatingRemainder(dividingBy: KuroRig.timerClockAlarmShakeInterval) /
+            KuroRig.timerClockAlarmShakeDuration
+    }
+
     @discardableResult
     static func drawTimerClock(in ctx: CGContext, seconds: Int, text: String, analogue: Bool, keyboard: KeyboardSkinSpec,
                                flipped: Bool, rotationDeg: CGFloat, lift: CGFloat, mouth: CGPoint?,
@@ -712,17 +718,14 @@ enum CatRenderer {
             }
             ctx.restoreGState()
         }
-        ctx.saveGState()
         let shaking = seconds == 0 && alarmElapsed != nil
-        if shaking, let elapsed = alarmElapsed, elapsed >= 0 {
-            let progress = CGFloat(elapsed).truncatingRemainder(dividingBy: KuroRig.timerClockAlarmShakeInterval) /
-                KuroRig.timerClockAlarmShakeDuration
-            if progress < 1 {
-                let strength = sin(progress * .pi) * (1 - 0.75 * blend)
-                let swing = sin(progress * 6 * .pi)
-                ctx.translateBy(x: KuroRig.timerClockAlarmShakeX * strength * swing,
-                                y: -KuroRig.timerClockAlarmShakeY * strength * abs(swing))
-            }
+        let progress = shaking ? alarmShakeProgress(elapsed: alarmElapsed ?? -1) : 1
+        if progress < 1 {
+            let strength = sin(progress * .pi) * (1 - 0.75 * blend)
+            let swing = sin(progress * 6 * .pi)
+            ctx.saveGState()
+            ctx.translateBy(x: KuroRig.timerClockAlarmShakeX * strength * swing,
+                            y: -KuroRig.timerClockAlarmShakeY * strength * abs(swing))
         }
         if blend > 0.1 {
             let handle = KuroRig.timerClockHandleHeight * blend
@@ -799,7 +802,7 @@ enum CatRenderer {
             }
         }
 
-        ctx.restoreGState()
+        if progress < 1 { ctx.restoreGState() }
         let upper = max(7, KuroRig.timerClockHandleHeight * blend)
         var bounds = CGRect(x: left, y: top - upper, width: width, height: height + upper + 5)
         let clockBounds = bounds

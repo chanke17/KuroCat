@@ -680,9 +680,9 @@ public:
     }
 
     static timer_clock::Bounds drawTimerClock(cairo_t* cr, const CatSettings& settings, const KeyboardSkinSpec& skin,
-                                               int seconds, float lift, timer_clock::Grip mouth, bool isBreak, double alarmElapsed) {
+                                               int seconds, std::string_view text, float lift, timer_clock::Grip mouth,
+                                               bool isBreak, double alarmElapsed) {
         using namespace kurorig;
-        const std::string text = FocusTimer::clockText(seconds);
         const bool analogue = settings.timerAnalogue;
         const float width = analogue ? TimerClockAnalogueSize : timer_clock::widthFor(text);
         const float height = analogue ? TimerClockAnalogueSize : TimerClockHeight;
@@ -722,12 +722,15 @@ public:
         }
         const bool shaking = seconds == 0 && alarmElapsed >= 0;
         const auto shake = timer_clock::alarmShake(shaking ? alarmElapsed : -1, place.carry);
-        cairo_save(cr);
-        cairo_translate(cr, shake.x, shake.y);
+        const bool moving = shake.x != 0 || shake.y != 0;
+        if (moving) {
+            cairo_save(cr);
+            cairo_translate(cr, shake.x, shake.y);
+        }
         timer_clock::drawCase(width, height, analogue, place.carry, skin, box, ellipse);
         if (analogue) timer_clock::drawAnalogue(seconds, skin, line, ellipse);
-        else timer_clock::drawDigits(text, skin, box);
-        cairo_restore(cr);
+        else timer_clock::drawDigits(text, width, skin, box);
+        if (moving) cairo_restore(cr);
 
         float labelWidth = 0;
         bool labelAbove = false;

@@ -30,10 +30,19 @@ struct Bounds {
 
 using Grip = std::optional<kurorig::Vec2>;
 
+inline float alarmShakeProgress(double elapsed) {
+    using namespace kurorig;
+    if (elapsed < 0) return 1;
+    return static_cast<float>(std::fmod(elapsed, TimerClockAlarmShakeInterval)) / TimerClockAlarmShakeDuration;
+}
+
+inline bool alarmShakeActive(double elapsed) {
+    return alarmShakeProgress(elapsed) < 1;
+}
+
 inline kurorig::Vec2 alarmShake(double elapsed, float carry) {
     using namespace kurorig;
-    if (elapsed < 0) return {};
-    const float progress = static_cast<float>(std::fmod(elapsed, TimerClockAlarmShakeInterval)) / TimerClockAlarmShakeDuration;
+    const float progress = alarmShakeProgress(elapsed);
     if (progress >= 1) return {};
     constexpr float pi = 3.14159265f;
     const float strength = std::sin(progress * pi) * (1 - 0.75f * carry);
@@ -222,7 +231,7 @@ void drawAnalogue(int seconds, const KeyboardSkinSpec& colors, Line line, Ellips
 }
 
 template <typename Draw>
-void drawDigits(std::string_view text, const KeyboardSkinSpec& colors, Draw rectangle) {
+void drawDigits(std::string_view text, float width, const KeyboardSkinSpec& colors, Draw rectangle) {
     using namespace kurorig;
     const auto ink = colors.accent;
     const auto paper = colors.mouseBody;
@@ -231,7 +240,6 @@ void drawDigits(std::string_view text, const KeyboardSkinSpec& colors, Draw rect
                                        paper.b + (ink.b - paper.b) * 0.13);
     const float digit = TimerClockDigitWidth, colon = TimerClockColonWidth, gap = TimerClockDigitGap;
     const float height = TimerClockDigitHeight, stroke = TimerClockSegmentWidth;
-    const float width = widthFor(text);
     const float top = -height / 2, half = height / 2;
     const float right = digit - stroke, middle = digit - 2 * stroke;
     const float side = half - stroke;

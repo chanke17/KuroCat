@@ -294,15 +294,25 @@ final class CatCanvasView: NSView {
     var timerClockBreak = false
     private var timerClockBounds: CGRect?
     private var timerAlarmStarted: TimeInterval?
-    var timerClockRinging: Bool { timerAlarmStarted != nil && physics.edgePeek.value <= 0.01 }
+    private var timerClockWasShaking = false
+    private var timerClockText = ""
     var timerClockSeconds: Int? {
         didSet {
             guard timerClockSeconds != oldValue else { return }
             timerAlarmStarted = timerClockSeconds == 0 ? FocusTimer.now() : nil
+            timerClockText = timerClockSeconds.map(FocusTimer.clockText) ?? ""
             needsDisplay = true
             if timerClockSeconds == 0 || oldValue == 0 { updateHoverAndClickThrough() }
         }
     }
+    func timerClockNeedsAnimationFrame() -> Bool {
+        let elapsed = timerAlarmStarted.map { FocusTimer.now() - $0 } ?? -1
+        let shaking = physics.edgePeek.value <= 0.01 && CatRenderer.alarmShakeProgress(elapsed: elapsed) < 1
+        let needsFrame = shaking || timerClockWasShaking
+        timerClockWasShaking = shaking
+        return needsFrame
+    }
+
     var forceClickThroughForModal = false
 
     var isDraggingOrResizing: Bool { isDragging || isRotating || activeResizeCorner >= 0 }
@@ -395,7 +405,7 @@ final class CatCanvasView: NSView {
             let style = settings.activeSkin.renderStyle
             let carry = style == .beagle ? (lift - beagleStart) / (1 - beagleStart) : lift
             let bounds = CatRenderer.drawTimerClock(in: ctx, seconds: timerClockSeconds,
-                                                     text: FocusTimer.clockText(timerClockSeconds), analogue: settings.timerAnalogue,
+                                                     text: timerClockText, analogue: settings.timerAnalogue,
                                                      keyboard: settings.activeKeyboardSkin, flipped: settings.flipHorizontal,
                                                      rotationDeg: settings.rotationDeg, lift: carry, mouth: mouth, alarmLabel: alarmLabel,
                                                      isBreak: timerClockBreak, alarmElapsed: timerAlarmStarted.map { FocusTimer.now() - $0 })

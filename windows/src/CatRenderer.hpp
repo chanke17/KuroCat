@@ -773,10 +773,10 @@ public:
     }
 
     static timer_clock::Bounds drawTimerClock(Gdiplus::Graphics& g, const CatSettings& settings, const KeyboardSkinSpec& skin,
-                                               int seconds, float lift, timer_clock::Grip mouth, bool isBreak, double alarmElapsed) {
+                                               int seconds, std::string_view text, float lift, timer_clock::Grip mouth,
+                                               bool isBreak, double alarmElapsed) {
         using namespace Gdiplus;
         using namespace kurorig;
-        const std::string text = FocusTimer::clockText(seconds);
         const bool analogue = settings.timerAnalogue;
         const float width = analogue ? TimerClockAnalogueSize : timer_clock::widthFor(text);
         const float height = analogue ? TimerClockAnalogueSize : TimerClockHeight;
@@ -814,12 +814,13 @@ public:
         }
         const bool shaking = seconds == 0 && alarmElapsed >= 0;
         const auto shake = timer_clock::alarmShake(shaking ? alarmElapsed : -1, place.carry);
-        const auto caseState = g.Save();
-        g.TranslateTransform(shake.x, shake.y);
+        const bool moving = shake.x != 0 || shake.y != 0;
+        const auto caseState = moving ? g.Save() : 0;
+        if (moving) g.TranslateTransform(shake.x, shake.y);
         timer_clock::drawCase(width, height, analogue, place.carry, skin, box, ellipse);
         if (analogue) timer_clock::drawAnalogue(seconds, skin, line, ellipse);
-        else timer_clock::drawDigits(text, skin, box);
-        g.Restore(caseState);
+        else timer_clock::drawDigits(text, width, skin, box);
+        if (moving) g.Restore(caseState);
 
         float labelWidth = 0;
         bool labelAbove = false;

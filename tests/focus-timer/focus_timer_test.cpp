@@ -114,6 +114,11 @@ int main() {
     assert(FocusTimer::clockText(5) == "00:05");
     assert(FocusTimer::clockText(3610) == "1:00:10");
 
+    assert(!timer_clock::alarmShakeActive(-1));
+    assert(timer_clock::alarmShakeActive(0));
+    assert(timer_clock::alarmShakeActive(0.5));
+    assert(!timer_clock::alarmShakeActive(0.6));
+    assert(timer_clock::alarmShakeActive(1.5));
     const auto disabledShake = timer_clock::alarmShake(-1, 0);
     const auto restingShake = timer_clock::alarmShake(0.8, 0);
     assert(disabledShake.x == 0 && disabledShake.y == 0);
@@ -142,7 +147,7 @@ int main() {
         assert(!hit.contains(carry.x + hit.width, carry.y));
         int litSegments = 0, unlitSegments = 0;
         const auto theme = KeyboardSkinSpec::builtInTheme(1);
-        timer_clock::drawDigits("00:00", theme, [&](float, float, float, float, float, SkinColor color) {
+        timer_clock::drawDigits("00:00", width, theme, [&](float, float, float, float, float, SkinColor color) {
             if (color.sameAs(theme.accent)) ++litSegments;
             else ++unlitSegments;
         });

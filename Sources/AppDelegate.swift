@@ -774,11 +774,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             || physics.scruffDizzyIntensity.value > 0.02 || physics.mousePressMiddle.value > 0.02
             || wasYawning || physics.isYawning
             || (!isAsleep && (wasBlinking || physics.isBlinking || physics.musicIntensity > 0.01))
+        let clockNeedsFrame = view.timerClockNeedsAnimationFrame()
         let isActive = now - lastDirectInput < 0.8 || !input.activeKeys.isEmpty || physics.gamepad.keys != 0
             || mouseStartedMoving || mouseNearPet
             || input.leftMouseDown || input.rightMouseDown || input.otherMouseDown
             || view.isDraggingOrResizing || hasMotion
-            || view.timerClockRinging
+            || clockNeedsFrame
             || wasToastActive || view.toastActive  // hourly toast animates at full rate
 
         let desiredCadence: RenderCadence = isActive ? .active : (isAsleep ? .asleep : .idle)

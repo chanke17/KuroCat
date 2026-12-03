@@ -82,6 +82,7 @@ struct LinuxApp {
     FocusTimer focusTimer;
     guint focusTimerSource = 0;
     int timerClockSeconds = -1;
+    std::string timerClockText;
     double timerAlarmStarted = 0;
     std::optional<timer_clock::Bounds> timerClockBounds;
     GtkWidget* timerCompletion = nullptr;
@@ -2694,6 +2695,7 @@ static void refreshFocusTimerDisplay(LinuxApp& app, double now) {
     if (seconds == app.timerClockSeconds) return;
     const bool hitAreaChanged = (seconds >= 0) != (app.timerClockSeconds >= 0) || seconds == 0 || app.timerClockSeconds == 0;
     app.timerClockSeconds = seconds;
+    if (seconds >= 0) app.timerClockText = FocusTimer::clockText(seconds);
     if (seconds == 0) app.timerAlarmStarted = now;
     if (hitAreaChanged) updateInputShape(app);
     gtk_widget_queue_draw(app.drawArea);
@@ -3219,7 +3221,8 @@ static gboolean onDraw(GtkWidget* widget, cairo_t* cr, gpointer) {
         const float lift = app.physics.scruffDrag.value;
         const float start = kurorig::TimerClockBeagleCarryStart;
         const float carry = skin.renderStyle == SkinRenderStyle::Beagle ? (lift - start) / (1 - start) : lift;
-        clockBounds = CatRenderer::drawTimerClock(cr, app.settings, keyboard, app.timerClockSeconds, carry, clockGrip, app.focusTimer.isBreak(),
+        clockBounds = CatRenderer::drawTimerClock(cr, app.settings, keyboard, app.timerClockSeconds, app.timerClockText,
+                                                        carry, clockGrip, app.focusTimer.isBreak(),
                                                         app.timerClockSeconds == 0 ? focusTimerNow() - app.timerAlarmStarted : -1);
     }
     if (clockBounds != app.timerClockBounds) {
@@ -3570,10 +3573,10 @@ static void refreshWindowGeometry(LinuxApp& app) {
 /// software-composited desktops (统信 UOS / 麒麟 on weak or 国产 GPUs, VMs) so slow that only
 /// typing still worked. Now: 30fps while the user is typing/moving/petting, 20fps when idle,
 /// 10fps when the cat is asleep, 4fps when hidden. "高帧率 60fps" in the menu restores 60fps.
-static guint desiredFrameIntervalMs(const LinuxApp& app) {
+static guint desiredFrameIntervalMs(const LinuxApp& app, bool clockShaking = false) {
     if (!app.isVisible || app.hiddenByFullscreen) return 250;
     if (app.settings.highFrameRate) return 16;
-    if (app.timerClockSeconds == 0 && app.physics.edgePeek.value <= 0.01f) return 33;
+    if (clockShaking) return 33;
     double now = nowSeconds();
     bool busy = app.isDragging || app.demoActive || !app.input.activeKeys.empty()
         || app.input.leftMouseDown || app.input.rightMouseDown || app.input.otherMouseDown
@@ -4046,10 +4049,10 @@ static gboolean onFrameTick(gpointer) {
         float hunt = 0.0f, dizzy = 0.0f, anger = 0.0f, petHead = 0.0f, petBody = 0.0f;
         size_t floatingKeycaps = 0, tabletTrail = 0;
         bool skinSwapping = false;
+        bool clockShaking = false;
     };
     static RenderedPoseSnapshot s_lastDrawn;
 
-    guint want = desiredFrameIntervalMs(*g_app);
     uint64_t keyHash = 14695981039346656037ULL;
     for (auto k : g_app->input.activeKeys) {
         keyHash ^= (uint64_t)k;
@@ -4060,9 +4063,12 @@ static gboolean onFrameTick(gpointer) {
     const std::string& kbId = activeKeyboardSkin(*g_app).id;
     auto nearEq = [](float a, float b) { return std::fabs(a - b) <= 0.001f; };
 
+    const bool clockShaking = g_app->timerClockSeconds == 0 && ph.edgePeek.value <= 0.01f
+        && timer_clock::alarmShakeActive(focusTimerNow() - g_app->timerAlarmStarted);
+    const guint want = desiredFrameIntervalMs(*g_app, clockShaking);
     bool dirty = !s_lastDrawn.valid || gamepadPoseChanged || ph.holdsGamepad()
         || ph.isSkinSwapping() || s_lastDrawn.skinSwapping != ph.isSkinSwapping()
-        || want < 50
+        || want < 50 || s_lastDrawn.clockShaking
         || g_app->isDragging || g_app->isRotating || g_app->activeResizeCorner >= 0 || g_app->demoActive
         || s_lastDrawn.winW != winW || s_lastDrawn.winH != winH
         || s_lastDrawn.skinId != curSkin.id || s_lastDrawn.kbSkinId != kbId
@@ -4095,6 +4101,7 @@ static gboolean onFrameTick(gpointer) {
 
     if (dirty) {
         s_lastDrawn.valid = true;
+        s_lastDrawn.clockShaking = clockShaking;
         s_lastDrawn.winW = winW; s_lastDrawn.winH = winH;
         s_lastDrawn.skinId = curSkin.id; s_lastDrawn.kbSkinId = kbId;
         s_lastDrawn.skinSwapping = ph.isSkinSwapping();
