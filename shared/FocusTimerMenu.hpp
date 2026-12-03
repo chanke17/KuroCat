@@ -8,7 +8,7 @@
 
 namespace focus_timer_menu {
 
-enum class Action { Countdown, Quick5, Quick15, Quick30, Pomodoro, Pause, Resume, Next, Cancel, Settings, Acknowledge };
+enum class Action { Countdown, Quick5, Quick15, Quick30, Pomodoro, Pause, Resume, Next, Cancel, Settings, Acknowledge, ClockStyle };
 
 inline constexpr std::array<int, 3> quickMinutes = {5, 15, 30};
 
@@ -78,8 +78,15 @@ inline std::string menuTitle(const FocusTimer& timer, double now, int lang) {
     return base;
 }
 
+inline const char* changeClockStyleLabel(bool analogue, int lang) {
+    using kuro_i18n::pick;
+    return analogue
+        ? pick(lang, "使用数字时钟", "Use Digital Clock", "Цифровые часы")
+        : pick(lang, "使用指针时钟", "Use Analogue Clock", "Аналоговые часы");
+}
+
 template <typename Add>
-void addActions(const FocusTimer& timer, const PomodoroSettings& settings, int lang, Add add) {
+void addActions(const FocusTimer& timer, const PomodoroSettings& settings, int lang, Add add, bool analogue = false) {
     using State = FocusTimer::State;
     using Phase = FocusTimer::Phase;
     using kuro_i18n::pick;
@@ -98,6 +105,7 @@ void addActions(const FocusTimer& timer, const PomodoroSettings& settings, int l
         add(pick(lang, "开始番茄钟", "Start Pomodoro", "Запустить Помодоро")
             + (" · " + FocusTimer::durationText(settings.focusMinutes)), Action::Pomodoro);
         add(std::string(pomodoroSettingsTitle(lang)) + "…", Action::Settings);
+        add(changeClockStyleLabel(analogue, lang), Action::ClockStyle);
         return;
     }
 
@@ -116,6 +124,7 @@ void addActions(const FocusTimer& timer, const PomodoroSettings& settings, int l
         default: break;
     }
     add(pick(lang, "取消计时", "Cancel Timer", "Отменить таймер"), Action::Cancel);
+    add(changeClockStyleLabel(analogue, lang), Action::ClockStyle);
 }
 
 } // namespace focus_timer_menu

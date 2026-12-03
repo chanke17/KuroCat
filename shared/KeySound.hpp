@@ -395,6 +395,7 @@ public:
     void trigger(ClipPtr clip, float gain) {
         if (!clip || clip->samples.empty() || gain <= 0.0f) return;
         std::lock_guard<std::mutex> lock(mutex_);
+        if (timerAlarm_) return;
         if (voices_.size() >= kMaxVoices) voices_.erase(voices_.begin());  // drop the oldest
         voices_.push_back({std::move(clip), 0, gain});
     }
@@ -406,17 +407,19 @@ public:
 
     void setTimerMeow(ClipPtr clip) {
         std::lock_guard<std::mutex> lock(mutex_);
+        timerAlarm_ = bool(clip);
+        if (timerAlarm_) voices_.clear();
         timerMeow_ = {std::move(clip), 0, 0.75f};
     }
 
     void triggerPurrPreview(float volumeGain) {
         std::lock_guard<std::mutex> lock(mutex_);
-        purr_.triggerPreview(volumeGain);
+        if (!timerAlarm_) purr_.triggerPreview(volumeGain);
     }
 
     bool idle() {
         std::lock_guard<std::mutex> lock(mutex_);
-        return voices_.empty() && !timerMeow_.clip && !purr_.isActive();
+        return voices_.empty() && !timerMeow_.clip && (timerAlarm_ || !purr_.isActive());
     }
 
     void clearVoices() {
@@ -430,7 +433,7 @@ public:
         std::fill(out, out + frames, 0.0f);
         std::lock_guard<std::mutex> lock(mutex_);
         const bool hadVoices = !voices_.empty() || bool(timerMeow_.clip);
-        const bool hasPurr = purr_.isActive();
+        const bool hasPurr = !timerAlarm_ && purr_.isActive();
         if (!hadVoices && !hasPurr) return false;
         const auto mixVoice = [&](Voice& v) {
             const auto& s = v.clip->samples;
@@ -471,6 +474,7 @@ private:
     std::mutex mutex_;
     std::vector<Voice> voices_;
     Voice timerMeow_{};
+    bool timerAlarm_ = false;
     PurrSynth purr_;
     std::vector<float> scratch_;  // audio thread only
 };

@@ -90,6 +90,7 @@ struct CatSettings {
 
     bool showsKeyboardMarquee() const { return keyboardMarquee && obsCaptureMode != 2; }
     bool fullClickThrough = false;
+    bool timerAnalogue = false;
     bool alwaysOnTop = true;
     bool runAsAdmin = false; // relaunch elevated so keys typed into admin-level apps/games are visible (UIPI)
     float scale = 1.0f;
@@ -173,6 +174,7 @@ struct CatSettings {
         petInteraction   = readDword(L"PetInteraction", 1) != 0;
         alwaysHunt       = readDword(L"AlwaysHunt", 0) != 0;
         edgePeek         = readDword(L"EdgePeek", 1) != 0;
+        timerAnalogue = readDword(L"TimerAnalogue", 0) != 0;
         fullClickThrough = readDword(L"FullClickThrough", 0) != 0;
         alwaysOnTop      = readDword(L"AlwaysOnTop", 1) != 0;
         runAsAdmin       = readDword(L"RunAsAdmin", 0) != 0;
@@ -274,6 +276,7 @@ struct CatSettings {
         writeDword(L"PetInteraction", petInteraction ? 1 : 0);
         writeDword(L"AlwaysHunt", alwaysHunt ? 1 : 0);
         writeDword(L"EdgePeek", edgePeek ? 1 : 0);
+        writeDword(L"TimerAnalogue", timerAnalogue ? 1 : 0);
         writeDword(L"FullClickThrough", fullClickThrough ? 1 : 0);
         writeDword(L"AlwaysOnTop", alwaysOnTop ? 1 : 0);
         writeDword(L"RunAsAdmin", runAsAdmin ? 1 : 0);

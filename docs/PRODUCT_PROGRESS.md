@@ -52,7 +52,7 @@
 
 | 优先级 | 状态 | 问题描述与明确要求 | 涉及端 | 备注 |
 |---|---|---|---|---|
-| **P2** | 已实现，未发布 | **倒计时与番茄钟**：桌宠右键菜单及菜单栏／托盘的「计时器」可启动自定义倒计时或番茄钟，并查看剩余时间、暂停、继续或取消。 | macOS / Windows / Linux | 支持快捷倒计时与 h:mm 时长输入；番茄钟的阶段时长和长休息前的轮数可自定义。数字时钟显示剩余时间，到点后小猫重复叫，确认后停止。 |
+| **P2** | 已实现，未发布 | **倒计时与番茄钟**：桌宠右键菜单及菜单栏／托盘的「计时器」可启动自定义倒计时或番茄钟，并查看剩余时间、暂停、继续或取消。 | macOS / Windows / Linux | 支持快捷倒计时与 h:mm 时长输入；番茄钟的阶段时长和长休息前的轮数可自定义。面板提供配合键盘皮肤的数字或指针时钟。拎起时猫用嘴叼住时钟，到点后仅重复播放猫叫，点击时钟即可停止。 |
 | **P0** | 🟢 已纳入 v1.7.2 | **Linux/Wayland 全屏检测崩溃（#111）**：`isOtherWindowFullscreen()` 两次 `XGetWindowProperty` 调用加上 `gdk_x11_display_error_trap_push/pop` 并释放失败时的属性缓存，避免 XWayland 瞬态窗口触发 `BadWindow` SIGTRAP。 | Linux | 待原环境复测 |
 | **P1** | 🟢 已纳入 v1.7.2 | **Wayland 桌面光标冻结与 Windows 布局重键（#110 / #112）**：Linux `XQueryPointer` 无子窗口（`child == 0`）时仍采纳变化的根坐标；Windows `pollAsyncFallback` 按前台线程 `HKL` 解析主键区 VK，避免 Colemak 等自定义布局出现重复键与持键提前释放。 | Linux / Windows | 已添加键盘回归，待原环境复测 |
 | **P1** | 🟢 已纳入 v1.7.2（待实机复测） | **跨不同 DPI 外接显示器拖拽时窗口弹回原屏（#94 / #97）**：Windows 拖拽跨越不同 DPI 显示器时，`WM_DPICHANGED` 不再调用 `applyWindowScaleAndPosition` 读取尚未保存的旧 `settings.posX/posY`；仅在 `obsCaptureMode == 2`（原生边框绿幕窗口）下按当前画布位置重算外框。 | Windows | PR [#104](https://github.com/chanke17/KuroCat/pull/104) |
@@ -99,7 +99,7 @@
 
 ### 未发布
 
-- **计时器**：可设置倒计时，或使用 25 分钟专注、5 分钟短休息、每四轮后 15 分钟长休息的番茄钟。完成时提示，下一阶段由用户启动。计时基于包含系统休眠的单调时钟。可直接启动 5、15 或 30 分钟倒计时，或用 h:mm 输入自定义时长。番茄钟设置保存专注、短休息和长休息时长及轮数。运行时桌宠身边显示数字倒计时，结束后显示 00:00，每三秒播放一次猫叫，直到点击时钟或选择「计时器 → 停止闹钟」。确认后才能开始番茄钟的下一阶段。猫叫录音来自 George Miquilena，采用 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)，经单声道转换、重采样和淡入淡出。[原始录音](https://commons.wikimedia.org/wiki/File:Maullido_de_gata_hembra_joven.ogg)
+- **计时器**：可设置倒计时，或使用 25 分钟专注、5 分钟短休息、每四轮后 15 分钟长休息的番茄钟。完成时提示，下一阶段由用户启动。计时基于包含系统休眠的单调时钟。可直接启动 5、15 或 30 分钟倒计时，或用 h:mm 输入自定义时长。番茄钟设置保存专注、短休息和长休息时长及轮数。运行时桌宠身边显示与键盘配色一致的闹钟，可切换数字或指针显示。指针显示剩余时、分、秒。鼠标拎起时猫用嘴叼住闹钟，放下后回到身边。结束后每三秒只播放一次猫叫，并在时钟上显示「点击停止」；也可从「计时器 → 停止闹钟」确认。确认后才能开始番茄钟的下一阶段。猫叫录音来自 George Miquilena，采用 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)，经单声道转换、重采样和淡入淡出。[原始录音](https://commons.wikimedia.org/wiki/File:Maullido_de_gata_hembra_joven.ogg)
 
 ### `v1.7.2`（2026-12-03）
 

@@ -291,6 +291,7 @@ final class CatCanvasView: NSView {
     private let toastFadeOut: Double = 0.4
     var toastActive: Bool { toastText != nil }
     var onAcknowledgeTimerAlarm: (() -> Void)?
+    private var timerAlarmBounds: CGRect?
     var timerClockSeconds: Int? {
         didSet {
             guard timerClockSeconds != oldValue else { return }
@@ -372,18 +373,30 @@ final class CatCanvasView: NSView {
 
         cachedForegroundImage = nil
         cachedForegroundPose = nil
-        CatRenderer.draw(in: ctx, physics: physics, showPermissionPill: showPill,
-                         permissionPillText: pillText)
-        drawTimerAndToast(in: ctx, settings: settings)
+        var clockGrip: CGPoint?
+        CatRenderer.draw(in: ctx, physics: physics, showPermissionPill: showPill, permissionPillText: pillText,
+                         clockGrip: timerClockSeconds.map { _ in { clockGrip = $0 } })
+        drawTimerAndToast(in: ctx, settings: settings, mouth: clockGrip)
         lastDrawnPose = currentPose
         ctx.restoreGState()
     }
 
-    private func drawTimerAndToast(in ctx: CGContext, settings: CatSettings) {
+    private func drawTimerAndToast(in ctx: CGContext, settings: CatSettings, mouth: CGPoint? = nil) {
+        let oldBounds = timerAlarmBounds
+        timerAlarmBounds = nil
         if let timerClockSeconds, physics.edgePeek.value <= 0.01 {
-            CatRenderer.drawTimerClock(in: ctx, text: FocusTimer.clockText(timerClockSeconds), alarm: timerClockSeconds == 0,
-                                       flipped: settings.flipHorizontal, rotationDeg: settings.rotationDeg)
+            let alarmLabel = timerClockSeconds == 0 ? L("点击停止", "Click to stop", "Нажмите: стоп") : nil
+            let lift = physics.scruffDrag.value
+            let beagleStart = KuroRig.timerClockBeagleCarryStart
+            let style = settings.activeSkin.renderStyle
+            let carry = style == .beagle ? (lift - beagleStart) / (1 - beagleStart) : lift
+            let bounds = CatRenderer.drawTimerClock(in: ctx, seconds: timerClockSeconds,
+                                                     text: FocusTimer.clockText(timerClockSeconds), analogue: settings.timerAnalogue,
+                                                     keyboard: settings.activeKeyboardSkin, flipped: settings.flipHorizontal,
+                                                     rotationDeg: settings.rotationDeg, lift: carry, mouth: mouth, alarmLabel: alarmLabel)
+            if alarmLabel != nil { timerAlarmBounds = bounds }
         }
+        if timerAlarmBounds != oldBounds { updateHoverAndClickThrough() }
         if toastActive, let text = toastText {
             drawToastPill(in: ctx, text: text, alpha: toastProgress)
         }
@@ -437,8 +450,7 @@ final class CatCanvasView: NSView {
         let settings = CatSettings.shared
         guard timerClockSeconds == 0, physics.edgePeek.value <= 0.01,
               settings.isEditMode || !settings.fullClickThrough || NSEvent.modifierFlags.contains(.option) else { return false }
-        return CatRenderer.timerClockBounds(text: "00:00", flipped: settings.flipHorizontal,
-                                            rotationDeg: settings.rotationDeg).contains(point)
+        return timerAlarmBounds?.contains(point) == true
     }
 
     /// Updates smart click-through, cursor shape, and head petting strokes.

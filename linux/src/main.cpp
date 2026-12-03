@@ -82,6 +82,7 @@ struct LinuxApp {
     FocusTimer focusTimer;
     guint focusTimerSource = 0;
     int timerClockSeconds = -1;
+    std::optional<timer_clock::Bounds> timerAlarmBounds;
     GtkWidget* timerCompletion = nullptr;
     bool timerPromptOpen = false;
     InputEngine input;
@@ -482,8 +483,8 @@ static void updateInputShape(LinuxApp& app) {
             cairo_region_union_rectangle(reg, &kbBox);
         }
     }
-    if (app.timerClockSeconds == 0 && app.physics.edgePeek.value <= 0.01f) {
-        const auto box = digital_clock::alarmBounds(app.settings.flipHorizontal, app.settings.rotationDeg);
+    if (app.timerClockSeconds == 0 && app.timerAlarmBounds && app.physics.edgePeek.value <= 0.01f) {
+        const auto& box = *app.timerAlarmBounds;
         const float sx = app.winW > 0 ? app.winW / static_cast<float>(CatPhysics::CanvasWidth) : s;
         const float sy = app.winH > 0 ? app.winH / static_cast<float>(CatPhysics::CanvasHeight) : s;
         const int left = static_cast<int>(std::floor(box.x * sx)), top = static_cast<int>(std::floor(box.y * sy));
@@ -2848,6 +2849,11 @@ static void performFocusTimerAction(LinuxApp& app, focus_timer_menu::Action acti
         case Action::Next: app.focusTimer.startNext(now); break;
         case Action::Cancel: app.focusTimer.cancel(); break;
         case Action::Acknowledge: break;
+        case Action::ClockStyle:
+            app.settings.timerAnalogue = !app.settings.timerAnalogue;
+            app.settings.save();
+            gtk_widget_queue_draw(app.drawArea);
+            return;
         case Action::Settings:
             if (app.timerPromptOpen) return;
             app.timerPromptOpen = true;
@@ -2927,7 +2933,7 @@ static void showPopupMenu(LinuxApp& app, GdkEventButton* evt) {
                 gtk_widget_set_sensitive(item, FALSE);
             }
             gtk_menu_shell_append(GTK_MENU_SHELL(sub), item);
-        });
+        }, app.settings.timerAnalogue);
         const auto title = focus_timer_menu::menuTitle(app.focusTimer, focusTimerNow(), lang);
         GtkWidget* parent = gtk_menu_item_new_with_label(title.c_str());
         gtk_menu_item_set_submenu(GTK_MENU_ITEM(parent), sub);
@@ -3088,6 +3094,10 @@ static gboolean onDraw(GtkWidget* widget, cairo_t* cr, gpointer) {
 
     const float peek = g_app ? std::clamp(g_app->physics.edgePeek.value, 0.0f, 1.0f) : 0.0f;
     if (peek > 0.01f && g_app) {
+        if (g_app->timerAlarmBounds) {
+            g_app->timerAlarmBounds.reset();
+            updateInputShape(*g_app);
+        }
         // Draw the scene offscreen and composite it once through the head ellipse: a clip set on
         // the GTK context can be reset by nested drawing, so the mask must wrap a single paint.
         static cairo_surface_t* layer = nullptr;
@@ -3174,9 +3184,23 @@ static gboolean onDraw(GtkWidget* widget, cairo_t* cr, gpointer) {
 
     cairo_save(cr);
     cairo_scale(cr, (double)w / CatPhysics::CanvasWidth, (double)h / CatPhysics::CanvasHeight);
-    CatRenderer::draw(cr, g_app->physics, g_app->settings, activeSkin(*g_app), activeKeyboardSkin(*g_app));
-    if (peek <= 0.01f && g_app->timerClockSeconds >= 0) {
-        CatRenderer::drawTimerClock(cr, g_app->settings, FocusTimer::clockText(g_app->timerClockSeconds), g_app->timerClockSeconds == 0);
+    auto& app = *g_app;
+    const auto& skin = activeSkin(app);
+    const auto& keyboard = activeKeyboardSkin(app);
+    const bool showClock = peek <= 0.01f && app.timerClockSeconds >= 0;
+    timer_clock::Grip clockGrip;
+    CatRenderer::draw(cr, app.physics, app.settings, skin, keyboard, showClock ? &clockGrip : nullptr);
+    std::optional<timer_clock::Bounds> alarmBounds;
+    if (showClock) {
+        const float lift = app.physics.scruffDrag.value;
+        const float start = kurorig::TimerClockBeagleCarryStart;
+        const float carry = skin.renderStyle == SkinRenderStyle::Beagle ? (lift - start) / (1 - start) : lift;
+        const auto bounds = CatRenderer::drawTimerClock(cr, app.settings, keyboard, app.timerClockSeconds, carry, clockGrip);
+        if (app.timerClockSeconds == 0) alarmBounds = bounds;
+    }
+    if (alarmBounds != app.timerAlarmBounds) {
+        app.timerAlarmBounds = alarmBounds;
+        updateInputShape(app);
     }
     cairo_restore(cr);
     return FALSE;
@@ -3313,10 +3337,10 @@ static void applyEdgePeek(LinuxApp& app, int* gtkX, int* gtkY, bool dragging) {
 
 static gboolean onButtonPress(GtkWidget*, GdkEventButton* evt, gpointer) {
     auto& app = *g_app;
-    if (evt->button == 1 && app.timerClockSeconds == 0 && app.physics.edgePeek.value <= 0.01f
+    if (evt->button == 1 && app.timerClockSeconds == 0 && app.timerAlarmBounds && app.physics.edgePeek.value <= 0.01f
         && app.winW > 0 && app.winH > 0
         && (app.settings.isEditMode || !app.settings.fullClickThrough || app.clickThroughTemporarilyUnlocked)) {
-        const auto box = digital_clock::alarmBounds(app.settings.flipHorizontal, app.settings.rotationDeg);
+        const auto& box = *app.timerAlarmBounds;
         if (box.contains(evt->x * CatPhysics::CanvasWidth / app.winW, evt->y * CatPhysics::CanvasHeight / app.winH)) {
             acknowledgeFocusTimer(app);
             return TRUE;

@@ -256,6 +256,9 @@ final class CatSettings {
     var petInteraction: Bool {
         didSet { UserDefaults.standard.set(petInteraction, forKey: "KuroCat.PetInteraction") }
     }
+    var timerAnalogue: Bool {
+        didSet { UserDefaults.standard.set(timerAnalogue, forKey: "KuroCat.TimerAnalogue") }
+    }
     var fullClickThrough: Bool {
         didSet { UserDefaults.standard.set(fullClickThrough, forKey: "KuroCat.FullClickThrough") }
     }
@@ -361,6 +364,7 @@ final class CatSettings {
         petInteraction = d.object(forKey: "KuroCat.PetInteraction") as? Bool ?? true
         alwaysHunt = d.bool(forKey: "KuroCat.AlwaysHunt")
         edgePeek = d.object(forKey: "KuroCat.EdgePeek") as? Bool ?? true
+        timerAnalogue = d.bool(forKey: "KuroCat.TimerAnalogue")
         fullClickThrough = d.object(forKey: "KuroCat.FullClickThrough") as? Bool ?? false
         fullScreenOverlay = d.object(forKey: "KuroCat.FullScreenOverlay") as? Bool ?? true
         hourlyAnnouncement = d.object(forKey: "KuroCat.HourlyAnnouncement") as? Bool ?? true
@@ -3053,13 +3057,25 @@ enum KuroRig {
     static let timerClockX: CGFloat = 305.0
     static let timerClockY: CGFloat = 222.0
     static let timerClockHeight: CGFloat = 22.0
+    static let timerClockAnalogueSize: CGFloat = 37.0
+    static let timerClockCarryScale: CGFloat = 0.82
+    static let timerClockHandleHeight: CGFloat = 10.0
+    static let timerClockMouthY: CGFloat = 13.4
+    static let timerClockDouniMouthY: CGFloat = 83.0
+    static let timerClockBeagleMouthY: CGFloat = 70.0
+    static let timerClockCarryTop: CGFloat = 0.16
+    static let timerClockCarryFull: CGFloat = 0.76
+    static let timerClockBeagleCarryStart: CGFloat = 0.4
+    static let timerClockAlarmLabelWidth: CGFloat = 101.0
+    static let timerClockAlarmLabelHeight: CGFloat = 15.0
+    static let timerClockAlarmLabelGap: CGFloat = 3.0
+    static let timerClockAlarmLabelFont: CGFloat = 10.0
     static let timerClockDigitWidth: CGFloat = 5.4
     static let timerClockDigitHeight: CGFloat = 12.0
     static let timerClockDigitGap: CGFloat = 1.5
     static let timerClockColonWidth: CGFloat = 1.8
     static let timerClockPadding: CGFloat = 5.0
     static let timerClockRadius: CGFloat = 4.0
-    static let timerClockBorder: CGFloat = 1.4
     static let timerClockSegmentWidth: CGFloat = 1.2
     static let timerClockDigitMasks = [63, 6, 91, 79, 102, 109, 125, 7, 127, 111]
 }

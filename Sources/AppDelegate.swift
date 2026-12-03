@@ -91,6 +91,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self?.overlayWindow?.catView.timerClockSeconds = seconds
         },
         meow: { [weak self] play in
+            KeySoundEngine.shared.setTimerAlarmActive(play)
             if play {
                 self?.timerMeow?.currentTime = 0
                 self?.timerMeow?.play()
@@ -103,7 +104,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                   !self.hiddenByFullscreen else { return }
             self.overlayWindow.catView.showToast(text: message)
             self.wakeToActive(immediateRedraw: true)
-        }
+        },
+        redrawClock: { [weak self] in self?.overlayWindow?.catView.needsDisplay = true }
     )
 
     private lazy var timerMeow: AVAudioPlayer? = {

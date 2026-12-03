@@ -286,6 +286,7 @@ struct AppState {
     FocusTimer focusTimer;
     UINT_PTR focusTimerSource = 0;
     int timerClockSeconds = -1;
+    std::optional<timer_clock::Bounds> timerAlarmBounds;
     bool timerPromptOpen = false;
     KeySoundPlayer keySound;
     PasswordFocus passwordFocus;
@@ -5605,6 +5606,12 @@ static void performFocusTimerAction(AppState& app, focus_timer_menu::Action acti
         case Action::Acknowledge:
             if (app.focusTimer.acknowledge()) app.keySound.stopTimerMeow();
             break;
+        case Action::ClockStyle:
+            app.settings.timerAnalogue = !app.settings.timerAnalogue;
+            app.settings.saveToRegistry();
+            app.forceRedraw = true;
+            app.nextFrameTime = 0;
+            return;
         case Action::Settings:
             if (app.timerPromptOpen) return;
             app.timerPromptOpen = true;
@@ -5668,7 +5675,7 @@ void showContextMenu(AppState& app, POINT screenPt) {
         }
         AppendMenuW(timers, MF_STRING | (action ? 0 : MF_GRAYED),
             action ? CMD_TIMER_BASE + static_cast<UINT>(*action) : 0, utf8ToWide(label).c_str());
-    });
+    }, app.settings.timerAnalogue);
     AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(timers),
         utf8ToWide(focus_timer_menu::menuTitle(app.focusTimer, focusTimerNow(), lang)).c_str());
 
@@ -5781,7 +5788,7 @@ void showContextMenu(AppState& app, POINT screenPt) {
     app.inContextMenu = false;
     DestroyMenu(menu);
 
-    if (cmd >= CMD_TIMER_BASE && cmd <= CMD_TIMER_BASE + static_cast<UINT>(focus_timer_menu::Action::Acknowledge)) {
+    if (cmd >= CMD_TIMER_BASE && cmd <= CMD_TIMER_BASE + static_cast<UINT>(focus_timer_menu::Action::ClockStyle)) {
         performFocusTimerAction(app, static_cast<focus_timer_menu::Action>(cmd - CMD_TIMER_BASE));
         return;
     }
@@ -6503,7 +6510,7 @@ void tickAndRender(AppState& app) {
                 bool altHeld = (GetAsyncKeyState(VK_MENU) & 0x8000) != 0;
                 bool holdClickable = app.rButtonDown || app.pendingMenuAfterAlt;
                 const bool overAlarm = app.timerClockSeconds == 0 && app.physics.edgePeek.value <= 0.01f
-                    && digital_clock::alarmBounds(app.settings.flipHorizontal, app.settings.rotationDeg).contains(rawCp.x, rawCp.y);
+                    && app.timerAlarmBounds && app.timerAlarmBounds->contains(rawCp.x, rawCp.y);
                 bool clickThrough = !holdClickable && ((app.settings.fullClickThrough && !altHeld)
                                   || (app.settings.obsCaptureMode != 2 && zone == CatHitZone::None && !overAlarm));
                 setClickThrough(app.hwnd, clickThrough);
@@ -6595,9 +6602,17 @@ void tickAndRender(AppState& app) {
     Gdiplus::Graphics g(&bmp);
     g.Clear(app.settings.obsCaptureMode == 2 ? Gdiplus::Color(255, 0, 255, 0) : Gdiplus::Color(0, 0, 0, 0));
     g.ScaleTransform((float)w / CatPhysics::CanvasWidth, (float)h / CatPhysics::CanvasHeight);
-    CatRenderer::draw(g, app.physics, app.settings, activeSkin(app), activeKeyboardSkin(app));
-    if (app.physics.edgePeek.value <= 0.01f && app.timerClockSeconds >= 0) {
-        CatRenderer::drawTimerClock(g, app.settings, FocusTimer::clockText(app.timerClockSeconds), app.timerClockSeconds == 0);
+    const auto& keyboard = activeKeyboardSkin(app);
+    const bool showClock = app.physics.edgePeek.value <= 0.01f && app.timerClockSeconds >= 0;
+    timer_clock::Grip clockGrip;
+    CatRenderer::draw(g, app.physics, app.settings, curSkin, keyboard, showClock ? &clockGrip : nullptr);
+    app.timerAlarmBounds.reset();
+    if (showClock) {
+        const float lift = app.physics.scruffDrag.value;
+        const float start = kurorig::TimerClockBeagleCarryStart;
+        const float carry = curSkin.renderStyle == SkinRenderStyle::Beagle ? (lift - start) / (1 - start) : lift;
+        const auto bounds = CatRenderer::drawTimerClock(g, app.settings, keyboard, app.timerClockSeconds, carry, clockGrip);
+        if (app.timerClockSeconds == 0) app.timerAlarmBounds = bounds;
     }
 
     g.Flush(Gdiplus::FlushIntentionSync);
@@ -6821,9 +6836,9 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                 int h = std::max(1, (int)(wr.bottom - wr.top));
                 POINT cur = {};
                 GetCursorPos(&cur);
-                if (app->timerClockSeconds == 0 && app->physics.edgePeek.value <= 0.01f
+                if (app->timerClockSeconds == 0 && app->timerAlarmBounds && app->physics.edgePeek.value <= 0.01f
                     && (app->settings.isEditMode || !app->settings.fullClickThrough || altHeld)) {
-                    const auto box = digital_clock::alarmBounds(app->settings.flipHorizontal, app->settings.rotationDeg);
+                    const auto& box = *app->timerAlarmBounds;
                     if (box.contains((cur.x - wr.left) * CatPhysics::CanvasWidth / static_cast<float>(w),
                                      (cur.y - wr.top) * CatPhysics::CanvasHeight / static_cast<float>(h))) {
                         performFocusTimerAction(*app, focus_timer_menu::Action::Acknowledge);

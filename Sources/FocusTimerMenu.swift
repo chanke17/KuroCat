@@ -2,7 +2,7 @@ import AppKit
 
 final class FocusTimerMenu: NSObject {
     private enum Action: Int {
-        case countdown, quick5, quick15, quick30, pomodoro, pause, resume, next, cancel, settings, acknowledge
+        case countdown, quick5, quick15, quick30, pomodoro, pause, resume, next, cancel, settings, acknowledge, clockStyle
     }
 
     private var timer = FocusTimer()
@@ -11,16 +11,18 @@ final class FocusTimerMenu: NSObject {
     private var pomodoro = FocusTimerMenu.loadSettings()
     private let displayClock: (Int?) -> Void
     private let meow: (Bool) -> Void
+    private let redrawClock: () -> Void
     private let presentAlert: (NSAlert) -> NSApplication.ModalResponse
     private let notify: (String) -> Void
 
     init(presentAlert: @escaping (NSAlert) -> NSApplication.ModalResponse,
          displayClock: @escaping (Int?) -> Void, meow: @escaping (Bool) -> Void,
-         notify: @escaping (String) -> Void) {
+         notify: @escaping (String) -> Void, redrawClock: @escaping () -> Void = {}) {
         self.presentAlert = presentAlert
         self.displayClock = displayClock
         self.meow = meow
         self.notify = notify
+        self.redrawClock = redrawClock
     }
 
     deinit {
@@ -76,6 +78,9 @@ final class FocusTimerMenu: NSObject {
             }
             add(L("取消计时", "Cancel Timer", "Отменить таймер"), .cancel)
         }
+        add(CatSettings.shared.timerAnalogue
+            ? L("使用数字时钟", "Use Digital Clock", "Цифровые часы")
+            : L("使用指针时钟", "Use Analogue Clock", "Аналоговые часы"), .clockStyle)
         let parent = NSMenuItem(title: parentTitle, action: nil, keyEquivalent: "")
         parent.submenu = menu
         return parent
@@ -121,6 +126,9 @@ final class FocusTimerMenu: NSObject {
         case .next: timer.startNext(now: now)
         case .cancel: timer.cancel()
         case .settings: editPomodoroSettings()
+        case .clockStyle:
+            CatSettings.shared.timerAnalogue.toggle()
+            redrawClock()
         case .acknowledge: break
         }
         updateTimerState()

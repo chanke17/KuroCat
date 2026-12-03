@@ -14,7 +14,7 @@
 #include "CatPhysics.hpp"
 #include "../../shared/SkinSpec.hpp"
 #include "../../shared/Rig.hpp"
-#include "../../shared/DigitalClock.hpp"
+#include "../../shared/TimerClock.hpp"
 #include "../../shared/PartTextureWarp.hpp"
 #include "../../shared/GamepadTail.hpp"
 #include "../../shared/KeyboardSkinSpec.hpp"
@@ -374,7 +374,7 @@ public:
     // True while draw() re-enters itself to paint the seated pose underneath a fading scruff-lift pose.
     static bool& seatedOnlyPass() { static bool v = false; return v; }
 
-    static void draw(cairo_t* cr, const CatPhysics& physics, const CatSettings& settings, const SkinSpec& skin, const KeyboardSkinSpec& kbSkin) {
+    static void draw(cairo_t* cr, const CatPhysics& physics, const CatSettings& settings, const SkinSpec& skin, const KeyboardSkinSpec& kbSkin, timer_clock::Grip* clockGrip = nullptr) {
         whiteOutlineEnabled() = settings.whiteOutline;
         cairo_matrix_t baseMatrix;
         cairo_get_matrix(cr, &baseMatrix);
@@ -412,7 +412,7 @@ public:
         float dizzy = std::clamp(physics.dizzyIntensity.value, 0.0f, 1.0f);
 
         if (skin.renderStyle == SkinRenderStyle::Beagle) {
-            drawBeagleScene(cr, physics, skin, kbSkin, settings);
+            drawBeagleScene(cr, physics, skin, kbSkin, settings, clockGrip);
             if (!physics.floatingKeycaps.empty()) {
                 drawFloatingKeycaps(cr, physics, settings.flipHorizontal);
             }
@@ -425,7 +425,7 @@ public:
         }
 
         if (skin.renderStyle == SkinRenderStyle::Douni) {
-            drawDouniScene(cr, physics, skin, kbSkin, settings.eyeTheme, settings.showsKeyboardMarquee(), settings.flipHorizontal);
+            drawDouniScene(cr, physics, skin, kbSkin, settings.eyeTheme, settings.showsKeyboardMarquee(), settings.flipHorizontal, clockGrip);
             if (!physics.floatingKeycaps.empty()) {
                 drawFloatingKeycaps(cr, physics, settings.flipHorizontal);
             }
@@ -442,7 +442,7 @@ public:
         if (scruff > 0.005f) {
             drawNativeScruffDragCat(cr, physics, skin, settings.eyeTheme, kbSkin, settings.keyboardTheme,
                                     settings.showKeyLegends, settings.showsKeyboardMarquee(), settings.overrideSkinIris, (double)scruff,
-                                    settings.flipHorizontal);
+                                    settings.flipHorizontal, clockGrip);
             if (!physics.floatingKeycaps.empty()) {
                 drawFloatingKeycaps(cr, physics, settings.flipHorizontal);
             }
@@ -679,18 +679,64 @@ public:
         cairo_restore(cr);
     }
 
-    static void drawTimerClock(cairo_t* cr, const CatSettings& settings, std::string_view text, bool alarm) {
-        float x, y;
-        kurorig::timerClockCenter(settings.flipHorizontal, settings.rotationDeg, x, y);
+    static timer_clock::Bounds drawTimerClock(cairo_t* cr, const CatSettings& settings, const KeyboardSkinSpec& skin,
+                                               int seconds, float lift, timer_clock::Grip mouth) {
+        using namespace kurorig;
+        const std::string text = FocusTimer::clockText(seconds);
+        const bool analogue = settings.timerAnalogue;
+        const float width = analogue ? TimerClockAnalogueSize : timer_clock::widthFor(text);
+        const float height = analogue ? TimerClockAnalogueSize : TimerClockHeight;
+        const auto place = timer_clock::placement(settings.flipHorizontal, settings.rotationDeg, lift, mouth, height);
+        const auto palette = timer_clock::palette(skin, seconds == 0);
         cairo_save(cr);
         cairo_set_antialias(cr, CAIRO_ANTIALIAS_BEST);
-        cairo_translate(cr, x, y);
-        digital_clock::draw(text, alarm, [&](float left, float top, float w, float h, float radius, unsigned rgb) {
-            cairo_set_source_rgb(cr, ((rgb >> 16) & 255) / 255.0, ((rgb >> 8) & 255) / 255.0, (rgb & 255) / 255.0);
-            roundedRect(cr, left, top, w, h, radius);
+        cairo_translate(cr, place.x, place.y);
+        cairo_scale(cr, place.scale, place.scale);
+        const auto setColor = [cr](SkinColor color) { cairo_set_source_rgb(cr, color.r, color.g, color.b); };
+        const auto box = [&](float x, float y, float w, float h, float radius, SkinColor color) {
+            setColor(color);
+            roundedRect(cr, x, y, w, h, radius);
             cairo_fill(cr);
-        });
+        };
+        const auto ellipse = [&](float x, float y, float w, float h, SkinColor color) {
+            setColor(color);
+            cairo_new_path(cr);
+            fillEllipse(cr, x + w / 2, y + h / 2, w / 2, h / 2);
+            cairo_fill(cr);
+        };
+        const auto line = [&](float x1, float y1, float x2, float y2, float weight, SkinColor color) {
+            setColor(color);
+            cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
+            cairo_set_line_width(cr, weight);
+            cairo_move_to(cr, x1, y1);
+            cairo_line_to(cr, x2, y2);
+            cairo_stroke(cr);
+        };
+        timer_clock::drawCase(width, height, analogue, place.carry, palette, box, ellipse);
+        if (analogue) timer_clock::drawAnalogue(seconds, palette, line, ellipse);
+        else timer_clock::drawDigits(text, palette.ink, box);
+
+        float labelWidth = 0;
+        if (seconds == 0) {
+            const char* label = kuro_i18n::pick(settings.language, "点击停止", "Click to stop", "Нажмите: стоп");
+            PangoLayout* layout = pango_cairo_create_layout(cr);
+            PangoFontDescription* font = pango_font_description_from_string("Sans Semi-Bold");
+            pango_font_description_set_absolute_size(font, TimerClockAlarmLabelFont * PANGO_SCALE);
+            pango_layout_set_font_description(layout, font);
+            pango_layout_set_text(layout, label, -1);
+            int tw = 0, th = 0;
+            pango_layout_get_pixel_size(layout, &tw, &th);
+            labelWidth = std::min(TimerClockAlarmLabelWidth, tw + 12.0f);
+            const float y = height / 2 + 5 + TimerClockAlarmLabelGap;
+            box(-labelWidth / 2, y, labelWidth, TimerClockAlarmLabelHeight, TimerClockAlarmLabelHeight / 2, palette.screen);
+            setColor(palette.ink);
+            cairo_move_to(cr, -tw / 2.0f, y + (TimerClockAlarmLabelHeight - th) / 2);
+            pango_cairo_show_layout(cr, layout);
+            pango_font_description_free(font);
+            g_object_unref(layout);
+        }
         cairo_restore(cr);
+        return place.bounds(width, height, labelWidth);
     }
 
     static void drawGamepad(cairo_t* cr, float seatX, const CatPhysics& physics, bool outline) {
@@ -4875,7 +4921,7 @@ private:
     }
 
     static void drawBeagleScene(cairo_t* cr, const CatPhysics& physics, const SkinSpec& skin,
-                                const KeyboardSkinSpec& kbSkin, const CatSettings& settings) {
+                                const KeyboardSkinSpec& kbSkin, const CatSettings& settings, timer_clock::Grip* clockGrip = nullptr) {
         using namespace beagle_atlas;
         EyeColorTheme eyeTheme = settings.eyeTheme;
         double scruff = std::clamp((double)physics.scruffDrag.value, 0.0, 1.0);
@@ -5023,6 +5069,10 @@ private:
             drawBeagleSpritePivot(cr, atlas, SP_LIFT_HIND_PAW, 122*S, 47*S, 0.5, 0.10, S, legSwing * 0.85);
             drawBeagleSpritePivot(cr, atlas, SP_LIFT_FRONT_PAW, -39*S, 42*S, 0.5, 0.10, S, legSwing);
             drawBeagleSpritePivot(cr, atlas, SP_LIFT_FRONT_PAW, 40*S, 42*S, 0.5, 0.10, S, -legSwing * 0.92);
+            if (clockGrip) {
+                *clockGrip = kurorig::Vec2{static_cast<float>(hx - 28*S),
+                                           static_cast<float>(hy + kurorig::TimerClockBeagleMouthY * S)};
+            }
             drawBeagleSpritePivot(cr, atlas, SP_EAR_R, -70*S, -61*S, 0.5, 0.10, S, 0.11 + earSwing);
             drawBeagleSprite(cr, atlas, SP_HEAD, 0, 0, S);
             drawFace(0, 0, S, 4);
@@ -5155,7 +5205,7 @@ private:
     }
 
     static void drawDouniScene(cairo_t* cr, const CatPhysics& physics, const SkinSpec& skin,
-                               const KeyboardSkinSpec& kbSkin, EyeColorTheme eyeTheme, bool marquee, bool flipped = false) {
+                               const KeyboardSkinSpec& kbSkin, EyeColorTheme eyeTheme, bool marquee, bool flipped = false, timer_clock::Grip* clockGrip = nullptr) {
         double scruff = std::clamp((double)physics.scruffDrag.value, 0.0, 1.0);
         double scruffS = smoothstepD(0.0, 1.0, scruff);
         double loafRaw = std::clamp((double)physics.douniLoafBlend.value, 0.0, 1.0);
@@ -5190,7 +5240,11 @@ private:
             // Smoothly lift out of her resting seat instead of snapping into place!
             cairo_save(cr);
             cairo_translate(cr, (1.0 - scruffS) * 40.0 * (1.0 - loafS), (1.0 - scruffS) * 30.0);
-            drawVideo1DragCatInCanvas(cr, physics, skin, eyeTheme, scruff);
+            drawVideo1DragCatInCanvas(cr, physics, skin, eyeTheme, scruff, clockGrip);
+            if (clockGrip && *clockGrip) {
+                (**clockGrip).x += static_cast<float>((1 - scruffS) * 40 * (1 - loafS));
+                (**clockGrip).y += static_cast<float>((1 - scruffS) * 30);
+            }
             cairo_restore(cr);
             return;
         }
@@ -5239,7 +5293,7 @@ private:
     }
 
     static void drawVideo1DragCatInCanvas(cairo_t* cr, const CatPhysics& physics, const SkinSpec& skin,
-                                          EyeColorTheme eyeTheme, double lift) {
+                                          EyeColorTheme eyeTheme, double lift, timer_clock::Grip* clockGrip = nullptr) {
         double liftS = smoothstepD(0.0, 1.0, lift);
         double startleTarget = 0.0;
         if (physics.isScruffDragging()) {
@@ -5261,7 +5315,11 @@ private:
         double ty = 68.0 - liftS * 22.0 + physics.scruffSwingY.value * 8.0 + std::sin((double)physics.time * 3.8) * 2.5 * (1.0 - startleTarget);
         cairo_translate(cr, tx, ty);
         cairo_scale(cr, scale, scale);
-        drawVideo1DragInSpace(cr, physics, skin, eyeTheme, startleTarget, swing);
+        drawVideo1DragInSpace(cr, physics, skin, eyeTheme, startleTarget, swing, clockGrip);
+        if (clockGrip && *clockGrip) {
+            (**clockGrip).x = static_cast<float>(tx + (**clockGrip).x * scale);
+            (**clockGrip).y = static_cast<float>(ty + (**clockGrip).y * scale);
+        }
         if (alpha < 0.995) {
             cairo_pop_group_to_source(cr);
             cairo_paint_with_alpha(cr, alpha);
@@ -5463,7 +5521,7 @@ public:
     // MARK: - V1Space (1000 x 750) Universal Video 1 Lifted / Startled Drag Pose
 
     static void drawVideo1DragInSpace(cairo_t* cr, const CatPhysics& physics, const SkinSpec& skin, EyeColorTheme eyeTheme,
-                                      double startle, double swing) {
+                                      double startle, double swing, timer_clock::Grip* clockGrip = nullptr) {
         double s = std::clamp(startle, 0.0, 1.0);
         bool isDouni = (skin.renderStyle == SkinRenderStyle::Douni);
         bool isBlackRim = isClassicBlackRim(skin);
@@ -5486,6 +5544,10 @@ public:
 
         double headCX = lerpD(400.0, 380.0, s);
         double headCY = lerpD(236.0, 333.0, s);
+        if (clockGrip) {
+            *clockGrip = kurorig::Vec2{static_cast<float>(headCX - 8),
+                                       static_cast<float>(headCY + lerpD(-12.0, 0.0, s) + kurorig::TimerClockDouniMouthY)};
+        }
         double headRX = 292.0;
         double headRY = lerpD(148.0, 149.0, s);
         double headTopY = headCY - headRY;
@@ -6000,7 +6062,7 @@ public:
     static void drawNativeScruffDragCat(cairo_t* cr, const CatPhysics& physics, const SkinSpec& skin,
                                         EyeColorTheme eyeTheme, const KeyboardSkinSpec& kbSkin,
                                         KeyboardTheme kbTheme, bool showKeyLegends, bool keyboardMarquee,
-                                        bool overrideSkinIris, double lift, bool flipped = false) {
+                                        bool overrideSkinIris, double lift, bool flipped = false, timer_clock::Grip* clockGrip = nullptr) {
         double liftS = smoothstepD(0.0, 1.0, lift);
         double startle = 0.0;
         if (physics.isScruffDragging()) {
@@ -6797,6 +6859,14 @@ public:
         }
 
         // 5. Native KuroCat Face Features (normal authentic almond eyes — no round bug-eyes!)
+        if (clockGrip) {
+            const Pt projected = projectHead3D(0, kurorig::TimerClockMouthY, 28.8f,
+                physics.headYaw.value * kurorig::YawPerUnit, physics.headPitch.value * kurorig::PitchPerUnit);
+            const PtD local = {headCenterD.x + projected.x * hs, headCenterD.y + projected.y * hs};
+            const auto mouth = rot(local, headCenterD, physics.headTilt.value);
+            const auto grip = rot(mouth, scruffPinch, bodyPendulum);
+            *clockGrip = kurorig::Vec2{static_cast<float>(grip.x), static_cast<float>(grip.y)};
+        }
         drawHeadFeatures(cr, headCenter, physics, eyeTheme, skin, 0.0, 0.0, overrideSkinIris);
 
         // 6. Carried Keyboard + Mouse / Graphics Tablet + Held Stylus gripped cleanly by its middle!

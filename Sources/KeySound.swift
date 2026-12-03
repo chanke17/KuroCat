@@ -334,6 +334,7 @@ final class KeySoundEngine {
     }()
     private var voices: [Voice] = []
     private var purr = PurrSynth()
+    private var timerAlarmActive = false
 
     private var retryAudioAt: TimeInterval = 0
     private var lastVariants = [Int](repeating: -1, count: 4)
@@ -399,7 +400,7 @@ final class KeySoundEngine {
         os_unfair_lock_lock(lock)
         purr.setState(targetLevel: target, volumeGain: purrGain)
         os_unfair_lock_unlock(lock)
-        let wantPurr = target * purrGain > 1e-5
+        let wantPurr = !timerAlarmActive && target * purrGain > 1e-5
         if wantPurr {
             stopWork?.cancel()
             stopWork = nil
@@ -418,8 +419,17 @@ final class KeySoundEngine {
         if engine?.isRunning == true && stopWork == nil { scheduleStop() }
     }
 
+    func setTimerAlarmActive(_ active: Bool) {
+        os_unfair_lock_lock(lock)
+        let changed = active != timerAlarmActive
+        timerAlarmActive = active
+        if changed && active { voices.removeAll() }
+        os_unfair_lock_unlock(lock)
+        if changed && active && engine?.isRunning == true { scheduleStop() }
+    }
+
     func previewPurr() {
-        guard purrMode != .off, purrGain > 1e-5 else { return }
+        guard !timerAlarmActive, purrMode != .off, purrGain > 1e-5 else { return }
         os_unfair_lock_lock(lock)
         purr.triggerPreview(volumeGain: purrGain)
         os_unfair_lock_unlock(lock)
@@ -447,7 +457,7 @@ final class KeySoundEngine {
     }
 
     private func play(down: Bool, wide: Bool) {
-        guard profile != .off, !clips.isEmpty, gain > 0 else { return }
+        guard !timerAlarmActive, profile != .off, !clips.isEmpty, gain > 0 else { return }
         counter = counter &* 1103515245 &+ 12345
         let kind = (down ? 0 : 1) + (wide ? 2 : 0)
         var variant = Int((counter >> 16) % UInt32(Self.variants))
@@ -508,6 +518,7 @@ final class KeySoundEngine {
         out.initialize(repeating: 0, count: frames)
         os_unfair_lock_lock(lock)
         defer { os_unfair_lock_unlock(lock) }
+        if timerAlarmActive { return false }
         let hadVoices = !voices.isEmpty
         let hasPurr = purr.isActive
         if !hadVoices && !hasPurr { return false }
@@ -537,7 +548,7 @@ final class KeySoundEngine {
             guard let self, self.stopWork === work else { return }
             self.stopWork = nil
             os_unfair_lock_lock(self.lock)
-            let busy = !self.voices.isEmpty || self.purr.isActive
+            let busy = !self.timerAlarmActive && (!self.voices.isEmpty || self.purr.isActive)
             os_unfair_lock_unlock(self.lock)
             if busy {
                 self.scheduleStop()

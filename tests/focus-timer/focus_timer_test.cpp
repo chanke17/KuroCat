@@ -1,5 +1,5 @@
 #include "FocusTimerMenu.hpp"
-#include "DigitalClock.hpp"
+#include "TimerClock.hpp"
 #include "TimerMeow.hpp"
 #include <cassert>
 #include <iostream>
@@ -108,16 +108,25 @@ int main() {
     assert(FocusTimer::clockText(3610) == "1:00:10");
 
     for (bool flipped : {false, true}) {
-        const auto hit = digital_clock::alarmBounds(flipped, 25);
-        float x, y;
-        kurorig::timerClockCenter(flipped, 25, x, y);
-        assert(hit.contains(x, y));
-        assert(!hit.contains(x + hit.width, y));
-        int parts = 0;
-        digital_clock::draw("00:00", true, [&](float, float, float w, float, float, unsigned) {
-            if (parts++ == 0) assert(w == hit.width);
-        });
-        assert(parts == 28);
+        const float width = timer_clock::widthFor("00:00");
+        const auto desk = timer_clock::placement(flipped, 25, 0, {}, kurorig::TimerClockHeight);
+        const auto carry = timer_clock::placement(flipped, 25, 1, kurorig::Vec2{207, 183}, kurorig::TimerClockHeight);
+        const auto hit = carry.bounds(width, kurorig::TimerClockHeight, 70);
+        assert(desk.scale == 1 && carry.scale == kurorig::TimerClockCarryScale);
+        assert(carry.x != desk.x || carry.y != desk.y);
+        assert(hit.contains(carry.x, carry.y));
+        assert(hit.contains(carry.x, hit.y + hit.height - 1));
+        assert(!hit.contains(carry.x + hit.width, carry.y));
+        int segments = 0;
+        const auto theme = KeyboardSkinSpec::builtInTheme(1);
+        const auto colors = timer_clock::palette(theme, false);
+        assert(colors.trim.sameAs(theme.accent));
+        timer_clock::drawDigits("00:00", colors.ink, [&](float, float, float, float, float, SkinColor) { ++segments; });
+        assert(segments == 26);
+        int dialMarks = 0;
+        timer_clock::drawAnalogue(35, colors, [&](float, float, float, float, float, SkinColor) { ++dialMarks; },
+                                  [](float, float, float, float, SkinColor) {});
+        assert(dialMarks == 15);
     }
 
     keysound::KeySoundMixer mixer;
@@ -127,7 +136,14 @@ int main() {
     std::vector<float> audio(meow->samples.size());
     assert(mixer.render(audio.data(), static_cast<int>(audio.size())));
     assert(*std::max_element(audio.begin(), audio.end()) > 0.05f && mixer.idle());
+    mixer.trigger(meow, 1.0f);
+    mixer.setPurr(1.0f, 1.0f);
     mixer.setTimerMeow(meow);
+    std::vector<float> onlyMeow(audio.size());
+    assert(mixer.render(onlyMeow.data(), static_cast<int>(onlyMeow.size())));
+    assert(audio == onlyMeow);
+    assert(!mixer.render(onlyMeow.data(), static_cast<int>(onlyMeow.size())));
+    mixer.setPurr(0, 0);
     mixer.setTimerMeow(nullptr);
     assert(!mixer.render(audio.data(), static_cast<int>(audio.size())));
     std::cout << "PASS: digital countdown, repeated meow, acknowledgement, and Pomodoro cycles\n";
