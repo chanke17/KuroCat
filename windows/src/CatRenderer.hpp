@@ -773,15 +773,14 @@ public:
     }
 
     static timer_clock::Bounds drawTimerClock(Gdiplus::Graphics& g, const CatSettings& settings, const KeyboardSkinSpec& skin,
-                                               int seconds, float lift, timer_clock::Grip mouth, bool showTreats) {
+                                               int seconds, float lift, timer_clock::Grip mouth, bool isBreak) {
         using namespace Gdiplus;
         using namespace kurorig;
         const std::string text = FocusTimer::clockText(seconds);
         const bool analogue = settings.timerAnalogue;
         const float width = analogue ? TimerClockAnalogueSize : timer_clock::widthFor(text);
         const float height = analogue ? TimerClockAnalogueSize : TimerClockHeight;
-        const auto place = timer_clock::placement(settings.flipHorizontal, settings.rotationDeg, lift, mouth, height);
-        const auto palette = timer_clock::palette(skin, seconds == 0);
+        const auto place = timer_clock::placement(settings.flipHorizontal, settings.rotationDeg, lift, mouth, height, isBreak);
         const auto state = g.Save();
         g.TranslateTransform(place.x, place.y);
         g.ScaleTransform(place.scale, place.scale);
@@ -804,29 +803,34 @@ public:
             pen.SetEndCap(LineCapRound);
             g.DrawLine(&pen, x1, y1, x2, y2);
         };
-        if (showTreats) timer_clock::drawTreats(width, height, line, ellipse);
-        timer_clock::drawCase(width, height, analogue, place.carry, palette, box, ellipse);
-        if (analogue) timer_clock::drawAnalogue(seconds, palette, line, ellipse);
-        else timer_clock::drawDigits(text, palette.ink, box);
+        if (isBreak) timer_clock::drawBreakItems(width, height, box, line, ellipse);
+        timer_clock::drawCase(width, height, analogue, place.carry, skin, box, ellipse);
+        if (analogue) timer_clock::drawAnalogue(seconds, skin, line, ellipse);
+        else timer_clock::drawDigits(text, skin, box);
 
         float labelWidth = 0;
-        if (seconds == 0) {
-            const wchar_t* label = pickLang(settings.language, L"点击停止", L"Click to stop", L"Нажмите: стоп");
+        bool labelAbove = false;
+        const float labelHeight = isBreak ? TimerClockBreakBadgeHeight : TimerClockAlarmLabelHeight;
+        if (seconds == 0 || isBreak) {
+            const wchar_t* label = isBreak
+                ? pickLang(settings.language, L"休息时间", L"Break time", L"Перерыв")
+                : pickLang(settings.language, L"点击停止", L"Click to stop", L"Нажмите: стоп");
             FontFamily family(L"Segoe UI");
-            Font font(&family, TimerClockAlarmLabelFont, FontStyleBold, UnitPixel);
+            Font font(&family, isBreak ? TimerClockBreakBadgeFont : TimerClockAlarmLabelFont, FontStyleBold, UnitPixel);
             RectF textBounds;
             g.MeasureString(label, -1, &font, PointF(0, 0), &textBounds);
-            labelWidth = std::min(TimerClockAlarmLabelWidth, textBounds.Width + 12.0f);
-            const float y = height / 2 + 5 + TimerClockAlarmLabelGap;
-            box(-labelWidth / 2, y, labelWidth, TimerClockAlarmLabelHeight, TimerClockAlarmLabelHeight / 2, palette.screen);
-            SolidBrush brush(nativeColor(palette.ink));
+            labelWidth = std::min(TimerClockAlarmLabelWidth, textBounds.Width + (isBreak ? 10.0f : 12.0f));
+            labelAbove = isBreak && timer_clock::breakLabelAbove(place, height, labelWidth, settings.flipHorizontal, settings.rotationDeg);
+            const float y = place.labelY(height, labelHeight, labelAbove);
+            box(-labelWidth / 2, y, labelWidth, labelHeight, labelHeight / 2, skin.base);
+            SolidBrush brush(nativeColor(skin.accent));
             StringFormat format;
             format.SetAlignment(StringAlignmentCenter);
             format.SetLineAlignment(StringAlignmentCenter);
-            g.DrawString(label, -1, &font, RectF(-labelWidth / 2, y, labelWidth, TimerClockAlarmLabelHeight), &format, &brush);
+            g.DrawString(label, -1, &font, RectF(-labelWidth / 2, y, labelWidth, labelHeight), &format, &brush);
         }
         g.Restore(state);
-        return place.bounds(width, height, labelWidth);
+        return place.bounds(width, height, labelWidth, labelHeight, labelAbove);
     }
 
     static void drawGamepad(Gdiplus::Graphics& g, float seatX, const CatPhysics& physics, bool outline) {

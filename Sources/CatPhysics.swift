@@ -3072,14 +3072,23 @@ enum KuroRig {
     static let timerClockAlarmLabelFont: CGFloat = 10.0
     static let timerClockTreatWidth: CGFloat = 8.0
     static let timerClockTreatHeight: CGFloat = 5.0
-    static let timerClockTreatSpacing: CGFloat = 9.0
-    static let timerClockDigitWidth: CGFloat = 5.4
-    static let timerClockDigitHeight: CGFloat = 12.0
-    static let timerClockDigitGap: CGFloat = 1.5
-    static let timerClockColonWidth: CGFloat = 1.8
-    static let timerClockPadding: CGFloat = 5.0
+    static let timerClockBreakMugOffset: CGFloat = 14.0
+    static let timerClockBreakSnackOffset: CGFloat = 9.0
+    static let timerClockBreakBadgeHeight: CGFloat = 12.0
+    static let timerClockBreakBadgeFont: CGFloat = 8.5
+    static let timerClockBreakKeyboardLeft: CGFloat = 101.0
+    static let timerClockBreakKeyboardRight: CGFloat = 290.0
+    static let timerClockBreakKeyboardTop: CGFloat = 236.0
+    static let timerClockBreakKeyboardBottom: CGFloat = 303.0
+    static let timerClockBreakRise: CGFloat = 23.0
+    static let timerClockBreakRotationClearance: CGFloat = 33.0
+    static let timerClockDigitWidth: CGFloat = 6.2
+    static let timerClockDigitHeight: CGFloat = 13.0
+    static let timerClockDigitGap: CGFloat = 1.3
+    static let timerClockColonWidth: CGFloat = 2.0
+    static let timerClockPadding: CGFloat = 4.6
     static let timerClockRadius: CGFloat = 4.0
-    static let timerClockSegmentWidth: CGFloat = 1.2
+    static let timerClockSegmentWidth: CGFloat = 1.4
     static let timerClockDigitMasks = [63, 6, 91, 79, 102, 109, 125, 7, 127, 111]
 }
 // </rig:generated>

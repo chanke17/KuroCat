@@ -680,14 +680,13 @@ public:
     }
 
     static timer_clock::Bounds drawTimerClock(cairo_t* cr, const CatSettings& settings, const KeyboardSkinSpec& skin,
-                                               int seconds, float lift, timer_clock::Grip mouth, bool showTreats) {
+                                               int seconds, float lift, timer_clock::Grip mouth, bool isBreak) {
         using namespace kurorig;
         const std::string text = FocusTimer::clockText(seconds);
         const bool analogue = settings.timerAnalogue;
         const float width = analogue ? TimerClockAnalogueSize : timer_clock::widthFor(text);
         const float height = analogue ? TimerClockAnalogueSize : TimerClockHeight;
-        const auto place = timer_clock::placement(settings.flipHorizontal, settings.rotationDeg, lift, mouth, height);
-        const auto palette = timer_clock::palette(skin, seconds == 0);
+        const auto place = timer_clock::placement(settings.flipHorizontal, settings.rotationDeg, lift, mouth, height, isBreak);
         cairo_save(cr);
         cairo_set_antialias(cr, CAIRO_ANTIALIAS_BEST);
         cairo_translate(cr, place.x, place.y);
@@ -712,32 +711,37 @@ public:
             cairo_line_to(cr, x2, y2);
             cairo_stroke(cr);
         };
-        if (showTreats) timer_clock::drawTreats(width, height, line, ellipse);
-        timer_clock::drawCase(width, height, analogue, place.carry, palette, box, ellipse);
-        if (analogue) timer_clock::drawAnalogue(seconds, palette, line, ellipse);
-        else timer_clock::drawDigits(text, palette.ink, box);
+        if (isBreak) timer_clock::drawBreakItems(width, height, box, line, ellipse);
+        timer_clock::drawCase(width, height, analogue, place.carry, skin, box, ellipse);
+        if (analogue) timer_clock::drawAnalogue(seconds, skin, line, ellipse);
+        else timer_clock::drawDigits(text, skin, box);
 
         float labelWidth = 0;
-        if (seconds == 0) {
-            const char* label = kuro_i18n::pick(settings.language, "点击停止", "Click to stop", "Нажмите: стоп");
+        bool labelAbove = false;
+        const float labelHeight = isBreak ? TimerClockBreakBadgeHeight : TimerClockAlarmLabelHeight;
+        if (seconds == 0 || isBreak) {
+            const char* label = isBreak
+                ? kuro_i18n::pick(settings.language, "休息时间", "Break time", "Перерыв")
+                : kuro_i18n::pick(settings.language, "点击停止", "Click to stop", "Нажмите: стоп");
             PangoLayout* layout = pango_cairo_create_layout(cr);
             PangoFontDescription* font = pango_font_description_from_string("Sans Semi-Bold");
-            pango_font_description_set_absolute_size(font, TimerClockAlarmLabelFont * PANGO_SCALE);
+            pango_font_description_set_absolute_size(font, (isBreak ? TimerClockBreakBadgeFont : TimerClockAlarmLabelFont) * PANGO_SCALE);
             pango_layout_set_font_description(layout, font);
             pango_layout_set_text(layout, label, -1);
             int tw = 0, th = 0;
             pango_layout_get_pixel_size(layout, &tw, &th);
-            labelWidth = std::min(TimerClockAlarmLabelWidth, tw + 12.0f);
-            const float y = height / 2 + 5 + TimerClockAlarmLabelGap;
-            box(-labelWidth / 2, y, labelWidth, TimerClockAlarmLabelHeight, TimerClockAlarmLabelHeight / 2, palette.screen);
-            setColor(palette.ink);
-            cairo_move_to(cr, -tw / 2.0f, y + (TimerClockAlarmLabelHeight - th) / 2);
+            labelWidth = std::min(TimerClockAlarmLabelWidth, tw + (isBreak ? 10.0f : 12.0f));
+            labelAbove = isBreak && timer_clock::breakLabelAbove(place, height, labelWidth, settings.flipHorizontal, settings.rotationDeg);
+            const float y = place.labelY(height, labelHeight, labelAbove);
+            box(-labelWidth / 2, y, labelWidth, labelHeight, labelHeight / 2, skin.base);
+            setColor(skin.accent);
+            cairo_move_to(cr, -tw / 2.0f, y + (labelHeight - th) / 2);
             pango_cairo_show_layout(cr, layout);
             pango_font_description_free(font);
             g_object_unref(layout);
         }
         cairo_restore(cr);
-        return place.bounds(width, height, labelWidth);
+        return place.bounds(width, height, labelWidth, labelHeight, labelAbove);
     }
 
     static void drawGamepad(cairo_t* cr, float seatX, const CatPhysics& physics, bool outline) {

@@ -41,13 +41,24 @@ final class FocusTimerMenu: NSObject {
             menu.addItem(item)
         }
 
+        func addClockHint(_ label: String) {
+            let item = NSMenuItem(title: label, action: nil, keyEquivalent: "")
+            item.isEnabled = false
+            menu.addItem(item)
+        }
+        let endPomodoroHint = L("双击时钟结束番茄钟", "Double-click the clock to end Pomodoro",
+                                "Двойной щелчок по часам завершает Помодоро")
+
         var parentTitle = title
         if timer.alarmPending {
             if timer.state == .ready {
                 add(L("进入下一阶段", "Start Next Phase", "Начать следующий этап"), .acknowledge)
                 add(L("结束番茄钟", "End Pomodoro", "Завершить Помодоро"), .cancel)
+                addClockHint(endPomodoroHint)
             } else {
                 add(L("停止闹钟", "Acknowledge Alarm", "Остановить будильник"), .acknowledge)
+                addClockHint(L("双击时钟关闭闹钟", "Double-click the clock to dismiss the alarm",
+                               "Двойной щелчок по часам выключает будильник"))
             }
             let parent = NSMenuItem(title: title + " · " + completionText(for: .countdown), action: nil, keyEquivalent: "")
             parent.submenu = menu
@@ -78,6 +89,12 @@ final class FocusTimerMenu: NSObject {
             default: break
             }
             add(L("取消计时", "Cancel Timer", "Отменить таймер"), .cancel)
+            if timer.state == .running {
+                addClockHint(timer.phase == .countdown
+                    ? L("双击时钟结束计时", "Double-click the clock to end the timer",
+                        "Двойной щелчок по часам останавливает таймер")
+                    : endPomodoroHint)
+            }
         }
         add(CatSettings.shared.timerAnalogue
             ? L("使用数字时钟", "Use Digital Clock", "Цифровые часы")

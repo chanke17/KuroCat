@@ -394,7 +394,7 @@ final class CatCanvasView: NSView {
             let bounds = CatRenderer.drawTimerClock(in: ctx, seconds: timerClockSeconds,
                                                      text: FocusTimer.clockText(timerClockSeconds), analogue: settings.timerAnalogue,
                                                      keyboard: settings.activeKeyboardSkin, flipped: settings.flipHorizontal,
-                                                     rotationDeg: settings.rotationDeg, lift: carry, mouth: mouth, alarmLabel: alarmLabel, showTreats: timerClockBreak)
+                                                     rotationDeg: settings.rotationDeg, lift: carry, mouth: mouth, alarmLabel: alarmLabel, isBreak: timerClockBreak)
             timerClockBounds = bounds
         }
         if timerClockBounds != oldBounds { updateHoverAndClickThrough() }

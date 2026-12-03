@@ -116,21 +116,30 @@ constexpr float TimerClockAlarmLabelGap = 3.0f;
 constexpr float TimerClockAlarmLabelFont = 10.0f;
 constexpr float TimerClockTreatWidth = 8.0f;
 constexpr float TimerClockTreatHeight = 5.0f;
-constexpr float TimerClockTreatSpacing = 9.0f;
-constexpr float TimerClockDigitWidth = 5.4f;
-constexpr float TimerClockDigitHeight = 12.0f;
-constexpr float TimerClockDigitGap = 1.5f;
-constexpr float TimerClockColonWidth = 1.8f;
-constexpr float TimerClockPadding = 5.0f;
+constexpr float TimerClockBreakMugOffset = 14.0f;
+constexpr float TimerClockBreakSnackOffset = 9.0f;
+constexpr float TimerClockBreakBadgeHeight = 12.0f;
+constexpr float TimerClockBreakBadgeFont = 8.5f;
+constexpr float TimerClockBreakKeyboardLeft = 101.0f;
+constexpr float TimerClockBreakKeyboardRight = 290.0f;
+constexpr float TimerClockBreakKeyboardTop = 236.0f;
+constexpr float TimerClockBreakKeyboardBottom = 303.0f;
+constexpr float TimerClockBreakRise = 23.0f;
+constexpr float TimerClockBreakRotationClearance = 33.0f;
+constexpr float TimerClockDigitWidth = 6.2f;
+constexpr float TimerClockDigitHeight = 13.0f;
+constexpr float TimerClockDigitGap = 1.3f;
+constexpr float TimerClockColonWidth = 2.0f;
+constexpr float TimerClockPadding = 4.6f;
 constexpr float TimerClockRadius = 4.0f;
-constexpr float TimerClockSegmentWidth = 1.2f;
+constexpr float TimerClockSegmentWidth = 1.4f;
 constexpr unsigned TimerClockDigitMasks[] = {63, 6, 91, 79, 102, 109, 125, 7, 127, 111};
 // </rig:generated>
 
-inline void timerClockCenter(bool flipped, float rotationDegrees, float& x, float& y) {
+inline void timerClockCenter(bool flipped, float rotationDegrees, float& x, float& y, float rise = 0) {
     const float centerX = CanvasWidth / 2, centerY = CanvasHeight / 2;
     const float dx = (TimerClockX - centerX) * (flipped ? -1.0f : 1.0f);
-    const float dy = TimerClockY - centerY;
+    const float dy = TimerClockY - rise - centerY;
     const float angle = rotationDegrees * (3.14159265f / 180.0f);
     const float fit = 1.0f - std::abs(std::sin(angle)) * 0.14f;
     x = centerX + fit * (dx * std::cos(angle) - dy * std::sin(angle));

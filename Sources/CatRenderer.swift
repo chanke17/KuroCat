@@ -607,8 +607,7 @@ enum CatRenderer {
     @discardableResult
     static func drawTimerClock(in ctx: CGContext, seconds: Int, text: String, analogue: Bool, keyboard: KeyboardSkinSpec,
                                flipped: Bool, rotationDeg: CGFloat, lift: CGFloat, mouth: CGPoint?,
-                               alarmLabel: String?, showTreats: Bool = false) -> CGRect {
-        let alarm = alarmLabel != nil
+                               alarmLabel: String?, isBreak: Bool = false) -> CGRect {
         let digit = KuroRig.timerClockDigitWidth, colon = KuroRig.timerClockColonWidth, gap = KuroRig.timerClockDigitGap
         let padding = KuroRig.timerClockPadding
         let width = analogue ? KuroRig.timerClockAnalogueSize
@@ -623,7 +622,8 @@ enum CatRenderer {
             return CGPoint(x: center.x + fit * (dx * cos(angle) - dy * sin(angle)),
                            y: center.y + fit * (dx * sin(angle) + dy * cos(angle)))
         }
-        let desktop = transform(CGPoint(x: KuroRig.timerClockX, y: KuroRig.timerClockY))
+        let breakRise = isBreak ? KuroRig.timerClockBreakRise + abs(sin(angle)) * KuroRig.timerClockBreakRotationClearance : 0
+        let desktop = transform(CGPoint(x: KuroRig.timerClockX, y: KuroRig.timerClockY - breakRise))
         let blend = mouth != nil ? smoothstep(KuroRig.timerClockCarryTop, KuroRig.timerClockCarryFull, lift) : 0
         let grip = transform(mouth ?? center)
         let carried = CGPoint(x: grip.x, y: grip.y + (height / 2 + KuroRig.timerClockHandleHeight - 1) * KuroRig.timerClockCarryScale)
@@ -631,12 +631,9 @@ enum CatRenderer {
         let scale = lerp(1, KuroRig.timerClockCarryScale, blend)
 
         let left = -width / 2, top = -height / 2
-        let screen = blendColor(keyboard.base.ns, rgb(0x111216), t: 0.72)
-        let dial = blendColor(keyboard.key.ns, keyboard.deck.ns, t: 0.16)
-        let marks = rgb(0.2126 * dial.redComponent + 0.7152 * dial.greenComponent + 0.0722 * dial.blueComponent > 0.48 ? 0x242423 : 0xF7F3E5)
+        let base = keyboard.base.ns
+        let face = keyboard.mouseBody.ns
         let accent = keyboard.accent.ns
-        let trim = alarm ? blendColor(accent, marks, t: 0.32) : accent
-        let ink = keyboard.accent.luminance > 0.36 ? accent : blendColor(accent, rgb(0xFFF8EA), t: 0.62)
 
         ctx.saveGState()
         ctx.translateBy(x: position.x, y: position.y)
@@ -660,39 +657,52 @@ enum CatRenderer {
             ctx.addLine(to: to)
             ctx.strokePath()
         }
-        if showTreats {
-            let baked = rgb(0xB76A37), edge = rgb(0x794522), highlight = rgb(0xE8AC68)
-            let spacing = KuroRig.timerClockTreatSpacing
-            func fish(x: CGFloat, y: CGFloat, scale: CGFloat, facing: CGFloat) {
-                let w = KuroRig.timerClockTreatWidth * scale, h = KuroRig.timerClockTreatHeight * scale
+        if isBreak {
+            let edge = width / 2, shelf = height / 2
+            let baked = rgb(0xCC854B), crust = rgb(0x764529), cream = rgb(0xFFF1CE)
+            let teal = rgb(0x38776F), mint = rgb(0x9EE4CC)
+            let mugX = edge + KuroRig.timerClockBreakMugOffset, mugY = shelf - 4
+            ellipse(mugX - 10, mugY + 4, 20, 4.5, teal)
+            ellipse(mugX + 4.5, mugY - 4, 6.5, 7.5, teal)
+            ellipse(mugX + 6, mugY - 2.7, 3.4, 4.7, cream)
+            box(mugX - 8, mugY - 6, 15, 12, 4, teal)
+            box(mugX - 7, mugY - 5, 12, 9, 3, mint)
+            ellipse(mugX - 6, mugY - 6, 10, 3.2, crust)
+            line(CGPoint(x: mugX - 3, y: mugY - 9), CGPoint(x: mugX - 2, y: mugY - 13), 1.4, mint)
+            line(CGPoint(x: mugX + 2, y: mugY - 9), CGPoint(x: mugX + 3, y: mugY - 14), 1.4, mint)
+
+            func fish(x: CGFloat, y: CGFloat, facing: CGFloat) {
+                let w = KuroRig.timerClockTreatWidth, h = KuroRig.timerClockTreatHeight
                 let tail = CGPoint(x: x - facing * w * 0.28, y: y)
                 let end = x - facing * w * 0.68
-                line(tail, CGPoint(x: end, y: y - h * 0.32), h * 0.32, edge)
-                line(tail, CGPoint(x: end, y: y + h * 0.32), h * 0.32, edge)
-                ellipse(x - w / 2, y - h / 2, w, h, edge)
+                line(tail, CGPoint(x: end, y: y - h * 0.32), h * 0.32, crust)
+                line(tail, CGPoint(x: end, y: y + h * 0.32), h * 0.32, crust)
+                ellipse(x - w / 2, y - h / 2, w, h, crust)
                 ellipse(x - w / 2 + 0.55, y - h / 2 + 0.55, w - 1.1, h - 1.1, baked)
-                ellipse(x + facing * w * 0.19 - 0.6, y - 0.9, 1.2, 1.2, highlight)
+                ellipse(x + facing * w * 0.19 - 0.6, y - 0.9, 1.2, 1.2, cream)
             }
-            fish(x: -width / 2 - spacing, y: height / 2 - 2, scale: 0.90, facing: 1)
-            fish(x: width / 2 + spacing, y: height / 2 + 1, scale: 1.05, facing: -1)
-            fish(x: width / 2 + spacing * 1.5, y: height / 2 - 9, scale: 0.72, facing: -1)
+            let snacks = edge + KuroRig.timerClockBreakSnackOffset
+            fish(x: snacks, y: shelf + 8, facing: -1)
+            fish(x: snacks + 12, y: shelf + 10, facing: 1)
         }
         if blend > 0.1 {
             let handle = KuroRig.timerClockHandleHeight * blend
-            box(-4.5, top - handle, 9, 2.3, 1.15, trim)
-            box(-4.5, top - handle + 1, 2, handle, 1, trim)
-            box(2.5, top - handle + 1, 2, handle, 1, trim)
+            box(-4.5, top - handle, 9, 2.3, 1.15, accent)
+            box(-4.5, top - handle + 1, 2, handle, 1, accent)
+            box(2.5, top - handle + 1, 2, handle, 1, accent)
         }
         for side: CGFloat in [-1, 1] {
-            box(side * width * 0.28 - 3, height / 2 - 3, 6, 8, 2, trim)
-            box(side * width * 0.255 - 1, top - 4, 2, 6, 1, trim)
-            ellipse(side * width * 0.255 - 4, top - 7, 8, 5, trim)
+            box(side * width * 0.28 - 3, height / 2 - 3, 6, analogue ? 8 : 6, 2, analogue ? accent : base)
+            if analogue {
+                box(side * width * 0.255 - 1, top - 4, 2, 6, 1, accent)
+                ellipse(side * width * 0.255 - 4, top - 7, 8, 5, accent)
+            }
         }
 
         if analogue {
-            ellipse(left, top, width, height, trim)
-            ellipse(left + 2, top + 2, width - 4, height - 4, keyboard.key.ns)
-            ellipse(left + 4, top + 4, width - 8, height - 8, dial)
+            ellipse(left, top, width, height, accent)
+            ellipse(left + 2, top + 2, width - 4, height - 4, base)
+            ellipse(left + 4, top + 4, width - 8, height - 8, face)
             let radius = width / 2 - 5
             func position(at turns: CGFloat, radius: CGFloat) -> CGPoint {
                 let angle = turns * 2 * .pi
@@ -702,19 +712,26 @@ enum CatRenderer {
                 let turns = CGFloat(index) / 12
                 let major = index % 3 == 0
                 line(position(at: turns, radius: radius - (major ? 3.2 : 1.8)),
-                     position(at: turns, radius: radius), major ? 1.25 : 0.85, marks)
+                     position(at: turns, radius: radius), major ? 1.25 : 0.85, accent)
             }
+            let target: CGFloat = keyboard.mouseBody.luminance >= 0.52 ? 0 : 1
+            let shadeToward = abs(keyboard.accent.luminance - target) < 0.15 ? 1 - target : target
+            let neutral = rgb(shadeToward == 0 ? 0x000000 : 0xFFFFFF)
+            let secondHand = blendColor(accent, neutral, t: 0.30)
+            let hourHand = blendColor(accent, neutral, t: 0.60)
             for (period, length, weight, color): (Int, CGFloat, CGFloat, NSColor) in [
-                (43200, 0.52, 2, marks), (3600, 0.75, 1.3, marks), (60, 0.89, 0.9, trim)
+                (60, 0.89, 0.9, secondHand), (3600, 0.75, 1.3, accent), (43200, 0.52, 2, hourHand)
             ] {
                 line(.zero, position(at: CGFloat(seconds % period) / CGFloat(period), radius: radius * length), weight, color)
             }
-            ellipse(-1.5, -1.5, 3, 3, trim)
+            ellipse(-1.5, -1.5, 3, 3, accent)
         } else {
-            let radius = KuroRig.timerClockRadius + 1
-            box(left, top, width, height, radius, trim)
-            box(left + 1, top + 1, width - 2, height - 2, radius - 1, keyboard.key.ns)
-            box(left + 3, top + 3, width - 6, height - 6, radius - 2, screen)
+            let radius = KuroRig.timerClockRadius + 2
+            box(-width * 0.19, top - 3, width * 0.38, 4, 1.5, accent)
+            box(left, top, width, height, radius, base)
+            box(left + 1.7, top + 1.7, width - 3.4, height - 3.4, radius - 1, accent)
+            box(left + 2.7, top + 2.7, width - 5.4, height - 5.4, radius - 2, face)
+            let unlit = blendColor(face, accent, t: 0.13)
             let stroke = KuroRig.timerClockSegmentWidth, half = KuroRig.timerClockDigitHeight / 2
             let top = -half, right = digit - stroke, middle = digit - 2 * stroke, side = half - stroke
             let segments = [
@@ -729,12 +746,13 @@ enum CatRenderer {
             var cursor = left + padding
             for character in text {
                 if character == ":" {
-                    box(cursor, -3, colon, colon, colon / 2, ink)
-                    box(cursor, 1.2, colon, colon, colon / 2, ink)
+                    box(cursor, -3, colon, colon, colon / 2, accent)
+                    box(cursor, 1.2, colon, colon, colon / 2, accent)
                     cursor += colon + gap
                 } else if let digitIndex = character.wholeNumberValue {
                     let mask = KuroRig.timerClockDigitMasks[digitIndex]
-                    for (index, segment) in segments.enumerated() where mask & (1 << index) != 0 {
+                    for (index, segment) in segments.enumerated() {
+                        let ink = mask & (1 << index) != 0 ? accent : unlit
                         box(cursor + segment.minX, segment.minY, segment.width, segment.height, stroke / 2, ink)
                     }
                     cursor += digit + gap
@@ -744,18 +762,40 @@ enum CatRenderer {
 
         let upper = max(7, KuroRig.timerClockHandleHeight * blend)
         var bounds = CGRect(x: left, y: top - upper, width: width, height: height + upper + 5)
-        if let alarmLabel {
-            let label = NSAttributedString(string: alarmLabel, attributes: [
-                .font: NSFont.systemFont(ofSize: KuroRig.timerClockAlarmLabelFont, weight: .semibold),
-                .foregroundColor: ink
+        if let title = alarmLabel ?? (isBreak ? L("休息时间", "Break time", "Перерыв") : nil) {
+            let fontSize = isBreak ? KuroRig.timerClockBreakBadgeFont : KuroRig.timerClockAlarmLabelFont
+            let label = NSAttributedString(string: title, attributes: [
+                .font: NSFont.systemFont(ofSize: fontSize, weight: .semibold),
+                .foregroundColor: accent
             ])
             let size = label.size()
-            let labelWidth = min(KuroRig.timerClockAlarmLabelWidth, size.width + 12)
-            let labelHeight = KuroRig.timerClockAlarmLabelHeight
-            let y = bounds.maxY + KuroRig.timerClockAlarmLabelGap
-            let labelRect = CGRect(x: -labelWidth / 2, y: y, width: labelWidth, height: labelHeight)
-            box(labelRect.minX, y, labelWidth, labelHeight, labelHeight / 2, screen)
-            label.draw(at: CGPoint(x: -size.width / 2, y: y + (labelHeight - size.height) / 2))
+            let labelWidth = min(KuroRig.timerClockAlarmLabelWidth, size.width + (isBreak ? 10 : 12))
+            let labelHeight = isBreak ? KuroRig.timerClockBreakBadgeHeight : KuroRig.timerClockAlarmLabelHeight
+            let gap = KuroRig.timerClockAlarmLabelGap
+            var labelRect = CGRect(x: -labelWidth / 2, y: bounds.maxY + gap, width: labelWidth, height: labelHeight)
+            if isBreak {
+                let cosine = cos(angle), sine = sin(angle)
+                var minX = KuroRig.canvasWidth, maxX: CGFloat = 0
+                var minY = KuroRig.canvasHeight, maxY: CGFloat = 0
+                for x in [labelRect.minX, labelRect.maxX] {
+                    for y in [labelRect.minY, labelRect.maxY] {
+                        let dx = position.x + x * scale - center.x
+                        let dy = position.y + y * scale - center.y
+                        let localX = center.x + sign * (dx * cosine + dy * sine) / fit
+                        let localY = center.y + (dy * cosine - dx * sine) / fit
+                        minX = min(minX, localX)
+                        maxX = max(maxX, localX)
+                        minY = min(minY, localY)
+                        maxY = max(maxY, localY)
+                    }
+                }
+                if maxX > KuroRig.timerClockBreakKeyboardLeft && minX < KuroRig.timerClockBreakKeyboardRight &&
+                    maxY > KuroRig.timerClockBreakKeyboardTop && minY < KuroRig.timerClockBreakKeyboardBottom {
+                    labelRect.origin.y = bounds.minY - gap - labelHeight
+                }
+            }
+            box(labelRect.minX, labelRect.minY, labelWidth, labelHeight, labelHeight / 2, base)
+            label.draw(at: CGPoint(x: -size.width / 2, y: labelRect.minY + (labelHeight - size.height) / 2))
             bounds = bounds.union(labelRect)
         }
         ctx.restoreGState()
