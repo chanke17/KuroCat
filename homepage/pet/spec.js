@@ -52,7 +52,8 @@
     hindLegRootY: [-14.0, 14.0, 0.0],
     hindLegWidth: [0.70, 1.45, 1.0],
     hindLegReach: [0.75, 1.35, 1.0],
-    pawStagger: [0.0, 1.0, 1.0]
+    pawStagger: [0.0, 1.0, 1.0],
+    eyeSquint: [0.0, 0.65, 0.0]
   };
 
   // What the desktop parser clamps to (KuroCat/shared/SkinSpec.hpp, Sources/CatPhysics.swift). SHAPE_RANGES above is
@@ -64,7 +65,7 @@
     tailLength: [0.70, 1.30], tailThickness: [0.70, 1.50], tailRootY: [-30.0, 30.0],
     armSpacing: [0.50, 1.60], armRootY: [-30.0, 30.0], armLength: [0.60, 1.50],
     hindLegRootX: [-24.0, 24.0], hindLegRootY: [-24.0, 24.0], hindLegWidth: [0.60, 1.60], hindLegReach: [0.65, 1.50],
-    pawStagger: [0.0, 1.0]
+    pawStagger: [0.0, 1.0], eyeSquint: [0.0, 0.65]
   };
 
   function clamp(v, lo, hi) {
@@ -1144,6 +1145,7 @@
     for (const k of ['earBaseWidth', 'neckWidth']) if (differs(k)) need('1.4.4', `体型 ${k}`);
     for (const k of ['armLength', 'armRootY', 'armSpacing', 'earSpacing', 'tailRootY']) if (differs(k)) need('1.4.5', `体型 ${k}`);
     for (const k of ['hindLegReach', 'hindLegRootX', 'hindLegRootY', 'hindLegWidth']) if (differs(k)) need('1.4.6', `体型 ${k}`);
+    if (differs('eyeSquint')) need('1.7.1', '眯眼程度 eyeSquint');
     if (items.some((it) => it && (it.space === 'leftArm' || it.space === 'rightArm'))) need('1.4.4', '胳膊上的花纹');
     if (items.some((it) => it && it.space === 'hindLeg')) need('1.4.5', '后腿上的花纹');
     for (const [k, fb] of [['headBody', 'body'], ['hindLeg', 'legs'], ['hindPaw', 'paws'], ['irisLeft', 'iris'], ['irisRight', 'iris'],

@@ -1,0 +1,35 @@
+{
+ "formatVersion": 2,
+ "minAppVersion": "1.7.1",
+ "name": "Chubby Black Cat",
+ "author": "KuroCat",
+ "palette": {
+  "body": "#161618",
+  "bodyShade": "#101013",
+  "legs": "#161618",
+  "paws": "#161618",
+  "earOuter": "#161618",
+  "earInner": "#2C262A",
+  "tail": "#161618",
+  "whiskers": "#E0E6EBAD",
+  "crease": "#D1EBE3C2"
+ },
+ "shape": {
+  "build": "standard",
+  "bodyWidth": 1.34,
+  "headScale": 1.08,
+  "cheekFullness": 1.24,
+  "neckWidth": 1.28,
+  "earSize": 0.86,
+  "earBaseWidth": 1.14,
+  "earPointiness": 0.72,
+  "earSpacing": 1.1,
+  "tailLength": 0.9,
+  "tailThickness": 1.42,
+  "pawStagger": 0.5,
+  "eyeSquint": 0.481
+ },
+ "headSurface": "dome",
+ "idleLegs": "chest",
+ "marks": []
+}

@@ -23,13 +23,17 @@ static SkinSpec accepts(const std::string& json) {
 
 int main() {
     // Templates + sample from the repo
-    for (const char* f : {"skins/black.kurocat", "skins/siamese.kurocat", "skins/shorthair.kurocat", "skins/orangeWhite.kurocat",
+    for (const char* f : {"skins/black.kurocat", "skins/chubbyBlack.kurocat", "skins/siamese.kurocat", "skins/shorthair.kurocat", "skins/orangeWhite.kurocat",
                           "skins/samples/curve-regions-demo.kurocat"}) {
         SkinSpec s; std::string err;
         bool ok = SkinSpec::loadFile(f, s, err);
         CHECK(ok, f);
         if (!ok) std::printf("      %s\n", err.c_str());
     }
+    SkinSpec chubby; std::string chubbyErr;
+    SkinSpec::loadFile("skins/chubbyBlack.kurocat", chubby, chubbyErr);
+    CHECK(chubby.shape.bodyWidth > 1.2f && chubby.shape.cheekFullness > 1.1f && chubby.shape.eyeSquint >= 0.35f && chubby.shape.eyeSquint <= 0.65f, "chubbyBlack chubby + squint shape");
+    CHECK(accepts(R"({"formatVersion":2,"name":"x","palette":{"body":"#000000"},"shape":{"eyeSquint":0.48}})").shape.eyeSquint == 0.48f, "eyeSquint exact parse");
     SkinSpec demo; std::string err;
     SkinSpec::loadFile("skins/samples/curve-regions-demo.kurocat", demo, err);
     CHECK(demo.regions.size() == 6 && demo.regions[0].flat.size() == 7 * 16, "sample regions flattened (16 segments per cubic)");
@@ -71,8 +75,8 @@ int main() {
 
     // Clamping, defaults, unknown fields, trimming, escapes, BOM, last-duplicate-wins
     SkinSpec c = accepts("\xEF\xBB\xBF" R"({"formatVersion":1,"name":"  胖\n橘 猫  ","palette":{"body":"#E39248","body":"#112233"},
-        "shape":{"bodyWidth":9,"headScale":-3,"tailLength":1.1},"unknownField":{"deep":[1,2,3]},"marks":[]})");
-    CHECK(c.shape.bodyWidth == 1.35f && c.shape.headScale == 0.90f && c.shape.tailLength == 1.1f, "shape clamping");
+        "shape":{"bodyWidth":9,"headScale":-3,"tailLength":1.1,"eyeSquint":2.5},"unknownField":{"deep":[1,2,3]},"marks":[]})");
+    CHECK(c.shape.bodyWidth == 1.35f && c.shape.headScale == 0.90f && c.shape.tailLength == 1.1f && c.shape.eyeSquint == 0.65f, "shape clamping");
     CHECK(c.name == "胖橘 猫", "name trimmed, control chars dropped, \\u escapes decoded");
     CHECK(c.palette.body.sameAs(SkinColor::rgba(0x11 / 255.0, 0x22 / 255.0, 0x33 / 255.0)), "duplicate key: last wins");
     CHECK(c.palette.legs.sameAs(c.palette.body) && c.palette.tail.sameAs(c.palette.body), "legs/tail default to body");

@@ -294,6 +294,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                        name: NSWorkspace.willSleepNotification, object: nil)
         nc.addObserver(self, selector: #selector(handleScreenOrSystemWake),
                        name: NSWorkspace.didWakeNotification, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(handleScreenParametersDidChange),
+            name: NSApplication.didChangeScreenParametersNotification, object: nil
+        )
+    }
+
+    @objc private func handleScreenParametersDidChange() {
+        overlayWindow?.reconcileDisplayChange()
     }
 
     @objc private func handleScreenOrSystemSleep() {
@@ -355,8 +363,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         lastFullscreenCheckTime = now
         fullscreenCheckInFlight = true
+        let overlayDisplayID = (overlayWindow.screen?.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)
+            .map { CGDirectDisplayID($0.uint32Value) }
         fullscreenCheckQueue.async { [weak self] in
-            let fs = Self.isOtherAppFullscreen()
+            let fs = Self.isOtherAppFullscreen(overlayDisplayID: overlayDisplayID)
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
                 self.fullscreenCheckInFlight = false
@@ -714,7 +724,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             || abs(physics.kbImpactY.value) > 0.01 || abs(physics.kbImpactTilt.value) > 0.01
             || physics.angerIntensity.value > 0.02 || physics.dizzyIntensity.value > 0.02
             || physics.scruffDizzyIntensity.value > 0.02 || physics.mousePressMiddle.value > 0.02
-            || wasYawning || physics.isYawning
+            || wasYawning || physics.isYawning || physics.yawnAmount > 0.01
             || (!isAsleep && (wasBlinking || physics.isBlinking || physics.musicIntensity > 0.01))
         let isActive = now - lastDirectInput < 0.8 || !input.activeKeys.isEmpty || physics.gamepad.keys != 0
             || mouseStartedMoving || mouseNearPet
@@ -795,7 +805,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // Quick Cat Skin switcher submenu
         let coatMenu = NSMenu()
         let library = SkinLibrary.shared
-        let customActive = library.skin(id: settings.customSkin) != nil
+        let chubbyBuiltInActive = (settings.customSkin == SkinSpec.chubbyBlackBuiltInId)
+        let customActive = chubbyBuiltInActive || (library.skin(id: settings.customSkin) != nil)
         for coat in CatCoatTheme.allCases {
             let coatTitle = coat.localizedName
             let item = NSMenuItem(title: coatTitle, action: #selector(selectCoatTheme(_:)), keyEquivalent: "")
@@ -804,6 +815,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             item.state = !customActive && settings.coatTheme == coat ? .on : .off
             coatMenu.addItem(item)
         }
+        let chubbyItem = NSMenuItem(title: SkinSpec.builtInChubbyBlack.localizedName, action: #selector(selectChubbyBlackBuiltIn), keyEquivalent: "")
+        chubbyItem.target = self
+        chubbyItem.state = chubbyBuiltInActive ? .on : .off
+        coatMenu.addItem(chubbyItem)
         if !library.skins.isEmpty {
             coatMenu.addItem(.separator())
             for skin in library.skins {
@@ -1444,7 +1459,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    private static func isOtherAppFullscreen() -> Bool {
+    private static func isOtherAppFullscreen(overlayDisplayID: CGDirectDisplayID?) -> Bool {
         guard let front = NSWorkspace.shared.frontmostApplication,
               front.processIdentifier != ProcessInfo.processInfo.processIdentifier,
               front.bundleIdentifier != "com.apple.finder" else {
@@ -1462,7 +1477,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard CGGetActiveDisplayList(displayCount, &displayIDs, &displayCount) == .success else {
             return false
         }
-        let displays = displayIDs.prefix(Int(displayCount)).map(CGDisplayBounds)
+        let activeIDs = Array(displayIDs.prefix(Int(displayCount)))
+        let displays = activeIDs.map(CGDisplayBounds)
+        let targetDisplayBounds = overlayDisplayID.flatMap { id in
+            activeIDs.contains(id) ? CGDisplayBounds(id) : nil
+        }
         let pid = front.processIdentifier
         for window in list {
             // Native fullscreen and browser video can use an elevated window layer.
@@ -1471,12 +1490,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                   (window[kCGWindowAlpha as String] as? Double ?? 1) > 0,
                   let bounds = window[kCGWindowBounds as String] as? [String: Any],
                   let rect = CGRect(dictionaryRepresentation: bounds as CFDictionary) else { continue }
-            if coversFullscreenDisplay(rect, displays: displays) { return true }
+            guard let coveredDisplay = fullscreenDisplayCovered(by: rect, displays: displays) else { continue }
+            if let targetDisplayBounds {
+                if coveredDisplay == targetDisplayBounds || windowCoversDisplay(rect, display: targetDisplayBounds) {
+                    return true
+                }
+            } else {
+                return true
+            }
         }
         return false
     }
 
-    private static func coversFullscreenDisplay(_ window: CGRect, displays: [CGRect]) -> Bool {
+    private static func windowCoversDisplay(_ window: CGRect, display: CGRect) -> Bool {
+        let tolerance: CGFloat = 2
+        return window.minX <= display.minX + tolerance && window.minY <= display.minY + tolerance
+            && window.maxX >= display.maxX - tolerance && window.maxY >= display.maxY - tolerance
+    }
+
+    private static func fullscreenDisplayCovered(by window: CGRect, displays: [CGRect]) -> CGRect? {
         var bestDisplay: CGRect?
         var bestOverlap: CGFloat = 0
         for display in displays {
@@ -1488,10 +1520,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 bestDisplay = display
             }
         }
-        guard let display = bestDisplay else { return false }
-        let tolerance: CGFloat = 2
-        return window.minX <= display.minX + tolerance && window.minY <= display.minY + tolerance
-            && window.maxX >= display.maxX - tolerance && window.maxY >= display.maxY - tolerance
+        guard let display = bestDisplay, windowCoversDisplay(window, display: display) else { return nil }
+        return display
     }
 
     @objc private func selectLanguage(_ sender: NSMenuItem) {
@@ -1610,6 +1640,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             alert.addButton(withTitle: L("知道了", "OK", "Понятно"))
             runModalAlert(alert)
         }
+    }
+
+    @objc private func selectChubbyBlackBuiltIn() {
+        CatSettings.shared.overrideSkinIris = false
+        CatSettings.shared.customSkin = SkinSpec.chubbyBlackBuiltInId
+        CatSettings.shared.eyeTheme = .neonChartreuse
+        purgeSkinCachesIfNeeded()
+        wakeToActive(immediateRedraw: true)
+        dressingRoom?.refresh()
+        settingsWindow?.refresh()
     }
 
     @objc private func selectCustomSkin(_ sender: NSMenuItem) {

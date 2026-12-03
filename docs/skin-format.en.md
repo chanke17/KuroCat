@@ -61,6 +61,7 @@ So that users always see "Please update first" instead of a cryptic error:
   | 1.5.0 | `renderStyle: "beagle"` |
   | 1.5.3 | More than 256 `marks` (limit 1024) |
   | 1.6.0 | `partTextures` (12-part transparent pixel textures), `partTextureOptions` |
+  | 1.7.1 | `shape.eyeSquint` (relaxed horizontal eye squint) |
 
   A shape parameter only counts as "used" when it **differs from its default**; a color only counts when it differs from its fallback (e.g. `hindLeg` vs `legs`).
 - When `minAppVersion` is above 1.5.2, `formatVersion: 2` is written, otherwise `1`. Version 1.5.2 and earlier only accept 1, so they immediately ask the user to update;
@@ -235,6 +236,7 @@ All defaults = today's Classic Black Cat. Scaling is always relative to the **cu
 | `hindLegRootX` / `hindLegRootY` | −24 – 24 | 0 | Hind-leg root position |
 | `hindLegWidth` | 0.60 – 1.60 | 1 | Hind-leg thickness |
 | `hindLegReach` | 0.65 – 1.50 | 1 | How far the hind leg reaches |
+| `eyeSquint` | 0 – 0.65 | 0 | Relaxed horizontal eye squint (narrower almond eyes with resting upper lids; eases open when hunting) |
 
 (The Skin Workshop's sliders may use narrower ranges; when reading a file, values are always clamped to the table above, the same on all three ports and the website, and `tests/rig/rules_test.mjs` checks this.)
 

@@ -537,7 +537,52 @@ static bool isOtherWindowFullscreen(LinuxApp& app) {
         if (atoms[i] == netWmFs) { isFs = true; break; }
     }
     XFree(stProp);
+    if (isFs && app.window) {
+        if (GdkWindow* gw = gtk_widget_get_window(app.window)) {
+            GdkMonitor* selfMon = gdk_display_get_monitor_at_window(gdkDpy, gw);
+            if (selfMon) {
+                gdk_x11_display_error_trap_push(gdkDpy);
+                Window rootRet = 0, childRet = 0;
+                int ax = 0, ay = 0, rx = 0, ry = 0;
+                unsigned int aw = 0, ah = 0, border = 0, depth = 0;
+                bool okGeom = XGetGeometry(dpy, activeWin, &rootRet, &ax, &ay, &aw, &ah, &border, &depth) != 0;
+                bool okPos = okGeom && XTranslateCoordinates(dpy, activeWin, DefaultRootWindow(dpy), 0, 0, &rx, &ry, &childRet) != 0;
+                bool hadErr = (gdk_x11_display_error_trap_pop(gdkDpy) != 0);
+                if (!hadErr && okPos) {
+                    GdkRectangle selfGeo = {};
+                    gdk_monitor_get_geometry(selfMon, &selfGeo);
+                    int scale = std::max(1, gdk_monitor_get_scale_factor(selfMon));
+                    int sx1 = selfGeo.x * scale, sy1 = selfGeo.y * scale;
+                    int sx2 = sx1 + selfGeo.width * scale, sy2 = sy1 + selfGeo.height * scale;
+                    int ax2 = rx + (int)aw, ay2 = ry + (int)ah;
+                    bool coversSelf = (rx <= sx1 + 2 && ry <= sy1 + 2 && ax2 >= sx2 - 2 && ay2 >= sy2 - 2);
+                    if (!coversSelf) isFs = false;
+                }
+            }
+        }
+    }
     return isFs;
+}
+
+static bool isRectVisibleOnAnyMonitor(int x, int y, int w, int h, int minOverlap = 40) {
+    GdkDisplay* dpy = gdk_display_get_default();
+    if (!dpy) return true;
+    int nMon = gdk_display_get_n_monitors(dpy);
+    if (nMon <= 0) return true;
+    int reqW = std::min(minOverlap, std::max(1, w));
+    int reqH = std::min(minOverlap, std::max(1, h));
+    for (int i = 0; i < nMon; ++i) {
+        GdkMonitor* mon = gdk_display_get_monitor(dpy, i);
+        if (!mon) continue;
+        GdkRectangle geo = {};
+        gdk_monitor_get_geometry(mon, &geo);
+        int ix1 = std::max(x, geo.x);
+        int iy1 = std::max(y, geo.y);
+        int ix2 = std::min(x + w, geo.x + geo.width);
+        int iy2 = std::min(y + h, geo.y + geo.height);
+        if (ix2 - ix1 >= reqW && iy2 - iy1 >= reqH) return true;
+    }
+    return false;
 }
 
 static void getDefaultOrigin(int w, int h, int& outX, int& outY) {
@@ -550,7 +595,7 @@ static void getDefaultOrigin(int w, int h, int& outX, int& outY) {
     outY = geo.y + geo.height - h - 16;
 }
 
-static void applyWindowScaleAndPos(LinuxApp& app, bool anchorBottomCenter) {
+static void applyWindowScaleAndPos(LinuxApp& app, bool anchorBottomCenter, bool persist = true) {
     int newW = (int)std::round(CatPhysics::CanvasWidth * app.settings.scale);
     int newH = (int)std::round(CatPhysics::CanvasHeight * app.settings.scale);
 
@@ -566,13 +611,19 @@ static void applyWindowScaleAndPos(LinuxApp& app, bool anchorBottomCenter) {
         getDefaultOrigin(newW, newH, x, y);
     }
 
-    app.settings.posX = x;
-    app.settings.posY = y;
+    if (!isRectVisibleOnAnyMonitor(x, y, newW, newH, 40)) {
+        getDefaultOrigin(newW, newH, x, y);
+    }
+
     gtk_window_resize(GTK_WINDOW(app.window), newW, newH);
     gtk_window_move(GTK_WINDOW(app.window), x, y);
     gtk_window_set_keep_above(GTK_WINDOW(app.window), app.settings.alwaysOnTop ? TRUE : FALSE);
     updateInputShape(app);
-    app.settings.save();
+    if (persist) {
+        app.settings.posX = x;
+        app.settings.posY = y;
+        app.settings.save();
+    }
 }
 
 static void openUrlInBrowser(const std::string& url) {
@@ -1157,6 +1208,7 @@ static GdkPixbuf* createCatTrayPixbuf() {
 // MARK: - Skins (built-in coats + imported .kurocat files)
 
 static const SkinSpec& activeSkin(const LinuxApp& app) {
+    if (app.settings.customSkin == "builtin:chubbyBlack") return builtInChubbyBlackSkin();
     if (!app.settings.customSkin.empty())
         if (const SkinSpec* s = app.skins.find(app.settings.customSkin)) return *s;
     return builtInSkin(app.settings.coatTheme);
@@ -1197,6 +1249,7 @@ static std::string localizedSkinName(const SkinSpec& skin) {
         if (skin.id == "builtin:3") return T("橘白猫", "Orange & White Cat", "Рыже-белый кот");
         if (skin.id == "builtin:4") return T("呆猫", "Dazed Cat", "Растерянный кот");
         if (skin.id == "builtin:5") return T("狸花猫", "Tabby Cat", "Полосатый кот");
+        if (skin.id == "builtin:chubbyBlack") return T("胖嘟嘟眯眼黑猫", "Chubby Black Cat", "Пухлый чёрный кот");
     }
     return skin.name;
 }
@@ -1792,10 +1845,11 @@ static void refreshSettingsWindow(LinuxApp& app) {
         gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(app.setCoatCombo), tr("挖煤暹罗猫", "Siamese Cat", "Сиамский кот"));
         gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(app.setCoatCombo), tr("美短（银虎斑加白）", "Silver Tabby Shorthair", "Серебристый табби с белым"));
         gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(app.setCoatCombo), tr("橘白猫", "Orange & White Cat", "Рыже-белый кот"));
-        int sel = (int)app.settings.coatTheme;
+        gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(app.setCoatCombo), tr("胖嘟嘟眯眼黑猫", "Chubby Black Cat", "Пухлый чёрный кот"));
+        int sel = (app.settings.customSkin == "builtin:chubbyBlack") ? 4 : (int)app.settings.coatTheme;
         for (size_t i = 0; i < app.skins.skins.size(); ++i) {
             gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(app.setCoatCombo), app.skins.skins[i].name.c_str());
-            if (!app.settings.customSkin.empty() && app.skins.skins[i].id == app.settings.customSkin) sel = 4 + (int)i;
+            if (!app.settings.customSkin.empty() && app.skins.skins[i].id == app.settings.customSkin) sel = 5 + (int)i;
         }
         gtk_combo_box_set_active(GTK_COMBO_BOX(app.setCoatCombo), sel);
     }
@@ -2053,9 +2107,13 @@ static void showSettingsWindow() {
                 g_app->settings.eyeTheme = coat == CatCoatTheme::Siamese ? EyeColorTheme::SiameseBlue :
                     (coat == CatCoatTheme::ClassicBlack ? EyeColorTheme::NeonChartreuse :
                     (coat == CatCoatTheme::Shorthair ? EyeColorTheme::ReferenceHazel : EyeColorTheme::WarmAmber));
-            } else if ((size_t)(idx - 4) < g_app->skins.skins.size()) {
+            } else if (idx == 4) {
                 g_app->settings.overrideSkinIris = false;
-                g_app->settings.customSkin = g_app->skins.skins[idx - 4].id;
+                g_app->settings.customSkin = "builtin:chubbyBlack";
+                g_app->settings.eyeTheme = EyeColorTheme::NeonChartreuse;
+            } else if ((size_t)(idx - 5) < g_app->skins.skins.size()) {
+                g_app->settings.overrideSkinIris = false;
+                g_app->settings.customSkin = g_app->skins.skins[idx - 5].id;
             }
             g_app->settings.save();
             updateInputShape(*g_app);
@@ -2671,7 +2729,8 @@ static void showPopupMenu(LinuxApp& app, GdkEventButton* evt) {
     // Quick Cat Skin switcher submenu
     {
         GtkWidget* sub = gtk_menu_new();
-        bool customActive = app.skins.find(app.settings.customSkin) != nullptr;
+        bool chubbyBuiltInActive = (app.settings.customSkin == "builtin:chubbyBlack");
+        bool customActive = chubbyBuiltInActive || (app.skins.find(app.settings.customSkin) != nullptr);
         auto addCoat = [&](const char* lbl, CatCoatTheme c) {
             GtkWidget* it = gtk_check_menu_item_new_with_label(lbl);
             gtk_check_menu_item_set_active(GTK_CHECK_MENU_ITEM(it), !customActive && app.settings.coatTheme == c);
@@ -2693,6 +2752,15 @@ static void showPopupMenu(LinuxApp& app, GdkEventButton* evt) {
         addCoat(tr("挖煤暹罗猫", "Siamese Cat", "Сиамский кот"), CatCoatTheme::Siamese);
         addCoat(tr("美短（银虎斑加白）", "Silver Tabby Shorthair", "Серебристый табби с белым"), CatCoatTheme::Shorthair);
         addCoat(tr("橘白猫", "Orange & White Cat", "Рыже-белый кот"), CatCoatTheme::OrangeWhite);
+        {
+            GtkWidget* it = gtk_check_menu_item_new_with_label(tr("胖嘟嘟眯眼黑猫", "Chubby Black Cat", "Пухлый чёрный кот"));
+            gtk_check_menu_item_set_active(GTK_CHECK_MENU_ITEM(it), chubbyBuiltInActive);
+            g_signal_connect(it, "activate", G_CALLBACK(+[](GtkMenuItem*, gpointer) {
+                g_app->settings.eyeTheme = EyeColorTheme::NeonChartreuse;
+                selectCustomSkin(*g_app, "builtin:chubbyBlack");
+            }), nullptr);
+            gtk_menu_shell_append(GTK_MENU_SHELL(sub), it);
+        }
         if (!app.skins.skins.empty()) gtk_menu_shell_append(GTK_MENU_SHELL(sub), gtk_separator_menu_item_new());
         for (const SkinSpec& s : app.skins.skins) {
             GtkWidget* it = gtk_check_menu_item_new_with_label(s.name.c_str());
@@ -2915,6 +2983,15 @@ static gboolean onButtonPress(GtkWidget*, GdkEventButton* evt, gpointer) {
                 return TRUE;
             }
         }
+        GdkDisplay* dpy = gtk_widget_get_display(g_app->window);
+        if (dpy && !GDK_IS_X11_DISPLAY(dpy)) {
+            // Pure Wayland forbids client-side gtk_window_move(); delegate to the compositor
+            // so the user can freely drag the cat across monitors.
+            gtk_window_begin_move_drag(GTK_WINDOW(g_app->window), (gint)evt->button,
+                                       (gint)std::lround(evt->x_root), (gint)std::lround(evt->y_root),
+                                       evt->time);
+            return TRUE;
+        }
         g_app->isDragging = true;
         g_app->dragStartRootX = evt->x_root;
         g_app->dragStartRootY = evt->y_root;
@@ -3067,6 +3144,7 @@ static guint desiredFrameIntervalMs(const LinuxApp& app) {
         || app.physics.dizzyIntensity.value > 0.02f
         || app.physics.angerIntensity.value > 0.02f
         || app.physics.petHeadIntensity > 0.02f || app.physics.petBodyIntensity > 0.02f
+        || app.physics.isYawning_ || app.physics.yawnAmount > 0.01f
         || app.physics.isSkinSwapping();
     if (busy) return 33;
     // Headphone nod/sway is continuous motion: keep it at 30fps instead of the 20fps idle rate (#52).
@@ -3529,7 +3607,7 @@ static gboolean onFrameTick(gpointer) {
         uint64_t activeKeyHash = 0;
         bool lmb = false, rmb = false, omb = false;
         float cursorX = 0.0f, cursorY = 0.0f;
-        float sleepiness = 0.0f, breathOffset = 0.0f, blinkProg = 0.0f;
+        float sleepiness = 0.0f, breathOffset = 0.0f, blinkProg = 0.0f, yawnAmount = 0.0f;
         float earTwitch = 0.0f;
         float hunt = 0.0f, dizzy = 0.0f, anger = 0.0f, petHead = 0.0f, petBody = 0.0f;
         size_t floatingKeycaps = 0, tabletTrail = 0;
@@ -3552,6 +3630,9 @@ static gboolean onFrameTick(gpointer) {
         || ph.isSkinSwapping() || s_lastDrawn.skinSwapping != ph.isSkinSwapping()
         || want < 50
         || g_app->isDragging || g_app->isRotating || g_app->activeResizeCorner >= 0 || g_app->demoActive
+        || ph.scruffDrag.value > 0.005f || ph.scruffDropTimer > 0.005f
+        || std::fabs(ph.scruffSwing.value) > 0.005f || std::fabs(ph.scruffSwingY.value) > 0.005f
+        || std::fabs(ph.scruffTailSwing.value) > 0.005f || ph.scruffDizzyIntensity.value > 0.01f
         || s_lastDrawn.winW != winW || s_lastDrawn.winH != winH
         || s_lastDrawn.skinId != curSkin.id || s_lastDrawn.kbSkinId != kbId
         || !nearEq(s_lastDrawn.scale, st.scale) || !nearEq(s_lastDrawn.rotationDeg, st.rotationDeg)
@@ -3571,6 +3652,7 @@ static gboolean onFrameTick(gpointer) {
         || !nearEq(s_lastDrawn.sleepiness, ph.sleepiness)
         || !nearEq(s_lastDrawn.breathOffset, ph.breathingOffset())
         || !nearEq(s_lastDrawn.blinkProg, ph.blinkProgress())
+        || !nearEq(s_lastDrawn.yawnAmount, ph.yawnAmount)
         || !nearEq(s_lastDrawn.earTwitch, ph.earTwitch.value)
         || !nearEq(s_lastDrawn.hunt, ph.huntIntensity.value)
         || !nearEq(s_lastDrawn.dizzy, ph.dizzyIntensity.value)
@@ -3602,6 +3684,7 @@ static gboolean onFrameTick(gpointer) {
         s_lastDrawn.sleepiness = ph.sleepiness;
         s_lastDrawn.breathOffset = ph.breathingOffset();
         s_lastDrawn.blinkProg = ph.blinkProgress();
+        s_lastDrawn.yawnAmount = ph.yawnAmount;
         s_lastDrawn.earTwitch = ph.earTwitch.value;
         s_lastDrawn.hunt = ph.huntIntensity.value;
         s_lastDrawn.dizzy = ph.dizzyIntensity.value;
@@ -3783,6 +3866,14 @@ int main(int argc, char** argv) {
         if (g_app) refreshWindowGeometry(*g_app);
         return FALSE;
     }), nullptr);
+    if (screen) {
+        g_signal_connect(screen, "monitors-changed", G_CALLBACK(+[](GdkScreen*, gpointer) {
+            if (!g_app || !g_app->window || g_app->isDragging || g_app->isRotating || g_app->activeResizeCorner >= 0) return;
+            if (g_app->settings.obsCaptureMode > 0 && g_app->settings.obsHideDesktop) return;
+            applyWindowScaleAndPos(*g_app, false, false);
+            refreshWindowGeometry(*g_app);
+        }), nullptr);
+    }
     g_signal_connect(app.window, "destroy", G_CALLBACK(gtk_main_quit), nullptr);
     enableSkinDrop(app.window, true, true); // .kurocat / .kurokb / keyboard.json dropped onto the cat is imported and worn right away
     g_signal_connect(app.window, "realize", G_CALLBACK(+[](GtkWidget* w, gpointer) {

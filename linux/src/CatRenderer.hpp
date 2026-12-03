@@ -236,6 +236,38 @@ inline const SkinSpec& builtInSkin(CatCoatTheme coat) {
     return skins[(size_t)i];
 }
 
+inline const SkinSpec& builtInChubbyBlackSkin() {
+    static const SkinSpec s = [] {
+        SkinSpec k;
+        k.id = "builtin:chubbyBlack";
+        k.name = "胖嘟嘟眯眼黑猫";
+        k.builtIn = true;
+        const SkinColor black = SkinColor::hex(0x161618);
+        k.palette.body = k.palette.legs = k.palette.paws = k.palette.earOuter = k.palette.tail = black;
+        k.palette.bodyShade = SkinColor::hex(0x101013);
+        k.palette.earInner = SkinColor::hex(0x2C262A);
+        k.palette.whiskers = SkinColor::rgba(0xE0 / 255.0, 0xE6 / 255.0, 0xEB / 255.0, 0xAD / 255.0);
+        k.palette.crease = SkinColor::rgba(0xD1 / 255.0, 0xEB / 255.0, 0xE3 / 255.0, 0xC2 / 255.0);
+        k.shape.build = SkinBuild::Standard;
+        k.shape.bodyWidth = 1.34f;
+        k.shape.headScale = 1.08f;
+        k.shape.cheekFullness = 1.24f;
+        k.shape.neckWidth = 1.28f;
+        k.shape.earSize = 0.86f;
+        k.shape.earBaseWidth = 1.14f;
+        k.shape.earPointiness = 0.72f;
+        k.shape.earSpacing = 1.1f;
+        k.shape.tailLength = 0.9f;
+        k.shape.tailThickness = 1.42f;
+        k.shape.pawStagger = 0.5f;
+        k.shape.eyeSquint = 0.48f;
+        k.headSurface = SkinHeadSurface::Dome;
+        k.idleLegsTinted = false;
+        return k;
+    }();
+    return s;
+}
+
 class CatRenderer {
 public:
     static CatHitZone hitTest(Pt p, const CatPhysics& physics, const SkinSpec& skin) {
@@ -3228,7 +3260,24 @@ private:
             cairo_stroke(cr);
         }
         if (usesPatternedMuzzle(skin)) drawPatternedMuzzle(cr, yawRad, pitchRad);
-        if (physics.yawnAmount > 0.03f) drawYawnMouth(cr, yawRad, pitchRad, physics.yawnAmount, skin);
+        if (physics.yawnAmount > 0.03f) {
+            double yawn = std::clamp((double)physics.yawnAmount, 0.0, 1.0);
+            if (yawn > 0.20) {
+                double blushAlpha = std::min(1.0, (yawn - 0.20) / 0.45);
+                cairo_set_source_rgba(cr, 1.0, 174.0 / 255.0, 194.0 / 255.0, (98.0 / 255.0) * blushAlpha);
+                for (float side : { -1.0f, 1.0f }) {
+                    Pt cheek = projectHead3D(side * 20.5f, 8.8f, 28.0f, yawRad, pitchRad);
+                    cairo_save(cr);
+                    cairo_translate(cr, cheek.x, cheek.y);
+                    cairo_scale(cr, 5.2, 2.6);
+                    cairo_new_path(cr);
+                    cairo_arc(cr, 0.0, 0.0, 1.0, 0.0, PI * 2.0);
+                    cairo_fill(cr);
+                    cairo_restore(cr);
+                }
+            }
+            drawYawnMouth(cr, yawRad, pitchRad, (float)yawn, skin);
+        }
         drawWhiskers3D(cr, yawRad, pitchRad, physics, skin);
 
         // Pulsing red anime anger vein (💢) when typing super fast
@@ -3261,117 +3310,78 @@ private:
 
     static void drawYawnMouth(cairo_t* cr, float yawRad, float pitchRad, float yawn, const SkinSpec& skin) {
         double y = std::clamp(yawn, 0.0f, 1.0f);
-        Pt c = projectHead3D(0.0f, (float)(16.2 + y * 2.2), 30.2f, yawRad, pitchRad);
-        double rx = 3.0 + y * 6.2;
-        double ry = 1.6 + y * 8.2;
+        Pt c = projectHead3D(0.0f, (float)(15.6 + y * 2.0), 30.2f, yawRad, pitchRad);
+        double rx = 2.5 + y * 4.8;
+        double ry = 1.6 + y * 6.4;
 
-        // Wide upper lip, narrower rounded lower jaw — true inverted-triangle (▼) cute cat yawn
+        // Soft, plump rounded kitty yawn with gentle :3 upper-lip dip (cute & cozy, never sharp/scary)
         auto mouthPath = [&]() {
             cairo_new_path(cr);
-            cairo_move_to(cr, 0.0, -ry * 0.86);
-            cairo_curve_to(cr, rx * 0.62, -ry * 0.88, rx * 1.06, -ry * 0.64, rx * 0.96, -ry * 0.18);
-            cairo_curve_to(cr, rx * 0.84, ry * 0.34, rx * 0.42, ry * 0.96, 0.0, ry * 1.02);
-            cairo_curve_to(cr, -rx * 0.42, ry * 0.96, -rx * 0.84, ry * 0.34, -rx * 0.96, -ry * 0.18);
-            cairo_curve_to(cr, -rx * 1.06, -ry * 0.64, -rx * 0.62, -ry * 0.88, 0.0, -ry * 0.86);
+            cairo_move_to(cr, 0.0, -ry * 0.72);
+            cairo_curve_to(cr, rx * 0.34, -ry * 0.94, rx * 0.94, -ry * 0.76, rx * 0.98, -ry * 0.14);
+            cairo_curve_to(cr, rx * 1.00, ry * 0.56, rx * 0.56, ry * 0.98, 0.0, ry * 0.98);
+            cairo_curve_to(cr, -rx * 0.56, ry * 0.98, -rx * 1.00, ry * 0.56, -rx * 0.98, -ry * 0.14);
+            cairo_curve_to(cr, -rx * 0.94, -ry * 0.76, -rx * 0.34, -ry * 0.94, 0.0, -ry * 0.72);
             cairo_close_path(cr);
         };
 
         cairo_save(cr);
         cairo_translate(cr, c.x, c.y);
 
+        // Warm pastel dusty-rose interior
         mouthPath();
-        cairo_set_source_rgba(cr, 0.76, 0.18, 0.24, 0.98);
+        cairo_set_source_rgba(cr, 214.0 / 255.0, 134.0 / 255.0, 152.0 / 255.0, 248.0 / 255.0);
         cairo_fill(cr);
 
         cairo_save(cr);
         mouthPath();
         cairo_clip(cr);
 
-        // Inner upper-palate cavity shadow
+        // Soft muted rose-mauve upper depth
         cairo_save(cr);
-        cairo_translate(cr, 0.0, -ry * 0.33);
-        cairo_scale(cr, rx * 0.54, ry * 0.47);
-        cairo_set_source_rgba(cr, 0.48, 0.08, 0.14, 0.60);
+        cairo_translate(cr, 0.0, -ry * 0.42);
+        cairo_scale(cr, rx * 0.62, ry * 0.46);
+        cairo_set_source_rgba(cr, 178.0 / 255.0, 102.0 / 255.0, 120.0 / 255.0, 115.0 / 255.0);
         cairo_arc(cr, 0.0, 0.0, 1.0, 0.0, PI * 2.0);
         cairo_fill(cr);
         cairo_restore(cr);
 
-        cairo_save(cr);
-        cairo_translate(cr, 0.0, -ry * 0.24);
-        cairo_scale(cr, rx * 0.34, ry * 0.28);
-        cairo_set_source_rgba(cr, 0.36, 0.05, 0.10, 0.40);
-        cairo_arc(cr, 0.0, 0.0, 1.0, 0.0, PI * 2.0);
-        cairo_fill(cr);
-        cairo_restore(cr);
-
-        // Cute pink tongue curling gently upward/forward from the wider lower jaw
-        if (y > 0.18) {
-            double tAlpha = std::min(1.0, (y - 0.18) / 0.32);
-            cairo_set_source_rgba(cr, 0.96, 0.48, 0.56, 0.95 * tAlpha);
+        // Plump baby-pink mochi tongue rising gently from the bottom
+        if (y > 0.16) {
+            double tAlpha = std::min(1.0, (y - 0.16) / 0.30);
+            cairo_set_source_rgba(cr, 1.0, 190.0 / 255.0, 206.0 / 255.0, (244.0 / 255.0) * tAlpha);
             cairo_new_path(cr);
-            cairo_move_to(cr, -rx * 0.72, ry * 0.62);
-            cairo_curve_to(cr, -rx * 0.66, ry * 0.14, -rx * 0.26, ry * 0.06, 0.0, ry * 0.22);
-            cairo_curve_to(cr, rx * 0.26, ry * 0.06, rx * 0.66, ry * 0.14, rx * 0.72, ry * 0.62);
-            quadCurveTo(cr, rx * 0.72, ry * 0.62, 0.0, ry * 1.24, -rx * 0.72, ry * 0.62);
+            cairo_move_to(cr, -rx * 0.80, ry * 0.66);
+            cairo_curve_to(cr, -rx * 0.72, ry * 0.14, -rx * 0.28, ry * 0.06, 0.0, ry * 0.20);
+            cairo_curve_to(cr, rx * 0.28, ry * 0.06, rx * 0.72, ry * 0.14, rx * 0.80, ry * 0.66);
+            quadCurveTo(cr, rx * 0.80, ry * 0.66, 0.0, ry * 1.26, -rx * 0.80, ry * 0.66);
             cairo_close_path(cr);
             cairo_fill(cr);
 
             cairo_save(cr);
-            cairo_translate(cr, 0.0, ry * 0.28);
-            cairo_scale(cr, rx * 0.34, ry * 0.12);
-            cairo_set_source_rgba(cr, 1.0, 0.72, 0.78, 0.48 * tAlpha);
+            cairo_translate(cr, 0.0, ry * 0.31);
+            cairo_scale(cr, rx * 0.34, ry * 0.13);
+            cairo_set_source_rgba(cr, 1.0, 232.0 / 255.0, 238.0 / 255.0, (155.0 / 255.0) * tAlpha);
             cairo_arc(cr, 0.0, 0.0, 1.0, 0.0, PI * 2.0);
             cairo_fill(cr);
             cairo_restore(cr);
 
             cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
-            cairo_set_source_rgba(cr, 0.78, 0.25, 0.34, 0.50 * tAlpha);
+            cairo_set_source_rgba(cr, 224.0 / 255.0, 140.0 / 255.0, 160.0 / 255.0, (110.0 / 255.0) * tAlpha);
             cairo_set_line_width(cr, 0.85);
             cairo_new_path(cr);
             cairo_move_to(cr, 0.0, ry * 0.22);
             cairo_line_to(cr, 0.0, ry * 0.50);
             cairo_stroke(cr);
-
-            cairo_set_source_rgba(cr, 0.72, 0.20, 0.29, 0.45 * tAlpha);
-            cairo_set_line_width(cr, 0.95);
-            cairo_new_path(cr);
-            cairo_move_to(cr, -rx * 0.42, ry * 0.56);
-            quadCurveTo(cr, -rx * 0.42, ry * 0.56, 0.0, ry * 0.42, rx * 0.42, ry * 0.56);
-            cairo_stroke(cr);
-        }
-
-        if (y > 0.28) {
-            double fScale = std::min(1.0, (y - 0.28) / 0.32);
-            cairo_set_source_rgba(cr, 1.0, 0.99, 0.96, 0.98);
-            double uBaseY = -ry * 0.68, uLen = (2.1 + y * 1.9) * fScale, uHW = (0.95 + y * 0.42) * fScale;
-            for (double sign : { -1.0, 1.0 }) {
-                double fx = sign * rx * 0.26;
-                cairo_new_path(cr);
-                cairo_move_to(cr, fx - uHW, uBaseY - 0.8);
-                cairo_line_to(cr, fx + uHW, uBaseY - 0.8);
-                cairo_line_to(cr, fx - sign * 0.18, uBaseY + uLen);
-                cairo_close_path(cr);
-                cairo_fill(cr);
-            }
-            double lBaseY = ry * 0.84, lLen = (1.4 + y * 1.2) * fScale, lHW = (0.78 + y * 0.30) * fScale;
-            for (double sign : { -1.0, 1.0 }) {
-                double fx = sign * rx * 0.42;
-                cairo_new_path(cr);
-                cairo_move_to(cr, fx - lHW, lBaseY + 0.8);
-                cairo_line_to(cr, fx + lHW, lBaseY + 0.8);
-                cairo_line_to(cr, fx - sign * 0.12, lBaseY - lLen);
-                cairo_close_path(cr);
-                cairo_fill(cr);
-            }
         }
         cairo_restore(cr);
 
         mouthPath();
-        if (isClassicBlack(skin) || skin.colorpoint() || skin.palette.body.luminance() < 0.45)
-            cairo_set_source_rgba(cr, 0.42, 0.08, 0.12, 0.85);
+        if (isClassicBlack(skin) || skin.colorpoint() || skin.palette.body.luminance() < 0.25)
+            cairo_set_source_rgba(cr, 168.0 / 255.0, 96.0 / 255.0, 114.0 / 255.0, 145.0 / 255.0);
         else
-            cairo_set_source_rgba(cr, 0.56, 0.22, 0.26, 0.72);
-        cairo_set_line_width(cr, 1.0);
+            cairo_set_source_rgba(cr, 184.0 / 255.0, 114.0 / 255.0, 130.0 / 255.0, 130.0 / 255.0);
+        cairo_set_line_width(cr, 0.85);
         cairo_stroke(cr);
         cairo_restore(cr);
     }
@@ -3467,6 +3477,18 @@ private:
             return;
         }
 
+        if (physics.yawnAmount > 0.58f && scruffStartle < 0.15) {
+            setCol(cr, closedLidCol);
+            cairo_set_line_width(cr, 2.5);
+            cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
+            cairo_new_path(cr);
+            cairo_move_to(cr, -9.2, 2.2);
+            quadCurveTo(cr, -9.2, 2.2, -sign * 1.2, -3.4, 9.2, 2.2);
+            cairo_stroke(cr);
+            cairo_restore(cr);
+            return;
+        }
+
         if (physics.isBlissfulSquint()) {
             setCol(cr, eyeCol);
             cairo_new_path(cr);
@@ -3489,12 +3511,14 @@ private:
         }
 
         double hunt = std::clamp(std::max((double)physics.huntIntensity.value, scruffWide * 0.94), 0.0, 1.0);
-        cairo_rotate(cr, sign * (0.06 * (1.0 - hunt * 0.6)));
+        double squint = std::clamp((double)skin.shape.eyeSquint, 0.0, 0.65);
+        double activeSquint = squint * (1.0 - hunt * 0.72);
+        cairo_rotate(cr, sign * (0.06 * (1.0 - activeSquint * 0.55) * (1.0 - hunt * 0.6)));
 
         bool siameseBlue = !customIris && eyeTheme == EyeColorTheme::SiameseBlue;
         bool isSiameseEye = buildOf(skin).sleekEyes && siameseBlue;
-        double rx = isSiameseEye ? (11.4 + hunt * 1.3) : (12.0 + hunt * 1.1);
-        double ry = isSiameseEye ? (9.8 + hunt * 2.0) : (10.8 + hunt * 1.8);
+        double rx = (isSiameseEye ? (11.4 + hunt * 1.3) : (12.0 + hunt * 1.1)) * (1.0 + activeSquint * 0.10);
+        double ry = (isSiameseEye ? (9.8 + hunt * 2.0) : (10.8 + hunt * 1.8)) * (1.0 - activeSquint * 0.36);
 
         cairo_save(cr);
         cairo_new_path(cr);
@@ -3502,7 +3526,9 @@ private:
         cairo_clip(cr);
 
         // Clip the opening before drawing; never repaint the face through the oval.
-        double closure = std::clamp(std::max((double)physics.effectiveEyeClosure(), scruffStartle * 0.44), 0.0, 1.0);
+        double baseClosure = std::clamp(std::max((double)physics.effectiveEyeClosure(), scruffStartle * 0.44), 0.0, 1.0);
+        double squintLid = activeSquint * 0.56;
+        double closure = squintLid + (1.0 - squintLid) * baseClosure;
         if (closure >= 1.0) {
             cairo_restore(cr);
             cairo_restore(cr);
@@ -3544,7 +3570,7 @@ private:
 
         Pt gaze = physics.eyeGaze.point();
         double px = gaze.x * (4.2 - hunt * 1.2);
-        double py = gaze.y * (3.6 - hunt * 1.0);
+        double py = gaze.y * (3.6 - hunt * 1.0) + squintLid * ry * 0.55;
         const SkinPartTexture* irisTex = skin.partTexture(isLeft ? "leftIris" : "rightIris");
         bool hidePupilOpt = skin.partTextureOptions.hideDefaultPupil;
         if (irisTex) {

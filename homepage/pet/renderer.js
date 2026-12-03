@@ -1876,12 +1876,16 @@
     }
 
     const hunt = clamp(Math.max(state.huntIntensity, sWide * 0.94), 0, 1);
-    ctx.rotate(sign * (0.06 * (1 - hunt * 0.6)));
+    const squint = clamp((skin.shape && skin.shape.eyeSquint) || 0, 0, 0.65);
+    const activeSquint = squint * (1 - hunt * 0.72);
+    ctx.rotate(sign * (0.06 * (1 - activeSquint * 0.55) * (1 - hunt * 0.6)));
     const isSiameseEye = getBuild(skin).sleekEyes && siameseBlue;
-    const rx = isSiameseEye ? 11.4 + hunt * 1.3 : 12.0 + hunt * 1.1;
-    const ry = isSiameseEye ? 9.8 + hunt * 2.0 : 10.8 + hunt * 1.8;
+    const rx = (isSiameseEye ? 11.4 + hunt * 1.3 : 12.0 + hunt * 1.1) * (1 + activeSquint * 0.10);
+    const ry = (isSiameseEye ? 9.8 + hunt * 2.0 : 10.8 + hunt * 1.8) * (1 - activeSquint * 0.36);
 
-    const closure = clamp(Math.max(state.blinkProgress, state.sleepiness * 0.92, sStartle * 0.44), 0, 1);
+    const baseClosure = clamp(Math.max(state.blinkProgress, state.sleepiness * 0.92, sStartle * 0.44), 0, 1);
+    const squintLid = activeSquint * 0.56;
+    const closure = squintLid + (1 - squintLid) * baseClosure;
     if (closure >= 0.99) {
       ctx.restore();
       return;
@@ -1923,7 +1927,7 @@
     ctx.fillRect(-rx - 1, -ry - 1, rx * 2 + 2, ry * 2 + 2);
 
     const px = state.eyeGazeX * (4.2 - hunt * 1.2);
-    const py = state.eyeGazeY * (3.6 - hunt * 1.0);
+    const py = state.eyeGazeY * (3.6 - hunt * 1.0) + squintLid * ry * 0.55;
     const irisTex = getPartTextureSource(skin, isLeft ? 'leftIris' : 'rightIris');
     const hidePupilOpt = !!(skin.partTextureOptions && skin.partTextureOptions.hideDefaultPupil);
     if (irisTex) {
@@ -8910,7 +8914,7 @@
     const ctx = off.getContext('2d');
     const baseShape = (currentSkin && currentSkin.shape) ? { ...currentSkin.shape } : {
       build: 'standard', bodyWidth: 1, headScale: 1, cheekFullness: 1, neckWidth: 1,
-      earSize: 1, earBaseWidth: 1, earPointiness: 1, tailLength: 1, tailThickness: 1, pawStagger: 0
+      earSize: 1, earBaseWidth: 1, earPointiness: 1, tailLength: 1, tailThickness: 1, pawStagger: 0, eyeSquint: 0
     };
     const guideSkin = {
       shape: baseShape,

@@ -296,7 +296,9 @@ final class CatSettings {
         if key == cachedSkinKey && lib.revision == cachedSkinRev, let cached = cachedSkinValue {
             return cached
         }
-        let resolved = lib.skin(id: customSkin) ?? SkinSpec.builtIn(coatTheme)
+        let resolved = (customSkin == SkinSpec.chubbyBlackBuiltInId)
+            ? SkinSpec.builtInChubbyBlack
+            : (lib.skin(id: customSkin) ?? SkinSpec.builtIn(coatTheme))
         cachedSkinKey = key
         cachedSkinRev = lib.revision
         cachedSkinValue = resolved
@@ -801,11 +803,23 @@ final class CatPhysics {
     }
     private(set) var musicIntensity: CGFloat = 0 // 0 = no headphones, 1 = wearing headphones & vibing
     private(set) var musicPhase: CGFloat = 0     // continuous beat phase (~112 BPM)
-    private(set) var yawnAmount: CGFloat = 0 // 0 = closed, 1 = peak wide yawn before sleep
+    private(set) var yawnAmount: CGFloat = 0 // 0 = closed, 1 = peak wide yawn
     private var yawnTimer: CGFloat = 0
     private(set) var isYawning = false
+    private var isCasualYawn = false
     private var hasYawnedThisIdle = false
+    private var casualYawnClock: CGFloat = 0
+    private var nextCasualYawnTime: CGFloat = 60.0
     private var sleepZCooldown: CGFloat = 0
+
+    private func cancelCasualYawnIfActive() {
+        guard isCasualYawn else { return }
+        if yawnTimer < 0.70 {
+            nextCasualYawnTime = min(nextCasualYawnTime, casualYawnClock + 5.0)
+        }
+        isYawning = false
+        isCasualYawn = false
+    }
 
     // Recent key memory so fast single taps linger visibly (~140ms)
     private var recentLeftKey: (key: PhysicalKey, time: CFTimeInterval)?
@@ -1010,6 +1024,7 @@ final class CatPhysics {
             scruffDragAccumX += dragDx
             scruffDragAccumY += dragDy
             sleepiness = 0
+            cancelCasualYawnIfActive()
             dizzyTimer = 0
             fastMouseDuration = 0
         } else {
@@ -1095,6 +1110,7 @@ final class CatPhysics {
         lastPetTime = now
         petCursorCanvasPos = canvasPoint
         sleepiness = 0
+        cancelCasualYawnIfActive()
 
         let energy = min(delta / 26.0, 0.35)
         if isHead {
@@ -1164,6 +1180,7 @@ final class CatPhysics {
 
     private func stepSingle(dt: CGFloat, now: CFTimeInterval, windowFrameInScreen: CGRect, scripted: ScriptedFrameInput?) {
         time += dt
+        casualYawnClock += dt
 
         let engine = InputEngine.shared
         let kpm = CGFloat(engine.currentKPM)
@@ -1202,7 +1219,7 @@ final class CatPhysics {
             }
         }
 
-        // 2. Sleepy idle detection (+ cute yawn right before drifting off to sleep!)
+        // 2. Sleepy idle detection + occasional spontaneous yawn while relaxed
         if gamepadConnected && (!hadGamepad || gamepad.keys != 0 || abs(gamepad.x)+abs(gamepad.y) > 0.04) {
             lastGamepadActivity = now
         }
@@ -1210,28 +1227,52 @@ final class CatPhysics {
         let lastAnyActivity = max(max(curLastKeyTime, curLastMouseMove), max(lastPetTime,lastGamepadActivity))
         let alwaysHunt = CatSettings.shared.alwaysHunt
         let idleSeconds = !alwaysHunt && lastAnyActivity > 0 ? (now - lastAnyActivity) : 0
+        let yawnBlockedMood = isScruffDragging
+            || sleepiness >= 0.60 || lieIntensity.value >= 0.30
+            || angerIntensity.value >= 0.25
+            || dizzyTimer > 0 || scruffDizzyTimer > 0 || dizzyIntensity.value >= 0.25
+            || petHeadIntensity >= 0.25 || petBodyIntensity >= 0.25
         if activeKeys.isEmpty && idleSeconds > 42 && !isYawning && !hasYawnedThisIdle {
             isYawning = true
+            isCasualYawn = false
             hasYawnedThisIdle = true
             yawnTimer = 0
+            nextCasualYawnTime = casualYawnClock + 60.0
+        } else if scripted == nil && !isYawning && !yawnBlockedMood && casualYawnClock >= nextCasualYawnTime {
+            isYawning = true
+            isCasualYawn = true
+            yawnTimer = 0
+            nextCasualYawnTime = casualYawnClock + 60.0
         }
-        if !activeKeys.isEmpty || idleSeconds < 5 {
-            isYawning = false
+        if idleSeconds < 5 {
             hasYawnedThisIdle = false
+        }
+        let cancelYawnNow = isScruffDragging
+            || angerIntensity.value >= 0.35
+            || dizzyTimer > 0 || scruffDizzyTimer > 0 || dizzyIntensity.value >= 0.25
+            || petHeadIntensity >= 0.35 || petBodyIntensity >= 0.35
+        if isYawning && cancelYawnNow {
+            if isCasualYawn {
+                cancelCasualYawnIfActive()
+            } else {
+                isYawning = false
+                isCasualYawn = false
+            }
             yawnAmount = max(0, yawnAmount - dt * 6.0)
         } else if isYawning {
             yawnTimer += dt
-            if yawnTimer < 0.65 {
-                let u = yawnTimer / 0.65
+            if yawnTimer < 0.55 {
+                let u = yawnTimer / 0.55
                 yawnAmount = u * u * (3 - 2 * u)
-            } else if yawnTimer < 1.55 {
+            } else if yawnTimer < 1.80 {
                 yawnAmount = 1.0
-            } else if yawnTimer < 2.35 {
-                let u = (2.35 - yawnTimer) / 0.80
+            } else if yawnTimer < 2.55 {
+                let u = (2.55 - yawnTimer) / 0.75
                 yawnAmount = u * u * (3 - 2 * u)
             } else {
                 yawnAmount = 0
                 isYawning = false
+                isCasualYawn = false
             }
         } else {
             yawnAmount = max(0, yawnAmount - dt * 4.0)
@@ -1280,6 +1321,7 @@ final class CatPhysics {
                 fastMouseDuration = 0
                 huntIntensity.target = 0
                 sleepiness = 0
+                cancelCasualYawnIfActive()
             }
         } else if dizzyTimer <= 0 {
             fastMouseDuration = max(0, fastMouseDuration - dt * 1.5)
@@ -1335,18 +1377,21 @@ final class CatPhysics {
         if isScruffDragging {
             scruffHoldTime += dt
             scruffDropTimer = 0
-            let frameScale = (1.0 / 60.0) / max(dt, 1.0 / 120.0)
+            let frameScale = (1.0 / 60.0) / max(dt, 1.0 / 240.0)
             let instDx = scruffDragAccumX * frameScale
             let instDy = scruffDragAccumY * frameScale
             scruffDragAccumX = 0
             scruffDragAccumY = 0
-            scruffDragDx = scruffDragDx * 0.52 + instDx * 0.85
-            scruffDragDy = scruffDragDy * 0.52 + instDy * 0.85
+            let dragAlpha = 1.0 - pow(0.52, dt * 60.0)
+            let dragGain: CGFloat = 0.85 / 0.48
+            scruffDragDx += (instDx * dragGain - scruffDragDx) * dragAlpha
+            scruffDragDy += (instDy * dragGain - scruffDragDy) * dragAlpha
         } else {
             scruffDropTimer = max(0, scruffDropTimer - dt)
             if scruffDrag.value < 0.02 { scruffHoldTime = 0 }
-            scruffDragDx *= 0.80
-            scruffDragDy *= 0.80
+            let releaseDecay = pow(0.80, dt * 60.0)
+            scruffDragDx *= releaseDecay
+            scruffDragDy *= releaseDecay
         }
         scruffDrag.target = isScruffDragging ? 1.0 : 0.0
         // Positive scruffSwing when dragged right (+dx) rotates dangling tips left (trailing behind motion)
@@ -1723,14 +1768,14 @@ final class CatPhysics {
         bodyShiftX.target = max(-16, min(16, targetShiftX))
         bodyTilt.target = max(-0.12, min(0.12, targetBodyTilt)) + scruffSwing.value * scruff
         // Keep body sleek & natural during lie/dizzy (zero fat distortion; renderer handles smooth rigid fall & forward sprawl!)
-        bodySquash.target = 1.0 - hunt * 0.11 + scruff * 0.16
+        bodySquash.target = 1.0 - hunt * 0.11 + scruff * 0.16 + yawnAmount * 0.045
 
         let classicSleepBlend: CGFloat = ["builtin:0", "builtin:1", "builtin:2", "builtin:3"].contains(CatSettings.shared.activeSkin.id)
             ? lie * lie * (3.0 - 2.0 * lie) : 0
         headOffsetY.target = ((leftPawTyping || rightPawTyping) ? 3.5 : (sleepiness * 5.0 * (1.0 - classicSleepBlend) + hunt * 10.5))
             - scruff * 10.0
         earFold.target = max(petHeadIntensity * 0.7, petBodyIntensity * 0.45) + sleepiness * 0.25 * (1.0 - classicSleepBlend) - hunt * 0.18
-            + scruff * 0.35 + anger * 0.45 + dizzy * 0.35
+            + scruff * 0.35 + anger * 0.45 + dizzy * 0.35 + yawnAmount * 0.22
         earTwitch.target = 0
 
         bodyShiftX.step(dt: dt, stiffness: 140, damping: 18)
@@ -1816,7 +1861,7 @@ final class CatPhysics {
             headPitch.target = 0.45 * sleepiness * (1.0 - classicSleepBlend)
         } else {
             headYaw.target = max(-1.0, min(1.0, lookTargetX))
-            headPitch.target = max(-1.0, min(1.0, lookTargetY + musicNod))
+            headPitch.target = max(-1.0, min(1.0, lookTargetY + musicNod - yawnAmount * 0.24))
         }
         let headStiff: CGFloat = 88 + hunt * 75
         let headDamp: CGFloat = 14.5 + hunt * 4.5
@@ -1973,7 +2018,7 @@ struct SkinShape: Hashable {
     var build: SkinBuild = .standard
     var bodyWidth: CGFloat = 1, headScale: CGFloat = 1, earSize: CGFloat = 1, earBaseWidth: CGFloat = 1, earPointiness: CGFloat = 1, earSpacing: CGFloat = 1
     var tailLength: CGFloat = 1, tailThickness: CGFloat = 1, tailRootY: CGFloat = 0
-    var cheekFullness: CGFloat = 1, neckWidth: CGFloat = 1, pawStagger: CGFloat = 1
+    var cheekFullness: CGFloat = 1, neckWidth: CGFloat = 1, pawStagger: CGFloat = 1, eyeSquint: CGFloat = 0
     var armSpacing: CGFloat = 1, armLength: CGFloat = 1, armRootY: CGFloat = 0
     var hindLegRootX: CGFloat = 0, hindLegRootY: CGFloat = 0, hindLegWidth: CGFloat = 1, hindLegReach: CGFloat = 1
 }
@@ -2032,6 +2077,7 @@ extension SkinSpec {
         case "builtin:1": return L(name, "Siamese Cat", "Сиамский кот")
         case "builtin:2": return L(name, "Silver Tabby Shorthair", "Серебристый табби с белым")
         case "builtin:3": return L(name, "Orange & White Cat", "Рыже-белый кот")
+        case "builtin:chubbyBlack": return L(name, "Chubby Black Cat", "Пухлый чёрный кот")
         default: return name
         }
     }
@@ -2102,6 +2148,38 @@ struct SkinSpec {
     // MARK: Built-in coats (exact colours of the pre-SkinSpec CoreGraphics renderer)
 
     static func builtIn(_ coat: CatCoatTheme) -> SkinSpec { builtIns[coat] ?? builtIns[.classicBlack]! }
+
+    static let chubbyBlackBuiltInId = "builtin:chubbyBlack"
+
+    static let builtInChubbyBlack: SkinSpec = {
+        var k = SkinSpec(id: chubbyBlackBuiltInId, name: "胖嘟嘟眯眼黑猫", builtIn: true)
+        let black = SkinColor.hex(0x161618)
+        k.palette.body = black
+        k.palette.bodyShade = SkinColor.hex(0x101013)
+        k.palette.legs = black
+        k.palette.paws = black
+        k.palette.earOuter = black
+        k.palette.earInner = SkinColor.hex(0x2C262A)
+        k.palette.tail = black
+        k.palette.whiskers = SkinColor.rgba(0xE0 / 255.0, 0xE6 / 255.0, 0xEB / 255.0, 0xAD / 255.0)
+        k.palette.crease = SkinColor.rgba(0xD1 / 255.0, 0xEB / 255.0, 0xE3 / 255.0, 0xC2 / 255.0)
+        k.shape.build = .standard
+        k.shape.bodyWidth = 1.34
+        k.shape.headScale = 1.08
+        k.shape.cheekFullness = 1.24
+        k.shape.neckWidth = 1.28
+        k.shape.earSize = 0.86
+        k.shape.earBaseWidth = 1.14
+        k.shape.earPointiness = 0.72
+        k.shape.earSpacing = 1.1
+        k.shape.tailLength = 0.9
+        k.shape.tailThickness = 1.42
+        k.shape.pawStagger = 0.5
+        k.shape.eyeSquint = 0.48
+        k.headSurface = .dome
+        k.idleLegsTinted = false
+        return k
+    }()
 
     private static let builtIns: [CatCoatTheme: SkinSpec] = {
         let black = SkinColor.rgba(0.085, 0.085, 0.095)
@@ -2320,6 +2398,7 @@ struct SkinSpec {
             spec.shape.hindLegRootY = try number(sh["hindLegRootY"], "shape.hindLegRootY", -24, 24, 0)
             spec.shape.hindLegWidth = try number(sh["hindLegWidth"], "shape.hindLegWidth", 0.60, 1.60, 1)
             spec.shape.hindLegReach = try number(sh["hindLegReach"], "shape.hindLegReach", 0.65, 1.50, 1)
+            spec.shape.eyeSquint = try number(sh["eyeSquint"], "shape.eyeSquint", 0.0, 0.65, 0)
         }
         if let pg = root["partGradients"] as? [String: Any] {
             for (k, vAny) in pg {

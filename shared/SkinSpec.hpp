@@ -62,7 +62,7 @@ struct SkinShape {
     SkinBuild build = SkinBuild::Standard;
     float bodyWidth = 1, headScale = 1, earSize = 1, earBaseWidth = 1, earPointiness = 1, earSpacing = 1;
     float tailLength = 1, tailThickness = 1, tailRootY = 0;
-    float cheekFullness = 1, neckWidth = 1, pawStagger = 1;
+    float cheekFullness = 1, neckWidth = 1, pawStagger = 1, eyeSquint = 0;
     float armSpacing = 1, armLength = 1, armRootY = 0;
     float hindLegRootX = 0, hindLegRootY = 0, hindLegWidth = 1, hindLegReach = 1;
 };
@@ -588,7 +588,8 @@ inline bool SkinSpec::parse(const std::string& bytes, SkinSpec& out, std::string
             !number(c, sh->get("hindLegRootX"), "shape.hindLegRootX", -24.0, 24.0, h.hindLegRootX) ||
             !number(c, sh->get("hindLegRootY"), "shape.hindLegRootY", -24.0, 24.0, h.hindLegRootY) ||
             !number(c, sh->get("hindLegWidth"), "shape.hindLegWidth", 0.60, 1.60, h.hindLegWidth) ||
-            !number(c, sh->get("hindLegReach"), "shape.hindLegReach", 0.65, 1.50, h.hindLegReach)) { error = c.error; return false; }
+            !number(c, sh->get("hindLegReach"), "shape.hindLegReach", 0.65, 1.50, h.hindLegReach) ||
+            !number(c, sh->get("eyeSquint"), "shape.eyeSquint", 0.0, 0.65, h.eyeSquint)) { error = c.error; return false; }
     }
     if (const Value* pg = root.get("partGradients"); pg && pg->type == Value::JObject) {
         for (size_t i = 0; i < pg->keys.size(); ++i) {
