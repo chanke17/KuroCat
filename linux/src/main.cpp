@@ -82,7 +82,7 @@ struct LinuxApp {
     FocusTimer focusTimer;
     guint focusTimerSource = 0;
     GtkWidget* timerCompletion = nullptr;
-    bool timerDurationPromptOpen = false;
+    bool timerPromptOpen = false;
     InputEngine input;
     KeySoundPlayer keySound;
     PasswordFocus passwordFocus;
@@ -2677,6 +2677,7 @@ static double focusTimerNow() {
 static void updateFocusTimer(LinuxApp& app) {
     const auto phase = app.focusTimer.phase();
     if (!app.focusTimer.finishIfDue(focusTimerNow())) return;
+    gtk_widget_queue_draw(app.drawArea);
 
     if (app.timerCompletion) gtk_widget_destroy(app.timerCompletion);
     app.timerCompletion = gtk_message_dialog_new(nullptr, GtkDialogFlags(0), GTK_MESSAGE_INFO, GTK_BUTTONS_NONE,
@@ -2693,63 +2694,132 @@ static void updateFocusTimer(LinuxApp& app) {
     if (auto* display = gdk_display_get_default()) gdk_display_beep(display);
 }
 
-static int askCountdownMinutes() {
-    GtkWidget* dialog = gtk_dialog_new_with_buttons(T("开始倒计时", "Start Countdown", "Запустить отсчёт"),
-        nullptr, GTK_DIALOG_MODAL, T("取消", "Cancel", "Отмена"), GTK_RESPONSE_CANCEL,
-        T("开始", "Start", "Запустить"), GTK_RESPONSE_ACCEPT, nullptr);
+static GtkWidget* makeTimerDialog(const char* title, const char* accept) {
+    GtkWidget* dialog = gtk_dialog_new_with_buttons(title, nullptr, GTK_DIALOG_MODAL,
+        T("取消", "Cancel", "Отмена"), GTK_RESPONSE_CANCEL, accept, GTK_RESPONSE_ACCEPT, nullptr);
     gtk_window_set_keep_above(GTK_WINDOW(dialog), TRUE);
     gtk_dialog_set_default_response(GTK_DIALOG(dialog), GTK_RESPONSE_ACCEPT);
-    GtkWidget* content = gtk_dialog_get_content_area(GTK_DIALOG(dialog));
-    gtk_container_set_border_width(GTK_CONTAINER(content), 12);
-    GtkWidget* hint = gtk_label_new(T("请输入分钟数（1–1440）。", "Enter minutes (1–1440).", "Введите минуты (1–1440)."));
+    gtk_container_set_border_width(GTK_CONTAINER(gtk_dialog_get_content_area(GTK_DIALOG(dialog))), 12);
+    return dialog;
+}
+
+static GtkWidget* timerEntry(const std::string& value) {
     GtkWidget* entry = gtk_entry_new();
-    gtk_entry_set_text(GTK_ENTRY(entry), "10");
-    gtk_entry_set_input_purpose(GTK_ENTRY(entry), GTK_INPUT_PURPOSE_DIGITS);
+    gtk_entry_set_text(GTK_ENTRY(entry), value.c_str());
+    gtk_entry_set_width_chars(GTK_ENTRY(entry), 7);
     gtk_entry_set_activates_default(GTK_ENTRY(entry), TRUE);
+    return entry;
+}
+
+static int askCountdownMinutes() {
+    GtkWidget* dialog = makeTimerDialog(T("自定义倒计时", "Custom Countdown", "Свой отсчёт"), T("开始", "Start", "Запустить"));
+    GtkWidget* content = gtk_dialog_get_content_area(GTK_DIALOG(dialog));
+    GtkWidget* hint = gtk_label_new(T("输入时长 h:mm（0:01–24:00）。", "Enter a duration in h:mm (0:01–24:00).",
+        "Введите длительность в формате ч:мм (0:01–24:00)."));
+    GtkWidget* entry = timerEntry("0:10");
+    gtk_widget_set_halign(entry, GTK_ALIGN_START);
     gtk_box_pack_start(GTK_BOX(content), hint, FALSE, FALSE, 4);
     gtk_box_pack_start(GTK_BOX(content), entry, FALSE, FALSE, 4);
     gtk_widget_show_all(content);
     gtk_widget_grab_focus(entry);
     gtk_editable_select_region(GTK_EDITABLE(entry), 0, -1);
-
     int minutes = 0;
     while (gtk_dialog_run(GTK_DIALOG(dialog)) == GTK_RESPONSE_ACCEPT) {
-        const char* input = gtk_entry_get_text(GTK_ENTRY(entry));
-        char* end = nullptr;
-        const auto value = g_ascii_strtoll(input, &end, 10);
-        while (g_ascii_isspace(*end)) ++end;
-        if (*end == '\0' && value >= 1 && value <= FocusTimer::maxMinutes) {
-            minutes = static_cast<int>(value);
-            break;
-        }
-        gtk_label_set_text(GTK_LABEL(hint), T("请输入 1–1440 之间的整数。", "Enter a whole number from 1 to 1440.",
-            "Введите целое число от 1 до 1440."));
+        minutes = FocusTimer::parseDuration(gtk_entry_get_text(GTK_ENTRY(entry)));
+        if (minutes != 0) break;
+        gtk_label_set_text(GTK_LABEL(hint), T("请输入 0:01–24:00 之间的有效时长。", "Enter a valid duration from 0:01 to 24:00.",
+            "Введите допустимое время от 0:01 до 24:00."));
+        gtk_widget_grab_focus(entry);
     }
     gtk_widget_destroy(dialog);
     return minutes;
+}
+
+static void editPomodoroSettings(LinuxApp& app) {
+    using namespace focus_timer_menu;
+    const int lang = app.settings.language;
+    GtkWidget* dialog = makeTimerDialog(pomodoroSettingsTitle(lang), T("保存", "Save", "Сохранить"));
+    GtkWidget* content = gtk_dialog_get_content_area(GTK_DIALOG(dialog));
+    GtkWidget* hint = gtk_label_new(pomodoroSettingsHint(lang));
+    GtkWidget* grid = gtk_grid_new();
+    gtk_grid_set_row_spacing(GTK_GRID(grid), 7);
+    gtk_grid_set_column_spacing(GTK_GRID(grid), 12);
+    gtk_box_pack_start(GTK_BOX(content), hint, FALSE, FALSE, 6);
+    gtk_box_pack_start(GTK_BOX(content), grid, FALSE, FALSE, 6);
+
+    const auto fields = pomodoroFields(lang);
+    std::array<GtkWidget*, fields.size()> entries{};
+    for (size_t i = 0; i < fields.size(); ++i) {
+        const auto& field = fields[i];
+        GtkWidget* label = gtk_label_new(field.label);
+        gtk_widget_set_halign(label, GTK_ALIGN_START);
+        gtk_grid_attach(GTK_GRID(grid), label, 0, static_cast<int>(i), 1, 1);
+        const int value = app.settings.pomodoro.*(field.value);
+        entries[i] = timerEntry(field.duration ? FocusTimer::durationText(value) : std::to_string(value));
+        gtk_grid_attach(GTK_GRID(grid), entries[i], 1, static_cast<int>(i), 1, 1);
+    }
+    gtk_widget_show_all(content);
+    gtk_widget_grab_focus(entries.front());
+    while (gtk_dialog_run(GTK_DIALOG(dialog)) == GTK_RESPONSE_ACCEPT) {
+        PomodoroSettings settings;
+        for (size_t i = 0; i < fields.size(); ++i) {
+            const char* text = gtk_entry_get_text(GTK_ENTRY(entries[i]));
+            int& value = settings.*(fields[i].value);
+            if (fields[i].duration) {
+                value = FocusTimer::parseDuration(text, PomodoroSettings::maxPhaseMinutes);
+            } else {
+                char* end = nullptr;
+                const auto rounds = g_ascii_strtoll(text, &end, 10);
+                while (g_ascii_isspace(*end)) ++end;
+                value = *end == '\0' && rounds >= 1 && rounds <= PomodoroSettings::maxRounds ? static_cast<int>(rounds) : 0;
+            }
+        }
+        if (settings.valid()) {
+            app.settings.pomodoro = settings;
+            app.settings.save();
+            break;
+        }
+        const auto error = std::string(T("请检查输入。", "Check the values. ", "Проверьте значения. ")) + pomodoroSettingsHint(lang);
+        gtk_label_set_text(GTK_LABEL(hint), error.c_str());
+    }
+    gtk_widget_destroy(dialog);
 }
 
 static void performFocusTimerAction(LinuxApp& app, focus_timer_menu::Action action) {
     using Action = focus_timer_menu::Action;
     updateFocusTimer(app);
     const double now = focusTimerNow();
+    const bool wasRunning = app.focusTimer.state() == FocusTimer::State::Running;
     switch (action) {
         case Action::Countdown: {
-            if (app.timerDurationPromptOpen) return;
-            app.timerDurationPromptOpen = true;
+            if (app.timerPromptOpen) return;
+            app.timerPromptOpen = true;
             const int minutes = askCountdownMinutes();
-            app.timerDurationPromptOpen = false;
+            app.timerPromptOpen = false;
             if (minutes == 0 || !app.focusTimer.startCountdown(minutes, focusTimerNow())) return;
             break;
         }
-        case Action::Pomodoro: app.focusTimer.startPomodoro(now); break;
+        case Action::Quick5:
+        case Action::Quick15:
+        case Action::Quick30:
+            app.focusTimer.startCountdown(focus_timer_menu::quickMinutes[static_cast<int>(action) - static_cast<int>(Action::Quick5)], now);
+            break;
+        case Action::Pomodoro: app.focusTimer.startPomodoro(now, app.settings.pomodoro); break;
         case Action::Pause: app.focusTimer.pause(now); break;
         case Action::Resume: app.focusTimer.resume(now); break;
         case Action::Next: app.focusTimer.startNext(now); break;
         case Action::Cancel: app.focusTimer.cancel(); break;
+        case Action::Settings:
+            if (app.timerPromptOpen) return;
+            app.timerPromptOpen = true;
+            editPomodoroSettings(app);
+            app.timerPromptOpen = false;
+            return;
     }
+    const bool running = app.focusTimer.state() == FocusTimer::State::Running;
+    if (wasRunning != running) gtk_widget_queue_draw(app.drawArea);
     if (app.timerCompletion) gtk_widget_destroy(app.timerCompletion);
-    if (app.focusTimer.state() == FocusTimer::State::Running) {
+    if (running) {
         if (app.focusTimerSource != 0) return;
         app.focusTimerSource = g_timeout_add(250, +[](gpointer data) -> gboolean {
             auto& app = *static_cast<LinuxApp*>(data);
@@ -2806,7 +2876,11 @@ static void showPopupMenu(LinuxApp& app, GdkEventButton* evt) {
     {
         updateFocusTimer(app);
         GtkWidget* sub = gtk_menu_new();
-        focus_timer_menu::addActions(app.focusTimer, lang, [&](const std::string& label, std::optional<focus_timer_menu::Action> action) {
+        focus_timer_menu::addActions(app.focusTimer, app.settings.pomodoro, lang, [&](const std::string& label, std::optional<focus_timer_menu::Action> action) {
+            if (label.empty()) {
+                gtk_menu_shell_append(GTK_MENU_SHELL(sub), gtk_separator_menu_item_new());
+                return;
+            }
             GtkWidget* item = gtk_menu_item_new_with_label(label.c_str());
             if (action) {
                 g_signal_connect(item, "activate", G_CALLBACK(+[](GtkMenuItem*, gpointer data) {
@@ -3064,6 +3138,9 @@ static gboolean onDraw(GtkWidget* widget, cairo_t* cr, gpointer) {
     cairo_save(cr);
     cairo_scale(cr, (double)w / CatPhysics::CanvasWidth, (double)h / CatPhysics::CanvasHeight);
     CatRenderer::draw(cr, g_app->physics, g_app->settings, activeSkin(*g_app), activeKeyboardSkin(*g_app));
+    if (peek <= 0.01f && g_app->focusTimer.state() == FocusTimer::State::Running) {
+        CatRenderer::drawTimerClock(cr, g_app->settings);
+    }
     cairo_restore(cr);
     return FALSE;
 }

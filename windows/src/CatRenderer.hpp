@@ -771,6 +771,25 @@ public:
         g.Restore(st);
     }
 
+    static void drawTimerClock(Gdiplus::Graphics& g, const CatSettings& settings) {
+        using namespace Gdiplus;
+        float x, y;
+        kurorig::timerClockCenter(settings.flipHorizontal, settings.rotationDeg, x, y);
+        const auto state = g.Save();
+        g.TranslateTransform(x, y);
+        for (const auto& ellipse : kurorig::TimerClockEllipses) {
+            SolidBrush fill(Color(0xFF000000u | ellipse.color));
+            g.FillEllipse(&fill, ellipse.x, ellipse.y, ellipse.width, ellipse.height);
+        }
+        for (const auto& line : kurorig::TimerClockLines) {
+            Pen stroke(Color(0xFF000000u | line.color), line.width);
+            stroke.SetStartCap(LineCapRound);
+            stroke.SetEndCap(LineCapRound);
+            g.DrawLine(&stroke, line.x1, line.y1, line.x2, line.y2);
+        }
+        g.Restore(state);
+    }
+
     static void drawGamepad(Gdiplus::Graphics& g, float seatX, const CatPhysics& physics, bool outline) {
         using namespace Gdiplus;
         const auto& pad = physics.gamepad;

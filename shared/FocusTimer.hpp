@@ -3,20 +3,66 @@
 #include <algorithm>
 #include <cmath>
 #include <string>
+#include <string_view>
+
+struct PomodoroSettings {
+    static constexpr int maxPhaseMinutes = 180;
+    static constexpr int maxRounds = 12;
+
+    int focusMinutes = 25;
+    int shortBreakMinutes = 5;
+    int longBreakMinutes = 15;
+    int rounds = 4;
+
+    bool valid() const {
+        const auto validMinutes = [](int minutes) { return minutes >= 1 && minutes <= maxPhaseMinutes; };
+        return validMinutes(focusMinutes) && validMinutes(shortBreakMinutes) && validMinutes(longBreakMinutes)
+            && rounds >= 1 && rounds <= maxRounds;
+    }
+};
 
 class FocusTimer {
 public:
     enum class Phase { Countdown, Focus, ShortBreak, LongBreak };
     enum class State { Idle, Running, Paused, Ready, Finished };
     static constexpr int maxMinutes = 1440;
-    static constexpr int focusMinutes = 25;
-    static constexpr int shortBreakMinutes = 5;
-    static constexpr int longBreakMinutes = 15;
-    static constexpr int roundsPerCycle = 4;
+
+    static std::string durationText(int minutes) {
+        return std::to_string(minutes / 60) + ":" + twoDigits(minutes % 60);
+    }
+
+    // Return zero for invalid input. Timer durations always have at least one minute.
+    static int parseDuration(std::string_view text, int maximum = maxMinutes) {
+        constexpr std::string_view whitespace = " \t\r\n";
+        const auto first = text.find_first_not_of(whitespace);
+        if (first == std::string_view::npos) return 0;
+        text = text.substr(first, text.find_last_not_of(whitespace) - first + 1);
+        const auto colon = text.find(':');
+        if ((colon != 1 && colon != 2) || text.size() != colon + 3) return 0;
+        int hours = 0;
+        for (size_t i = 0; i < colon; ++i) {
+            if (text[i] < '0' || text[i] > '9') return 0;
+            hours = hours * 10 + text[i] - '0';
+        }
+        const char tens = text[colon + 1], ones = text[colon + 2];
+        if (tens < '0' || tens > '5' || ones < '0' || ones > '9') return 0;
+        const int minutes = hours * 60 + (tens - '0') * 10 + (ones - '0');
+        return minutes <= maximum ? minutes : 0;
+    }
 
     State state() const { return state_; }
     Phase phase() const { return phase_; }
     int round() const { return round_; }
+    int roundsPerCycle() const { return pomodoro_.rounds; }
+    int phaseMinutes() const {
+        switch (phase_) {
+            case Phase::Focus: return pomodoro_.focusMinutes;
+            case Phase::ShortBreak: return pomodoro_.shortBreakMinutes;
+            case Phase::LongBreak: return pomodoro_.longBreakMinutes;
+            case Phase::Countdown: return 0;
+        }
+        return 0;
+    }
 
     bool startCountdown(int minutes, double now) {
         if (state_ != State::Idle && state_ != State::Finished) return false;
@@ -26,21 +72,17 @@ public:
         return true;
     }
 
-    void startPomodoro(double now) {
+    void startPomodoro(double now, const PomodoroSettings& settings = {}) {
         if (state_ != State::Idle && state_ != State::Finished) return;
+        if (!settings.valid()) return;
+        pomodoro_ = settings;
         round_ = 1;
         phase_ = Phase::Focus;
-        start(focusMinutes, now);
+        start(phaseMinutes(), now);
     }
 
     void startNext(double now) {
-        if (state_ != State::Ready) return;
-        switch (phase_) {
-            case Phase::Focus: start(focusMinutes, now); break;
-            case Phase::ShortBreak: start(shortBreakMinutes, now); break;
-            case Phase::LongBreak: start(longBreakMinutes, now); break;
-            case Phase::Countdown: break;
-        }
+        if (state_ == State::Ready) start(phaseMinutes(), now);
     }
 
     void pause(double now) {
@@ -65,7 +107,10 @@ public:
 
     std::string remainingText(double now) const {
         int seconds = secondsRemaining(now);
-        return std::to_string(seconds / 60) + (seconds % 60 < 10 ? ":0" : ":") + std::to_string(seconds % 60);
+        if (seconds >= 3600) {
+            return std::to_string(seconds / 3600) + ":" + twoDigits(seconds / 60 % 60) + ":" + twoDigits(seconds % 60);
+        }
+        return std::to_string(seconds / 60) + ":" + twoDigits(seconds % 60);
     }
 
     bool finishIfDue(double now) {
@@ -74,7 +119,7 @@ public:
         switch (phase_) {
             case Phase::Countdown: state_ = State::Finished; break;
             case Phase::Focus:
-                phase_ = round_ == roundsPerCycle ? Phase::LongBreak : Phase::ShortBreak;
+                phase_ = round_ == pomodoro_.rounds ? Phase::LongBreak : Phase::ShortBreak;
                 break;
             case Phase::ShortBreak:
                 ++round_;
@@ -89,6 +134,10 @@ public:
     }
 
 private:
+    static std::string twoDigits(int value) {
+        return (value < 10 ? "0" : "") + std::to_string(value);
+    }
+
     void start(int minutes, double now) {
         deadline_ = now + minutes * 60;
         state_ = State::Running;
@@ -97,6 +146,7 @@ private:
     State state_ = State::Idle;
     Phase phase_ = Phase::Countdown;
     int round_ = 1;
+    PomodoroSettings pomodoro_;
     double deadline_ = 0;
     double pausedSeconds_ = 0;
 };

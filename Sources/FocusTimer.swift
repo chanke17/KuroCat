@@ -1,5 +1,21 @@
 import Foundation
 
+struct PomodoroSettings {
+    static let maxPhaseMinutes = 180
+    static let maxRounds = 12
+
+    var focusMinutes = 25
+    var shortBreakMinutes = 5
+    var longBreakMinutes = 15
+    var rounds = 4
+
+    var isValid: Bool {
+        let minutes = 1...Self.maxPhaseMinutes
+        return minutes.contains(focusMinutes) && minutes.contains(shortBreakMinutes)
+            && minutes.contains(longBreakMinutes) && (1...Self.maxRounds).contains(rounds)
+    }
+}
+
 struct FocusTimer {
     enum Phase {
         case countdown, focus, shortBreak, longBreak
@@ -10,14 +26,35 @@ struct FocusTimer {
     }
 
     static let maxMinutes = 1440
-    static let focusMinutes = 25
-    static let shortBreakMinutes = 5
-    static let longBreakMinutes = 15
-    static let roundsPerCycle = 4
+
+    static func durationText(_ minutes: Int) -> String {
+        String(format: "%d:%02d", minutes / 60, minutes % 60)
+    }
+
+    static func parseDuration(_ input: String, maximum: Int = maxMinutes) -> Int? {
+        let parts = input.trimmingCharacters(in: .whitespacesAndNewlines).split(separator: ":", omittingEmptySubsequences: false)
+        guard parts.count == 2, (1...2).contains(parts[0].utf8.count), parts[1].utf8.count == 2,
+              parts.allSatisfy({ $0.utf8.allSatisfy { (48...57).contains($0) } }),
+              let hours = Int(parts[0]), let minutes = Int(parts[1]), minutes < 60 else { return nil }
+        let duration = hours * 60 + minutes
+        return (1...maximum).contains(duration) ? duration : nil
+    }
 
     private(set) var state = State.idle
     private(set) var phase = Phase.countdown
     private(set) var round = 1
+    private var pomodoro = PomodoroSettings()
+
+    var roundsPerCycle: Int { pomodoro.rounds }
+    var phaseMinutes: Int {
+        switch phase {
+        case .focus: return pomodoro.focusMinutes
+        case .shortBreak: return pomodoro.shortBreakMinutes
+        case .longBreak: return pomodoro.longBreakMinutes
+        case .countdown: return 0
+        }
+    }
+
     private var deadline: TimeInterval = 0
     private var pausedSeconds: TimeInterval = 0
 
@@ -30,21 +67,16 @@ struct FocusTimer {
         return true
     }
 
-    mutating func startPomodoro(now: TimeInterval) {
-        guard state == .idle || state == .finished else { return }
+    mutating func startPomodoro(now: TimeInterval, settings: PomodoroSettings = PomodoroSettings()) {
+        guard (state == .idle || state == .finished), settings.isValid else { return }
+        pomodoro = settings
         round = 1
         phase = .focus
-        start(minutes: Self.focusMinutes, now: now)
+        start(minutes: phaseMinutes, now: now)
     }
 
     mutating func startNext(now: TimeInterval) {
-        guard state == .ready else { return }
-        switch phase {
-        case .focus: start(minutes: Self.focusMinutes, now: now)
-        case .shortBreak: start(minutes: Self.shortBreakMinutes, now: now)
-        case .longBreak: start(minutes: Self.longBreakMinutes, now: now)
-        case .countdown: break
-        }
+        if state == .ready { start(minutes: phaseMinutes, now: now) }
     }
 
     mutating func pause(now: TimeInterval) {
@@ -73,6 +105,9 @@ struct FocusTimer {
 
     func remainingText(now: TimeInterval) -> String {
         let seconds = secondsRemaining(now: now)
+        if seconds >= 3600 {
+            return String(format: "%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
+        }
         return String(format: "%d:%02d", seconds / 60, seconds % 60)
     }
 
@@ -82,7 +117,7 @@ struct FocusTimer {
         state = .ready
         switch phase {
         case .countdown: state = .finished
-        case .focus: phase = round == Self.roundsPerCycle ? .longBreak : .shortBreak
+        case .focus: phase = round == pomodoro.rounds ? .longBreak : .shortBreak
         case .shortBreak:
             round += 1
             phase = .focus

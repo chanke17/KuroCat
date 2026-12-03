@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <optional>
 
 #include "FocusTimer.hpp"
@@ -7,7 +8,35 @@
 
 namespace focus_timer_menu {
 
-enum class Action { Countdown, Pomodoro, Pause, Resume, Next, Cancel };
+enum class Action { Countdown, Quick5, Quick15, Quick30, Pomodoro, Pause, Resume, Next, Cancel, Settings };
+
+inline constexpr std::array<int, 3> quickMinutes = {5, 15, 30};
+
+struct PomodoroField {
+    const char* label;
+    int PomodoroSettings::*value;
+    bool duration;
+};
+
+inline std::array<PomodoroField, 4> pomodoroFields(int lang) {
+    using kuro_i18n::pick;
+    return {{
+        {pick(lang, "专注", "Focus", "Фокус"), &PomodoroSettings::focusMinutes, true},
+        {pick(lang, "短休息", "Short break", "Короткий перерыв"), &PomodoroSettings::shortBreakMinutes, true},
+        {pick(lang, "长休息", "Long break", "Длинный перерыв"), &PomodoroSettings::longBreakMinutes, true},
+        {pick(lang, "长休息前的专注轮数", "Focus rounds before a long break", "Раунды до длинного перерыва"), &PomodoroSettings::rounds, false}
+    }};
+}
+
+inline const char* pomodoroSettingsTitle(int lang) {
+    return kuro_i18n::pick(lang, "番茄钟设置", "Pomodoro Settings", "Настройки Помодоро");
+}
+
+inline const char* pomodoroSettingsHint(int lang) {
+    return kuro_i18n::pick(lang, "时长格式为 h:mm（0:01–3:00），轮数为 1–12。",
+        "Use h:mm for durations (0:01–3:00) and 1–12 for rounds.",
+        "Время в формате ч:мм (0:01–3:00), число раундов — от 1 до 12.");
+}
 
 inline const char* title(int lang) {
     return kuro_i18n::pick(lang, "计时器", "Timer", "Таймер");
@@ -49,26 +78,37 @@ inline std::string menuTitle(const FocusTimer& timer, double now, int lang) {
 }
 
 template <typename Add>
-void addActions(const FocusTimer& timer, int lang, Add add) {
+void addActions(const FocusTimer& timer, const PomodoroSettings& settings, int lang, Add add) {
     using State = FocusTimer::State;
     using Phase = FocusTimer::Phase;
     using kuro_i18n::pick;
     if (timer.state() == State::Idle || timer.state() == State::Finished) {
-        add(pick(lang, "开始倒计时…", "Start Countdown…", "Запустить отсчёт…"), Action::Countdown);
-        add(pick(lang, "开始番茄钟（25 分钟）", "Start Pomodoro (25 min)", "Запустить Помодоро (25 мин)"), Action::Pomodoro);
+        for (size_t i = 0; i < quickMinutes.size(); ++i) {
+            const auto minutes = std::to_string(quickMinutes[i]);
+            add(pick(lang, "倒计时 · ", "Countdown · ", "Отсчёт · ") + minutes
+                + pick(lang, " 分钟", " min", " мин"), static_cast<Action>(static_cast<int>(Action::Quick5) + i));
+        }
+        add(pick(lang, "自定义倒计时…", "Custom Countdown…", "Свой отсчёт…"), Action::Countdown);
+        add("", std::nullopt);
+        add(pick(lang, "开始番茄钟", "Start Pomodoro", "Запустить Помодоро")
+            + (" · " + FocusTimer::durationText(settings.focusMinutes)), Action::Pomodoro);
+        add(std::string(pomodoroSettingsTitle(lang)) + "…", Action::Settings);
         if (timer.state() == State::Finished) add(pick(lang, "清除提醒", "Clear Reminder", "Скрыть напоминание"), Action::Cancel);
         return;
     }
 
     std::string phase = phaseName(timer.phase(), lang);
     if (timer.phase() == Phase::Focus) {
-        phase += " " + std::to_string(timer.round()) + "/" + std::to_string(FocusTimer::roundsPerCycle);
+        phase += " " + std::to_string(timer.round()) + "/" + std::to_string(timer.roundsPerCycle());
     }
     add(phase, std::nullopt);
     switch (timer.state()) {
         case State::Running: add(pick(lang, "暂停", "Pause", "Пауза"), Action::Pause); break;
         case State::Paused: add(pick(lang, "继续", "Resume", "Продолжить"), Action::Resume); break;
-        case State::Ready: add(pick(lang, "开始此阶段", "Start This Phase", "Начать этап"), Action::Next); break;
+        case State::Ready:
+            add(std::string(pick(lang, "开始", "Start ", "Начать: ")) + phaseName(timer.phase(), lang)
+                + " · " + FocusTimer::durationText(timer.phaseMinutes()), Action::Next);
+            break;
         default: break;
     }
     add(pick(lang, "取消计时", "Cancel Timer", "Отменить таймер"), Action::Cancel);

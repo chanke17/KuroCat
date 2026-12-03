@@ -290,6 +290,9 @@ final class CatCanvasView: NSView {
     private let toastHold: Double = 4.2
     private let toastFadeOut: Double = 0.4
     var toastActive: Bool { toastText != nil }
+    var timerClockVisible = false {
+        didSet { if timerClockVisible != oldValue { needsDisplay = true } }
+    }
     var forceClickThroughForModal = false
 
     var isDraggingOrResizing: Bool { isDragging || isRotating || activeResizeCorner >= 0 }
@@ -355,9 +358,7 @@ final class CatCanvasView: NSView {
                 ctx.draw(fgImage, in: CGRect(origin: .zero, size: CatPhysics.canvasSize))
                 ctx.restoreGState()
                 CatRenderer.drawOverlays(in: ctx, showPermissionPill: showPill, permissionPillText: pillText)
-                if toastActive, let text = toastText {
-                    drawToastPill(in: ctx, text: text, alpha: toastProgress)
-                }
+                drawTimerAndToast(in: ctx, settings: settings)
                 lastDrawnPose = currentPose
                 ctx.restoreGState()
                 return
@@ -368,11 +369,18 @@ final class CatCanvasView: NSView {
         cachedForegroundPose = nil
         CatRenderer.draw(in: ctx, physics: physics, showPermissionPill: showPill,
                          permissionPillText: pillText)
+        drawTimerAndToast(in: ctx, settings: settings)
+        lastDrawnPose = currentPose
+        ctx.restoreGState()
+    }
+
+    private func drawTimerAndToast(in ctx: CGContext, settings: CatSettings) {
+        if timerClockVisible && physics.edgePeek.value <= 0.01 {
+            CatRenderer.drawTimerClock(in: ctx, flipped: settings.flipHorizontal, rotationDeg: settings.rotationDeg)
+        }
         if toastActive, let text = toastText {
             drawToastPill(in: ctx, text: text, alpha: toastProgress)
         }
-        lastDrawnPose = currentPose
-        ctx.restoreGState()
     }
 
     private func renderForegroundBitmap(backingScale: CGFloat) -> CGImage? {

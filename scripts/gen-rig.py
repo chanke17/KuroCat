@@ -85,23 +85,47 @@ def num(v):
     return s[:-2] + '.0' if s.endswith('.0') else s
 
 
-def cpp_block(consts, gamepad):
+def timer_clock(clock, swift):
+    if swift:
+        lines = ['', f"    static let timerClockX: CGFloat = {num(clock['x'])}",
+                 f"    static let timerClockY: CGFloat = {num(clock['y'])}"]
+        for name, fields in [('ellipses', 'x: CGFloat, y: CGFloat, width: CGFloat, height: CGFloat'),
+                             ('lines', 'x1: CGFloat, y1: CGFloat, x2: CGFloat, y2: CGFloat, width: CGFloat')]:
+            lines.append(f'    static let timerClock{name.capitalize()}: [(color: UInt32, {fields})] = [')
+            for color, *values in clock[name]:
+                lines.append(f"        (0x{color}, {', '.join(num(v) for v in values)}),")
+            lines.append('    ]')
+        return lines
+
+    lines = ['', f"constexpr float TimerClockX = {num(clock['x'])}f;",
+             f"constexpr float TimerClockY = {num(clock['y'])}f;"]
+    for name, kind, fields in [('ellipses', 'Ellipse', 'x, y, width, height'),
+                               ('lines', 'Line', 'x1, y1, x2, y2, width')]:
+        lines.append(f'struct TimerClock{kind} {{ unsigned color; float {fields}; }};')
+        lines.append(f'constexpr TimerClock{kind} TimerClock{name.capitalize()}[] = {{')
+        for color, *values in clock[name]:
+            lines.append(f"    {{0x{color}, {', '.join(num(v) + 'f' for v in values)}}},")
+        lines.append('};')
+    return lines
+
+
+def cpp_block(consts, gamepad, clock):
     lines = [f'// {BEGIN} {NOTE}']
     for k, v in consts:
         lines.append(f'constexpr float {k[0].upper() + k[1:]} = {num(v)}f;')
-    lines += cpp_gamepad(gamepad) + [f'// {END}']
+    lines += cpp_gamepad(gamepad) + timer_clock(clock, swift=False) + [f'// {END}']
     return '\n'.join(lines)
 
 
-def swift_block(consts, gamepad):
+def swift_block(consts, gamepad, clock):
     lines = [f'// {BEGIN} {NOTE}', 'enum KuroRig {']
     for k, v in consts:
         lines.append(f'    static let {k}: CGFloat = {num(v)}')
-    lines += swift_gamepad(gamepad) + ['}', f'// {END}']
+    lines += swift_gamepad(gamepad) + timer_clock(clock, swift=True) + ['}', f'// {END}']
     return '\n'.join(lines)
 
 
-def js_block(consts, _gamepad, indent='  '):
+def js_block(consts, _gamepad, _clock, indent='  '):
     body = ', '.join(f'{k}: {num(v)}' for k, v in consts)
     return '\n'.join([f'{indent}// {BEGIN} {NOTE}', f'{indent}const RIG = Object.freeze({{ {body} }});', f'{indent}// {END}'])
 
@@ -153,11 +177,11 @@ def main():
             raise SystemExit(f'{workshop}/renderer.js not found')
         workshop = None
     consts = load()
-    gamepad = json.loads((ROOT / 'shared/rig.json').read_text(encoding='utf-8'))['gamepad']
+    desktop = json.loads((ROOT / 'shared/rig.json').read_text(encoding='utf-8'))
     stale = []
     for path, make, insert in targets(workshop):
         text = path.read_text(encoding='utf-8')
-        new = apply(text, make(consts, gamepad), insert)
+        new = apply(text, make(consts, desktop['gamepad'], desktop['timerClock']), insert)
         if new != text:
             stale.append(path)
             if not args.check:

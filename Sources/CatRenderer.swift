@@ -604,6 +604,32 @@ enum CatRenderer {
         ctx.restoreGState()
     }
 
+    static func drawTimerClock(in ctx: CGContext, flipped: Bool, rotationDeg: CGFloat) {
+        let centerX = KuroRig.canvasWidth / 2, centerY = KuroRig.canvasHeight / 2
+        let dx = (KuroRig.timerClockX - centerX) * (flipped ? -1 : 1)
+        let dy = KuroRig.timerClockY - centerY
+        let angle = rotationDeg * .pi / 180
+        let fit = 1 - abs(sin(angle)) * 0.14
+        let x = centerX + fit * (dx * cos(angle) - dy * sin(angle))
+        let y = centerY + fit * (dx * sin(angle) + dy * cos(angle))
+        ctx.saveGState()
+        ctx.translateBy(x: x, y: y)
+        for ellipse in KuroRig.timerClockEllipses {
+            ctx.setFillColor(rgb(Int(ellipse.color)).cgColor)
+            ctx.fillEllipse(in: CGRect(x: ellipse.x, y: ellipse.y, width: ellipse.width, height: ellipse.height))
+        }
+        ctx.setLineCap(.round)
+        for line in KuroRig.timerClockLines {
+            ctx.setStrokeColor(rgb(Int(line.color)).cgColor)
+            ctx.setLineWidth(line.width)
+            ctx.beginPath()
+            ctx.move(to: CGPoint(x: line.x1, y: line.y1))
+            ctx.addLine(to: CGPoint(x: line.x2, y: line.y2))
+            ctx.strokePath()
+        }
+        ctx.restoreGState()
+    }
+
     private static let gamepadArtwork = KuroRig.gamepadShapes.map { shape in
         let path = CGMutablePath()
         let start = shape.path[0]

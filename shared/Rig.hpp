@@ -97,7 +97,42 @@ constexpr GamepadShape GamepadShapes[] = {
     {0xA0A7BD, false, 4, 1, {{4, {-47.0f, 6.4f, 1.7f, 1.7f}}}},
     {0xA0A7BD, false, 4, 1, {{4, {45.3f, 6.4f, 1.7f, 1.7f}}}},
 };
+
+constexpr float TimerClockX = 306.0f;
+constexpr float TimerClockY = 214.0f;
+struct TimerClockEllipse { unsigned color; float x, y, width, height; };
+constexpr TimerClockEllipse TimerClockEllipses[] = {
+    {0x51343B, -14.0f, 9.0f, 7.0f, 9.0f},
+    {0x51343B, 7.0f, 9.0f, 7.0f, 9.0f},
+    {0x51343B, -19.0f, -19.0f, 15.0f, 11.0f},
+    {0x51343B, 4.0f, -19.0f, 15.0f, 11.0f},
+    {0xF38D78, -17.7f, -18.0f, 12.4f, 8.4f},
+    {0xF38D78, 5.3f, -18.0f, 12.4f, 8.4f},
+    {0x51343B, -16.0f, -14.0f, 32.0f, 32.0f},
+    {0xEF7869, -14.6f, -12.6f, 29.2f, 29.2f},
+    {0xFFF4DF, -11.0f, -9.0f, 22.0f, 22.0f},
+};
+struct TimerClockLine { unsigned color; float x1, y1, x2, y2, width; };
+constexpr TimerClockLine TimerClockLines[] = {
+    {0xA97566, 0.0f, -7.0f, 0.0f, -5.0f, 1.3f},
+    {0xA97566, -9.0f, 2.0f, -7.0f, 2.0f, 1.3f},
+    {0xA97566, 7.0f, 2.0f, 9.0f, 2.0f, 1.3f},
+    {0xA97566, 0.0f, 9.0f, 0.0f, 11.0f, 1.3f},
+    {0x51343B, -4.7f, -2.0f, 0.0f, 2.0f, 2.0f},
+    {0x51343B, 0.0f, 2.0f, 5.6f, -1.2f, 1.6f},
+};
 // </rig:generated>
+
+inline void timerClockCenter(bool flipped, float rotationDegrees, float& x, float& y) {
+    const float centerX = CanvasWidth / 2, centerY = CanvasHeight / 2;
+    const float dx = (TimerClockX - centerX) * (flipped ? -1.0f : 1.0f);
+    const float dy = TimerClockY - centerY;
+    const float angle = rotationDegrees * (3.14159265f / 180.0f);
+    const float fit = 1.0f - std::abs(std::sin(angle)) * 0.14f;
+    x = centerX + fit * (dx * std::cos(angle) - dy * std::sin(angle));
+    y = centerY + fit * (dx * std::sin(angle) + dy * std::cos(angle));
+}
+
 
 struct Vec2 { float x, y; };
 

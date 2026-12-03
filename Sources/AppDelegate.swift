@@ -86,6 +86,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private lazy var focusTimerMenu = FocusTimerMenu(
         presentAlert: { [weak self] alert in self?.runModalAlert(alert) ?? .abort },
+        onRunningChange: { [weak self] running in
+            self?.overlayWindow?.catView.timerClockVisible = running
+        },
         notify: { [weak self] message in
             NSSound.beep()
             guard let self, self.isPetVisible, self.overlayWindow.isVisible,

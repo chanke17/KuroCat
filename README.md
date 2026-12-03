@@ -65,7 +65,7 @@ KuroCat is a black cat that sits on your desktop in front of a tiny keyboard and
 - **Petting & sleep** — stroke its head for happy closed eyes `— —` and shimmer particles; leave it idle and it dozes off with floating `z`s.
 - **Click-through** — transparent areas pass clicks through; **Full Click-Through** for competitive gaming, plus Launch at Login.
 - **Skins & stats** — built-in Classic Black, Siamese, American Shorthair, Orange & White and Brown Mackerel Tabby, plus community `.kurocat` skins and `.kurokb` keyboards. 3 keyboard themes, 6+ eye colors, 5 sizes, a daily keystroke counter and live KPM.
-- **Timer & Pomodoro** — open **Timer** from the pet or tray/menu bar to set a countdown, or start a 25-minute focus session with 5-minute breaks and a 15-minute break after four rounds. Each phase ends with a reminder.
+- **Timer & Pomodoro** — open **Timer** from the pet or tray/menu bar. Start a 5-, 15-, or 30-minute countdown or enter a duration in `h:mm`. In **Pomodoro Settings**, choose focus and break lengths and how many rounds precede a long break. An alarm clock appears beside the pet while a timer is running.
 - **Three UI languages** — 简体中文 / English / Русский, in **Settings → Language** on every platform.
 - **Verified updates** — the in-app updater installs a release only when its SHA-256 matches the digest GitHub publishes for it (the China mirror is just a faster download source).
 

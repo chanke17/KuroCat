@@ -40,7 +40,10 @@ enum class EyeColorTheme : int {
     ReferenceHazel = 5
 };
 
+#include "../../shared/FocusTimer.hpp"
+
 struct CatSettings {
+    PomodoroSettings pomodoro;
     kuropad::Preferences gamepad;
     bool showKeyBadges = true;
     bool showMouseBadges = true;
@@ -126,6 +129,10 @@ struct CatSettings {
                 else if (k == "keySoundVolume") keySoundVolume = std::clamp(std::stoi(v), 0, 100);
                 else if (k == "purrMode") purrMode = std::clamp(std::stoi(v), 0, 2);
                 else if (k == "purrVolume") purrVolume = std::clamp(std::stoi(v), 0, 100);
+                else if (k == "pomodoroFocusMinutes") pomodoro.focusMinutes = std::clamp(std::stoi(v), 1, PomodoroSettings::maxPhaseMinutes);
+                else if (k == "pomodoroShortBreakMinutes") pomodoro.shortBreakMinutes = std::clamp(std::stoi(v), 1, PomodoroSettings::maxPhaseMinutes);
+                else if (k == "pomodoroLongBreakMinutes") pomodoro.longBreakMinutes = std::clamp(std::stoi(v), 1, PomodoroSettings::maxPhaseMinutes);
+                else if (k == "pomodoroRounds") pomodoro.rounds = std::clamp(std::stoi(v), 1, PomodoroSettings::maxRounds);
                 else if (k == "skinSwapAnimation") skinSwapAnimation = (std::stoi(v) != 0);
                 else if (k == "levelKeyboard") levelKeyboard = (std::stoi(v) != 0);
                 else if (k == "obsCaptureMode") obsCaptureMode = std::clamp(std::stoi(v), 0, 2);
@@ -190,6 +197,10 @@ struct CatSettings {
           << "keySoundVolume=" << keySoundVolume << "\n"
           << "purrMode=" << purrMode << "\n"
           << "purrVolume=" << purrVolume << "\n"
+          << "pomodoroFocusMinutes=" << pomodoro.focusMinutes << "\n"
+          << "pomodoroShortBreakMinutes=" << pomodoro.shortBreakMinutes << "\n"
+          << "pomodoroLongBreakMinutes=" << pomodoro.longBreakMinutes << "\n"
+          << "pomodoroRounds=" << pomodoro.rounds << "\n"
           << "skinSwapAnimation=" << (skinSwapAnimation ? 1 : 0) << "\n"
           << "levelKeyboard=" << (levelKeyboard ? 1 : 0) << "\n"
           << "obsCaptureMode=" << obsCaptureMode << "\n"

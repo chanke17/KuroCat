@@ -285,7 +285,7 @@ struct AppState {
     CatSettings settings;
     FocusTimer focusTimer;
     UINT_PTR focusTimerSource = 0;
-    bool timerDurationPromptOpen = false;
+    bool timerPromptOpen = false;
     KeySoundPlayer keySound;
     PasswordFocus passwordFocus;
     InputEngine input;
@@ -2216,11 +2216,16 @@ void showDressingRoom(AppState& app) {
 
 void refreshSettingsWindow(AppState& app);
 
+struct TextPromptField {
+    std::wstring label, initial;
+    int maxLength;
+};
+
 struct TextPromptState {
-    std::wstring value;
+    std::vector<std::wstring> values;
+    std::vector<HWND> edits;
     bool accepted = false;
     bool done = false;
-    HWND editHwnd = nullptr;
 };
 
 static LRESULT CALLBACK textPromptProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
@@ -2234,9 +2239,11 @@ static LRESULT CALLBACK textPromptProc(HWND hwnd, UINT msg, WPARAM wParam, LPARA
         case WM_COMMAND: {
             int id = LOWORD(wParam);
             if (id == IDOK && st) {
-                wchar_t buf[128] = {};
-                GetWindowTextW(st->editHwnd, buf, 127);
-                st->value = buf;
+                for (HWND edit : st->edits) {
+                    wchar_t buf[128] = {};
+                    GetWindowTextW(edit, buf, static_cast<int>(std::size(buf)));
+                    st->values.emplace_back(buf);
+                }
                 st->accepted = true;
                 st->done = true;
                 DestroyWindow(hwnd);
@@ -2258,9 +2265,9 @@ static LRESULT CALLBACK textPromptProc(HWND hwnd, UINT msg, WPARAM wParam, LPARA
     return DefWindowProcW(hwnd, msg, wParam, lParam);
 }
 
-std::optional<std::wstring> promptText(HWND owner, const wchar_t* title, const wchar_t* label,
-                                      const wchar_t* confirm, const wchar_t* cancel,
-                                      const std::wstring& initial, int maxLength) {
+static std::optional<std::vector<std::wstring>> promptFields(HWND owner, const wchar_t* title,
+    const wchar_t* confirm, const wchar_t* cancel, const std::vector<TextPromptField>& fields,
+    const std::wstring& hint = {}) {
     static bool reg = false;
     const wchar_t* clsName = L"KuroCatTextPrompt";
     HINSTANCE inst = GetModuleHandleW(nullptr);
@@ -2275,7 +2282,6 @@ std::optional<std::wstring> promptText(HWND owner, const wchar_t* title, const w
         reg = true;
     }
     TextPromptState st;
-    st.value = initial;
 
     // Layout is authored in 96-dpi design units and scaled by the system DPI. A fixed 360x150 window
     // left less client height than the caption + button row need at 125/150/200 % scaling, so the
@@ -2284,7 +2290,10 @@ std::optional<std::wstring> promptText(HWND owner, const wchar_t* title, const w
     float scale = GetDeviceCaps(screenDc, LOGPIXELSY) / 96.0f;
     ReleaseDC(nullptr, screenDc);
     auto px = [scale](int v) { return (int)std::lround(v * scale); };
-    const int clientW = px(360), clientH = px(124);   // label + edit + button row + bottom margin
+    const int width = fields.size() == 1 ? 360 : 420;
+    const int fieldsTop = hint.empty() ? 16 : 46;
+    const int buttonY = fieldsTop + static_cast<int>(fields.size()) * 58 + 6;
+    const int clientW = px(width), clientH = px(buttonY + 44);
     const DWORD dlgStyle = WS_POPUP | WS_CAPTION | WS_SYSMENU;
     const DWORD dlgExStyle = WS_EX_TOPMOST | WS_EX_DLGMODALFRAME;
     RECT frame = {0, 0, clientW, clientH};
@@ -2316,20 +2325,28 @@ std::optional<std::wstring> promptText(HWND owner, const wchar_t* title, const w
     }
 
     HFONT font = (HFONT)GetStockObject(DEFAULT_GUI_FONT);
-    HWND lbl = CreateWindowExW(0, L"STATIC",
-        label,
-        WS_CHILD | WS_VISIBLE, px(18), px(16), px(316), px(20), dlg, nullptr, inst, nullptr);
-    st.editHwnd = CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", st.value.c_str(),
-        WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_AUTOHSCROLL, px(18), px(42), px(316), px(26), dlg, (HMENU)1001, inst, nullptr);
-    HWND okBtn = CreateWindowExW(0, L"BUTTON", confirm,
-        WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_DEFPUSHBUTTON, px(174), px(80), px(76), px(26), dlg, (HMENU)IDOK, inst, nullptr);
-    HWND cancelBtn = CreateWindowExW(0, L"BUTTON", cancel,
-        WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON, px(258), px(80), px(76), px(26), dlg, (HMENU)IDCANCEL, inst, nullptr);
-    for (HWND c : {lbl, st.editHwnd, okBtn, cancelBtn}) SendMessageW(c, WM_SETFONT, (WPARAM)font, TRUE);
-    SendMessageW(st.editHwnd, EM_SETLIMITTEXT, maxLength, 0);
-    SendMessageW(st.editHwnd, EM_SETSEL, 0, -1);
+    auto makeControl = [&](DWORD ex, const wchar_t* type, const std::wstring& text, DWORD style,
+                           int x, int y, int w, int h, int id = 0) {
+        HWND control = CreateWindowExW(ex, type, text.c_str(), WS_CHILD | WS_VISIBLE | style,
+            px(x), px(y), px(w), px(h), dlg, reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)), inst, nullptr);
+        SendMessageW(control, WM_SETFONT, reinterpret_cast<WPARAM>(font), TRUE);
+        return control;
+    };
+    if (!hint.empty()) makeControl(0, L"STATIC", hint, 0, 18, 12, width - 36, 32);
+    int y = fieldsTop;
+    for (const auto& field : fields) {
+        makeControl(0, L"STATIC", field.label, 0, 18, y, width - 36, 20);
+        HWND edit = makeControl(WS_EX_CLIENTEDGE, L"EDIT", field.initial, WS_TABSTOP | ES_AUTOHSCROLL,
+            18, y + 22, fields.size() == 1 ? width - 36 : 100, 26, 1001 + static_cast<int>(st.edits.size()));
+        SendMessageW(edit, EM_SETLIMITTEXT, field.maxLength, 0);
+        st.edits.push_back(edit);
+        y += 58;
+    }
+    makeControl(0, L"BUTTON", confirm, WS_TABSTOP | BS_DEFPUSHBUTTON, width - 186, buttonY, 76, 26, IDOK);
+    makeControl(0, L"BUTTON", cancel, WS_TABSTOP | BS_PUSHBUTTON, width - 102, buttonY, 76, 26, IDCANCEL);
+    SendMessageW(st.edits.front(), EM_SETSEL, 0, -1);
     SetForegroundWindow(dlg);
-    SetFocus(st.editHwnd);
+    SetFocus(st.edits.front());
 
     MSG m;
     while (!st.done) {
@@ -2353,7 +2370,14 @@ std::optional<std::wstring> promptText(HWND owner, const wchar_t* title, const w
         }
     }
     if (!st.accepted) return std::nullopt;
-    return st.value;
+    return st.values;
+}
+
+static std::optional<std::wstring> promptText(HWND owner, const wchar_t* title, const wchar_t* label,
+    const wchar_t* confirm, const wchar_t* cancel, const std::wstring& initial, int maxLength) {
+    auto values = promptFields(owner, title, confirm, cancel, {{label, initial, maxLength}});
+    if (!values) return std::nullopt;
+    return std::move(values->front());
 }
 
 bool promptRenameSkin(AppState& app, const std::string& id) {
@@ -5465,6 +5489,8 @@ static void stopFocusTimerUpdates(AppState& app) {
 static void updateFocusTimer(AppState& app) {
     const auto phase = app.focusTimer.phase();
     if (!app.focusTimer.finishIfDue(focusTimerNow())) return;
+    app.forceRedraw = true;
+    app.nextFrameTime = 0;
     stopFocusTimerUpdates(app);
     const int lang = app.settings.language;
     const auto title = utf8ToWide(focus_timer_menu::title(lang));
@@ -5475,21 +5501,60 @@ static void updateFocusTimer(AppState& app) {
 
 static int askCountdownMinutes(AppState& app) {
     const int lang = app.settings.language;
-    const wchar_t* hint = pickLang(lang, L"请输入分钟数（1–1440）。", L"Enter minutes (1–1440).", L"Введите минуты (1–1440).");
-    std::wstring initial = L"10";
+    const wchar_t* hint = pickLang(lang, L"输入时长 h:mm（0:01–24:00）。", L"Enter a duration in h:mm (0:01–24:00).",
+        L"Введите длительность в формате ч:мм (0:01–24:00).");
+    std::wstring initial = L"0:10";
     for (;;) {
         const auto input = promptText(app.menuOwnerHwnd,
-            pickLang(lang, L"开始倒计时", L"Start Countdown", L"Запустить отсчёт"), hint,
+            pickLang(lang, L"自定义倒计时", L"Custom Countdown", L"Свой отсчёт"), hint,
             pickLang(lang, L"开始", L"Start", L"Запустить"), pickLang(lang, L"取消", L"Cancel", L"Отмена"),
             initial, 12);
         if (!input) return 0;
-        wchar_t* end = nullptr;
-        const long minutes = std::wcstol(input->c_str(), &end, 10);
-        while (std::iswspace(*end)) ++end;
-        if (*end == L'\0' && minutes >= 1 && minutes <= FocusTimer::maxMinutes) return static_cast<int>(minutes);
+        const int minutes = FocusTimer::parseDuration(wideToUtf8(*input));
+        if (minutes != 0) return minutes;
         initial = *input;
-        hint = pickLang(lang, L"请输入 1–1440 之间的整数。", L"Enter a whole number from 1 to 1440.",
-            L"Введите целое число от 1 до 1440.");
+        hint = pickLang(lang, L"请输入 0:01–24:00 之间的有效时长。", L"Enter a valid duration from 0:01 to 24:00.",
+            L"Введите допустимое время от 0:01 до 24:00.");
+    }
+}
+
+static void editPomodoroSettings(AppState& app) {
+    using namespace focus_timer_menu;
+    const int lang = app.settings.language;
+    const auto fields = pomodoroFields(lang);
+    std::vector<TextPromptField> inputs;
+    for (const auto& field : fields) {
+        const int value = app.settings.pomodoro.*(field.value);
+        inputs.push_back({utf8ToWide(field.label),
+            field.duration ? utf8ToWide(FocusTimer::durationText(value)) : std::to_wstring(value), 12});
+    }
+    const auto title = utf8ToWide(pomodoroSettingsTitle(lang));
+    std::wstring hint = utf8ToWide(pomodoroSettingsHint(lang));
+    for (;;) {
+        const auto values = promptFields(app.menuOwnerHwnd, title.c_str(),
+            pickLang(lang, L"保存", L"Save", L"Сохранить"), pickLang(lang, L"取消", L"Cancel", L"Отмена"), inputs, hint);
+        if (!values) return;
+        PomodoroSettings settings;
+        for (size_t i = 0; i < fields.size(); ++i) {
+            const auto& text = (*values)[i];
+            inputs[i].initial = text;
+            int& value = settings.*(fields[i].value);
+            if (fields[i].duration) {
+                value = FocusTimer::parseDuration(wideToUtf8(text), PomodoroSettings::maxPhaseMinutes);
+            } else {
+                wchar_t* end = nullptr;
+                const long rounds = std::wcstol(text.c_str(), &end, 10);
+                while (std::iswspace(*end)) ++end;
+                value = *end == L'\0' && rounds >= 1 && rounds <= PomodoroSettings::maxRounds ? static_cast<int>(rounds) : 0;
+            }
+        }
+        if (settings.valid()) {
+            app.settings.pomodoro = settings;
+            app.settings.saveToRegistry();
+            return;
+        }
+        hint = std::wstring(pickLang(lang, L"请检查输入。", L"Check the values. ", L"Проверьте значения. "))
+            + utf8ToWide(pomodoroSettingsHint(lang));
     }
 }
 
@@ -5501,22 +5566,39 @@ static void performFocusTimerAction(AppState& app, focus_timer_menu::Action acti
     using Action = focus_timer_menu::Action;
     updateFocusTimer(app);
     const double now = focusTimerNow();
+    const bool wasRunning = app.focusTimer.state() == FocusTimer::State::Running;
     switch (action) {
         case Action::Countdown: {
-            if (app.timerDurationPromptOpen) return;
-            app.timerDurationPromptOpen = true;
+            if (app.timerPromptOpen) return;
+            app.timerPromptOpen = true;
             const int minutes = askCountdownMinutes(app);
-            app.timerDurationPromptOpen = false;
+            app.timerPromptOpen = false;
             if (minutes == 0 || !app.focusTimer.startCountdown(minutes, focusTimerNow())) return;
             break;
         }
-        case Action::Pomodoro: app.focusTimer.startPomodoro(now); break;
+        case Action::Quick5:
+        case Action::Quick15:
+        case Action::Quick30:
+            app.focusTimer.startCountdown(focus_timer_menu::quickMinutes[static_cast<int>(action) - static_cast<int>(Action::Quick5)], now);
+            break;
+        case Action::Pomodoro: app.focusTimer.startPomodoro(now, app.settings.pomodoro); break;
         case Action::Pause: app.focusTimer.pause(now); break;
         case Action::Resume: app.focusTimer.resume(now); break;
         case Action::Next: app.focusTimer.startNext(now); break;
         case Action::Cancel: app.focusTimer.cancel(); break;
+        case Action::Settings:
+            if (app.timerPromptOpen) return;
+            app.timerPromptOpen = true;
+            editPomodoroSettings(app);
+            app.timerPromptOpen = false;
+            return;
     }
-    if (app.focusTimer.state() == FocusTimer::State::Running) {
+    const bool running = app.focusTimer.state() == FocusTimer::State::Running;
+    if (wasRunning != running) {
+        app.forceRedraw = true;
+        app.nextFrameTime = 0;
+    }
+    if (running) {
         if (app.focusTimerSource == 0) app.focusTimerSource = SetTimer(nullptr, 0, 250, focusTimerTick);
     } else {
         stopFocusTimerUpdates(app);
@@ -5564,7 +5646,11 @@ void showContextMenu(AppState& app, POINT screenPt) {
 
     updateFocusTimer(app);
     HMENU timers = CreatePopupMenu();
-    focus_timer_menu::addActions(app.focusTimer, lang, [&](const std::string& label, std::optional<focus_timer_menu::Action> action) {
+    focus_timer_menu::addActions(app.focusTimer, app.settings.pomodoro, lang, [&](const std::string& label, std::optional<focus_timer_menu::Action> action) {
+        if (label.empty()) {
+            AppendMenuW(timers, MF_SEPARATOR, 0, nullptr);
+            return;
+        }
         AppendMenuW(timers, MF_STRING | (action ? 0 : MF_GRAYED),
             action ? CMD_TIMER_BASE + static_cast<UINT>(*action) : 0, utf8ToWide(label).c_str());
     });
@@ -5680,7 +5766,7 @@ void showContextMenu(AppState& app, POINT screenPt) {
     app.inContextMenu = false;
     DestroyMenu(menu);
 
-    if (cmd >= CMD_TIMER_BASE && cmd <= CMD_TIMER_BASE + static_cast<UINT>(focus_timer_menu::Action::Cancel)) {
+    if (cmd >= CMD_TIMER_BASE && cmd <= CMD_TIMER_BASE + static_cast<UINT>(focus_timer_menu::Action::Settings)) {
         performFocusTimerAction(app, static_cast<focus_timer_menu::Action>(cmd - CMD_TIMER_BASE));
         return;
     }
@@ -6493,6 +6579,9 @@ void tickAndRender(AppState& app) {
     g.Clear(app.settings.obsCaptureMode == 2 ? Gdiplus::Color(255, 0, 255, 0) : Gdiplus::Color(0, 0, 0, 0));
     g.ScaleTransform((float)w / CatPhysics::CanvasWidth, (float)h / CatPhysics::CanvasHeight);
     CatRenderer::draw(g, app.physics, app.settings, activeSkin(app), activeKeyboardSkin(app));
+    if (app.physics.edgePeek.value <= 0.01f && app.focusTimer.state() == FocusTimer::State::Running) {
+        CatRenderer::drawTimerClock(g, app.settings);
+    }
 
     g.Flush(Gdiplus::FlushIntentionSync);
     applyEdgePeekMask(app, w, h);
