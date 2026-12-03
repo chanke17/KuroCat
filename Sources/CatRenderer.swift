@@ -607,7 +607,7 @@ enum CatRenderer {
     @discardableResult
     static func drawTimerClock(in ctx: CGContext, seconds: Int, text: String, analogue: Bool, keyboard: KeyboardSkinSpec,
                                flipped: Bool, rotationDeg: CGFloat, lift: CGFloat, mouth: CGPoint?,
-                               alarmLabel: String?, isBreak: Bool = false) -> CGRect {
+                               alarmLabel: String?, isBreak: Bool = false, alarmElapsed: TimeInterval? = nil) -> CGRect {
         let digit = KuroRig.timerClockDigitWidth, colon = KuroRig.timerClockColonWidth, gap = KuroRig.timerClockDigitGap
         let padding = KuroRig.timerClockPadding
         let width = analogue ? KuroRig.timerClockAnalogueSize
@@ -712,6 +712,18 @@ enum CatRenderer {
             }
             ctx.restoreGState()
         }
+        ctx.saveGState()
+        let shaking = seconds == 0 && alarmElapsed != nil
+        if shaking, let elapsed = alarmElapsed, elapsed >= 0 {
+            let progress = CGFloat(elapsed).truncatingRemainder(dividingBy: KuroRig.timerClockAlarmShakeInterval) /
+                KuroRig.timerClockAlarmShakeDuration
+            if progress < 1 {
+                let strength = sin(progress * .pi) * (1 - 0.75 * blend)
+                let swing = sin(progress * 6 * .pi)
+                ctx.translateBy(x: KuroRig.timerClockAlarmShakeX * strength * swing,
+                                y: -KuroRig.timerClockAlarmShakeY * strength * abs(swing))
+            }
+        }
         if blend > 0.1 {
             let handle = KuroRig.timerClockHandleHeight * blend
             box(-4.5, top - handle, 9, 2.3, 1.15, accent)
@@ -787,8 +799,16 @@ enum CatRenderer {
             }
         }
 
+        ctx.restoreGState()
         let upper = max(7, KuroRig.timerClockHandleHeight * blend)
         var bounds = CGRect(x: left, y: top - upper, width: width, height: height + upper + 5)
+        let clockBounds = bounds
+        if shaking {
+            bounds = CGRect(x: clockBounds.minX - KuroRig.timerClockAlarmShakeX,
+                            y: clockBounds.minY - KuroRig.timerClockAlarmShakeY,
+                            width: clockBounds.width + 2 * KuroRig.timerClockAlarmShakeX,
+                            height: clockBounds.height + KuroRig.timerClockAlarmShakeY)
+        }
         if let title = alarmLabel ?? (isBreak ? L("摸鱼时间", "Break time", "Перерыв") : nil) {
             let fontSize = isBreak ? KuroRig.timerClockBreakBadgeFont : KuroRig.timerClockAlarmLabelFont
             let label = NSAttributedString(string: title, attributes: [
@@ -799,7 +819,7 @@ enum CatRenderer {
             let labelWidth = min(KuroRig.timerClockAlarmLabelWidth, size.width + (isBreak ? 10 : 12))
             let labelHeight = isBreak ? KuroRig.timerClockBreakBadgeHeight : KuroRig.timerClockAlarmLabelHeight
             let gap = KuroRig.timerClockAlarmLabelGap
-            var labelRect = CGRect(x: -labelWidth / 2, y: bounds.maxY + gap, width: labelWidth, height: labelHeight)
+            var labelRect = CGRect(x: -labelWidth / 2, y: clockBounds.maxY + gap, width: labelWidth, height: labelHeight)
             if isBreak && (fishAtBase || overlapsKeyboard(labelRect)) {
                 labelRect.origin.y = bounds.minY - gap - labelHeight
             }

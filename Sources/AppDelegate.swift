@@ -778,6 +778,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             || mouseStartedMoving || mouseNearPet
             || input.leftMouseDown || input.rightMouseDown || input.otherMouseDown
             || view.isDraggingOrResizing || hasMotion
+            || view.timerClockRinging
             || wasToastActive || view.toastActive  // hourly toast animates at full rate
 
         let desiredCadence: RenderCadence = isActive ? .active : (isAsleep ? .asleep : .idle)

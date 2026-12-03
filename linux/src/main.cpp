@@ -82,6 +82,7 @@ struct LinuxApp {
     FocusTimer focusTimer;
     guint focusTimerSource = 0;
     int timerClockSeconds = -1;
+    double timerAlarmStarted = 0;
     std::optional<timer_clock::Bounds> timerClockBounds;
     GtkWidget* timerCompletion = nullptr;
     bool timerPromptOpen = false;
@@ -2693,6 +2694,7 @@ static void refreshFocusTimerDisplay(LinuxApp& app, double now) {
     if (seconds == app.timerClockSeconds) return;
     const bool hitAreaChanged = (seconds >= 0) != (app.timerClockSeconds >= 0) || seconds == 0 || app.timerClockSeconds == 0;
     app.timerClockSeconds = seconds;
+    if (seconds == 0) app.timerAlarmStarted = now;
     if (hitAreaChanged) updateInputShape(app);
     gtk_widget_queue_draw(app.drawArea);
 }
@@ -3217,7 +3219,8 @@ static gboolean onDraw(GtkWidget* widget, cairo_t* cr, gpointer) {
         const float lift = app.physics.scruffDrag.value;
         const float start = kurorig::TimerClockBeagleCarryStart;
         const float carry = skin.renderStyle == SkinRenderStyle::Beagle ? (lift - start) / (1 - start) : lift;
-        clockBounds = CatRenderer::drawTimerClock(cr, app.settings, keyboard, app.timerClockSeconds, carry, clockGrip, app.focusTimer.isBreak());
+        clockBounds = CatRenderer::drawTimerClock(cr, app.settings, keyboard, app.timerClockSeconds, carry, clockGrip, app.focusTimer.isBreak(),
+                                                        app.timerClockSeconds == 0 ? focusTimerNow() - app.timerAlarmStarted : -1);
     }
     if (clockBounds != app.timerClockBounds) {
         app.timerClockBounds = clockBounds;
@@ -3570,6 +3573,7 @@ static void refreshWindowGeometry(LinuxApp& app) {
 static guint desiredFrameIntervalMs(const LinuxApp& app) {
     if (!app.isVisible || app.hiddenByFullscreen) return 250;
     if (app.settings.highFrameRate) return 16;
+    if (app.timerClockSeconds == 0 && app.physics.edgePeek.value <= 0.01f) return 33;
     double now = nowSeconds();
     bool busy = app.isDragging || app.demoActive || !app.input.activeKeys.empty()
         || app.input.leftMouseDown || app.input.rightMouseDown || app.input.otherMouseDown

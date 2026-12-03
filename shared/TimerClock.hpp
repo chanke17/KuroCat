@@ -30,6 +30,17 @@ struct Bounds {
 
 using Grip = std::optional<kurorig::Vec2>;
 
+inline kurorig::Vec2 alarmShake(double elapsed, float carry) {
+    using namespace kurorig;
+    if (elapsed < 0) return {};
+    const float progress = static_cast<float>(std::fmod(elapsed, TimerClockAlarmShakeInterval)) / TimerClockAlarmShakeDuration;
+    if (progress >= 1) return {};
+    constexpr float pi = 3.14159265f;
+    const float strength = std::sin(progress * pi) * (1 - 0.75f * carry);
+    const float swing = std::sin(progress * 6 * pi);
+    return {TimerClockAlarmShakeX * strength * swing, -TimerClockAlarmShakeY * strength * std::abs(swing)};
+}
+
 struct Placement {
     float x, y, scale, carry;
 
@@ -42,15 +53,17 @@ struct Placement {
     }
 
     Bounds bounds(float bodyWidth, float bodyHeight, float labelWidth = 0,
-                  float labelHeight = kurorig::TimerClockAlarmLabelHeight, bool labelAbove = false) const {
-        const float w = std::max(bodyWidth, labelWidth);
+                  float labelHeight = kurorig::TimerClockAlarmLabelHeight, bool labelAbove = false, bool shaking = false) const {
+        const float xPadding = shaking ? kurorig::TimerClockAlarmShakeX : 0;
+        const float yPadding = shaking ? kurorig::TimerClockAlarmShakeY : 0;
+        const float w = std::max(bodyWidth + 2 * xPadding, labelWidth);
         float top = -bodyHeight / 2 - upper();
         float bottom = bodyHeight / 2 + 5;
         if (labelWidth > 0) {
             if (labelAbove) top = labelY(bodyHeight, labelHeight, true);
             else bottom = labelY(bodyHeight, labelHeight, false) + labelHeight;
         }
-        return {x - w * scale / 2, y + top * scale, w * scale, (bottom - top) * scale};
+        return {x - w * scale / 2, y + (top - yPadding) * scale, w * scale, (bottom - top + yPadding) * scale};
     }
 
 };

@@ -293,9 +293,12 @@ final class CatCanvasView: NSView {
     var onTimerClockClick: ((Int) -> Void)?
     var timerClockBreak = false
     private var timerClockBounds: CGRect?
+    private var timerAlarmStarted: TimeInterval?
+    var timerClockRinging: Bool { timerAlarmStarted != nil && physics.edgePeek.value <= 0.01 }
     var timerClockSeconds: Int? {
         didSet {
             guard timerClockSeconds != oldValue else { return }
+            timerAlarmStarted = timerClockSeconds == 0 ? FocusTimer.now() : nil
             needsDisplay = true
             if timerClockSeconds == 0 || oldValue == 0 { updateHoverAndClickThrough() }
         }
@@ -394,7 +397,8 @@ final class CatCanvasView: NSView {
             let bounds = CatRenderer.drawTimerClock(in: ctx, seconds: timerClockSeconds,
                                                      text: FocusTimer.clockText(timerClockSeconds), analogue: settings.timerAnalogue,
                                                      keyboard: settings.activeKeyboardSkin, flipped: settings.flipHorizontal,
-                                                     rotationDeg: settings.rotationDeg, lift: carry, mouth: mouth, alarmLabel: alarmLabel, isBreak: timerClockBreak)
+                                                     rotationDeg: settings.rotationDeg, lift: carry, mouth: mouth, alarmLabel: alarmLabel,
+                                                     isBreak: timerClockBreak, alarmElapsed: timerAlarmStarted.map { FocusTimer.now() - $0 })
             timerClockBounds = bounds
         }
         if timerClockBounds != oldBounds { updateHoverAndClickThrough() }

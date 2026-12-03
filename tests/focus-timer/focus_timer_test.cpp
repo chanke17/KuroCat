@@ -114,6 +114,22 @@ int main() {
     assert(FocusTimer::clockText(5) == "00:05");
     assert(FocusTimer::clockText(3610) == "1:00:10");
 
+    const auto disabledShake = timer_clock::alarmShake(-1, 0);
+    const auto restingShake = timer_clock::alarmShake(0.8, 0);
+    assert(disabledShake.x == 0 && disabledShake.y == 0);
+    assert(restingShake.x == 0 && restingShake.y == 0);
+    const auto leftShake = timer_clock::alarmShake(0.13, 0);
+    const auto rightShake = timer_clock::alarmShake(0.23, 0);
+    assert(leftShake.x < 0 && rightShake.x > 0 && leftShake.y < 0);
+    const auto carriedShake = timer_clock::alarmShake(0.13, 1);
+    assert(std::abs(carriedShake.x) < std::abs(leftShake.x));
+    const auto nextShake = timer_clock::alarmShake(kurorig::TimerClockAlarmShakeInterval + 0.13, 0);
+    assert(std::abs(nextShake.x - leftShake.x) < 0.001f);
+    const timer_clock::Placement restingClock{100, 100, 1, 0};
+    const auto originalBounds = restingClock.bounds(40, 22);
+    const auto ringingBounds = restingClock.bounds(40, 22, 0, 0, false, true);
+    assert(ringingBounds.contains(originalBounds.x + leftShake.x, originalBounds.y + leftShake.y));
+
     for (bool flipped : {false, true}) {
         const float width = timer_clock::widthFor("00:00");
         const auto desk = timer_clock::placement(flipped, 25, 0, {}, kurorig::TimerClockHeight);

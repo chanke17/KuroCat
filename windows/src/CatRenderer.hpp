@@ -773,7 +773,7 @@ public:
     }
 
     static timer_clock::Bounds drawTimerClock(Gdiplus::Graphics& g, const CatSettings& settings, const KeyboardSkinSpec& skin,
-                                               int seconds, float lift, timer_clock::Grip mouth, bool isBreak) {
+                                               int seconds, float lift, timer_clock::Grip mouth, bool isBreak, double alarmElapsed) {
         using namespace Gdiplus;
         using namespace kurorig;
         const std::string text = FocusTimer::clockText(seconds);
@@ -812,9 +812,14 @@ public:
             timer_clock::drawBreakItems(height, settings.flipHorizontal, line, ellipse);
             g.Restore(propState);
         }
+        const bool shaking = seconds == 0 && alarmElapsed >= 0;
+        const auto shake = timer_clock::alarmShake(shaking ? alarmElapsed : -1, place.carry);
+        const auto caseState = g.Save();
+        g.TranslateTransform(shake.x, shake.y);
         timer_clock::drawCase(width, height, analogue, place.carry, skin, box, ellipse);
         if (analogue) timer_clock::drawAnalogue(seconds, skin, line, ellipse);
         else timer_clock::drawDigits(text, skin, box);
+        g.Restore(caseState);
 
         float labelWidth = 0;
         bool labelAbove = false;
@@ -838,7 +843,7 @@ public:
             g.DrawString(label, -1, &font, RectF(-labelWidth / 2, y, labelWidth, labelHeight), &format, &brush);
         }
         g.Restore(state);
-        return place.bounds(width, height, labelWidth, labelHeight, labelAbove);
+        return place.bounds(width, height, labelWidth, labelHeight, labelAbove, shaking);
     }
 
     static void drawGamepad(Gdiplus::Graphics& g, float seatX, const CatPhysics& physics, bool outline) {

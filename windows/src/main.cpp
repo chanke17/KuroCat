@@ -286,6 +286,7 @@ struct AppState {
     FocusTimer focusTimer;
     UINT_PTR focusTimerSource = 0;
     int timerClockSeconds = -1;
+    double timerAlarmStarted = 0;
     std::optional<timer_clock::Bounds> timerClockBounds;
     bool timerPromptOpen = false;
     KeySoundPlayer keySound;
@@ -5494,6 +5495,7 @@ static void refreshFocusTimerDisplay(AppState& app, double now) {
         ? timer.secondsRemaining(now) : -1;
     if (seconds == app.timerClockSeconds) return;
     app.timerClockSeconds = seconds;
+    if (seconds == 0) app.timerAlarmStarted = now;
     app.forceRedraw = true;
     app.nextFrameTime = 0;
 }
@@ -6611,7 +6613,8 @@ void tickAndRender(AppState& app) {
     curPose.marquee20 = app.settings.showsKeyboardMarquee() ? (int)std::lround(app.physics.marqueePhase * 20.0f) : 0;
     curPose.skinSwapMs = app.physics.isSkinSwapping() ? (int)std::lround(app.physics.skinSwap.elapsed() * 1000.0f) : -1;
 
-    if (!app.forceRedraw && curPose == app.lastRenderedPose) {
+    const bool clockRinging = app.timerClockSeconds == 0 && app.physics.edgePeek.value <= 0.01f;
+    if (!app.forceRedraw && !clockRinging && curPose == app.lastRenderedPose) {
         return;
     }
     app.lastRenderedPose = curPose;
@@ -6634,7 +6637,8 @@ void tickAndRender(AppState& app) {
         const float lift = app.physics.scruffDrag.value;
         const float start = kurorig::TimerClockBeagleCarryStart;
         const float carry = curSkin.renderStyle == SkinRenderStyle::Beagle ? (lift - start) / (1 - start) : lift;
-        app.timerClockBounds = CatRenderer::drawTimerClock(g, app.settings, keyboard, app.timerClockSeconds, carry, clockGrip, app.focusTimer.isBreak());
+        app.timerClockBounds = CatRenderer::drawTimerClock(g, app.settings, keyboard, app.timerClockSeconds, carry, clockGrip, app.focusTimer.isBreak(),
+                                                        app.timerClockSeconds == 0 ? focusTimerNow() - app.timerAlarmStarted : -1);
     }
 
     g.Flush(Gdiplus::FlushIntentionSync);
@@ -6678,6 +6682,7 @@ double desiredFrameInterval(const AppState& app, double now) {
                   app.physics.petBodyIntensity > 0.05f ||
                   app.physics.isSkinSwapping();
     if (active) return FRAME_INTERVAL; // 60 Hz when active
+    if (app.timerClockSeconds == 0 && app.physics.edgePeek.value <= 0.01f) return 1.0 / 30.0;
     // Keep the headphone animation at 30 Hz after keyboard and mouse input stops (#52).
     if (app.physics.musicIntensity > 0.01f || app.physics.isMusicPlaying) return 1.0 / 30.0;
     if (app.physics.sleepiness > 0.5f) return 0.10; // 10 Hz when sleeping
