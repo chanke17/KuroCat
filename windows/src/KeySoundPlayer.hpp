@@ -5,7 +5,7 @@
 // so nothing holds the audio endpoint while the sounds are off or the user isn't typing.
 #pragma once
 
-#include "../../shared/KeySound.hpp"
+#include "../../shared/TimerMeow.hpp"
 
 #include <windows.h>
 #include <mmsystem.h>
@@ -74,6 +74,15 @@ public:
         if (gain <= 1e-5f) return;
         mixer_.triggerPurrPreview(gain);
         wakeAudio();
+    }
+
+    void playTimerMeow() {
+        mixer_.setTimerMeow(keysound::timerMeowClip());
+        wakeAudio();
+    }
+
+    void stopTimerMeow() {
+        mixer_.setTimerMeow(nullptr);
     }
 
     void keyDown(bool wide) { play(true, wide); }

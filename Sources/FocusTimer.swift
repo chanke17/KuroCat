@@ -57,10 +57,26 @@ struct FocusTimer {
 
     private var deadline: TimeInterval = 0
     private var pausedSeconds: TimeInterval = 0
+    private(set) var alarmPending = false
+    private var nextMeow: TimeInterval = 0
+
+    mutating func takeMeow(now: TimeInterval) -> Bool {
+        guard alarmPending, now >= nextMeow else { return false }
+        nextMeow = now + 3
+        return true
+    }
+
+    @discardableResult
+    mutating func acknowledge() -> Bool {
+        guard alarmPending else { return false }
+        alarmPending = false
+        if state == .finished { state = .idle }
+        return true
+    }
 
     @discardableResult
     mutating func startCountdown(minutes: Int, now: TimeInterval) -> Bool {
-        guard state == .idle || state == .finished,
+        guard state == .idle,
               (1...Self.maxMinutes).contains(minutes) else { return false }
         phase = .countdown
         start(minutes: minutes, now: now)
@@ -68,7 +84,7 @@ struct FocusTimer {
     }
 
     mutating func startPomodoro(now: TimeInterval, settings: PomodoroSettings = PomodoroSettings()) {
-        guard (state == .idle || state == .finished), settings.isValid else { return }
+        guard state == .idle, settings.isValid else { return }
         pomodoro = settings
         round = 1
         phase = .focus
@@ -76,7 +92,7 @@ struct FocusTimer {
     }
 
     mutating func startNext(now: TimeInterval) {
-        if state == .ready { start(minutes: phaseMinutes, now: now) }
+        if state == .ready && !alarmPending { start(minutes: phaseMinutes, now: now) }
     }
 
     mutating func pause(now: TimeInterval) {
@@ -92,7 +108,7 @@ struct FocusTimer {
     }
 
     mutating func cancel() {
-        self = FocusTimer()
+        if !alarmPending { self = FocusTimer() }
     }
 
     func secondsRemaining(now: TimeInterval) -> Int {
@@ -104,16 +120,21 @@ struct FocusTimer {
     }
 
     func remainingText(now: TimeInterval) -> String {
-        let seconds = secondsRemaining(now: now)
+        Self.clockText(secondsRemaining(now: now))
+    }
+
+    static func clockText(_ seconds: Int) -> String {
         if seconds >= 3600 {
             return String(format: "%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
         }
-        return String(format: "%d:%02d", seconds / 60, seconds % 60)
+        return String(format: "%02d:%02d", seconds / 60, seconds % 60)
     }
 
     @discardableResult
     mutating func finishIfDue(now: TimeInterval) -> Bool {
         guard state == .running, now >= deadline else { return false }
+        alarmPending = true
+        nextMeow = now
         state = .ready
         switch phase {
         case .countdown: state = .finished

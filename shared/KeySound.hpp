@@ -404,6 +404,11 @@ public:
         purr_.setState(targetLevel, volumeGain);
     }
 
+    void setTimerMeow(ClipPtr clip) {
+        std::lock_guard<std::mutex> lock(mutex_);
+        timerMeow_ = {std::move(clip), 0, 0.75f};
+    }
+
     void triggerPurrPreview(float volumeGain) {
         std::lock_guard<std::mutex> lock(mutex_);
         purr_.triggerPreview(volumeGain);
@@ -411,26 +416,32 @@ public:
 
     bool idle() {
         std::lock_guard<std::mutex> lock(mutex_);
-        return voices_.empty() && !purr_.isActive();
+        return voices_.empty() && !timerMeow_.clip && !purr_.isActive();
     }
 
     void clearVoices() {
         std::lock_guard<std::mutex> lock(mutex_);
         voices_.clear();
+        timerMeow_ = {};
     }
 
     // Mix `frames` mono samples into `out` (overwrites). Returns true if anything sounded.
     bool render(float* out, int frames) {
         std::fill(out, out + frames, 0.0f);
         std::lock_guard<std::mutex> lock(mutex_);
-        const bool hadVoices = !voices_.empty();
+        const bool hadVoices = !voices_.empty() || bool(timerMeow_.clip);
         const bool hasPurr = purr_.isActive();
         if (!hadVoices && !hasPurr) return false;
-        for (auto& v : voices_) {
+        const auto mixVoice = [&](Voice& v) {
             const auto& s = v.clip->samples;
             const size_t n = std::min<size_t>(static_cast<size_t>(frames), s.size() - v.pos);
             for (size_t i = 0; i < n; ++i) out[i] += s[v.pos + i] * v.gain;
             v.pos += n;
+        };
+        for (auto& voice : voices_) mixVoice(voice);
+        if (timerMeow_.clip) {
+            mixVoice(timerMeow_);
+            if (timerMeow_.pos >= timerMeow_.clip->samples.size()) timerMeow_ = {};
         }
         voices_.erase(std::remove_if(voices_.begin(), voices_.end(),
                                      [](const Voice& v) { return v.pos >= v.clip->samples.size(); }),
@@ -459,6 +470,7 @@ private:
     };
     std::mutex mutex_;
     std::vector<Voice> voices_;
+    Voice timerMeow_{};
     PurrSynth purr_;
     std::vector<float> scratch_;  // audio thread only
 };

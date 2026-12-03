@@ -3050,26 +3050,17 @@ enum KuroRig {
         (0xA0A7BD, false, 4, [[45.3, 6.4, 1.7, 1.7]]),
     ]
 
-    static let timerClockX: CGFloat = 306.0
-    static let timerClockY: CGFloat = 214.0
-    static let timerClockEllipses: [(color: UInt32, x: CGFloat, y: CGFloat, width: CGFloat, height: CGFloat)] = [
-        (0x51343B, -14.0, 9.0, 7.0, 9.0),
-        (0x51343B, 7.0, 9.0, 7.0, 9.0),
-        (0x51343B, -19.0, -19.0, 15.0, 11.0),
-        (0x51343B, 4.0, -19.0, 15.0, 11.0),
-        (0xF38D78, -17.7, -18.0, 12.4, 8.4),
-        (0xF38D78, 5.3, -18.0, 12.4, 8.4),
-        (0x51343B, -16.0, -14.0, 32.0, 32.0),
-        (0xEF7869, -14.6, -12.6, 29.2, 29.2),
-        (0xFFF4DF, -11.0, -9.0, 22.0, 22.0),
-    ]
-    static let timerClockLines: [(color: UInt32, x1: CGFloat, y1: CGFloat, x2: CGFloat, y2: CGFloat, width: CGFloat)] = [
-        (0xA97566, 0.0, -7.0, 0.0, -5.0, 1.3),
-        (0xA97566, -9.0, 2.0, -7.0, 2.0, 1.3),
-        (0xA97566, 7.0, 2.0, 9.0, 2.0, 1.3),
-        (0xA97566, 0.0, 9.0, 0.0, 11.0, 1.3),
-        (0x51343B, -4.7, -2.0, 0.0, 2.0, 2.0),
-        (0x51343B, 0.0, 2.0, 5.6, -1.2, 1.6),
-    ]
+    static let timerClockX: CGFloat = 305.0
+    static let timerClockY: CGFloat = 222.0
+    static let timerClockHeight: CGFloat = 22.0
+    static let timerClockDigitWidth: CGFloat = 5.4
+    static let timerClockDigitHeight: CGFloat = 12.0
+    static let timerClockDigitGap: CGFloat = 1.5
+    static let timerClockColonWidth: CGFloat = 1.8
+    static let timerClockPadding: CGFloat = 5.0
+    static let timerClockRadius: CGFloat = 4.0
+    static let timerClockBorder: CGFloat = 1.4
+    static let timerClockSegmentWidth: CGFloat = 1.2
+    static let timerClockDigitMasks = [63, 6, 91, 79, 102, 109, 125, 7, 127, 111]
 }
 // </rig:generated>

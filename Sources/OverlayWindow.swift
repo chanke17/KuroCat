@@ -290,8 +290,13 @@ final class CatCanvasView: NSView {
     private let toastHold: Double = 4.2
     private let toastFadeOut: Double = 0.4
     var toastActive: Bool { toastText != nil }
-    var timerClockVisible = false {
-        didSet { if timerClockVisible != oldValue { needsDisplay = true } }
+    var onAcknowledgeTimerAlarm: (() -> Void)?
+    var timerClockSeconds: Int? {
+        didSet {
+            guard timerClockSeconds != oldValue else { return }
+            needsDisplay = true
+            if timerClockSeconds == 0 || oldValue == 0 { updateHoverAndClickThrough() }
+        }
     }
     var forceClickThroughForModal = false
 
@@ -375,8 +380,9 @@ final class CatCanvasView: NSView {
     }
 
     private func drawTimerAndToast(in ctx: CGContext, settings: CatSettings) {
-        if timerClockVisible && physics.edgePeek.value <= 0.01 {
-            CatRenderer.drawTimerClock(in: ctx, flipped: settings.flipHorizontal, rotationDeg: settings.rotationDeg)
+        if let timerClockSeconds, physics.edgePeek.value <= 0.01 {
+            CatRenderer.drawTimerClock(in: ctx, text: FocusTimer.clockText(timerClockSeconds), alarm: timerClockSeconds == 0,
+                                       flipped: settings.flipHorizontal, rotationDeg: settings.rotationDeg)
         }
         if toastActive, let text = toastText {
             drawToastPill(in: ctx, text: text, alpha: toastProgress)
@@ -427,6 +433,14 @@ final class CatCanvasView: NSView {
         updateHoverAndClickThrough()
     }
 
+    private func hitsTimerAlarm(at point: CGPoint) -> Bool {
+        let settings = CatSettings.shared
+        guard timerClockSeconds == 0, physics.edgePeek.value <= 0.01,
+              settings.isEditMode || !settings.fullClickThrough || NSEvent.modifierFlags.contains(.option) else { return false }
+        return CatRenderer.timerClockBounds(text: "00:00", flipped: settings.flipHorizontal,
+                                            rotationDeg: settings.rotationDeg).contains(point)
+    }
+
     /// Updates smart click-through, cursor shape, and head petting strokes.
     func updateHoverAndClickThrough() {
         guard let win = window else { return }
@@ -459,6 +473,13 @@ final class CatCanvasView: NSView {
         }
         lastHoverWasInside = true
 
+        if hitsTimerAlarm(at: pt) {
+            lastHoverCanvasPt = nil
+            physics.updateTailHover(canvasPoint: nil)
+            win.ignoresMouseEvents = false
+            setCursorIfNeeded(.pointingHand)
+            return
+        }
         if CatSettings.shared.isEditMode {
             let editHit = CatRenderer.hitTestEditOverlay(point: pt)
             let shouldIgnore = (editHit < 0)
@@ -537,9 +558,14 @@ final class CatCanvasView: NSView {
         onUserInteraction?()
         pendingDoubleClickToggle = false
         guard let win = window else { return }
+        if let alarmPoint = canvasPoint(fromScreenPoint: win.convertPoint(toScreen: event.locationInWindow)),
+           hitsTimerAlarm(at: alarmPoint) {
+            onAcknowledgeTimerAlarm?()
+            return
+        }
+
         let screenPt = NSEvent.mouseLocation
         let showPill = InputEngine.shared.status.needsAttention
-
         if let pt = canvasPoint(fromScreenPoint: screenPt) {
             if CatSettings.shared.isEditMode {
                 let hit = CatRenderer.hitTestEditOverlay(point: pt)

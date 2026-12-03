@@ -14,6 +14,7 @@
 #include "CatPhysics.hpp"
 #include "../../shared/SkinSpec.hpp"
 #include "../../shared/Rig.hpp"
+#include "../../shared/DigitalClock.hpp"
 #include "../../shared/PartTextureWarp.hpp"
 #include "../../shared/GamepadTail.hpp"
 #include "../../shared/KeyboardSkinSpec.hpp"
@@ -678,32 +679,17 @@ public:
         cairo_restore(cr);
     }
 
-    static void drawTimerClock(cairo_t* cr, const CatSettings& settings) {
+    static void drawTimerClock(cairo_t* cr, const CatSettings& settings, std::string_view text, bool alarm) {
         float x, y;
         kurorig::timerClockCenter(settings.flipHorizontal, settings.rotationDeg, x, y);
         cairo_save(cr);
+        cairo_set_antialias(cr, CAIRO_ANTIALIAS_BEST);
         cairo_translate(cr, x, y);
-        const auto setColor = [cr](unsigned rgb) {
+        digital_clock::draw(text, alarm, [&](float left, float top, float w, float h, float radius, unsigned rgb) {
             cairo_set_source_rgb(cr, ((rgb >> 16) & 255) / 255.0, ((rgb >> 8) & 255) / 255.0, (rgb & 255) / 255.0);
-        };
-        for (const auto& ellipse : kurorig::TimerClockEllipses) {
-            cairo_new_path(cr);
-            cairo_save(cr);
-            cairo_translate(cr, ellipse.x + ellipse.width / 2, ellipse.y + ellipse.height / 2);
-            cairo_scale(cr, ellipse.width / 2, ellipse.height / 2);
-            cairo_arc(cr, 0, 0, 1, 0, 2 * PI);
-            cairo_restore(cr);
-            setColor(ellipse.color);
+            roundedRect(cr, left, top, w, h, radius);
             cairo_fill(cr);
-        }
-        cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
-        for (const auto& line : kurorig::TimerClockLines) {
-            setColor(line.color);
-            cairo_set_line_width(cr, line.width);
-            cairo_move_to(cr, line.x1, line.y1);
-            cairo_line_to(cr, line.x2, line.y2);
-            cairo_stroke(cr);
-        }
+        });
         cairo_restore(cr);
     }
 

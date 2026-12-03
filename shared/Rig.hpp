@@ -98,29 +98,18 @@ constexpr GamepadShape GamepadShapes[] = {
     {0xA0A7BD, false, 4, 1, {{4, {45.3f, 6.4f, 1.7f, 1.7f}}}},
 };
 
-constexpr float TimerClockX = 306.0f;
-constexpr float TimerClockY = 214.0f;
-struct TimerClockEllipse { unsigned color; float x, y, width, height; };
-constexpr TimerClockEllipse TimerClockEllipses[] = {
-    {0x51343B, -14.0f, 9.0f, 7.0f, 9.0f},
-    {0x51343B, 7.0f, 9.0f, 7.0f, 9.0f},
-    {0x51343B, -19.0f, -19.0f, 15.0f, 11.0f},
-    {0x51343B, 4.0f, -19.0f, 15.0f, 11.0f},
-    {0xF38D78, -17.7f, -18.0f, 12.4f, 8.4f},
-    {0xF38D78, 5.3f, -18.0f, 12.4f, 8.4f},
-    {0x51343B, -16.0f, -14.0f, 32.0f, 32.0f},
-    {0xEF7869, -14.6f, -12.6f, 29.2f, 29.2f},
-    {0xFFF4DF, -11.0f, -9.0f, 22.0f, 22.0f},
-};
-struct TimerClockLine { unsigned color; float x1, y1, x2, y2, width; };
-constexpr TimerClockLine TimerClockLines[] = {
-    {0xA97566, 0.0f, -7.0f, 0.0f, -5.0f, 1.3f},
-    {0xA97566, -9.0f, 2.0f, -7.0f, 2.0f, 1.3f},
-    {0xA97566, 7.0f, 2.0f, 9.0f, 2.0f, 1.3f},
-    {0xA97566, 0.0f, 9.0f, 0.0f, 11.0f, 1.3f},
-    {0x51343B, -4.7f, -2.0f, 0.0f, 2.0f, 2.0f},
-    {0x51343B, 0.0f, 2.0f, 5.6f, -1.2f, 1.6f},
-};
+constexpr float TimerClockX = 305.0f;
+constexpr float TimerClockY = 222.0f;
+constexpr float TimerClockHeight = 22.0f;
+constexpr float TimerClockDigitWidth = 5.4f;
+constexpr float TimerClockDigitHeight = 12.0f;
+constexpr float TimerClockDigitGap = 1.5f;
+constexpr float TimerClockColonWidth = 1.8f;
+constexpr float TimerClockPadding = 5.0f;
+constexpr float TimerClockRadius = 4.0f;
+constexpr float TimerClockBorder = 1.4f;
+constexpr float TimerClockSegmentWidth = 1.2f;
+constexpr unsigned TimerClockDigitMasks[] = {63, 6, 91, 79, 102, 109, 125, 7, 127, 111};
 // </rig:generated>
 
 inline void timerClockCenter(bool flipped, float rotationDegrees, float& x, float& y) {

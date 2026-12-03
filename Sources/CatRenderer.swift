@@ -604,7 +604,7 @@ enum CatRenderer {
         ctx.restoreGState()
     }
 
-    static func drawTimerClock(in ctx: CGContext, flipped: Bool, rotationDeg: CGFloat) {
+    static func timerClockBounds(text: String, flipped: Bool, rotationDeg: CGFloat) -> CGRect {
         let centerX = KuroRig.canvasWidth / 2, centerY = KuroRig.canvasHeight / 2
         let dx = (KuroRig.timerClockX - centerX) * (flipped ? -1 : 1)
         let dy = KuroRig.timerClockY - centerY
@@ -612,20 +612,55 @@ enum CatRenderer {
         let fit = 1 - abs(sin(angle)) * 0.14
         let x = centerX + fit * (dx * cos(angle) - dy * sin(angle))
         let y = centerY + fit * (dx * sin(angle) + dy * cos(angle))
+        let digit = KuroRig.timerClockDigitWidth, colon = KuroRig.timerClockColonWidth, gap = KuroRig.timerClockDigitGap
+        let width = text.reduce(2 * KuroRig.timerClockPadding - gap) { $0 + ($1 == ":" ? colon : digit) + gap }
+        let height = KuroRig.timerClockHeight
+        return CGRect(x: x - width / 2, y: y - height / 2, width: width, height: height)
+    }
+
+    static func drawTimerClock(in ctx: CGContext, text: String, alarm: Bool, flipped: Bool, rotationDeg: CGFloat) {
+        let bounds = timerClockBounds(text: text, flipped: flipped, rotationDeg: rotationDeg)
         ctx.saveGState()
-        ctx.translateBy(x: x, y: y)
-        for ellipse in KuroRig.timerClockEllipses {
-            ctx.setFillColor(rgb(Int(ellipse.color)).cgColor)
-            ctx.fillEllipse(in: CGRect(x: ellipse.x, y: ellipse.y, width: ellipse.width, height: ellipse.height))
+        ctx.translateBy(x: bounds.midX, y: bounds.midY)
+
+        func rectangle(_ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat, _ radius: CGFloat, _ color: Int) {
+            let rect = CGRect(x: x, y: y, width: width, height: height)
+            ctx.setFillColor(rgb(color).cgColor)
+            ctx.addPath(CGPath(roundedRect: rect, cornerWidth: radius, cornerHeight: radius, transform: nil))
+            ctx.fillPath()
         }
-        ctx.setLineCap(.round)
-        for line in KuroRig.timerClockLines {
-            ctx.setStrokeColor(rgb(Int(line.color)).cgColor)
-            ctx.setLineWidth(line.width)
-            ctx.beginPath()
-            ctx.move(to: CGPoint(x: line.x1, y: line.y1))
-            ctx.addLine(to: CGPoint(x: line.x2, y: line.y2))
-            ctx.strokePath()
+
+        let digit = KuroRig.timerClockDigitWidth, colon = KuroRig.timerClockColonWidth, gap = KuroRig.timerClockDigitGap
+        let padding = KuroRig.timerClockPadding
+        let width = bounds.width, height = bounds.height
+        let border = KuroRig.timerClockBorder, radius = KuroRig.timerClockRadius
+        rectangle(-width / 2, -height / 2, width, height, radius, alarm ? 0xFC776B : 0xC78276)
+        rectangle(-width / 2 + border, -height / 2 + border, width - 2 * border, height - 2 * border, radius - border, 0x272331)
+        let ink = alarm ? 0xFFAA96 : 0xFFF0D9
+        let stroke = KuroRig.timerClockSegmentWidth, half = KuroRig.timerClockDigitHeight / 2
+        let top = -half, right = digit - stroke, middle = digit - 2 * stroke, side = half - stroke
+        let segments = [
+            CGRect(x: stroke, y: top, width: middle, height: stroke),
+            CGRect(x: right, y: top + stroke / 2, width: stroke, height: side),
+            CGRect(x: right, y: stroke / 2, width: stroke, height: side),
+            CGRect(x: stroke, y: half - stroke, width: middle, height: stroke),
+            CGRect(x: 0, y: stroke / 2, width: stroke, height: side),
+            CGRect(x: 0, y: top + stroke / 2, width: stroke, height: side),
+            CGRect(x: stroke, y: -stroke / 2, width: middle, height: stroke)
+        ]
+        var cursor = -width / 2 + padding
+        for character in text {
+            if character == ":" {
+                rectangle(cursor, -3, colon, colon, colon / 2, ink)
+                rectangle(cursor, 1.2, colon, colon, colon / 2, ink)
+                cursor += colon + gap
+            } else if let digitIndex = character.wholeNumberValue {
+                let mask = KuroRig.timerClockDigitMasks[digitIndex]
+                for (index, segment) in segments.enumerated() where mask & (1 << index) != 0 {
+                    rectangle(cursor + segment.minX, segment.minY, segment.width, segment.height, stroke / 2, ink)
+                }
+                cursor += digit + gap
+            }
         }
         ctx.restoreGState()
     }

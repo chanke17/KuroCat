@@ -8,7 +8,7 @@
 
 namespace focus_timer_menu {
 
-enum class Action { Countdown, Quick5, Quick15, Quick30, Pomodoro, Pause, Resume, Next, Cancel, Settings };
+enum class Action { Countdown, Quick5, Quick15, Quick30, Pomodoro, Pause, Resume, Next, Cancel, Settings, Acknowledge };
 
 inline constexpr std::array<int, 3> quickMinutes = {5, 15, 30};
 
@@ -67,6 +67,7 @@ inline std::string menuTitle(const FocusTimer& timer, double now, int lang) {
     using State = FocusTimer::State;
     using kuro_i18n::pick;
     const std::string base = title(lang);
+    if (timer.alarmPending()) return base + " · " + completionText(FocusTimer::Phase::Countdown, lang);
     switch (timer.state()) {
         case State::Idle: return base;
         case State::Finished: return base + " · " + completionText(timer.phase(), lang);
@@ -82,7 +83,11 @@ void addActions(const FocusTimer& timer, const PomodoroSettings& settings, int l
     using State = FocusTimer::State;
     using Phase = FocusTimer::Phase;
     using kuro_i18n::pick;
-    if (timer.state() == State::Idle || timer.state() == State::Finished) {
+    if (timer.alarmPending()) {
+        add(pick(lang, "停止闹钟", "Acknowledge Alarm", "Остановить будильник"), Action::Acknowledge);
+        return;
+    }
+    if (timer.state() == State::Idle) {
         for (size_t i = 0; i < quickMinutes.size(); ++i) {
             const auto minutes = std::to_string(quickMinutes[i]);
             add(pick(lang, "倒计时 · ", "Countdown · ", "Отсчёт · ") + minutes
@@ -93,7 +98,6 @@ void addActions(const FocusTimer& timer, const PomodoroSettings& settings, int l
         add(pick(lang, "开始番茄钟", "Start Pomodoro", "Запустить Помодоро")
             + (" · " + FocusTimer::durationText(settings.focusMinutes)), Action::Pomodoro);
         add(std::string(pomodoroSettingsTitle(lang)) + "…", Action::Settings);
-        if (timer.state() == State::Finished) add(pick(lang, "清除提醒", "Clear Reminder", "Скрыть напоминание"), Action::Cancel);
         return;
     }
 

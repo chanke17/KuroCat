@@ -285,6 +285,7 @@ struct AppState {
     CatSettings settings;
     FocusTimer focusTimer;
     UINT_PTR focusTimerSource = 0;
+    int timerClockSeconds = -1;
     bool timerPromptOpen = false;
     KeySoundPlayer keySound;
     PasswordFocus passwordFocus;
@@ -5486,17 +5487,30 @@ static void stopFocusTimerUpdates(AppState& app) {
     app.focusTimerSource = 0;
 }
 
-static void updateFocusTimer(AppState& app) {
-    const auto phase = app.focusTimer.phase();
-    if (!app.focusTimer.finishIfDue(focusTimerNow())) return;
+static void refreshFocusTimerDisplay(AppState& app, double now) {
+    const auto& timer = app.focusTimer;
+    const int seconds = (timer.alarmPending() || timer.state() == FocusTimer::State::Running)
+        ? timer.secondsRemaining(now) : -1;
+    if (seconds == app.timerClockSeconds) return;
+    app.timerClockSeconds = seconds;
     app.forceRedraw = true;
     app.nextFrameTime = 0;
-    stopFocusTimerUpdates(app);
+}
+
+static void updateFocusTimer(AppState& app) {
+    const double now = focusTimerNow();
+    const auto phase = app.focusTimer.phase();
+    const bool finished = app.focusTimer.finishIfDue(now);
+    refreshFocusTimerDisplay(app, now);
+    if (app.focusTimer.takeMeow(now)) app.keySound.playTimerMeow();
+    if (!finished) return;
+
     const int lang = app.settings.language;
     const auto title = utf8ToWide(focus_timer_menu::title(lang));
-    const auto text = utf8ToWide(focus_timer_menu::completionText(phase, lang));
+    const auto text = utf8ToWide(focus_timer_menu::completionText(phase, lang))
+        + pickLang(lang, L" 选择「计时器 → 停止闹钟」。", L" Select Timer → Acknowledge Alarm.",
+                   L" Выберите «Таймер → Остановить будильник».");
     showTrayBalloon(app, title.c_str(), text.c_str());
-    MessageBeep(MB_ICONINFORMATION);
 }
 
 static int askCountdownMinutes(AppState& app) {
@@ -5564,9 +5578,11 @@ static void CALLBACK focusTimerTick(HWND, UINT, UINT_PTR id, DWORD) {
 
 static void performFocusTimerAction(AppState& app, focus_timer_menu::Action action) {
     using Action = focus_timer_menu::Action;
-    updateFocusTimer(app);
+    if (action != Action::Acknowledge) {
+        updateFocusTimer(app);
+        if (app.focusTimer.alarmPending()) return;
+    }
     const double now = focusTimerNow();
-    const bool wasRunning = app.focusTimer.state() == FocusTimer::State::Running;
     switch (action) {
         case Action::Countdown: {
             if (app.timerPromptOpen) return;
@@ -5586,6 +5602,9 @@ static void performFocusTimerAction(AppState& app, focus_timer_menu::Action acti
         case Action::Resume: app.focusTimer.resume(now); break;
         case Action::Next: app.focusTimer.startNext(now); break;
         case Action::Cancel: app.focusTimer.cancel(); break;
+        case Action::Acknowledge:
+            if (app.focusTimer.acknowledge()) app.keySound.stopTimerMeow();
+            break;
         case Action::Settings:
             if (app.timerPromptOpen) return;
             app.timerPromptOpen = true;
@@ -5593,12 +5612,8 @@ static void performFocusTimerAction(AppState& app, focus_timer_menu::Action acti
             app.timerPromptOpen = false;
             return;
     }
-    const bool running = app.focusTimer.state() == FocusTimer::State::Running;
-    if (wasRunning != running) {
-        app.forceRedraw = true;
-        app.nextFrameTime = 0;
-    }
-    if (running) {
+    refreshFocusTimerDisplay(app, focusTimerNow());
+    if (app.focusTimer.state() == FocusTimer::State::Running) {
         if (app.focusTimerSource == 0) app.focusTimerSource = SetTimer(nullptr, 0, 250, focusTimerTick);
     } else {
         stopFocusTimerUpdates(app);
@@ -5766,7 +5781,7 @@ void showContextMenu(AppState& app, POINT screenPt) {
     app.inContextMenu = false;
     DestroyMenu(menu);
 
-    if (cmd >= CMD_TIMER_BASE && cmd <= CMD_TIMER_BASE + static_cast<UINT>(focus_timer_menu::Action::Settings)) {
+    if (cmd >= CMD_TIMER_BASE && cmd <= CMD_TIMER_BASE + static_cast<UINT>(focus_timer_menu::Action::Acknowledge)) {
         performFocusTimerAction(app, static_cast<focus_timer_menu::Action>(cmd - CMD_TIMER_BASE));
         return;
     }
@@ -6487,8 +6502,10 @@ void tickAndRender(AppState& app) {
                 // so window capture tools never skip or misread the solid green-screen window.
                 bool altHeld = (GetAsyncKeyState(VK_MENU) & 0x8000) != 0;
                 bool holdClickable = app.rButtonDown || app.pendingMenuAfterAlt;
+                const bool overAlarm = app.timerClockSeconds == 0 && app.physics.edgePeek.value <= 0.01f
+                    && digital_clock::alarmBounds(app.settings.flipHorizontal, app.settings.rotationDeg).contains(rawCp.x, rawCp.y);
                 bool clickThrough = !holdClickable && ((app.settings.fullClickThrough && !altHeld)
-                                  || (app.settings.obsCaptureMode != 2 && zone == CatHitZone::None));
+                                  || (app.settings.obsCaptureMode != 2 && zone == CatHitZone::None && !overAlarm));
                 setClickThrough(app.hwnd, clickThrough);
             }
         } else {
@@ -6579,8 +6596,8 @@ void tickAndRender(AppState& app) {
     g.Clear(app.settings.obsCaptureMode == 2 ? Gdiplus::Color(255, 0, 255, 0) : Gdiplus::Color(0, 0, 0, 0));
     g.ScaleTransform((float)w / CatPhysics::CanvasWidth, (float)h / CatPhysics::CanvasHeight);
     CatRenderer::draw(g, app.physics, app.settings, activeSkin(app), activeKeyboardSkin(app));
-    if (app.physics.edgePeek.value <= 0.01f && app.focusTimer.state() == FocusTimer::State::Running) {
-        CatRenderer::drawTimerClock(g, app.settings);
+    if (app.physics.edgePeek.value <= 0.01f && app.timerClockSeconds >= 0) {
+        CatRenderer::drawTimerClock(g, app.settings, FocusTimer::clockText(app.timerClockSeconds), app.timerClockSeconds == 0);
     }
 
     g.Flush(Gdiplus::FlushIntentionSync);
@@ -6804,6 +6821,15 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                 int h = std::max(1, (int)(wr.bottom - wr.top));
                 POINT cur = {};
                 GetCursorPos(&cur);
+                if (app->timerClockSeconds == 0 && app->physics.edgePeek.value <= 0.01f
+                    && (app->settings.isEditMode || !app->settings.fullClickThrough || altHeld)) {
+                    const auto box = digital_clock::alarmBounds(app->settings.flipHorizontal, app->settings.rotationDeg);
+                    if (box.contains((cur.x - wr.left) * CatPhysics::CanvasWidth / static_cast<float>(w),
+                                     (cur.y - wr.top) * CatPhysics::CanvasHeight / static_cast<float>(h))) {
+                        performFocusTimerAction(*app, focus_timer_menu::Action::Acknowledge);
+                        return 0;
+                    }
+                }
                 if (app->settings.isEditMode) {
                     Pt rawCp = {
                         (float)(cur.x - wr.left) / (float)w * CatPhysics::CanvasWidth,

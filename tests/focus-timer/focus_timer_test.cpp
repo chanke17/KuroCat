@@ -1,4 +1,6 @@
 #include "FocusTimerMenu.hpp"
+#include "DigitalClock.hpp"
+#include "TimerMeow.hpp"
 #include <cassert>
 #include <iostream>
 #include <vector>
@@ -26,7 +28,7 @@ int main() {
     assert(timer.startCountdown(1, 0));
     assert(!timer.startCountdown(5, 0));
     timer.pause(10.75);
-    assert(timer.state() == State::Paused && timer.remainingText(1000) == "0:50");
+    assert(timer.state() == State::Paused && timer.remainingText(1000) == "00:50");
     assert(!timer.finishIfDue(1000));
     timer.resume(1000);
     assert(!timer.finishIfDue(1049));
@@ -34,6 +36,16 @@ int main() {
     assert(timer.finishIfDue(1049.25));
     assert(!timer.finishIfDue(1049.25));
     assert(timer.state() == State::Finished);
+    assert(timer.alarmPending() && timer.remainingText(1049.25) == "00:00");
+    assert(!timer.startCountdown(1, 1050));
+    assert(timer.takeMeow(1049.25));
+    assert(!timer.takeMeow(1052.24));
+    assert(timer.takeMeow(1052.25));
+    assert(timer.takeMeow(10000));
+    timer.cancel();
+    assert(timer.alarmPending());
+    assert(timer.acknowledge());
+    assert(!timer.takeMeow(20000));
 
     timer.startPomodoro(0);
     double now = 0;
@@ -49,14 +61,18 @@ int main() {
         focus_timer_menu::addActions(timer, PomodoroSettings{}, kuro_i18n::LANG_EN, [&](const std::string&, std::optional<Action> action) {
             if (action) actions.push_back(*action);
         });
-        assert((actions == std::vector<Action>{Action::Next, Action::Cancel}));
+        assert((actions == std::vector<Action>{Action::Acknowledge}));
+        timer.startNext(now);
+        assert(timer.state() == State::Ready && timer.alarmPending());
         now += 3600;
         assert(!timer.finishIfDue(now));
         assert(!timer.startCountdown(1, now));
+        assert(timer.acknowledge());
         timer.startNext(now);
         assert(timer.secondsRemaining(now) == breakMinutes * 60);
         now += breakMinutes * 60;
         assert(timer.finishIfDue(now));
+        assert(timer.acknowledge());
         timer.startNext(now);
     }
     assert(timer.round() == 1 && timer.phase() == Phase::Focus);
@@ -68,20 +84,51 @@ int main() {
     assert(timer.roundsPerCycle() == 2 && timer.secondsRemaining(0) == 2400);
     assert(timer.finishIfDue(2400));
     assert(timer.phase() == Phase::ShortBreak && timer.phaseMinutes() == 2);
+    assert(timer.acknowledge());
     timer.startNext(2400);
     assert(timer.finishIfDue(2520));
+    assert(timer.acknowledge());
     timer.startNext(2520);
     assert(timer.finishIfDue(4920));
     assert(timer.phase() == Phase::LongBreak && timer.phaseMinutes() == 8);
+    assert(timer.acknowledge());
     timer.startNext(4920);
     assert(timer.finishIfDue(5400));
     assert(timer.phase() == Phase::Focus && timer.round() == 1);
+    assert(timer.acknowledge());
     timer.cancel();
     timer.startPomodoro(0, settings);
     assert(timer.finishIfDue(2400) && timer.phase() == Phase::LongBreak);
+    assert(timer.acknowledge());
     timer.cancel();
     settings.focusMinutes = 0;
     timer.startPomodoro(0, settings);
     assert(timer.state() == State::Idle);
-    std::cout << "PASS: h:mm validation, countdown, and default and custom Pomodoro cycles\n";
+    assert(FocusTimer::clockText(5) == "00:05");
+    assert(FocusTimer::clockText(3610) == "1:00:10");
+
+    for (bool flipped : {false, true}) {
+        const auto hit = digital_clock::alarmBounds(flipped, 25);
+        float x, y;
+        kurorig::timerClockCenter(flipped, 25, x, y);
+        assert(hit.contains(x, y));
+        assert(!hit.contains(x + hit.width, y));
+        int parts = 0;
+        digital_clock::draw("00:00", true, [&](float, float, float w, float, float, unsigned) {
+            if (parts++ == 0) assert(w == hit.width);
+        });
+        assert(parts == 28);
+    }
+
+    keysound::KeySoundMixer mixer;
+    const auto meow = keysound::timerMeowClip();
+    assert(meow->samples.size() > 48000 && meow->samples.size() < 96000);
+    mixer.setTimerMeow(meow);
+    std::vector<float> audio(meow->samples.size());
+    assert(mixer.render(audio.data(), static_cast<int>(audio.size())));
+    assert(*std::max_element(audio.begin(), audio.end()) > 0.05f && mixer.idle());
+    mixer.setTimerMeow(meow);
+    mixer.setTimerMeow(nullptr);
+    assert(!mixer.render(audio.data(), static_cast<int>(audio.size())));
+    std::cout << "PASS: digital countdown, repeated meow, acknowledgement, and Pomodoro cycles\n";
 }

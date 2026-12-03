@@ -1,5 +1,6 @@
 import Foundation
 import AppKit
+import AVFoundation
 import CoreAudio
 import CryptoKit
 import Security
@@ -86,17 +87,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private lazy var focusTimerMenu = FocusTimerMenu(
         presentAlert: { [weak self] alert in self?.runModalAlert(alert) ?? .abort },
-        onRunningChange: { [weak self] running in
-            self?.overlayWindow?.catView.timerClockVisible = running
+        displayClock: { [weak self] seconds in
+            self?.overlayWindow?.catView.timerClockSeconds = seconds
+        },
+        meow: { [weak self] play in
+            if play {
+                self?.timerMeow?.currentTime = 0
+                self?.timerMeow?.play()
+            } else {
+                self?.timerMeow?.stop()
+            }
         },
         notify: { [weak self] message in
-            NSSound.beep()
             guard let self, self.isPetVisible, self.overlayWindow.isVisible,
                   !self.hiddenByFullscreen else { return }
             self.overlayWindow.catView.showToast(text: message)
             self.wakeToActive(immediateRedraw: true)
         }
     )
+
+    private lazy var timerMeow: AVAudioPlayer? = {
+        guard let url = Bundle.main.url(forResource: "TimerMeow", withExtension: "inc"),
+              let encoded = try? Data(contentsOf: url),
+              let wav = Data(base64Encoded: encoded, options: .ignoreUnknownCharacters),
+              let player = try? AVAudioPlayer(data: wav, fileTypeHint: AVFileType.wav.rawValue) else { return nil }
+        player.volume = 0.75
+        return player
+    }()
 
     // MARK: - Hourly Announcement
     private var minuteTimer: Timer?
@@ -128,6 +145,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
 
         let catView = overlayWindow.catView
+        catView.onAcknowledgeTimerAlarm = { [weak self] in self?.focusTimerMenu.acknowledgeAlarm() }
         catView.onRequestPermission = { [weak self] in
             self?.openInputMonitoringSettings()
         }

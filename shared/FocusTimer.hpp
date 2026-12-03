@@ -51,6 +51,21 @@ public:
     }
 
     State state() const { return state_; }
+    bool alarmPending() const { return alarmPending_; }
+
+    bool takeMeow(double now) {
+        if (!alarmPending_ || now < nextMeow_) return false;
+        nextMeow_ = now + 3.0;
+        return true;
+    }
+
+    bool acknowledge() {
+        if (!alarmPending_) return false;
+        alarmPending_ = false;
+        if (state_ == State::Finished) state_ = State::Idle;
+        return true;
+    }
+
     Phase phase() const { return phase_; }
     int round() const { return round_; }
     int roundsPerCycle() const { return pomodoro_.rounds; }
@@ -65,7 +80,7 @@ public:
     }
 
     bool startCountdown(int minutes, double now) {
-        if (state_ != State::Idle && state_ != State::Finished) return false;
+        if (state_ != State::Idle) return false;
         if (minutes < 1 || minutes > maxMinutes) return false;
         phase_ = Phase::Countdown;
         start(minutes, now);
@@ -73,7 +88,7 @@ public:
     }
 
     void startPomodoro(double now, const PomodoroSettings& settings = {}) {
-        if (state_ != State::Idle && state_ != State::Finished) return;
+        if (state_ != State::Idle) return;
         if (!settings.valid()) return;
         pomodoro_ = settings;
         round_ = 1;
@@ -82,7 +97,7 @@ public:
     }
 
     void startNext(double now) {
-        if (state_ == State::Ready) start(phaseMinutes(), now);
+        if (state_ == State::Ready && !alarmPending_) start(phaseMinutes(), now);
     }
 
     void pause(double now) {
@@ -97,7 +112,7 @@ public:
         state_ = State::Running;
     }
 
-    void cancel() { *this = FocusTimer{}; }
+    void cancel() { if (!alarmPending_) *this = FocusTimer{}; }
 
     int secondsRemaining(double now) const {
         if (state_ == State::Running) return static_cast<int>(std::ceil(std::max(0.0, deadline_ - now)));
@@ -106,15 +121,20 @@ public:
     }
 
     std::string remainingText(double now) const {
-        int seconds = secondsRemaining(now);
+        return clockText(secondsRemaining(now));
+    }
+
+    static std::string clockText(int seconds) {
         if (seconds >= 3600) {
             return std::to_string(seconds / 3600) + ":" + twoDigits(seconds / 60 % 60) + ":" + twoDigits(seconds % 60);
         }
-        return std::to_string(seconds / 60) + ":" + twoDigits(seconds % 60);
+        return twoDigits(seconds / 60) + ":" + twoDigits(seconds % 60);
     }
 
     bool finishIfDue(double now) {
         if (state_ != State::Running || now < deadline_) return false;
+        alarmPending_ = true;
+        nextMeow_ = now;
         state_ = State::Ready;
         switch (phase_) {
             case Phase::Countdown: state_ = State::Finished; break;
@@ -149,4 +169,6 @@ private:
     PomodoroSettings pomodoro_;
     double deadline_ = 0;
     double pausedSeconds_ = 0;
+    bool alarmPending_ = false;
+    double nextMeow_ = 0;
 };

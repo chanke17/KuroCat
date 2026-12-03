@@ -86,26 +86,20 @@ def num(v):
 
 
 def timer_clock(clock, swift):
+    lines = ['']
+    for key, value in clock.items():
+        if key in ('_doc', 'digitMasks'):
+            continue
+        stem = key[0].upper() + key[1:]
+        if swift:
+            lines.append(f'    static let timerClock{stem}: CGFloat = {num(value)}')
+        else:
+            lines.append(f'constexpr float TimerClock{stem} = {num(value)}f;')
+    masks = ', '.join(str(mask) for mask in clock['digitMasks'])
     if swift:
-        lines = ['', f"    static let timerClockX: CGFloat = {num(clock['x'])}",
-                 f"    static let timerClockY: CGFloat = {num(clock['y'])}"]
-        for name, fields in [('ellipses', 'x: CGFloat, y: CGFloat, width: CGFloat, height: CGFloat'),
-                             ('lines', 'x1: CGFloat, y1: CGFloat, x2: CGFloat, y2: CGFloat, width: CGFloat')]:
-            lines.append(f'    static let timerClock{name.capitalize()}: [(color: UInt32, {fields})] = [')
-            for color, *values in clock[name]:
-                lines.append(f"        (0x{color}, {', '.join(num(v) for v in values)}),")
-            lines.append('    ]')
-        return lines
-
-    lines = ['', f"constexpr float TimerClockX = {num(clock['x'])}f;",
-             f"constexpr float TimerClockY = {num(clock['y'])}f;"]
-    for name, kind, fields in [('ellipses', 'Ellipse', 'x, y, width, height'),
-                               ('lines', 'Line', 'x1, y1, x2, y2, width')]:
-        lines.append(f'struct TimerClock{kind} {{ unsigned color; float {fields}; }};')
-        lines.append(f'constexpr TimerClock{kind} TimerClock{name.capitalize()}[] = {{')
-        for color, *values in clock[name]:
-            lines.append(f"    {{0x{color}, {', '.join(num(v) + 'f' for v in values)}}},")
-        lines.append('};')
+        lines.append(f'    static let timerClockDigitMasks = [{masks}]')
+    else:
+        lines.append(f'constexpr unsigned TimerClockDigitMasks[] = {{{masks}}};')
     return lines
 
 

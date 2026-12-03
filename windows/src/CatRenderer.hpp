@@ -18,6 +18,7 @@
 #include "../../shared/CoatPatterns.hpp"
 #include "../../shared/SkinSpec.hpp"
 #include "../../shared/Rig.hpp"
+#include "../../shared/DigitalClock.hpp"
 #include "../../shared/PartTextureWarp.hpp"
 #include "../../shared/GamepadTail.hpp"
 #include "../../shared/KeyboardSkinSpec.hpp"
@@ -771,22 +772,18 @@ public:
         g.Restore(st);
     }
 
-    static void drawTimerClock(Gdiplus::Graphics& g, const CatSettings& settings) {
+    static void drawTimerClock(Gdiplus::Graphics& g, const CatSettings& settings, std::string_view text, bool alarm) {
         using namespace Gdiplus;
         float x, y;
         kurorig::timerClockCenter(settings.flipHorizontal, settings.rotationDeg, x, y);
         const auto state = g.Save();
         g.TranslateTransform(x, y);
-        for (const auto& ellipse : kurorig::TimerClockEllipses) {
-            SolidBrush fill(Color(0xFF000000u | ellipse.color));
-            g.FillEllipse(&fill, ellipse.x, ellipse.y, ellipse.width, ellipse.height);
-        }
-        for (const auto& line : kurorig::TimerClockLines) {
-            Pen stroke(Color(0xFF000000u | line.color), line.width);
-            stroke.SetStartCap(LineCapRound);
-            stroke.SetEndCap(LineCapRound);
-            g.DrawLine(&stroke, line.x1, line.y1, line.x2, line.y2);
-        }
+        digital_clock::draw(text, alarm, [&](float left, float top, float w, float h, float radius, unsigned rgb) {
+            GraphicsPath path;
+            addRoundedRect(path, left, top, w, h, radius);
+            SolidBrush fill(Color(0xFF000000u | rgb));
+            g.FillPath(&fill, &path);
+        });
         g.Restore(state);
     }
 
