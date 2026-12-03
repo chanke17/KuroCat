@@ -77,6 +77,7 @@ struct CatSettings {
 
     bool showsKeyboardMarquee() const { return keyboardMarquee && obsCaptureMode != 2; }
     bool fullClickThrough = false;
+    bool timerAlarmMuted = false;
     bool timerAnalogue = false;
     bool alwaysOnTop = true;
     // 60fps redraws of a translucent window overload software compositors (统信 UOS / 麒麟 on
@@ -156,6 +157,7 @@ struct CatSettings {
                 else if (k == "petInteraction") petInteraction = (std::stoi(v) != 0);
                 else if (k == "alwaysHunt") alwaysHunt = (std::stoi(v) != 0);
                 else if (k == "edgePeek") edgePeek = (std::stoi(v) != 0);
+                else if (k == "timerAlarmMuted") timerAlarmMuted = (std::stoi(v) != 0);
                 else if (k == "timerAnalogue") timerAnalogue = (std::stoi(v) != 0);
                 else if (k == "fullClickThrough") fullClickThrough = (std::stoi(v) != 0);
                 else if (k == "alwaysOnTop") alwaysOnTop = (std::stoi(v) != 0);
@@ -222,6 +224,7 @@ struct CatSettings {
           << "petInteraction=" << (petInteraction ? 1 : 0) << "\n"
           << "alwaysHunt=" << (alwaysHunt ? 1 : 0) << "\n"
           << "edgePeek=" << (edgePeek ? 1 : 0) << "\n"
+          << "timerAlarmMuted=" << (timerAlarmMuted ? 1 : 0) << "\n"
           << "timerAnalogue=" << (timerAnalogue ? 1 : 0) << "\n"
           << "fullClickThrough=" << (fullClickThrough ? 1 : 0) << "\n"
           << "alwaysOnTop=" << (alwaysOnTop ? 1 : 0) << "\n"

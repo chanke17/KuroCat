@@ -622,8 +622,7 @@ enum CatRenderer {
             return CGPoint(x: center.x + fit * (dx * cos(angle) - dy * sin(angle)),
                            y: center.y + fit * (dx * sin(angle) + dy * cos(angle)))
         }
-        let breakRise = isBreak ? KuroRig.timerClockBreakRise + abs(sin(angle)) * KuroRig.timerClockBreakRotationClearance : 0
-        let desktop = transform(CGPoint(x: KuroRig.timerClockX, y: KuroRig.timerClockY - breakRise))
+        let desktop = transform(CGPoint(x: KuroRig.timerClockX, y: KuroRig.timerClockY))
         let blend = mouth != nil ? smoothstep(KuroRig.timerClockCarryTop, KuroRig.timerClockCarryFull, lift) : 0
         let grip = transform(mouth ?? center)
         let carried = CGPoint(x: grip.x, y: grip.y + (height / 2 + KuroRig.timerClockHandleHeight - 1) * KuroRig.timerClockCarryScale)
@@ -657,20 +656,45 @@ enum CatRenderer {
             ctx.addLine(to: to)
             ctx.strokePath()
         }
+        func overlapsKeyboard(_ item: CGRect) -> Bool {
+            let cosine = cos(angle), sine = sin(angle)
+            var minX = KuroRig.canvasWidth, maxX: CGFloat = 0
+            var minY = KuroRig.canvasHeight, maxY: CGFloat = 0
+            for x in [item.minX, item.maxX] {
+                for y in [item.minY, item.maxY] {
+                    let dx = position.x + x * scale - center.x
+                    let dy = position.y + y * scale - center.y
+                    let localX = center.x + sign * (dx * cosine + dy * sine) / fit
+                    let localY = center.y + (dy * cosine - dx * sine) / fit
+                    minX = min(minX, localX)
+                    maxX = max(maxX, localX)
+                    minY = min(minY, localY)
+                    maxY = max(maxY, localY)
+                }
+            }
+            return maxX > KuroRig.timerClockBreakKeyboardLeft && minX < KuroRig.timerClockBreakKeyboardRight &&
+                maxY > KuroRig.timerClockBreakKeyboardTop && minY < KuroRig.timerClockBreakKeyboardBottom
+        }
+        var fishAtBase = false
         if isBreak {
-            let edge = width / 2, shelf = height / 2
+            let shelf = height / 2
+            let reach = KuroRig.timerClockTreatWidth * 0.85
+            let fishLeft = KuroRig.timerClockBreakFishStart - reach
+            let fishRight = KuroRig.timerClockBreakFishStart + 3 * KuroRig.timerClockBreakFishGap + reach
+            let fishY = shelf + KuroRig.timerClockBreakFishBaseGap - KuroRig.timerClockTreatHeight / 2
+            let fishBounds = CGRect(x: flipped ? -fishRight : fishLeft, y: fishY,
+                                    width: fishRight - fishLeft, height: KuroRig.timerClockTreatHeight + 3)
+            let fishOnCanvas = CGRect(x: position.x + fishBounds.minX * scale, y: position.y + fishBounds.minY * scale,
+                                      width: fishBounds.width * scale, height: fishBounds.height * scale)
+            fishAtBase = CGRect(origin: .zero, size: CatPhysics.canvasSize).contains(fishOnCanvas) && !overlapsKeyboard(fishBounds)
+            ctx.saveGState()
+            if !fishAtBase {
+                let rise = KuroRig.timerClockBreakItemsRise + abs(sin(angle)) * KuroRig.timerClockBreakItemsRotationClearance
+                let propAnchor = transform(CGPoint(x: KuroRig.timerClockX, y: KuroRig.timerClockY - rise))
+                let props = lerpPt(propAnchor, carried, blend)
+                ctx.translateBy(x: (props.x - position.x) / scale, y: (props.y - position.y) / scale)
+            }
             let baked = rgb(0xCC854B), crust = rgb(0x764529), cream = rgb(0xFFF1CE)
-            let teal = rgb(0x38776F), mint = rgb(0x9EE4CC)
-            let mugX = edge + KuroRig.timerClockBreakMugOffset, mugY = shelf - 4
-            ellipse(mugX - 10, mugY + 4, 20, 4.5, teal)
-            ellipse(mugX + 4.5, mugY - 4, 6.5, 7.5, teal)
-            ellipse(mugX + 6, mugY - 2.7, 3.4, 4.7, cream)
-            box(mugX - 8, mugY - 6, 15, 12, 4, teal)
-            box(mugX - 7, mugY - 5, 12, 9, 3, mint)
-            ellipse(mugX - 6, mugY - 6, 10, 3.2, crust)
-            line(CGPoint(x: mugX - 3, y: mugY - 9), CGPoint(x: mugX - 2, y: mugY - 13), 1.4, mint)
-            line(CGPoint(x: mugX + 2, y: mugY - 9), CGPoint(x: mugX + 3, y: mugY - 14), 1.4, mint)
-
             func fish(x: CGFloat, y: CGFloat, facing: CGFloat) {
                 let w = KuroRig.timerClockTreatWidth, h = KuroRig.timerClockTreatHeight
                 let tail = CGPoint(x: x - facing * w * 0.28, y: y)
@@ -681,9 +705,12 @@ enum CatRenderer {
                 ellipse(x - w / 2 + 0.55, y - h / 2 + 0.55, w - 1.1, h - 1.1, baked)
                 ellipse(x + facing * w * 0.19 - 0.6, y - 0.9, 1.2, 1.2, cream)
             }
-            let snacks = edge + KuroRig.timerClockBreakSnackOffset
-            fish(x: snacks, y: shelf + 8, facing: -1)
-            fish(x: snacks + 12, y: shelf + 10, facing: 1)
+            for index in 0..<4 {
+                let x = sign * (KuroRig.timerClockBreakFishStart + CGFloat(index) * KuroRig.timerClockBreakFishGap)
+                let y = shelf + KuroRig.timerClockBreakFishBaseGap + CGFloat(index % 2) * 3
+                fish(x: x, y: y, facing: (index % 2 == 0 ? 1 : -1) * sign)
+            }
+            ctx.restoreGState()
         }
         if blend > 0.1 {
             let handle = KuroRig.timerClockHandleHeight * blend
@@ -762,7 +789,7 @@ enum CatRenderer {
 
         let upper = max(7, KuroRig.timerClockHandleHeight * blend)
         var bounds = CGRect(x: left, y: top - upper, width: width, height: height + upper + 5)
-        if let title = alarmLabel ?? (isBreak ? L("休息时间", "Break time", "Перерыв") : nil) {
+        if let title = alarmLabel ?? (isBreak ? L("摸鱼时间", "Break time", "Перерыв") : nil) {
             let fontSize = isBreak ? KuroRig.timerClockBreakBadgeFont : KuroRig.timerClockAlarmLabelFont
             let label = NSAttributedString(string: title, attributes: [
                 .font: NSFont.systemFont(ofSize: fontSize, weight: .semibold),
@@ -773,26 +800,8 @@ enum CatRenderer {
             let labelHeight = isBreak ? KuroRig.timerClockBreakBadgeHeight : KuroRig.timerClockAlarmLabelHeight
             let gap = KuroRig.timerClockAlarmLabelGap
             var labelRect = CGRect(x: -labelWidth / 2, y: bounds.maxY + gap, width: labelWidth, height: labelHeight)
-            if isBreak {
-                let cosine = cos(angle), sine = sin(angle)
-                var minX = KuroRig.canvasWidth, maxX: CGFloat = 0
-                var minY = KuroRig.canvasHeight, maxY: CGFloat = 0
-                for x in [labelRect.minX, labelRect.maxX] {
-                    for y in [labelRect.minY, labelRect.maxY] {
-                        let dx = position.x + x * scale - center.x
-                        let dy = position.y + y * scale - center.y
-                        let localX = center.x + sign * (dx * cosine + dy * sine) / fit
-                        let localY = center.y + (dy * cosine - dx * sine) / fit
-                        minX = min(minX, localX)
-                        maxX = max(maxX, localX)
-                        minY = min(minY, localY)
-                        maxY = max(maxY, localY)
-                    }
-                }
-                if maxX > KuroRig.timerClockBreakKeyboardLeft && minX < KuroRig.timerClockBreakKeyboardRight &&
-                    maxY > KuroRig.timerClockBreakKeyboardTop && minY < KuroRig.timerClockBreakKeyboardBottom {
-                    labelRect.origin.y = bounds.minY - gap - labelHeight
-                }
+            if isBreak && (fishAtBase || overlapsKeyboard(labelRect)) {
+                labelRect.origin.y = bounds.minY - gap - labelHeight
             }
             box(labelRect.minX, labelRect.minY, labelWidth, labelHeight, labelHeight / 2, base)
             label.draw(at: CGPoint(x: -size.width / 2, y: labelRect.minY + (labelHeight - size.height) / 2))

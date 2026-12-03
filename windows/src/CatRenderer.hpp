@@ -780,7 +780,7 @@ public:
         const bool analogue = settings.timerAnalogue;
         const float width = analogue ? TimerClockAnalogueSize : timer_clock::widthFor(text);
         const float height = analogue ? TimerClockAnalogueSize : TimerClockHeight;
-        const auto place = timer_clock::placement(settings.flipHorizontal, settings.rotationDeg, lift, mouth, height, isBreak);
+        const auto place = timer_clock::placement(settings.flipHorizontal, settings.rotationDeg, lift, mouth, height);
         const auto state = g.Save();
         g.TranslateTransform(place.x, place.y);
         g.ScaleTransform(place.scale, place.scale);
@@ -803,7 +803,15 @@ public:
             pen.SetEndCap(LineCapRound);
             g.DrawLine(&pen, x1, y1, x2, y2);
         };
-        if (isBreak) timer_clock::drawBreakItems(width, height, box, line, ellipse);
+        bool fishAtBase = false;
+        if (isBreak) {
+            const auto props = timer_clock::breakItemsPlacement(place, settings.flipHorizontal, settings.rotationDeg, lift, mouth, height);
+            fishAtBase = props.x == place.x && props.y == place.y;
+            const auto propState = g.Save();
+            g.TranslateTransform((props.x - place.x) / place.scale, (props.y - place.y) / place.scale);
+            timer_clock::drawBreakItems(height, settings.flipHorizontal, line, ellipse);
+            g.Restore(propState);
+        }
         timer_clock::drawCase(width, height, analogue, place.carry, skin, box, ellipse);
         if (analogue) timer_clock::drawAnalogue(seconds, skin, line, ellipse);
         else timer_clock::drawDigits(text, skin, box);
@@ -813,14 +821,14 @@ public:
         const float labelHeight = isBreak ? TimerClockBreakBadgeHeight : TimerClockAlarmLabelHeight;
         if (seconds == 0 || isBreak) {
             const wchar_t* label = isBreak
-                ? pickLang(settings.language, L"休息时间", L"Break time", L"Перерыв")
+                ? pickLang(settings.language, L"摸鱼时间", L"Break time", L"Перерыв")
                 : pickLang(settings.language, L"点击停止", L"Click to stop", L"Нажмите: стоп");
             FontFamily family(L"Segoe UI");
             Font font(&family, isBreak ? TimerClockBreakBadgeFont : TimerClockAlarmLabelFont, FontStyleBold, UnitPixel);
             RectF textBounds;
             g.MeasureString(label, -1, &font, PointF(0, 0), &textBounds);
             labelWidth = std::min(TimerClockAlarmLabelWidth, textBounds.Width + (isBreak ? 10.0f : 12.0f));
-            labelAbove = isBreak && timer_clock::breakLabelAbove(place, height, labelWidth, settings.flipHorizontal, settings.rotationDeg);
+            labelAbove = isBreak && (fishAtBase || timer_clock::breakLabelAbove(place, height, labelWidth, settings.flipHorizontal, settings.rotationDeg));
             const float y = place.labelY(height, labelHeight, labelAbove);
             box(-labelWidth / 2, y, labelWidth, labelHeight, labelHeight / 2, skin.base);
             SolidBrush brush(nativeColor(skin.accent));

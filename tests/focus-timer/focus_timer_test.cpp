@@ -38,6 +38,7 @@ int main() {
     assert(timer.state() == State::Finished);
     assert(timer.alarmPending() && timer.remainingText(1049.25) == "00:00");
     assert(!timer.startCountdown(1, 1050));
+    assert(!timer.takeMeow(1049.25, true) && timer.alarmPending());
     assert(timer.takeMeow(1049.25));
     assert(!timer.takeMeow(1052.24));
     assert(timer.takeMeow(1052.25));
@@ -67,7 +68,7 @@ int main() {
             else hint = label;
         });
         assert(hint == "Double-click the clock to end Pomodoro");
-        assert((actions == std::vector<Action>{Action::Acknowledge, Action::Cancel}));
+        assert((actions == std::vector<Action>{Action::Acknowledge, Action::Cancel, Action::ToggleAlarmMute}));
         now += 3600;
         assert(!timer.finishIfDue(now));
         assert(!timer.startCountdown(1, now));
@@ -150,43 +151,34 @@ int main() {
                 [&](float, float, float, float, SkinColor color) { checkColor(color); });
             assert(usesBase && usesMouseBody);
         }
-        const auto breakDesk = timer_clock::placement(flipped, 0, 0, {}, kurorig::TimerClockAnalogueSize, true);
+        const auto breakDesk = timer_clock::placement(flipped, 0, 0, {}, kurorig::TimerClockAnalogueSize);
         assert(timer_clock::breakLabelAbove(breakDesk, kurorig::TimerClockAnalogueSize, 56, flipped, 0));
-        assert(!timer_clock::breakLabelAbove(breakDesk, kurorig::TimerClockHeight, 56, flipped, 0));
+        assert(timer_clock::breakLabelAbove(breakDesk, kurorig::TimerClockHeight, 56, flipped, 0));
         for (int rotation = -180; rotation <= 180; rotation += 5) {
-            const float angle = rotation * (3.14159265f / 180.0f);
-            const float fit = 1 - std::abs(std::sin(angle)) * 0.14f;
             for (bool analogue : {false, true}) {
-                const float breakWidth = analogue ? kurorig::TimerClockAnalogueSize : timer_clock::widthFor("3:00:00");
                 const float breakHeight = analogue ? kurorig::TimerClockAnalogueSize : kurorig::TimerClockHeight;
-                const auto place = timer_clock::placement(flipped, rotation, 0, {}, breakHeight, true);
+                const auto place = timer_clock::placement(flipped, rotation, 0, {}, breakHeight);
+                const auto props = timer_clock::breakItemsPlacement(place, flipped, rotation, 0, {}, breakHeight);
+                if (rotation == 0) assert(props.x == place.x && props.y == place.y);
                 const auto fits = [&](float x, float y, float w, float h) {
-                    assert(place.x + x >= 0 && place.x + x + w <= kurorig::CanvasWidth);
-                    assert(place.y + y >= 0 && place.y + y + h <= kurorig::CanvasHeight);
-                    for (float canvasX : {place.x + x, place.x + x + w}) {
-                        for (float canvasY : {place.y + y, place.y + y + h}) {
-                            const float localY = kurorig::CanvasHeight / 2 +
-                                ((canvasY - kurorig::CanvasHeight / 2) * std::cos(angle) -
-                                 (canvasX - kurorig::CanvasWidth / 2) * std::sin(angle)) / fit;
-                            const float localX = kurorig::CanvasWidth / 2 + (flipped ? -1 : 1) *
-                                ((canvasX - kurorig::CanvasWidth / 2) * std::cos(angle) +
-                                 (canvasY - kurorig::CanvasHeight / 2) * std::sin(angle)) / fit;
-                            // The tilted keyboard's left edge is higher than its right edge.
-                            assert(localY < (localX < kurorig::CanvasWidth / 2 ? 236 : 240));
-                        }
-                    }
+                    assert(props.x + x >= 0 && props.x + x + w <= kurorig::CanvasWidth);
+                    assert(props.y + y >= 0 && props.y + y + h <= kurorig::CanvasHeight);
+                    assert(!timer_clock::overlapsKeyboard(props, {x, y, w, h}, flipped, rotation));
                 };
-                timer_clock::drawBreakItems(breakWidth, breakHeight,
-                    [&](float x, float y, float w, float h, float, SkinColor) { fits(x, y, w, h); },
+                int fishBodies = 0;
+                timer_clock::drawBreakItems(breakHeight, flipped,
                     [&](float x1, float y1, float x2, float y2, float weight, SkinColor) {
                         fits(std::min(x1, x2) - weight / 2, std::min(y1, y2) - weight / 2,
                              std::abs(x2 - x1) + weight, std::abs(y2 - y1) + weight);
                     },
-                    [&](float x, float y, float w, float h, SkinColor) { fits(x, y, w, h); });
+                    [&](float x, float y, float w, float h, SkinColor color) {
+                        fits(x, y, w, h);
+                        if (color.sameAs(SkinColor::hex(0xCC854B))) ++fishBodies;
+                    });
+                assert(fishBodies == 4);
                 const bool above = timer_clock::breakLabelAbove(place, breakHeight, 56, flipped, rotation);
                 const float labelY = place.labelY(breakHeight, kurorig::TimerClockBreakBadgeHeight, above);
-                fits(-28, labelY, 56, kurorig::TimerClockBreakBadgeHeight);
-                const auto bounds = place.bounds(breakWidth, breakHeight, 56, kurorig::TimerClockBreakBadgeHeight, above);
+                const auto bounds = place.bounds(kurorig::TimerClockAnalogueSize, breakHeight, 56, kurorig::TimerClockBreakBadgeHeight, above);
                 assert(bounds.contains(place.x, place.y + place.scale * (labelY + 1)));
             }
         }

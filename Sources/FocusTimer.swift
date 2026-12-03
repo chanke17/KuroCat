@@ -73,8 +73,8 @@ struct FocusTimer {
         return acknowledge(now: now)
     }
 
-    mutating func takeMeow(now: TimeInterval) -> Bool {
-        guard alarmPending, clockAcknowledgement == nil, now >= nextMeow else { return false }
+    mutating func takeMeow(now: TimeInterval, muted: Bool = false) -> Bool {
+        guard !muted, alarmPending, clockAcknowledgement == nil, now >= nextMeow else { return false }
         nextMeow = now + 3
         return true
     }

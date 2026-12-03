@@ -55,11 +55,10 @@ struct Placement {
 
 };
 
-inline Placement placement(bool flipped, float rotationDeg, float lift, Grip mouth, float bodyHeight, bool isBreak = false) {
+inline Placement placement(bool flipped, float rotationDeg, float lift, Grip mouth, float bodyHeight, float rise = 0) {
     using namespace kurorig;
     float x, y;
     const float angle = rotationDeg * (3.14159265f / 180.0f);
-    const float rise = isBreak ? TimerClockBreakRise + std::abs(std::sin(angle)) * TimerClockBreakRotationClearance : 0;
     timerClockCenter(flipped, rotationDeg, x, y, rise);
     if (!mouth) return {x, y, 1, 0};
     const float u = std::clamp((lift - TimerClockCarryTop) / (TimerClockCarryFull - TimerClockCarryTop), 0.0f, 1.0f);
@@ -74,17 +73,16 @@ inline Placement placement(bool flipped, float rotationDeg, float lift, Grip mou
     return {x + (gripX - x) * blend, y + (targetY - y) * blend, 1 + (TimerClockCarryScale - 1) * blend, blend};
 }
 
-inline bool breakLabelAbove(const Placement& place, float bodyHeight, float labelWidth, bool flipped, float rotationDeg) {
+inline bool overlapsKeyboard(const Placement& place, const Bounds& item, bool flipped, float rotationDeg) {
     using namespace kurorig;
     const float angle = rotationDeg * (3.14159265f / 180.0f);
     const float cosine = std::cos(angle), sine = std::sin(angle);
     const float fit = 1 - std::abs(sine) * 0.14f;
     const float sign = flipped ? -1.0f : 1.0f;
     const float cx = CanvasWidth / 2, cy = CanvasHeight / 2;
-    const float labelTop = place.labelY(bodyHeight, TimerClockBreakBadgeHeight, false);
     float left = CanvasWidth, right = 0, top = CanvasHeight, bottom = 0;
-    for (float x : {-labelWidth / 2, labelWidth / 2}) {
-        for (float y : {labelTop, labelTop + TimerClockBreakBadgeHeight}) {
+    for (float x : {item.x, item.x + item.width}) {
+        for (float y : {item.y, item.y + item.height}) {
             const float dx = place.x + x * place.scale - cx, dy = place.y + y * place.scale - cy;
             const float localX = cx + sign * (dx * cosine + dy * sine) / fit;
             const float localY = cy + (dy * cosine - dx * sine) / fit;
@@ -98,27 +96,40 @@ inline bool breakLabelAbove(const Placement& place, float bodyHeight, float labe
         && bottom > TimerClockBreakKeyboardTop && top < TimerClockBreakKeyboardBottom;
 }
 
-template <typename Rect, typename Line, typename Ellipse>
-void drawBreakItems(float width, float height, Rect box, Line line, Ellipse ellipse) {
+inline bool breakLabelAbove(const Placement& place, float bodyHeight, float labelWidth, bool flipped, float rotationDeg) {
+    const float labelHeight = kurorig::TimerClockBreakBadgeHeight;
+    return overlapsKeyboard(place, {-labelWidth / 2, place.labelY(bodyHeight, labelHeight, false),
+                                    labelWidth, labelHeight}, flipped, rotationDeg);
+}
+
+inline Bounds breakFishBounds(float bodyHeight, bool flipped) {
     using namespace kurorig;
-    const float edge = width / 2;
+    const float reach = TimerClockTreatWidth * 0.85f;
+    const float left = TimerClockBreakFishStart - reach;
+    const float right = TimerClockBreakFishStart + 3 * TimerClockBreakFishGap + reach;
+    return {flipped ? -right : left, bodyHeight / 2 + TimerClockBreakFishBaseGap - TimerClockTreatHeight / 2,
+            right - left, TimerClockTreatHeight + 3};
+}
+
+inline Placement breakItemsPlacement(const Placement& clock, bool flipped, float rotationDeg, float lift,
+                                     Grip mouth, float bodyHeight) {
+    using namespace kurorig;
+    const auto fish = breakFishBounds(bodyHeight, flipped);
+    if (clock.x + fish.x * clock.scale >= 0 && clock.x + (fish.x + fish.width) * clock.scale <= CanvasWidth
+        && clock.y + fish.y * clock.scale >= 0 && clock.y + (fish.y + fish.height) * clock.scale <= CanvasHeight
+        && !overlapsKeyboard(clock, fish, flipped, rotationDeg)) return clock;
+    const float angle = rotationDeg * (3.14159265f / 180.0f);
+    const float rise = TimerClockBreakItemsRise + std::abs(std::sin(angle)) * TimerClockBreakItemsRotationClearance;
+    return placement(flipped, rotationDeg, lift, mouth, bodyHeight, rise);
+}
+
+template <typename Line, typename Ellipse>
+void drawBreakItems(float height, bool flipped, Line line, Ellipse ellipse) {
+    using namespace kurorig;
     const float shelf = height / 2;
     const auto baked = SkinColor::hex(0xCC854B);
     const auto crust = SkinColor::hex(0x764529);
     const auto cream = SkinColor::hex(0xFFF1CE);
-    const auto teal = SkinColor::hex(0x38776F);
-    const auto mint = SkinColor::hex(0x9EE4CC);
-
-    // Tea mug, saucer and steam.
-    const float mugX = edge + TimerClockBreakMugOffset, mugY = shelf - 4;
-    ellipse(mugX - 10, mugY + 4, 20, 4.5f, teal);
-    ellipse(mugX + 4.5f, mugY - 4, 6.5f, 7.5f, teal);
-    ellipse(mugX + 6, mugY - 2.7f, 3.4f, 4.7f, cream);
-    box(mugX - 8, mugY - 6, 15, 12, 4, teal);
-    box(mugX - 7, mugY - 5, 12, 9, 3, mint);
-    ellipse(mugX - 6, mugY - 6, 10, 3.2f, crust);
-    line(mugX - 3, mugY - 9, mugX - 2, mugY - 13, 1.4f, mint);
-    line(mugX + 2, mugY - 9, mugX + 3, mugY - 14, 1.4f, mint);
 
     const auto fish = [&](float x, float y, float side) {
         const float w = TimerClockTreatWidth, h = TimerClockTreatHeight;
@@ -128,9 +139,12 @@ void drawBreakItems(float width, float height, Rect box, Line line, Ellipse elli
         ellipse(x - w / 2 + 0.55f, y - h / 2 + 0.55f, w - 1.1f, h - 1.1f, baked);
         ellipse(x + side * w * 0.19f - 0.6f, y - 0.9f, 1.2f, 1.2f, cream);
     };
-    const float snacks = edge + TimerClockBreakSnackOffset;
-    fish(snacks, shelf + 8, -1);
-    fish(snacks + 12, shelf + 10, 1);
+    const float outward = flipped ? -1.0f : 1.0f;
+    for (int i = 0; i < 4; ++i) {
+        const float x = outward * (TimerClockBreakFishStart + i * TimerClockBreakFishGap);
+        const float y = shelf + TimerClockBreakFishBaseGap + (i % 2) * 3;
+        fish(x, y, (i % 2 == 0 ? 1 : -1) * outward);
+    }
 }
 
 template <typename Rect, typename Ellipse>

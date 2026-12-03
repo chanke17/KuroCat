@@ -2718,7 +2718,7 @@ static void updateFocusTimer(LinuxApp& app) {
     const auto phase = app.focusTimer.phase();
     const bool finished = app.focusTimer.finishIfDue(now);
     refreshFocusTimerDisplay(app, now);
-    if (app.focusTimer.takeMeow(now)) app.keySound.playTimerMeow();
+    if (app.focusTimer.takeMeow(now, app.settings.timerAlarmMuted)) app.keySound.playTimerMeow();
     if (!finished) return;
 
     app.timerCompletion = gtk_message_dialog_new(nullptr, GtkDialogFlags(0), GTK_MESSAGE_INFO, GTK_BUTTONS_NONE,
@@ -2841,6 +2841,13 @@ static void performFocusTimerAction(LinuxApp& app, focus_timer_menu::Action acti
         endFocusTimer(app);
         return;
     }
+    if (action == Action::ToggleAlarmMute) {
+        app.settings.timerAlarmMuted = !app.settings.timerAlarmMuted;
+        app.settings.save();
+        if (app.settings.timerAlarmMuted && app.focusTimer.alarmPending()) app.keySound.stopTimerMeow();
+        updateFocusTimer(app);
+        return;
+    }
     updateFocusTimer(app);
     if (app.focusTimer.alarmPending()) return;
     const double now = focusTimerNow();
@@ -2862,6 +2869,7 @@ static void performFocusTimerAction(LinuxApp& app, focus_timer_menu::Action acti
         case Action::Pause: app.focusTimer.pause(now); break;
         case Action::Resume: app.focusTimer.resume(now); break;
         case Action::Cancel:
+        case Action::ToggleAlarmMute:
         case Action::Acknowledge: break;
         case Action::ClockStyle:
             app.settings.timerAnalogue = !app.settings.timerAnalogue;
@@ -2947,7 +2955,7 @@ static void showPopupMenu(LinuxApp& app, GdkEventButton* evt) {
                 gtk_widget_set_sensitive(item, FALSE);
             }
             gtk_menu_shell_append(GTK_MENU_SHELL(sub), item);
-        }, app.settings.timerAnalogue);
+        }, app.settings.timerAnalogue, app.settings.timerAlarmMuted);
         const auto title = focus_timer_menu::menuTitle(app.focusTimer, focusTimerNow(), lang);
         GtkWidget* parent = gtk_menu_item_new_with_label(title.c_str());
         gtk_menu_item_set_submenu(GTK_MENU_ITEM(parent), sub);

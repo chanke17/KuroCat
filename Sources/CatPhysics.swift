@@ -256,6 +256,9 @@ final class CatSettings {
     var petInteraction: Bool {
         didSet { UserDefaults.standard.set(petInteraction, forKey: "KuroCat.PetInteraction") }
     }
+    var timerAlarmMuted: Bool {
+        didSet { UserDefaults.standard.set(timerAlarmMuted, forKey: "KuroCat.TimerAlarmMuted") }
+    }
     var timerAnalogue: Bool {
         didSet { UserDefaults.standard.set(timerAnalogue, forKey: "KuroCat.TimerAnalogue") }
     }
@@ -364,6 +367,7 @@ final class CatSettings {
         petInteraction = d.object(forKey: "KuroCat.PetInteraction") as? Bool ?? true
         alwaysHunt = d.bool(forKey: "KuroCat.AlwaysHunt")
         edgePeek = d.object(forKey: "KuroCat.EdgePeek") as? Bool ?? true
+        timerAlarmMuted = d.bool(forKey: "KuroCat.TimerAlarmMuted")
         timerAnalogue = d.bool(forKey: "KuroCat.TimerAnalogue")
         fullClickThrough = d.object(forKey: "KuroCat.FullClickThrough") as? Bool ?? false
         fullScreenOverlay = d.object(forKey: "KuroCat.FullScreenOverlay") as? Bool ?? true
@@ -3072,16 +3076,17 @@ enum KuroRig {
     static let timerClockAlarmLabelFont: CGFloat = 10.0
     static let timerClockTreatWidth: CGFloat = 8.0
     static let timerClockTreatHeight: CGFloat = 5.0
-    static let timerClockBreakMugOffset: CGFloat = 14.0
-    static let timerClockBreakSnackOffset: CGFloat = 9.0
+    static let timerClockBreakFishStart: CGFloat = 4.0
+    static let timerClockBreakFishGap: CGFloat = 10.5
+    static let timerClockBreakFishBaseGap: CGFloat = 8.0
     static let timerClockBreakBadgeHeight: CGFloat = 12.0
     static let timerClockBreakBadgeFont: CGFloat = 8.5
     static let timerClockBreakKeyboardLeft: CGFloat = 101.0
     static let timerClockBreakKeyboardRight: CGFloat = 290.0
     static let timerClockBreakKeyboardTop: CGFloat = 236.0
     static let timerClockBreakKeyboardBottom: CGFloat = 303.0
-    static let timerClockBreakRise: CGFloat = 23.0
-    static let timerClockBreakRotationClearance: CGFloat = 33.0
+    static let timerClockBreakItemsRise: CGFloat = 23.0
+    static let timerClockBreakItemsRotationClearance: CGFloat = 33.0
     static let timerClockDigitWidth: CGFloat = 6.2
     static let timerClockDigitHeight: CGFloat = 13.0
     static let timerClockDigitGap: CGFloat = 1.3

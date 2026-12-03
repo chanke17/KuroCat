@@ -686,7 +686,7 @@ public:
         const bool analogue = settings.timerAnalogue;
         const float width = analogue ? TimerClockAnalogueSize : timer_clock::widthFor(text);
         const float height = analogue ? TimerClockAnalogueSize : TimerClockHeight;
-        const auto place = timer_clock::placement(settings.flipHorizontal, settings.rotationDeg, lift, mouth, height, isBreak);
+        const auto place = timer_clock::placement(settings.flipHorizontal, settings.rotationDeg, lift, mouth, height);
         cairo_save(cr);
         cairo_set_antialias(cr, CAIRO_ANTIALIAS_BEST);
         cairo_translate(cr, place.x, place.y);
@@ -711,7 +711,15 @@ public:
             cairo_line_to(cr, x2, y2);
             cairo_stroke(cr);
         };
-        if (isBreak) timer_clock::drawBreakItems(width, height, box, line, ellipse);
+        bool fishAtBase = false;
+        if (isBreak) {
+            const auto props = timer_clock::breakItemsPlacement(place, settings.flipHorizontal, settings.rotationDeg, lift, mouth, height);
+            fishAtBase = props.x == place.x && props.y == place.y;
+            cairo_save(cr);
+            cairo_translate(cr, (props.x - place.x) / place.scale, (props.y - place.y) / place.scale);
+            timer_clock::drawBreakItems(height, settings.flipHorizontal, line, ellipse);
+            cairo_restore(cr);
+        }
         timer_clock::drawCase(width, height, analogue, place.carry, skin, box, ellipse);
         if (analogue) timer_clock::drawAnalogue(seconds, skin, line, ellipse);
         else timer_clock::drawDigits(text, skin, box);
@@ -721,7 +729,7 @@ public:
         const float labelHeight = isBreak ? TimerClockBreakBadgeHeight : TimerClockAlarmLabelHeight;
         if (seconds == 0 || isBreak) {
             const char* label = isBreak
-                ? kuro_i18n::pick(settings.language, "休息时间", "Break time", "Перерыв")
+                ? kuro_i18n::pick(settings.language, "摸鱼时间", "Break time", "Перерыв")
                 : kuro_i18n::pick(settings.language, "点击停止", "Click to stop", "Нажмите: стоп");
             PangoLayout* layout = pango_cairo_create_layout(cr);
             PangoFontDescription* font = pango_font_description_from_string("Sans Semi-Bold");
@@ -731,7 +739,7 @@ public:
             int tw = 0, th = 0;
             pango_layout_get_pixel_size(layout, &tw, &th);
             labelWidth = std::min(TimerClockAlarmLabelWidth, tw + (isBreak ? 10.0f : 12.0f));
-            labelAbove = isBreak && timer_clock::breakLabelAbove(place, height, labelWidth, settings.flipHorizontal, settings.rotationDeg);
+            labelAbove = isBreak && (fishAtBase || timer_clock::breakLabelAbove(place, height, labelWidth, settings.flipHorizontal, settings.rotationDeg));
             const float y = place.labelY(height, labelHeight, labelAbove);
             box(-labelWidth / 2, y, labelWidth, labelHeight, labelHeight / 2, skin.base);
             setColor(skin.accent);

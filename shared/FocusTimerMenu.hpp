@@ -8,7 +8,7 @@
 
 namespace focus_timer_menu {
 
-enum class Action { Countdown, Quick5, Quick15, Quick30, Pomodoro, Pause, Resume, Cancel, Settings, Acknowledge, ClockStyle };
+enum class Action { Countdown, Quick5, Quick15, Quick30, Pomodoro, Pause, Resume, Cancel, Settings, Acknowledge, ClockStyle, ToggleAlarmMute };
 
 inline constexpr std::array<int, 3> quickMinutes = {5, 15, 30};
 
@@ -86,12 +86,15 @@ inline const char* changeClockStyleLabel(bool analogue, int lang) {
 }
 
 template <typename Add>
-void addActions(const FocusTimer& timer, const PomodoroSettings& settings, int lang, Add add, bool analogue = false) {
+void addActions(const FocusTimer& timer, const PomodoroSettings& settings, int lang, Add add, bool analogue = false, bool alarmMuted = false) {
     using State = FocusTimer::State;
     using Phase = FocusTimer::Phase;
     using kuro_i18n::pick;
     const char* endPomodoroHint = pick(lang, "双击时钟结束番茄钟", "Double-click the clock to end Pomodoro",
                                        "Двойной щелчок по часам завершает Помодоро");
+    const char* muteLabel = alarmMuted
+        ? pick(lang, "取消闹钟静音", "Unmute Alarm", "Включить звук будильника")
+        : pick(lang, "闹钟静音", "Mute Alarm", "Отключить звук будильника");
     if (timer.alarmPending()) {
         add(timer.state() == State::Ready
             ? pick(lang, "进入下一阶段", "Start Next Phase", "Начать следующий этап")
@@ -103,6 +106,7 @@ void addActions(const FocusTimer& timer, const PomodoroSettings& settings, int l
             add(pick(lang, "双击时钟关闭闹钟", "Double-click the clock to dismiss the alarm",
                      "Двойной щелчок по часам выключает будильник"), std::nullopt);
         }
+        add(muteLabel, Action::ToggleAlarmMute);
         return;
     }
     if (timer.state() == State::Idle) {
@@ -117,6 +121,7 @@ void addActions(const FocusTimer& timer, const PomodoroSettings& settings, int l
             + (" · " + FocusTimer::durationText(settings.focusMinutes)), Action::Pomodoro);
         add(std::string(pomodoroSettingsTitle(lang)) + "…", Action::Settings);
         add(changeClockStyleLabel(analogue, lang), Action::ClockStyle);
+        add(muteLabel, Action::ToggleAlarmMute);
         return;
     }
 
@@ -138,6 +143,7 @@ void addActions(const FocusTimer& timer, const PomodoroSettings& settings, int l
             : endPomodoroHint, std::nullopt);
     }
     add(changeClockStyleLabel(analogue, lang), Action::ClockStyle);
+    add(muteLabel, Action::ToggleAlarmMute);
 }
 
 } // namespace focus_timer_menu

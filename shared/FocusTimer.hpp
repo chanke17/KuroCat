@@ -64,8 +64,8 @@ public:
         return clockAcknowledgement_ > 0 && now >= clockAcknowledgement_ && acknowledge(now);
     }
 
-    bool takeMeow(double now) {
-        if (!alarmPending_ || clockAcknowledgement_ > 0 || now < nextMeow_) return false;
+    bool takeMeow(double now, bool muted = false) {
+        if (muted || !alarmPending_ || clockAcknowledgement_ > 0 || now < nextMeow_) return false;
         nextMeow_ = now + 3.0;
         return true;
     }

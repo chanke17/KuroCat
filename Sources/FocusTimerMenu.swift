@@ -2,7 +2,7 @@ import AppKit
 
 final class FocusTimerMenu: NSObject {
     private enum Action: Int {
-        case countdown, quick5, quick15, quick30, pomodoro, pause, resume, cancel, settings, acknowledge, clockStyle
+        case countdown, quick5, quick15, quick30, pomodoro, pause, resume, cancel, settings, acknowledge, clockStyle, toggleAlarmMute
     }
 
     private var timer = FocusTimer()
@@ -49,6 +49,9 @@ final class FocusTimerMenu: NSObject {
         let endPomodoroHint = L("双击时钟结束番茄钟", "Double-click the clock to end Pomodoro",
                                 "Двойной щелчок по часам завершает Помодоро")
 
+        let muteLabel = CatSettings.shared.timerAlarmMuted
+            ? L("取消闹钟静音", "Unmute Alarm", "Включить звук будильника")
+            : L("闹钟静音", "Mute Alarm", "Отключить звук будильника")
         var parentTitle = title
         if timer.alarmPending {
             if timer.state == .ready {
@@ -60,6 +63,7 @@ final class FocusTimerMenu: NSObject {
                 addClockHint(L("双击时钟关闭闹钟", "Double-click the clock to dismiss the alarm",
                                "Двойной щелчок по часам выключает будильник"))
             }
+            add(muteLabel, .toggleAlarmMute)
             let parent = NSMenuItem(title: title + " · " + completionText(for: .countdown), action: nil, keyEquivalent: "")
             parent.submenu = menu
             return parent
@@ -99,6 +103,7 @@ final class FocusTimerMenu: NSObject {
         add(CatSettings.shared.timerAnalogue
             ? L("使用数字时钟", "Use Digital Clock", "Цифровые часы")
             : L("使用指针时钟", "Use Analogue Clock", "Аналоговые часы"), .clockStyle)
+        add(muteLabel, .toggleAlarmMute)
         let parent = NSMenuItem(title: parentTitle, action: nil, keyEquivalent: "")
         parent.submenu = menu
         return parent
@@ -143,6 +148,12 @@ final class FocusTimerMenu: NSObject {
             endSession()
             return
         }
+        if action == .toggleAlarmMute {
+            CatSettings.shared.timerAlarmMuted.toggle()
+            if CatSettings.shared.timerAlarmMuted && timer.alarmPending { meow(false) }
+            updateTimerState()
+            return
+        }
         updateTimerState()
         guard !timer.alarmPending else { return }
         let now = FocusTimer.now()
@@ -161,7 +172,7 @@ final class FocusTimerMenu: NSObject {
         case .clockStyle:
             CatSettings.shared.timerAnalogue.toggle()
             redrawClock()
-        case .acknowledge, .cancel: break
+        case .acknowledge, .cancel, .toggleAlarmMute: break
         }
         updateTimerState()
         if timer.state == .running || timer.alarmPending {
@@ -254,7 +265,7 @@ final class FocusTimerMenu: NSObject {
         let phase = timer.phase
         let finished = timer.finishIfDue(now: now)
         displayClock(timer.alarmPending || timer.state == .running ? timer.secondsRemaining(now: now) : nil, timer.isBreak)
-        if timer.takeMeow(now: now) { meow(true) }
+        if timer.takeMeow(now: now, muted: CatSettings.shared.timerAlarmMuted) { meow(true) }
         if finished { notify(completionText(for: phase)) }
         if timer.state != .running && !timer.alarmPending {
             updateTimer?.invalidate()

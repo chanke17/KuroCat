@@ -5515,7 +5515,7 @@ static void updateFocusTimer(AppState& app) {
     const auto phase = app.focusTimer.phase();
     const bool finished = app.focusTimer.finishIfDue(now);
     refreshFocusTimerDisplay(app, now);
-    if (app.focusTimer.takeMeow(now)) app.keySound.playTimerMeow();
+    if (app.focusTimer.takeMeow(now, app.settings.timerAlarmMuted)) app.keySound.playTimerMeow();
     if (!finished) return;
 
     const int lang = app.settings.language;
@@ -5599,6 +5599,13 @@ static void performFocusTimerAction(AppState& app, focus_timer_menu::Action acti
         if (app.focusTimer.acknowledge(focusTimerNow())) clearTimerAlarm(app);
         return;
     }
+    if (action == Action::ToggleAlarmMute) {
+        app.settings.timerAlarmMuted = !app.settings.timerAlarmMuted;
+        app.settings.saveToRegistry();
+        if (app.settings.timerAlarmMuted && app.focusTimer.alarmPending()) app.keySound.stopTimerMeow();
+        updateFocusTimer(app);
+        return;
+    }
     updateFocusTimer(app);
     if (app.focusTimer.alarmPending()) return;
     const double now = focusTimerNow();
@@ -5620,6 +5627,7 @@ static void performFocusTimerAction(AppState& app, focus_timer_menu::Action acti
         case Action::Pause: app.focusTimer.pause(now); break;
         case Action::Resume: app.focusTimer.resume(now); break;
         case Action::Cancel:
+        case Action::ToggleAlarmMute:
         case Action::Acknowledge: break;
         case Action::ClockStyle:
             app.settings.timerAnalogue = !app.settings.timerAnalogue;
@@ -5690,7 +5698,7 @@ void showContextMenu(AppState& app, POINT screenPt) {
         }
         AppendMenuW(timers, MF_STRING | (action ? 0 : MF_GRAYED),
             action ? CMD_TIMER_BASE + static_cast<UINT>(*action) : 0, utf8ToWide(label).c_str());
-    }, app.settings.timerAnalogue);
+    }, app.settings.timerAnalogue, app.settings.timerAlarmMuted);
     AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(timers),
         utf8ToWide(focus_timer_menu::menuTitle(app.focusTimer, focusTimerNow(), lang)).c_str());
 
@@ -5803,7 +5811,7 @@ void showContextMenu(AppState& app, POINT screenPt) {
     app.inContextMenu = false;
     DestroyMenu(menu);
 
-    if (cmd >= CMD_TIMER_BASE && cmd <= CMD_TIMER_BASE + static_cast<UINT>(focus_timer_menu::Action::ClockStyle)) {
+    if (cmd >= CMD_TIMER_BASE && cmd <= CMD_TIMER_BASE + static_cast<UINT>(focus_timer_menu::Action::ToggleAlarmMute)) {
         performFocusTimerAction(app, static_cast<focus_timer_menu::Action>(cmd - CMD_TIMER_BASE));
         return;
     }
