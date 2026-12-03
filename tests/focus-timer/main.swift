@@ -1,0 +1,41 @@
+var timer = FocusTimer()
+assert(!timer.startCountdown(minutes: 0, now: 0))
+assert(!timer.startCountdown(minutes: FocusTimer.maxMinutes + 1, now: 0))
+assert(timer.startCountdown(minutes: FocusTimer.maxMinutes, now: 0))
+assert(timer.secondsRemaining(now: 0) == 86400)
+timer.cancel()
+assert(timer.startCountdown(minutes: 1, now: 0))
+assert(!timer.startCountdown(minutes: 5, now: 0))
+timer.pause(now: 10.75)
+assert(timer.state == .paused && timer.remainingText(now: 1000) == "0:50")
+assert(!timer.finishIfDue(now: 1000))
+timer.resume(now: 1000)
+assert(!timer.finishIfDue(now: 1049))
+timer.pause(now: 1049.25)
+assert(timer.finishIfDue(now: 1049.25))
+assert(!timer.finishIfDue(now: 1049.25))
+assert(timer.state == .finished)
+
+timer.startPomodoro(now: 0)
+var now = 0.0
+for round in 1...4 {
+    assert(timer.round == round && timer.phase == .focus)
+    assert(timer.secondsRemaining(now: now) == 1500)
+    now += 1500
+    assert(timer.finishIfDue(now: now))
+    let breakMinutes = round == 4 ? 15 : 5
+    assert(timer.phase == (round == 4 ? .longBreak : .shortBreak))
+    assert(timer.state == .ready)
+    now += 3600
+    assert(!timer.finishIfDue(now: now))
+    assert(!timer.startCountdown(minutes: 1, now: now))
+    timer.startNext(now: now)
+    assert(timer.secondsRemaining(now: now) == breakMinutes * 60)
+    now += Double(breakMinutes * 60)
+    assert(timer.finishIfDue(now: now))
+    timer.startNext(now: now)
+}
+assert(timer.round == 1 && timer.phase == .focus)
+timer.cancel()
+assert(timer.state == .idle && !timer.finishIfDue(now: now + 5000))
+print("PASS: countdown, pause/resume, and four Pomodoro rounds")

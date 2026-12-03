@@ -84,6 +84,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var skinManagerWindow: SkinBatchDeleteWindowController?
     private var updatePromptController: UpdatePromptWindowController?
 
+    private lazy var focusTimerMenu = FocusTimerMenu(
+        presentAlert: { [weak self] alert in self?.runModalAlert(alert) ?? .abort },
+        notify: { [weak self] message in
+            NSSound.beep()
+            guard let self, self.isPetVisible, self.overlayWindow.isVisible,
+                  !self.hiddenByFullscreen else { return }
+            self.overlayWindow.catView.showToast(text: message)
+            self.wakeToActive(immediateRedraw: true)
+        }
+    )
+
     // MARK: - Hourly Announcement
     private var minuteTimer: Timer?
     private var lastAnnouncedHour: Int = -1
@@ -814,6 +825,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let visItem = NSMenuItem(title: isPetVisible ? tr("隐藏桌宠", "Hide Pet", "Скрыть питомца") : tr("显示桌宠", "Show Pet", "Показать питомца"), action: #selector(toggleVisibility), keyEquivalent: "")
         visItem.target = self
         menu.addItem(visItem)
+
+        menu.addItem(focusTimerMenu.makeItem())
 
         // Quick Cat Skin switcher submenu
         let coatMenu = NSMenu()

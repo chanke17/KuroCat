@@ -62,6 +62,7 @@ __CRT_UUID_DECL(IAudioMeterInformation, 0xc02216f6, 0x8c67, 0x4b5b,
 #include "PasswordFocus.hpp"
 #include "../../shared/MusicPlayers.hpp"
 #include "Smtc.hpp"
+#include "../../shared/FocusTimerMenu.hpp"
 
 #ifndef AUDCLNT_S_NO_SINGLE_PROCESS
 #define AUDCLNT_S_NO_SINGLE_PROCESS static_cast<HRESULT>(0x0889000DL)
@@ -177,6 +178,7 @@ enum MenuCmd : UINT {
     CMD_OPEN_SETTINGS,
     CMD_BATCH_DELETE_SKINS,
     CMD_LANG_RU,
+    CMD_TIMER_BASE,
     CMD_SKIN_SELECT_BASE = 4000,  // + index into AppState::skins.skins
     CMD_SKIN_DELETE_BASE = 5000,
     CMD_KB_SELECT_BASE = 6000,    // + index into AppState::kbLibrary.skins
@@ -281,6 +283,9 @@ struct AppState {
     NOTIFYICONDATAW nid = {};
 
     CatSettings settings;
+    FocusTimer focusTimer;
+    UINT_PTR focusTimerSource = 0;
+    bool timerDurationPromptOpen = false;
     KeySoundPlayer keySound;
     PasswordFocus passwordFocus;
     InputEngine input;
@@ -2211,15 +2216,15 @@ void showDressingRoom(AppState& app) {
 
 void refreshSettingsWindow(AppState& app);
 
-struct RenameDialogState {
+struct TextPromptState {
     std::wstring value;
     bool accepted = false;
     bool done = false;
     HWND editHwnd = nullptr;
 };
 
-static LRESULT CALLBACK RenameSkinDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
-    auto* st = (RenameDialogState*)GetWindowLongPtrW(hwnd, GWLP_USERDATA);
+static LRESULT CALLBACK textPromptProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+    auto* st = (TextPromptState*)GetWindowLongPtrW(hwnd, GWLP_USERDATA);
     switch (msg) {
         case WM_NCCREATE: {
             auto* cs = (CREATESTRUCTW*)lParam;
@@ -2253,15 +2258,15 @@ static LRESULT CALLBACK RenameSkinDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LP
     return DefWindowProcW(hwnd, msg, wParam, lParam);
 }
 
-bool promptRenameSkin(AppState& app, const std::string& id) {
-    const SkinSpec* s = app.skins.find(id);
-    if (!s) return false;
+std::optional<std::wstring> promptText(HWND owner, const wchar_t* title, const wchar_t* label,
+                                      const wchar_t* confirm, const wchar_t* cancel,
+                                      const std::wstring& initial, int maxLength) {
     static bool reg = false;
-    const wchar_t* clsName = L"KuroCatRenameSkinDlg";
+    const wchar_t* clsName = L"KuroCatTextPrompt";
     HINSTANCE inst = GetModuleHandleW(nullptr);
     if (!reg) {
         WNDCLASSW wc = {};
-        wc.lpfnWndProc = RenameSkinDlgProc;
+        wc.lpfnWndProc = textPromptProc;
         wc.hInstance = inst;
         wc.lpszClassName = clsName;
         wc.hbrBackground = (HBRUSH)(COLOR_BTNFACE + 1);
@@ -2269,9 +2274,8 @@ bool promptRenameSkin(AppState& app, const std::string& id) {
         RegisterClassW(&wc);
         reg = true;
     }
-    const int lang = app.settings.language;
-    RenameDialogState st;
-    st.value = utf8ToWide(s->name);
+    TextPromptState st;
+    st.value = initial;
 
     // Layout is authored in 96-dpi design units and scaled by the system DPI. A fixed 360x150 window
     // left less client height than the caption + button row need at 125/150/200 % scaling, so the
@@ -2291,13 +2295,13 @@ bool promptRenameSkin(AppState& app, const std::string& id) {
     HWND dlg = CreateWindowExW(
         dlgExStyle,
         clsName,
-        pickLang(lang, L"重命名皮肤", L"Rename Skin", L"Переименовать скин"),
+        title,
         dlgStyle,
         sx, sy, w, h,
-        app.settingsWnd ? app.settingsWnd : app.menuOwnerHwnd,
+        owner,
         nullptr, inst, &st
     );
-    if (!dlg) return false;
+    if (!dlg) return std::nullopt;
     {
         // AdjustWindowRectEx ignores the monitor DPI, so the caption + frame can be taller than it
         // assumed and eat the client area. Measure what we actually got and grow to fit.
@@ -2313,22 +2317,28 @@ bool promptRenameSkin(AppState& app, const std::string& id) {
 
     HFONT font = (HFONT)GetStockObject(DEFAULT_GUI_FONT);
     HWND lbl = CreateWindowExW(0, L"STATIC",
-        pickLang(lang, L"请输入新的皮肤名称（最多 40 字）：", L"Enter a new skin name (max 40 chars):", L"Новое название скина (не больше 40 символов):"),
+        label,
         WS_CHILD | WS_VISIBLE, px(18), px(16), px(316), px(20), dlg, nullptr, inst, nullptr);
     st.editHwnd = CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", st.value.c_str(),
         WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_AUTOHSCROLL, px(18), px(42), px(316), px(26), dlg, (HMENU)1001, inst, nullptr);
-    HWND okBtn = CreateWindowExW(0, L"BUTTON", pickLang(lang, L"保存", L"Save", L"Сохранить"),
+    HWND okBtn = CreateWindowExW(0, L"BUTTON", confirm,
         WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_DEFPUSHBUTTON, px(174), px(80), px(76), px(26), dlg, (HMENU)IDOK, inst, nullptr);
-    HWND cancelBtn = CreateWindowExW(0, L"BUTTON", pickLang(lang, L"取消", L"Cancel", L"Отмена"),
+    HWND cancelBtn = CreateWindowExW(0, L"BUTTON", cancel,
         WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON, px(258), px(80), px(76), px(26), dlg, (HMENU)IDCANCEL, inst, nullptr);
     for (HWND c : {lbl, st.editHwnd, okBtn, cancelBtn}) SendMessageW(c, WM_SETFONT, (WPARAM)font, TRUE);
-    SendMessageW(st.editHwnd, EM_SETLIMITTEXT, 40, 0);
+    SendMessageW(st.editHwnd, EM_SETLIMITTEXT, maxLength, 0);
     SendMessageW(st.editHwnd, EM_SETSEL, 0, -1);
     SetForegroundWindow(dlg);
     SetFocus(st.editHwnd);
 
     MSG m;
-    while (!st.done && GetMessageW(&m, nullptr, 0, 0) > 0) {
+    while (!st.done) {
+        const BOOL result = GetMessageW(&m, nullptr, 0, 0);
+        if (result <= 0) {
+            DestroyWindow(dlg);
+            if (result == 0) PostQuitMessage(static_cast<int>(m.wParam));
+            return std::nullopt;
+        }
         if (m.message == WM_KEYDOWN && m.wParam == VK_RETURN) {
             PostMessageW(dlg, WM_COMMAND, IDOK, 0);
             continue;
@@ -2342,9 +2352,21 @@ bool promptRenameSkin(AppState& app, const std::string& id) {
             DispatchMessageW(&m);
         }
     }
-    if (!st.accepted) return false;
+    if (!st.accepted) return std::nullopt;
+    return st.value;
+}
 
-    std::string newNameUtf8 = wideToUtf8(st.value);
+bool promptRenameSkin(AppState& app, const std::string& id) {
+    const SkinSpec* s = app.skins.find(id);
+    if (!s) return false;
+    const int lang = app.settings.language;
+    const auto name = promptText(app.settingsWnd ? app.settingsWnd : app.menuOwnerHwnd,
+        pickLang(lang, L"重命名皮肤", L"Rename Skin", L"Переименовать скин"),
+        pickLang(lang, L"请输入新的皮肤名称（最多 40 字）：", L"Enter a new skin name (max 40 chars):", L"Новое название скина (не больше 40 символов):"),
+        pickLang(lang, L"保存", L"Save", L"Сохранить"), pickLang(lang, L"取消", L"Cancel", L"Отмена"),
+        utf8ToWide(s->name), 40);
+    if (!name) return false;
+    std::string newNameUtf8 = wideToUtf8(*name);
     std::string newId, err;
     if (!app.skins.rename(id, newNameUtf8, newId, err)) {
         MessageBoxW(app.menuOwnerHwnd, utf8ToWide(err).c_str(),
@@ -5430,6 +5452,77 @@ void handleUpdateDownloadResult(AppState& app, const UpdateDownloadResult& res) 
         pickLang(lang, L"\u53D6\u6D88", L"Cancel", L"Отмена"));
 }
 
+static double focusTimerNow() {
+    return GetTickCount64() / 1000.0;
+}
+
+static void stopFocusTimerUpdates(AppState& app) {
+    if (app.focusTimerSource == 0) return;
+    KillTimer(nullptr, app.focusTimerSource);
+    app.focusTimerSource = 0;
+}
+
+static void updateFocusTimer(AppState& app) {
+    const auto phase = app.focusTimer.phase();
+    if (!app.focusTimer.finishIfDue(focusTimerNow())) return;
+    stopFocusTimerUpdates(app);
+    const int lang = app.settings.language;
+    const auto title = utf8ToWide(focus_timer_menu::title(lang));
+    const auto text = utf8ToWide(focus_timer_menu::completionText(phase, lang));
+    showTrayBalloon(app, title.c_str(), text.c_str());
+    MessageBeep(MB_ICONINFORMATION);
+}
+
+static int askCountdownMinutes(AppState& app) {
+    const int lang = app.settings.language;
+    const wchar_t* hint = pickLang(lang, L"请输入分钟数（1–1440）。", L"Enter minutes (1–1440).", L"Введите минуты (1–1440).");
+    std::wstring initial = L"10";
+    for (;;) {
+        const auto input = promptText(app.menuOwnerHwnd,
+            pickLang(lang, L"开始倒计时", L"Start Countdown", L"Запустить отсчёт"), hint,
+            pickLang(lang, L"开始", L"Start", L"Запустить"), pickLang(lang, L"取消", L"Cancel", L"Отмена"),
+            initial, 12);
+        if (!input) return 0;
+        wchar_t* end = nullptr;
+        const long minutes = std::wcstol(input->c_str(), &end, 10);
+        while (std::iswspace(*end)) ++end;
+        if (*end == L'\0' && minutes >= 1 && minutes <= FocusTimer::maxMinutes) return static_cast<int>(minutes);
+        initial = *input;
+        hint = pickLang(lang, L"请输入 1–1440 之间的整数。", L"Enter a whole number from 1 to 1440.",
+            L"Введите целое число от 1 до 1440.");
+    }
+}
+
+static void CALLBACK focusTimerTick(HWND, UINT, UINT_PTR id, DWORD) {
+    if (g_app && g_app->focusTimerSource == id) updateFocusTimer(*g_app);
+}
+
+static void performFocusTimerAction(AppState& app, focus_timer_menu::Action action) {
+    using Action = focus_timer_menu::Action;
+    updateFocusTimer(app);
+    const double now = focusTimerNow();
+    switch (action) {
+        case Action::Countdown: {
+            if (app.timerDurationPromptOpen) return;
+            app.timerDurationPromptOpen = true;
+            const int minutes = askCountdownMinutes(app);
+            app.timerDurationPromptOpen = false;
+            if (minutes == 0 || !app.focusTimer.startCountdown(minutes, focusTimerNow())) return;
+            break;
+        }
+        case Action::Pomodoro: app.focusTimer.startPomodoro(now); break;
+        case Action::Pause: app.focusTimer.pause(now); break;
+        case Action::Resume: app.focusTimer.resume(now); break;
+        case Action::Next: app.focusTimer.startNext(now); break;
+        case Action::Cancel: app.focusTimer.cancel(); break;
+    }
+    if (app.focusTimer.state() == FocusTimer::State::Running) {
+        if (app.focusTimerSource == 0) app.focusTimerSource = SetTimer(nullptr, 0, 250, focusTimerTick);
+    } else {
+        stopFocusTimerUpdates(app);
+    }
+}
+
 void showContextMenu(AppState& app, POINT screenPt) {
     HMENU menu = CreatePopupMenu();
     const int lang = app.settings.language;
@@ -5468,6 +5561,15 @@ void showContextMenu(AppState& app, POINT screenPt) {
     if (!app.isVisible) {
         SetMenuDefaultItem(menu, CMD_TOGGLE_VISIBLE, FALSE);
     }
+
+    updateFocusTimer(app);
+    HMENU timers = CreatePopupMenu();
+    focus_timer_menu::addActions(app.focusTimer, lang, [&](const std::string& label, std::optional<focus_timer_menu::Action> action) {
+        AppendMenuW(timers, MF_STRING | (action ? 0 : MF_GRAYED),
+            action ? CMD_TIMER_BASE + static_cast<UINT>(*action) : 0, utf8ToWide(label).c_str());
+    });
+    AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(timers),
+        utf8ToWide(focus_timer_menu::menuTitle(app.focusTimer, focusTimerNow(), lang)).c_str());
 
     // Quick Cat Skin switcher
     HMENU coatMenu = CreatePopupMenu();
@@ -5577,6 +5679,11 @@ void showContextMenu(AppState& app, POINT screenPt) {
     }
     app.inContextMenu = false;
     DestroyMenu(menu);
+
+    if (cmd >= CMD_TIMER_BASE && cmd <= CMD_TIMER_BASE + static_cast<UINT>(focus_timer_menu::Action::Cancel)) {
+        performFocusTimerAction(app, static_cast<focus_timer_menu::Action>(cmd - CMD_TIMER_BASE));
+        return;
+    }
 
     switch (cmd) {
         case CMD_TOGGLE_VISIBLE:
@@ -7516,6 +7623,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int) {
     if (app.audioThread.joinable()) app.audioThread.join();
 
     CatSettings::saveStatsToRegistry(app.statsDay, app.input.totalKeystrokesToday, app.physics.totalPetSessions);
+    stopFocusTimerUpdates(app);
     g_app = nullptr;
     CatRenderer::cleanupGdiplusCaches();
     Gdiplus::GdiplusShutdown(gdipToken);

@@ -19,6 +19,7 @@
 #include <initializer_list>
 #include <algorithm>
 #include <unistd.h>
+#include <time.h>
 #include "KeyMap.hpp"
 #include "../../shared/UpdateVerify.hpp"
 #include "../../shared/UiLanguage.hpp"
@@ -30,6 +31,7 @@
 #include "KeySoundPlayer.hpp"
 #include "PasswordFocus.hpp"
 #include "../../shared/MusicPlayers.hpp"
+#include "../../shared/FocusTimerMenu.hpp"
 
 #include <sys/stat.h>
 #include <sys/file.h>
@@ -77,6 +79,10 @@ struct LinuxApp {
     G_GNUC_END_IGNORE_DEPRECATIONS
 
     CatSettings settings;
+    FocusTimer focusTimer;
+    guint focusTimerSource = 0;
+    GtkWidget* timerCompletion = nullptr;
+    bool timerDurationPromptOpen = false;
     InputEngine input;
     KeySoundPlayer keySound;
     PasswordFocus passwordFocus;
@@ -2662,6 +2668,102 @@ static void showChangelogDialog() {
     gtk_widget_show_all(dlg);
 }
 
+static double focusTimerNow() {
+    timespec now{};
+    clock_gettime(CLOCK_BOOTTIME, &now);
+    return now.tv_sec + now.tv_nsec / 1e9;
+}
+
+static void updateFocusTimer(LinuxApp& app) {
+    const auto phase = app.focusTimer.phase();
+    if (!app.focusTimer.finishIfDue(focusTimerNow())) return;
+
+    if (app.timerCompletion) gtk_widget_destroy(app.timerCompletion);
+    app.timerCompletion = gtk_message_dialog_new(nullptr, GtkDialogFlags(0), GTK_MESSAGE_INFO, GTK_BUTTONS_NONE,
+        "%s", focus_timer_menu::completionText(phase, app.settings.language));
+    gtk_window_set_title(GTK_WINDOW(app.timerCompletion), focus_timer_menu::title(app.settings.language));
+    gtk_window_set_urgency_hint(GTK_WINDOW(app.timerCompletion), TRUE);
+    gtk_window_set_focus_on_map(GTK_WINDOW(app.timerCompletion), FALSE);
+    gtk_dialog_add_button(GTK_DIALOG(app.timerCompletion), T("好", "OK", "ОК"), GTK_RESPONSE_CLOSE);
+    g_signal_connect(app.timerCompletion, "response", G_CALLBACK(+[](GtkDialog* dialog, gint, gpointer) {
+        gtk_widget_destroy(GTK_WIDGET(dialog));
+    }), nullptr);
+    g_signal_connect(app.timerCompletion, "destroy", G_CALLBACK(gtk_widget_destroyed), &app.timerCompletion);
+    gtk_widget_show_all(app.timerCompletion);
+    if (auto* display = gdk_display_get_default()) gdk_display_beep(display);
+}
+
+static int askCountdownMinutes() {
+    GtkWidget* dialog = gtk_dialog_new_with_buttons(T("开始倒计时", "Start Countdown", "Запустить отсчёт"),
+        nullptr, GTK_DIALOG_MODAL, T("取消", "Cancel", "Отмена"), GTK_RESPONSE_CANCEL,
+        T("开始", "Start", "Запустить"), GTK_RESPONSE_ACCEPT, nullptr);
+    gtk_window_set_keep_above(GTK_WINDOW(dialog), TRUE);
+    gtk_dialog_set_default_response(GTK_DIALOG(dialog), GTK_RESPONSE_ACCEPT);
+    GtkWidget* content = gtk_dialog_get_content_area(GTK_DIALOG(dialog));
+    gtk_container_set_border_width(GTK_CONTAINER(content), 12);
+    GtkWidget* hint = gtk_label_new(T("请输入分钟数（1–1440）。", "Enter minutes (1–1440).", "Введите минуты (1–1440)."));
+    GtkWidget* entry = gtk_entry_new();
+    gtk_entry_set_text(GTK_ENTRY(entry), "10");
+    gtk_entry_set_input_purpose(GTK_ENTRY(entry), GTK_INPUT_PURPOSE_DIGITS);
+    gtk_entry_set_activates_default(GTK_ENTRY(entry), TRUE);
+    gtk_box_pack_start(GTK_BOX(content), hint, FALSE, FALSE, 4);
+    gtk_box_pack_start(GTK_BOX(content), entry, FALSE, FALSE, 4);
+    gtk_widget_show_all(content);
+    gtk_widget_grab_focus(entry);
+    gtk_editable_select_region(GTK_EDITABLE(entry), 0, -1);
+
+    int minutes = 0;
+    while (gtk_dialog_run(GTK_DIALOG(dialog)) == GTK_RESPONSE_ACCEPT) {
+        const char* input = gtk_entry_get_text(GTK_ENTRY(entry));
+        char* end = nullptr;
+        const auto value = g_ascii_strtoll(input, &end, 10);
+        while (g_ascii_isspace(*end)) ++end;
+        if (*end == '\0' && value >= 1 && value <= FocusTimer::maxMinutes) {
+            minutes = static_cast<int>(value);
+            break;
+        }
+        gtk_label_set_text(GTK_LABEL(hint), T("请输入 1–1440 之间的整数。", "Enter a whole number from 1 to 1440.",
+            "Введите целое число от 1 до 1440."));
+    }
+    gtk_widget_destroy(dialog);
+    return minutes;
+}
+
+static void performFocusTimerAction(LinuxApp& app, focus_timer_menu::Action action) {
+    using Action = focus_timer_menu::Action;
+    updateFocusTimer(app);
+    const double now = focusTimerNow();
+    switch (action) {
+        case Action::Countdown: {
+            if (app.timerDurationPromptOpen) return;
+            app.timerDurationPromptOpen = true;
+            const int minutes = askCountdownMinutes();
+            app.timerDurationPromptOpen = false;
+            if (minutes == 0 || !app.focusTimer.startCountdown(minutes, focusTimerNow())) return;
+            break;
+        }
+        case Action::Pomodoro: app.focusTimer.startPomodoro(now); break;
+        case Action::Pause: app.focusTimer.pause(now); break;
+        case Action::Resume: app.focusTimer.resume(now); break;
+        case Action::Next: app.focusTimer.startNext(now); break;
+        case Action::Cancel: app.focusTimer.cancel(); break;
+    }
+    if (app.timerCompletion) gtk_widget_destroy(app.timerCompletion);
+    if (app.focusTimer.state() == FocusTimer::State::Running) {
+        if (app.focusTimerSource != 0) return;
+        app.focusTimerSource = g_timeout_add(250, +[](gpointer data) -> gboolean {
+            auto& app = *static_cast<LinuxApp*>(data);
+            updateFocusTimer(app);
+            if (app.focusTimer.state() == FocusTimer::State::Running) return G_SOURCE_CONTINUE;
+            app.focusTimerSource = 0;
+            return G_SOURCE_REMOVE;
+        }, &app);
+    } else if (app.focusTimerSource != 0) {
+        g_source_remove(app.focusTimerSource);
+        app.focusTimerSource = 0;
+    }
+}
+
 static void showPopupMenu(LinuxApp& app, GdkEventButton* evt) {
     GtkWidget* menu = gtk_menu_new();
 
@@ -2700,6 +2802,26 @@ static void showPopupMenu(LinuxApp& app, GdkEventButton* evt) {
         if (g_app->isVisible) gtk_widget_show(g_app->window);
         else gtk_widget_hide(g_app->window);
     }));
+
+    {
+        updateFocusTimer(app);
+        GtkWidget* sub = gtk_menu_new();
+        focus_timer_menu::addActions(app.focusTimer, lang, [&](const std::string& label, std::optional<focus_timer_menu::Action> action) {
+            GtkWidget* item = gtk_menu_item_new_with_label(label.c_str());
+            if (action) {
+                g_signal_connect(item, "activate", G_CALLBACK(+[](GtkMenuItem*, gpointer data) {
+                    performFocusTimerAction(*g_app, static_cast<focus_timer_menu::Action>(GPOINTER_TO_INT(data)));
+                }), GINT_TO_POINTER(static_cast<int>(*action)));
+            } else {
+                gtk_widget_set_sensitive(item, FALSE);
+            }
+            gtk_menu_shell_append(GTK_MENU_SHELL(sub), item);
+        });
+        const auto title = focus_timer_menu::menuTitle(app.focusTimer, focusTimerNow(), lang);
+        GtkWidget* parent = gtk_menu_item_new_with_label(title.c_str());
+        gtk_menu_item_set_submenu(GTK_MENU_ITEM(parent), sub);
+        gtk_menu_shell_append(GTK_MENU_SHELL(menu), parent);
+    }
 
     // Quick Cat Skin switcher submenu
     {
@@ -4042,6 +4164,8 @@ int main(int argc, char** argv) {
     startAsyncUpdateCheck(false, 2500);
 
     gtk_main();
+    if (app.focusTimerSource != 0) g_source_remove(app.focusTimerSource);
+    if (app.timerCompletion) gtk_widget_destroy(app.timerCompletion);
     stopMusicPoller();
     CatSettings::saveStats(app.statsDay, app.input.totalKeystrokesToday, app.physics.totalPetSessions);
     app.input.stop();
