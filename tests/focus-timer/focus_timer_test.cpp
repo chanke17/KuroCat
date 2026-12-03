@@ -42,9 +42,12 @@ int main() {
     assert(!timer.takeMeow(1052.24));
     assert(timer.takeMeow(1052.25));
     assert(timer.takeMeow(10000));
-    timer.cancel();
-    assert(timer.alarmPending());
-    assert(timer.acknowledge());
+    assert(timer.beginClockAcknowledgement(10000, 0.5));
+    assert(!timer.beginClockAcknowledgement(10000.25, 0.5));
+    assert(!timer.acknowledgeClockIfDue(10000.49));
+    assert(!timer.takeMeow(10001));
+    assert(timer.acknowledgeClockIfDue(10000.5));
+    assert(timer.state() == State::Idle);
     assert(!timer.takeMeow(20000));
 
     timer.startPomodoro(0);
@@ -56,24 +59,25 @@ int main() {
         assert(timer.finishIfDue(now));
         const int breakMinutes = round == 4 ? 15 : 5;
         assert(timer.phase() == (round == 4 ? Phase::LongBreak : Phase::ShortBreak));
-        assert(timer.state() == State::Ready);
+        assert(timer.state() == State::Ready && !timer.isBreak());
         std::vector<Action> actions;
         focus_timer_menu::addActions(timer, PomodoroSettings{}, kuro_i18n::LANG_EN, [&](const std::string&, std::optional<Action> action) {
             if (action) actions.push_back(*action);
         });
-        assert((actions == std::vector<Action>{Action::Acknowledge}));
-        timer.startNext(now);
-        assert(timer.state() == State::Ready && timer.alarmPending());
+        assert((actions == std::vector<Action>{Action::Acknowledge, Action::Cancel}));
         now += 3600;
         assert(!timer.finishIfDue(now));
         assert(!timer.startCountdown(1, now));
-        assert(timer.acknowledge());
-        timer.startNext(now);
-        assert(timer.secondsRemaining(now) == breakMinutes * 60);
+        assert(timer.acknowledge(now));
+        assert(timer.isBreak() && timer.secondsRemaining(now) == breakMinutes * 60);
         now += breakMinutes * 60;
         assert(timer.finishIfDue(now));
-        assert(timer.acknowledge());
-        timer.startNext(now);
+        assert(timer.beginClockAcknowledgement(now, 0.5));
+        assert(!timer.takeMeow(now));
+        assert(!timer.acknowledgeClockIfDue(now + 0.49));
+        now += 0.5;
+        assert(timer.acknowledgeClockIfDue(now));
+        assert(!timer.isBreak());
     }
     assert(timer.round() == 1 && timer.phase() == Phase::Focus);
     timer.cancel();
@@ -84,22 +88,21 @@ int main() {
     assert(timer.roundsPerCycle() == 2 && timer.secondsRemaining(0) == 2400);
     assert(timer.finishIfDue(2400));
     assert(timer.phase() == Phase::ShortBreak && timer.phaseMinutes() == 2);
-    assert(timer.acknowledge());
-    timer.startNext(2400);
+    assert(timer.acknowledge(2400));
     assert(timer.finishIfDue(2520));
-    assert(timer.acknowledge());
-    timer.startNext(2520);
+    assert(timer.acknowledge(2520));
     assert(timer.finishIfDue(4920));
     assert(timer.phase() == Phase::LongBreak && timer.phaseMinutes() == 8);
-    assert(timer.acknowledge());
-    timer.startNext(4920);
+    assert(timer.acknowledge(4920));
     assert(timer.finishIfDue(5400));
     assert(timer.phase() == Phase::Focus && timer.round() == 1);
-    assert(timer.acknowledge());
+    assert(timer.beginClockAcknowledgement(5400, 0.5));
     timer.cancel();
+    assert(timer.state() == State::Idle && !timer.alarmPending());
+    assert(!timer.acknowledgeClockIfDue(5401));
     timer.startPomodoro(0, settings);
     assert(timer.finishIfDue(2400) && timer.phase() == Phase::LongBreak);
-    assert(timer.acknowledge());
+    assert(timer.acknowledge(2400));
     timer.cancel();
     settings.focusMinutes = 0;
     timer.startPomodoro(0, settings);
@@ -127,11 +130,19 @@ int main() {
         timer_clock::drawAnalogue(35, colors, [&](float, float, float, float, float, SkinColor) { ++dialMarks; },
                                   [](float, float, float, float, SkinColor) {});
         assert(dialMarks == 15);
+        int treatLines = 0, treatBodies = 0;
+        timer_clock::drawTreats(width, kurorig::TimerClockHeight,
+            [&](float, float, float, float, float, SkinColor) { ++treatLines; },
+            [&](float x, float, float, float, SkinColor) {
+                if (treatBodies % 3 == 0) assert(x < 0 || x > width / 2);
+                ++treatBodies;
+            });
+        assert(treatLines == 6 && treatBodies == 9);
     }
 
     keysound::KeySoundMixer mixer;
     const auto meow = keysound::timerMeowClip();
-    assert(meow->samples.size() > 48000 && meow->samples.size() < 96000);
+    assert(meow->samples.size() > 33000 && meow->samples.size() < 43000);
     mixer.setTimerMeow(meow);
     std::vector<float> audio(meow->samples.size());
     assert(mixer.render(audio.data(), static_cast<int>(audio.size())));

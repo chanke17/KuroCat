@@ -3070,6 +3070,9 @@ enum KuroRig {
     static let timerClockAlarmLabelHeight: CGFloat = 15.0
     static let timerClockAlarmLabelGap: CGFloat = 3.0
     static let timerClockAlarmLabelFont: CGFloat = 10.0
+    static let timerClockTreatWidth: CGFloat = 8.0
+    static let timerClockTreatHeight: CGFloat = 5.0
+    static let timerClockTreatSpacing: CGFloat = 9.0
     static let timerClockDigitWidth: CGFloat = 5.4
     static let timerClockDigitHeight: CGFloat = 12.0
     static let timerClockDigitGap: CGFloat = 1.5

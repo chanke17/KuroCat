@@ -290,8 +290,9 @@ final class CatCanvasView: NSView {
     private let toastHold: Double = 4.2
     private let toastFadeOut: Double = 0.4
     var toastActive: Bool { toastText != nil }
-    var onAcknowledgeTimerAlarm: (() -> Void)?
-    private var timerAlarmBounds: CGRect?
+    var onTimerClockClick: ((Int) -> Void)?
+    var timerClockBreak = false
+    private var timerClockBounds: CGRect?
     var timerClockSeconds: Int? {
         didSet {
             guard timerClockSeconds != oldValue else { return }
@@ -382,8 +383,8 @@ final class CatCanvasView: NSView {
     }
 
     private func drawTimerAndToast(in ctx: CGContext, settings: CatSettings, mouth: CGPoint? = nil) {
-        let oldBounds = timerAlarmBounds
-        timerAlarmBounds = nil
+        let oldBounds = timerClockBounds
+        timerClockBounds = nil
         if let timerClockSeconds, physics.edgePeek.value <= 0.01 {
             let alarmLabel = timerClockSeconds == 0 ? L("点击停止", "Click to stop", "Нажмите: стоп") : nil
             let lift = physics.scruffDrag.value
@@ -393,10 +394,10 @@ final class CatCanvasView: NSView {
             let bounds = CatRenderer.drawTimerClock(in: ctx, seconds: timerClockSeconds,
                                                      text: FocusTimer.clockText(timerClockSeconds), analogue: settings.timerAnalogue,
                                                      keyboard: settings.activeKeyboardSkin, flipped: settings.flipHorizontal,
-                                                     rotationDeg: settings.rotationDeg, lift: carry, mouth: mouth, alarmLabel: alarmLabel)
-            if alarmLabel != nil { timerAlarmBounds = bounds }
+                                                     rotationDeg: settings.rotationDeg, lift: carry, mouth: mouth, alarmLabel: alarmLabel, showTreats: timerClockBreak)
+            timerClockBounds = bounds
         }
-        if timerAlarmBounds != oldBounds { updateHoverAndClickThrough() }
+        if timerClockBounds != oldBounds { updateHoverAndClickThrough() }
         if toastActive, let text = toastText {
             drawToastPill(in: ctx, text: text, alpha: toastProgress)
         }
@@ -446,11 +447,11 @@ final class CatCanvasView: NSView {
         updateHoverAndClickThrough()
     }
 
-    private func hitsTimerAlarm(at point: CGPoint) -> Bool {
+    private func hitsTimerClock(at point: CGPoint) -> Bool {
         let settings = CatSettings.shared
-        guard timerClockSeconds == 0, physics.edgePeek.value <= 0.01,
+        guard timerClockSeconds != nil, physics.edgePeek.value <= 0.01,
               settings.isEditMode || !settings.fullClickThrough || NSEvent.modifierFlags.contains(.option) else { return false }
-        return timerAlarmBounds?.contains(point) == true
+        return timerClockBounds?.contains(point) == true
     }
 
     /// Updates smart click-through, cursor shape, and head petting strokes.
@@ -485,7 +486,7 @@ final class CatCanvasView: NSView {
         }
         lastHoverWasInside = true
 
-        if hitsTimerAlarm(at: pt) {
+        if hitsTimerClock(at: pt) {
             lastHoverCanvasPt = nil
             physics.updateTailHover(canvasPoint: nil)
             win.ignoresMouseEvents = false
@@ -571,8 +572,8 @@ final class CatCanvasView: NSView {
         pendingDoubleClickToggle = false
         guard let win = window else { return }
         if let alarmPoint = canvasPoint(fromScreenPoint: win.convertPoint(toScreen: event.locationInWindow)),
-           hitsTimerAlarm(at: alarmPoint) {
-            onAcknowledgeTimerAlarm?()
+           hitsTimerClock(at: alarmPoint) {
+            onTimerClockClick?(event.clickCount)
             return
         }
 

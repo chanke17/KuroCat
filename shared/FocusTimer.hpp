@@ -52,17 +52,30 @@ public:
 
     State state() const { return state_; }
     bool alarmPending() const { return alarmPending_; }
+    bool isBreak() const { return state_ == State::Running && (phase_ == Phase::ShortBreak || phase_ == Phase::LongBreak); }
+
+    bool beginClockAcknowledgement(double now, double doubleClickInterval) {
+        if (!alarmPending_ || clockAcknowledgement_ > 0) return false;
+        clockAcknowledgement_ = now + doubleClickInterval;
+        return true;
+    }
+
+    bool acknowledgeClockIfDue(double now) {
+        return clockAcknowledgement_ > 0 && now >= clockAcknowledgement_ && acknowledge(now);
+    }
 
     bool takeMeow(double now) {
-        if (!alarmPending_ || now < nextMeow_) return false;
+        if (!alarmPending_ || clockAcknowledgement_ > 0 || now < nextMeow_) return false;
         nextMeow_ = now + 3.0;
         return true;
     }
 
-    bool acknowledge() {
+    bool acknowledge(double now) {
         if (!alarmPending_) return false;
         alarmPending_ = false;
-        if (state_ == State::Finished) state_ = State::Idle;
+        clockAcknowledgement_ = 0;
+        if (state_ == State::Ready) start(phaseMinutes(), now);
+        else state_ = State::Idle;
         return true;
     }
 
@@ -96,10 +109,6 @@ public:
         start(phaseMinutes(), now);
     }
 
-    void startNext(double now) {
-        if (state_ == State::Ready && !alarmPending_) start(phaseMinutes(), now);
-    }
-
     void pause(double now) {
         if (state_ != State::Running || now >= deadline_) return;
         pausedSeconds_ = deadline_ - now;
@@ -112,7 +121,7 @@ public:
         state_ = State::Running;
     }
 
-    void cancel() { if (!alarmPending_) *this = FocusTimer{}; }
+    void cancel() { *this = FocusTimer{}; }
 
     int secondsRemaining(double now) const {
         if (state_ == State::Running) return static_cast<int>(std::ceil(std::max(0.0, deadline_ - now)));
@@ -171,4 +180,5 @@ private:
     double pausedSeconds_ = 0;
     bool alarmPending_ = false;
     double nextMeow_ = 0;
+    double clockAcknowledgement_ = 0;
 };

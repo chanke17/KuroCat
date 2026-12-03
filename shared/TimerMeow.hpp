@@ -5,7 +5,7 @@
 
 namespace keysound {
 
-// George Miquilena's CC0 recording, resampled to mono 16-bit PCM at 16 kHz.
+// ZJ-Davis's CC0 CatMeow_Small recording, resampled to mono 16-bit PCM at 16 kHz.
 inline ClipPtr timerMeowClip() {
     static const ClipPtr clip = [] {
         constexpr char encoded[] =

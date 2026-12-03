@@ -59,18 +59,33 @@ struct FocusTimer {
     private var pausedSeconds: TimeInterval = 0
     private(set) var alarmPending = false
     private var nextMeow: TimeInterval = 0
+    private var clockAcknowledgement: TimeInterval?
+    var isBreak: Bool { state == .running && (phase == .shortBreak || phase == .longBreak) }
+
+    mutating func beginClockAcknowledgement(now: TimeInterval, doubleClickInterval: TimeInterval) -> Bool {
+        guard alarmPending, clockAcknowledgement == nil else { return false }
+        clockAcknowledgement = now + doubleClickInterval
+        return true
+    }
+
+    mutating func acknowledgeClockIfDue(now: TimeInterval) -> Bool {
+        guard let clockAcknowledgement, now >= clockAcknowledgement else { return false }
+        return acknowledge(now: now)
+    }
 
     mutating func takeMeow(now: TimeInterval) -> Bool {
-        guard alarmPending, now >= nextMeow else { return false }
+        guard alarmPending, clockAcknowledgement == nil, now >= nextMeow else { return false }
         nextMeow = now + 3
         return true
     }
 
     @discardableResult
-    mutating func acknowledge() -> Bool {
+    mutating func acknowledge(now: TimeInterval) -> Bool {
         guard alarmPending else { return false }
         alarmPending = false
-        if state == .finished { state = .idle }
+        clockAcknowledgement = nil
+        if state == .ready { start(minutes: phaseMinutes, now: now) }
+        else { state = .idle }
         return true
     }
 
@@ -91,10 +106,6 @@ struct FocusTimer {
         start(minutes: phaseMinutes, now: now)
     }
 
-    mutating func startNext(now: TimeInterval) {
-        if state == .ready && !alarmPending { start(minutes: phaseMinutes, now: now) }
-    }
-
     mutating func pause(now: TimeInterval) {
         guard state == .running, now < deadline else { return }
         pausedSeconds = deadline - now
@@ -108,7 +119,7 @@ struct FocusTimer {
     }
 
     mutating func cancel() {
-        if !alarmPending { self = FocusTimer() }
+        self = FocusTimer()
     }
 
     func secondsRemaining(now: TimeInterval) -> Int {

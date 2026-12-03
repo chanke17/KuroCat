@@ -87,7 +87,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private lazy var focusTimerMenu = FocusTimerMenu(
         presentAlert: { [weak self] alert in self?.runModalAlert(alert) ?? .abort },
-        displayClock: { [weak self] seconds in
+        displayClock: { [weak self] seconds, isBreak in
+            self?.overlayWindow?.catView.timerClockBreak = isBreak
             self?.overlayWindow?.catView.timerClockSeconds = seconds
         },
         meow: { [weak self] play in
@@ -147,7 +148,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
 
         let catView = overlayWindow.catView
-        catView.onAcknowledgeTimerAlarm = { [weak self] in self?.focusTimerMenu.acknowledgeAlarm() }
+        catView.onTimerClockClick = { [weak self] count in self?.focusTimerMenu.handleClockClick(count: count) }
         catView.onRequestPermission = { [weak self] in
             self?.openInputMonitoringSettings()
         }

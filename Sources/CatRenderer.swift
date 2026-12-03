@@ -607,7 +607,7 @@ enum CatRenderer {
     @discardableResult
     static func drawTimerClock(in ctx: CGContext, seconds: Int, text: String, analogue: Bool, keyboard: KeyboardSkinSpec,
                                flipped: Bool, rotationDeg: CGFloat, lift: CGFloat, mouth: CGPoint?,
-                               alarmLabel: String?) -> CGRect {
+                               alarmLabel: String?, showTreats: Bool = false) -> CGRect {
         let alarm = alarmLabel != nil
         let digit = KuroRig.timerClockDigitWidth, colon = KuroRig.timerClockColonWidth, gap = KuroRig.timerClockDigitGap
         let padding = KuroRig.timerClockPadding
@@ -659,6 +659,23 @@ enum CatRenderer {
             ctx.move(to: from)
             ctx.addLine(to: to)
             ctx.strokePath()
+        }
+        if showTreats {
+            let baked = rgb(0xB76A37), edge = rgb(0x794522), highlight = rgb(0xE8AC68)
+            let spacing = KuroRig.timerClockTreatSpacing
+            func fish(x: CGFloat, y: CGFloat, scale: CGFloat, facing: CGFloat) {
+                let w = KuroRig.timerClockTreatWidth * scale, h = KuroRig.timerClockTreatHeight * scale
+                let tail = CGPoint(x: x - facing * w * 0.28, y: y)
+                let end = x - facing * w * 0.68
+                line(tail, CGPoint(x: end, y: y - h * 0.32), h * 0.32, edge)
+                line(tail, CGPoint(x: end, y: y + h * 0.32), h * 0.32, edge)
+                ellipse(x - w / 2, y - h / 2, w, h, edge)
+                ellipse(x - w / 2 + 0.55, y - h / 2 + 0.55, w - 1.1, h - 1.1, baked)
+                ellipse(x + facing * w * 0.19 - 0.6, y - 0.9, 1.2, 1.2, highlight)
+            }
+            fish(x: -width / 2 - spacing, y: height / 2 - 2, scale: 0.90, facing: 1)
+            fish(x: width / 2 + spacing, y: height / 2 + 1, scale: 1.05, facing: -1)
+            fish(x: width / 2 + spacing * 1.5, y: height / 2 - 9, scale: 0.72, facing: -1)
         }
         if blend > 0.1 {
             let handle = KuroRig.timerClockHandleHeight * blend

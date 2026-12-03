@@ -773,7 +773,7 @@ public:
     }
 
     static timer_clock::Bounds drawTimerClock(Gdiplus::Graphics& g, const CatSettings& settings, const KeyboardSkinSpec& skin,
-                                               int seconds, float lift, timer_clock::Grip mouth) {
+                                               int seconds, float lift, timer_clock::Grip mouth, bool showTreats) {
         using namespace Gdiplus;
         using namespace kurorig;
         const std::string text = FocusTimer::clockText(seconds);
@@ -804,6 +804,7 @@ public:
             pen.SetEndCap(LineCapRound);
             g.DrawLine(&pen, x1, y1, x2, y2);
         };
+        if (showTreats) timer_clock::drawTreats(width, height, line, ellipse);
         timer_clock::drawCase(width, height, analogue, place.carry, palette, box, ellipse);
         if (analogue) timer_clock::drawAnalogue(seconds, palette, line, ellipse);
         else timer_clock::drawDigits(text, palette.ink, box);

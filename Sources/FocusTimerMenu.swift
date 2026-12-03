@@ -2,21 +2,21 @@ import AppKit
 
 final class FocusTimerMenu: NSObject {
     private enum Action: Int {
-        case countdown, quick5, quick15, quick30, pomodoro, pause, resume, next, cancel, settings, acknowledge, clockStyle
+        case countdown, quick5, quick15, quick30, pomodoro, pause, resume, cancel, settings, acknowledge, clockStyle
     }
 
     private var timer = FocusTimer()
     private var updateTimer: Timer?
     private static let settingsKey = "KuroCat.PomodoroSettings"
     private var pomodoro = FocusTimerMenu.loadSettings()
-    private let displayClock: (Int?) -> Void
+    private let displayClock: (Int?, Bool) -> Void
     private let meow: (Bool) -> Void
     private let redrawClock: () -> Void
     private let presentAlert: (NSAlert) -> NSApplication.ModalResponse
     private let notify: (String) -> Void
 
     init(presentAlert: @escaping (NSAlert) -> NSApplication.ModalResponse,
-         displayClock: @escaping (Int?) -> Void, meow: @escaping (Bool) -> Void,
+         displayClock: @escaping (Int?, Bool) -> Void, meow: @escaping (Bool) -> Void,
          notify: @escaping (String) -> Void, redrawClock: @escaping () -> Void = {}) {
         self.presentAlert = presentAlert
         self.displayClock = displayClock
@@ -43,7 +43,12 @@ final class FocusTimerMenu: NSObject {
 
         var parentTitle = title
         if timer.alarmPending {
-            add(L("停止闹钟", "Acknowledge Alarm", "Остановить будильник"), .acknowledge)
+            if timer.state == .ready {
+                add(L("进入下一阶段", "Start Next Phase", "Начать следующий этап"), .acknowledge)
+                add(L("结束番茄钟", "End Pomodoro", "Завершить Помодоро"), .cancel)
+            } else {
+                add(L("停止闹钟", "Acknowledge Alarm", "Остановить будильник"), .acknowledge)
+            }
             let parent = NSMenuItem(title: title + " · " + completionText(for: .countdown), action: nil, keyEquivalent: "")
             parent.submenu = menu
             return parent
@@ -70,10 +75,6 @@ final class FocusTimerMenu: NSObject {
                 parentTitle += " · " + timer.remainingText(now: FocusTimer.now())
                     + " (" + L("已暂停", "Paused", "Пауза") + ")"
                 add(L("继续", "Resume", "Продолжить"), .resume)
-            case .ready:
-                parentTitle += " · " + L("等待开始", "Ready", "Готово к запуску")
-                add(L("开始", "Start ", "Начать: ") + phase + " · "
-                    + FocusTimer.durationText(timer.phaseMinutes), .next)
             default: break
             }
             add(L("取消计时", "Cancel Timer", "Отменить таймер"), .cancel)
@@ -96,10 +97,22 @@ final class FocusTimerMenu: NSObject {
     }
 
     func acknowledgeAlarm() {
-        guard timer.acknowledge() else { return }
+        guard timer.acknowledge(now: FocusTimer.now()) else { return }
         meow(false)
-        updateTimer?.invalidate()
-        updateTimer = nil
+        updateTimerState()
+    }
+
+    func handleClockClick(count: Int) {
+        if count >= 2 {
+            endSession()
+        } else if timer.beginClockAcknowledgement(now: FocusTimer.now(), doubleClickInterval: NSEvent.doubleClickInterval) {
+            meow(false)
+        }
+    }
+
+    private func endSession() {
+        if timer.alarmPending { meow(false) }
+        timer.cancel()
         updateTimerState()
     }
 
@@ -107,6 +120,10 @@ final class FocusTimerMenu: NSObject {
         guard let action = Action(rawValue: sender.tag) else { return }
         if action == .acknowledge {
             acknowledgeAlarm()
+            return
+        }
+        if action == .cancel {
+            endSession()
             return
         }
         updateTimerState()
@@ -123,13 +140,11 @@ final class FocusTimerMenu: NSObject {
         case .pomodoro: timer.startPomodoro(now: now, settings: pomodoro)
         case .pause: timer.pause(now: now)
         case .resume: timer.resume(now: now)
-        case .next: timer.startNext(now: now)
-        case .cancel: timer.cancel()
         case .settings: editPomodoroSettings()
         case .clockStyle:
             CatSettings.shared.timerAnalogue.toggle()
             redrawClock()
-        case .acknowledge: break
+        case .acknowledge, .cancel: break
         }
         updateTimerState()
         if timer.state == .running || timer.alarmPending {
@@ -218,11 +233,16 @@ final class FocusTimerMenu: NSObject {
 
     private func updateTimerState() {
         let now = FocusTimer.now()
+        if timer.acknowledgeClockIfDue(now: now) { meow(false) }
         let phase = timer.phase
         let finished = timer.finishIfDue(now: now)
-        displayClock(timer.alarmPending || timer.state == .running ? timer.secondsRemaining(now: now) : nil)
+        displayClock(timer.alarmPending || timer.state == .running ? timer.secondsRemaining(now: now) : nil, timer.isBreak)
         if timer.takeMeow(now: now) { meow(true) }
         if finished { notify(completionText(for: phase)) }
+        if timer.state != .running && !timer.alarmPending {
+            updateTimer?.invalidate()
+            updateTimer = nil
+        }
     }
 
     private func completionText(for phase: FocusTimer.Phase) -> String {

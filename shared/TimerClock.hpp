@@ -75,6 +75,25 @@ inline Palette palette(const KeyboardSkinSpec& key, bool alarm) {
             dial, marks, alarm ? mix(key.accent, marks, 0.32) : key.accent};
 }
 
+template <typename Line, typename Ellipse>
+void drawTreats(float width, float height, Line line, Ellipse ellipse) {
+    using namespace kurorig;
+    const auto baked = SkinColor::hex(0xB76A37);
+    const auto edge = SkinColor::hex(0x794522);
+    const auto highlight = SkinColor::hex(0xE8AC68);
+    const auto fish = [&](float x, float y, float scale, float side) {
+        const float w = TimerClockTreatWidth * scale, h = TimerClockTreatHeight * scale;
+        line(x - side * w * 0.28f, y, x - side * w * 0.68f, y - h * 0.32f, h * 0.32f, edge);
+        line(x - side * w * 0.28f, y, x - side * w * 0.68f, y + h * 0.32f, h * 0.32f, edge);
+        ellipse(x - w / 2, y - h / 2, w, h, edge);
+        ellipse(x - w / 2 + 0.55f, y - h / 2 + 0.55f, w - 1.1f, h - 1.1f, baked);
+        ellipse(x + side * w * 0.19f - 0.6f, y - 0.9f, 1.2f, 1.2f, highlight);
+    };
+    fish(-width / 2 - TimerClockTreatSpacing, height / 2 - 2, 0.90f, 1);
+    fish(width / 2 + TimerClockTreatSpacing, height / 2 + 1, 1.05f, -1);
+    fish(width / 2 + TimerClockTreatSpacing * 1.5f, height / 2 - 9, 0.72f, -1);
+}
+
 template <typename Rect, typename Ellipse>
 void drawCase(float width, float height, bool analogue, float carry, const Palette& colors, Rect rectangle, Ellipse ellipse) {
     const float edge = width / 2, half = height / 2;

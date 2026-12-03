@@ -8,7 +8,7 @@
 
 namespace focus_timer_menu {
 
-enum class Action { Countdown, Quick5, Quick15, Quick30, Pomodoro, Pause, Resume, Next, Cancel, Settings, Acknowledge, ClockStyle };
+enum class Action { Countdown, Quick5, Quick15, Quick30, Pomodoro, Pause, Resume, Cancel, Settings, Acknowledge, ClockStyle };
 
 inline constexpr std::array<int, 3> quickMinutes = {5, 15, 30};
 
@@ -91,7 +91,12 @@ void addActions(const FocusTimer& timer, const PomodoroSettings& settings, int l
     using Phase = FocusTimer::Phase;
     using kuro_i18n::pick;
     if (timer.alarmPending()) {
-        add(pick(lang, "停止闹钟", "Acknowledge Alarm", "Остановить будильник"), Action::Acknowledge);
+        add(timer.state() == State::Ready
+            ? pick(lang, "进入下一阶段", "Start Next Phase", "Начать следующий этап")
+            : pick(lang, "停止闹钟", "Acknowledge Alarm", "Остановить будильник"), Action::Acknowledge);
+        if (timer.state() == State::Ready) {
+            add(pick(lang, "结束番茄钟", "End Pomodoro", "Завершить Помодоро"), Action::Cancel);
+        }
         return;
     }
     if (timer.state() == State::Idle) {
@@ -117,10 +122,6 @@ void addActions(const FocusTimer& timer, const PomodoroSettings& settings, int l
     switch (timer.state()) {
         case State::Running: add(pick(lang, "暂停", "Pause", "Пауза"), Action::Pause); break;
         case State::Paused: add(pick(lang, "继续", "Resume", "Продолжить"), Action::Resume); break;
-        case State::Ready:
-            add(std::string(pick(lang, "开始", "Start ", "Начать: ")) + phaseName(timer.phase(), lang)
-                + " · " + FocusTimer::durationText(timer.phaseMinutes()), Action::Next);
-            break;
         default: break;
     }
     add(pick(lang, "取消计时", "Cancel Timer", "Отменить таймер"), Action::Cancel);

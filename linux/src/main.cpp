@@ -82,7 +82,7 @@ struct LinuxApp {
     FocusTimer focusTimer;
     guint focusTimerSource = 0;
     int timerClockSeconds = -1;
-    std::optional<timer_clock::Bounds> timerAlarmBounds;
+    std::optional<timer_clock::Bounds> timerClockBounds;
     GtkWidget* timerCompletion = nullptr;
     bool timerPromptOpen = false;
     InputEngine input;
@@ -483,8 +483,8 @@ static void updateInputShape(LinuxApp& app) {
             cairo_region_union_rectangle(reg, &kbBox);
         }
     }
-    if (app.timerClockSeconds == 0 && app.timerAlarmBounds && app.physics.edgePeek.value <= 0.01f) {
-        const auto& box = *app.timerAlarmBounds;
+    if (app.timerClockSeconds >= 0 && app.timerClockBounds && app.physics.edgePeek.value <= 0.01f) {
+        const auto& box = *app.timerClockBounds;
         const float sx = app.winW > 0 ? app.winW / static_cast<float>(CatPhysics::CanvasWidth) : s;
         const float sy = app.winH > 0 ? app.winH / static_cast<float>(CatPhysics::CanvasHeight) : s;
         const int left = static_cast<int>(std::floor(box.x * sx)), top = static_cast<int>(std::floor(box.y * sy));
@@ -2691,25 +2691,30 @@ static void refreshFocusTimerDisplay(LinuxApp& app, double now) {
     const int seconds = (timer.alarmPending() || timer.state() == FocusTimer::State::Running)
         ? timer.secondsRemaining(now) : -1;
     if (seconds == app.timerClockSeconds) return;
-    const bool hitAreaChanged = seconds == 0 || app.timerClockSeconds == 0;
+    const bool hitAreaChanged = (seconds >= 0) != (app.timerClockSeconds >= 0) || seconds == 0 || app.timerClockSeconds == 0;
     app.timerClockSeconds = seconds;
     if (hitAreaChanged) updateInputShape(app);
     gtk_widget_queue_draw(app.drawArea);
 }
 
-static void acknowledgeFocusTimer(LinuxApp& app) {
-    if (!app.focusTimer.acknowledge()) return;
+static void clearTimerAlarm(LinuxApp& app) {
     app.keySound.stopTimerMeow();
-    if (app.focusTimerSource != 0) {
-        g_source_remove(app.focusTimerSource);
-        app.focusTimerSource = 0;
-    }
     if (app.timerCompletion) gtk_widget_destroy(app.timerCompletion);
     refreshFocusTimerDisplay(app, focusTimerNow());
 }
 
+static void acknowledgeFocusTimer(LinuxApp& app) {
+    if (app.focusTimer.acknowledge(focusTimerNow())) clearTimerAlarm(app);
+}
+
+static void endFocusTimer(LinuxApp& app) {
+    app.focusTimer.cancel();
+    clearTimerAlarm(app);
+}
+
 static void updateFocusTimer(LinuxApp& app) {
     const double now = focusTimerNow();
+    if (app.focusTimer.acknowledgeClockIfDue(now)) clearTimerAlarm(app);
     const auto phase = app.focusTimer.phase();
     const bool finished = app.focusTimer.finishIfDue(now);
     refreshFocusTimerDisplay(app, now);
@@ -2721,9 +2726,15 @@ static void updateFocusTimer(LinuxApp& app) {
     gtk_window_set_title(GTK_WINDOW(app.timerCompletion), focus_timer_menu::title(app.settings.language));
     gtk_window_set_urgency_hint(GTK_WINDOW(app.timerCompletion), TRUE);
     gtk_window_set_focus_on_map(GTK_WINDOW(app.timerCompletion), FALSE);
-    gtk_dialog_add_button(GTK_DIALOG(app.timerCompletion), T("停止闹钟", "Acknowledge Alarm", "Остановить будильник"), GTK_RESPONSE_CLOSE);
-    g_signal_connect(app.timerCompletion, "response", G_CALLBACK(+[](GtkDialog*, gint, gpointer data) {
-        acknowledgeFocusTimer(*static_cast<LinuxApp*>(data));
+    const bool pomodoro = phase != FocusTimer::Phase::Countdown;
+    if (pomodoro) gtk_dialog_add_button(GTK_DIALOG(app.timerCompletion), T("结束番茄钟", "End Pomodoro", "Завершить Помодоро"), GTK_RESPONSE_CANCEL);
+    gtk_dialog_add_button(GTK_DIALOG(app.timerCompletion), pomodoro
+        ? T("进入下一阶段", "Start Next Phase", "Начать следующий этап")
+        : T("停止闹钟", "Acknowledge Alarm", "Остановить будильник"), GTK_RESPONSE_ACCEPT);
+    g_signal_connect(app.timerCompletion, "response", G_CALLBACK(+[](GtkDialog*, gint response, gpointer data) {
+        auto& app = *static_cast<LinuxApp*>(data);
+        if (response == GTK_RESPONSE_CANCEL) endFocusTimer(app);
+        else acknowledgeFocusTimer(app);
     }), &app);
     g_signal_connect(app.timerCompletion, "destroy", G_CALLBACK(gtk_widget_destroyed), &app.timerCompletion);
     gtk_widget_show_all(app.timerCompletion);
@@ -2826,6 +2837,10 @@ static void performFocusTimerAction(LinuxApp& app, focus_timer_menu::Action acti
         acknowledgeFocusTimer(app);
         return;
     }
+    if (action == Action::Cancel) {
+        endFocusTimer(app);
+        return;
+    }
     updateFocusTimer(app);
     if (app.focusTimer.alarmPending()) return;
     const double now = focusTimerNow();
@@ -2846,8 +2861,7 @@ static void performFocusTimerAction(LinuxApp& app, focus_timer_menu::Action acti
         case Action::Pomodoro: app.focusTimer.startPomodoro(now, app.settings.pomodoro); break;
         case Action::Pause: app.focusTimer.pause(now); break;
         case Action::Resume: app.focusTimer.resume(now); break;
-        case Action::Next: app.focusTimer.startNext(now); break;
-        case Action::Cancel: app.focusTimer.cancel(); break;
+        case Action::Cancel:
         case Action::Acknowledge: break;
         case Action::ClockStyle:
             app.settings.timerAnalogue = !app.settings.timerAnalogue;
@@ -3094,8 +3108,8 @@ static gboolean onDraw(GtkWidget* widget, cairo_t* cr, gpointer) {
 
     const float peek = g_app ? std::clamp(g_app->physics.edgePeek.value, 0.0f, 1.0f) : 0.0f;
     if (peek > 0.01f && g_app) {
-        if (g_app->timerAlarmBounds) {
-            g_app->timerAlarmBounds.reset();
+        if (g_app->timerClockBounds) {
+            g_app->timerClockBounds.reset();
             updateInputShape(*g_app);
         }
         // Draw the scene offscreen and composite it once through the head ellipse: a clip set on
@@ -3190,16 +3204,15 @@ static gboolean onDraw(GtkWidget* widget, cairo_t* cr, gpointer) {
     const bool showClock = peek <= 0.01f && app.timerClockSeconds >= 0;
     timer_clock::Grip clockGrip;
     CatRenderer::draw(cr, app.physics, app.settings, skin, keyboard, showClock ? &clockGrip : nullptr);
-    std::optional<timer_clock::Bounds> alarmBounds;
+    std::optional<timer_clock::Bounds> clockBounds;
     if (showClock) {
         const float lift = app.physics.scruffDrag.value;
         const float start = kurorig::TimerClockBeagleCarryStart;
         const float carry = skin.renderStyle == SkinRenderStyle::Beagle ? (lift - start) / (1 - start) : lift;
-        const auto bounds = CatRenderer::drawTimerClock(cr, app.settings, keyboard, app.timerClockSeconds, carry, clockGrip);
-        if (app.timerClockSeconds == 0) alarmBounds = bounds;
+        clockBounds = CatRenderer::drawTimerClock(cr, app.settings, keyboard, app.timerClockSeconds, carry, clockGrip, app.focusTimer.isBreak());
     }
-    if (alarmBounds != app.timerAlarmBounds) {
-        app.timerAlarmBounds = alarmBounds;
+    if (clockBounds != app.timerClockBounds) {
+        app.timerClockBounds = clockBounds;
         updateInputShape(app);
     }
     cairo_restore(cr);
@@ -3337,12 +3350,20 @@ static void applyEdgePeek(LinuxApp& app, int* gtkX, int* gtkY, bool dragging) {
 
 static gboolean onButtonPress(GtkWidget*, GdkEventButton* evt, gpointer) {
     auto& app = *g_app;
-    if (evt->button == 1 && app.timerClockSeconds == 0 && app.timerAlarmBounds && app.physics.edgePeek.value <= 0.01f
+    if (evt->button == 1 && app.timerClockSeconds >= 0 && app.timerClockBounds && app.physics.edgePeek.value <= 0.01f
         && app.winW > 0 && app.winH > 0
         && (app.settings.isEditMode || !app.settings.fullClickThrough || app.clickThroughTemporarilyUnlocked)) {
-        const auto& box = *app.timerAlarmBounds;
+        const auto& box = *app.timerClockBounds;
         if (box.contains(evt->x * CatPhysics::CanvasWidth / app.winW, evt->y * CatPhysics::CanvasHeight / app.winH)) {
-            acknowledgeFocusTimer(app);
+            if (evt->type == GDK_2BUTTON_PRESS) {
+                endFocusTimer(app);
+            } else if (evt->type == GDK_BUTTON_PRESS && app.focusTimer.alarmPending()) {
+                gint interval = 250;
+                g_object_get(gtk_widget_get_settings(app.window), "gtk-double-click-time", &interval, nullptr);
+                if (app.focusTimer.beginClockAcknowledgement(focusTimerNow(), interval / 1000.0)) {
+                    app.keySound.stopTimerMeow();
+                }
+            }
             return TRUE;
         }
     }
