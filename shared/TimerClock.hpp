@@ -169,8 +169,17 @@ void drawBreakItems(float height, bool flipped, Line line, Ellipse ellipse) {
     }
 }
 
+struct ClockPalette {
+    SkinColor base, face, accent;
+};
+
+inline ClockPalette palette(const KeyboardSkinSpec& skin, bool paused) {
+    if (paused) return {SkinColor::hex(0x626262), SkinColor::hex(0x303030), SkinColor::hex(0xBEBEBE)};
+    return {skin.base, skin.mouseBody, skin.accent};
+}
+
 template <typename Rect, typename Ellipse>
-void drawCase(float width, float height, bool analogue, float carry, const KeyboardSkinSpec& colors, Rect rectangle, Ellipse ellipse) {
+void drawCase(float width, float height, bool analogue, float carry, const ClockPalette& colors, Rect rectangle, Ellipse ellipse) {
     const float edge = width / 2, half = height / 2;
     if (carry > 0.1f) {
         const float handle = kurorig::TimerClockHandleHeight * carry;
@@ -189,20 +198,20 @@ void drawCase(float width, float height, bool analogue, float carry, const Keybo
     if (analogue) {
         ellipse(-edge, -half, width, height, colors.accent);
         ellipse(-edge + 2, -half + 2, width - 4, height - 4, colors.base);
-        ellipse(-edge + 4, -half + 4, width - 8, height - 8, colors.mouseBody);
+        ellipse(-edge + 4, -half + 4, width - 8, height - 8, colors.face);
     } else {
         const float radius = kurorig::TimerClockRadius + 2;
         rectangle(-width * 0.19f, -half - 3, width * 0.38f, 4, 1.5f, colors.accent);
         rectangle(-edge, -half, width, height, radius, colors.base);
         rectangle(-edge + 1.7f, -half + 1.7f, width - 3.4f, height - 3.4f, radius - 1, colors.accent);
-        rectangle(-edge + 2.7f, -half + 2.7f, width - 5.4f, height - 5.4f, radius - 2, colors.mouseBody);
+        rectangle(-edge + 2.7f, -half + 2.7f, width - 5.4f, height - 5.4f, radius - 2, colors.face);
     }
 }
 
 template <typename Line, typename Ellipse>
-void drawAnalogue(int seconds, const KeyboardSkinSpec& colors, Line line, Ellipse ellipse) {
+void drawAnalogue(int seconds, const ClockPalette& colors, Line line, Ellipse ellipse) {
     const auto accent = colors.accent;
-    const double target = colors.mouseBody.luminance() >= 0.52 ? 0 : 1;
+    const double target = colors.face.luminance() >= 0.52 ? 0 : 1;
     const double shadeToward = std::abs(accent.luminance() - target) < 0.15 ? 1 - target : target;
     const auto shade = [&](double t) {
         return SkinColor::rgba(accent.r + (shadeToward - accent.r) * t,
@@ -231,10 +240,10 @@ void drawAnalogue(int seconds, const KeyboardSkinSpec& colors, Line line, Ellips
 }
 
 template <typename Draw>
-void drawDigits(std::string_view text, float width, const KeyboardSkinSpec& colors, Draw rectangle) {
+void drawDigits(std::string_view text, float width, const ClockPalette& colors, Draw rectangle) {
     using namespace kurorig;
     const auto ink = colors.accent;
-    const auto paper = colors.mouseBody;
+    const auto paper = colors.face;
     const auto unlit = SkinColor::rgba(paper.r + (ink.r - paper.r) * 0.13,
                                        paper.g + (ink.g - paper.g) * 0.13,
                                        paper.b + (ink.b - paper.b) * 0.13);

@@ -8,7 +8,7 @@
 
 namespace focus_timer_menu {
 
-enum class Action { Countdown, Quick5, Quick15, Quick30, Pomodoro, Pause, Resume, Cancel, Settings, Acknowledge, ClockStyle, ToggleAlarmMute };
+enum class Action { Countdown, Quick5, Quick15, Quick30, Pomodoro, Pause, Resume, Cancel, Settings, Acknowledge, ClockStyle, ToggleAlarmMute, Stopwatch, ResetStopwatch };
 
 inline constexpr std::array<int, 3> quickMinutes = {5, 15, 30};
 
@@ -46,6 +46,7 @@ inline const char* phaseName(FocusTimer::Phase phase, int lang) {
     using Phase = FocusTimer::Phase;
     using kuro_i18n::pick;
     switch (phase) {
+        case Phase::Stopwatch: return pick(lang, "秒表", "Stopwatch", "Секундомер");
         case Phase::Focus: return pick(lang, "专注", "Focus", "Фокус");
         case Phase::ShortBreak: return pick(lang, "短休息", "Short Break", "Короткий перерыв");
         case Phase::LongBreak: return pick(lang, "长休息", "Long Break", "Длинный перерыв");
@@ -57,6 +58,7 @@ inline const char* completionText(FocusTimer::Phase phase, int lang) {
     using Phase = FocusTimer::Phase;
     using kuro_i18n::pick;
     switch (phase) {
+        case Phase::Stopwatch:
         case Phase::Countdown: return pick(lang, "时间到！", "Time’s up!", "Время вышло!");
         case Phase::Focus: return pick(lang, "专注结束", "Focus complete", "Фокус завершён");
         default: return pick(lang, "休息结束", "Break complete", "Перерыв завершён");
@@ -72,8 +74,8 @@ inline std::string menuTitle(const FocusTimer& timer, double now, int lang) {
         case State::Idle: return base;
         case State::Finished: return base + " · " + completionText(timer.phase(), lang);
         case State::Ready: return base + " · " + pick(lang, "等待开始", "Ready", "Готово к запуску");
-        case State::Running: return base + " · " + timer.remainingText(now);
-        case State::Paused: return base + " · " + timer.remainingText(now) + " (" + pick(lang, "已暂停", "Paused", "Пауза") + ")";
+        case State::Running: return base + " · " + timer.displayText(now);
+        case State::Paused: return base + " · " + timer.displayText(now) + " (" + pick(lang, "已暂停", "Paused", "Пауза") + ")";
     }
     return base;
 }
@@ -106,6 +108,7 @@ void addActions(const FocusTimer& timer, const PomodoroSettings& settings, int l
             add(pick(lang, "双击时钟关闭闹钟", "Double-click the clock to dismiss the alarm",
                      "Двойной щелчок по часам выключает будильник"), std::nullopt);
         }
+        add("", std::nullopt);
         add(muteLabel, Action::ToggleAlarmMute);
         return;
     }
@@ -116,10 +119,12 @@ void addActions(const FocusTimer& timer, const PomodoroSettings& settings, int l
                 + pick(lang, " 分钟", " min", " мин"), static_cast<Action>(static_cast<int>(Action::Quick5) + i));
         }
         add(pick(lang, "自定义倒计时…", "Custom Countdown…", "Свой отсчёт…"), Action::Countdown);
+        add(pick(lang, "启动秒表", "Start Stopwatch", "Запустить секундомер"), Action::Stopwatch);
         add("", std::nullopt);
         add(pick(lang, "开始番茄钟", "Start Pomodoro", "Запустить Помодоро")
             + (" · " + FocusTimer::durationText(settings.focusMinutes)), Action::Pomodoro);
         add(std::string(pomodoroSettingsTitle(lang)) + "…", Action::Settings);
+        add("", std::nullopt);
         add(changeClockStyleLabel(analogue, lang), Action::ClockStyle);
         add(muteLabel, Action::ToggleAlarmMute);
         return;
@@ -135,13 +140,18 @@ void addActions(const FocusTimer& timer, const PomodoroSettings& settings, int l
         case State::Paused: add(pick(lang, "继续", "Resume", "Продолжить"), Action::Resume); break;
         default: break;
     }
-    add(pick(lang, "取消计时", "Cancel Timer", "Отменить таймер"), Action::Cancel);
-    if (timer.state() == State::Running) {
-        add(timer.phase() == Phase::Countdown
-            ? pick(lang, "双击时钟结束计时", "Double-click the clock to end the timer",
-                   "Двойной щелчок по часам останавливает таймер")
-            : endPomodoroHint, std::nullopt);
+    if (timer.phase() == Phase::Stopwatch) {
+        add(pick(lang, "秒表归零", "Reset Stopwatch", "Сбросить секундомер"), Action::ResetStopwatch);
     }
+    add(pick(lang, "取消计时", "Cancel Timer", "Отменить таймер"), Action::Cancel);
+    add(timer.state() == State::Paused
+        ? pick(lang, "单击时钟继续", "Click the clock to resume", "Щёлкните по часам, чтобы продолжить")
+        : pick(lang, "单击时钟暂停", "Click the clock to pause", "Щёлкните по часам, чтобы поставить на паузу"), std::nullopt);
+    add(timer.phase() == Phase::Countdown || timer.phase() == Phase::Stopwatch
+        ? pick(lang, "双击时钟结束计时", "Double-click the clock to end the timer",
+               "Двойной щелчок по часам останавливает таймер")
+        : endPomodoroHint, std::nullopt);
+    add("", std::nullopt);
     add(changeClockStyleLabel(analogue, lang), Action::ClockStyle);
     add(muteLabel, Action::ToggleAlarmMute);
 }

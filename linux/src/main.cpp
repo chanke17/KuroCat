@@ -82,6 +82,8 @@ struct LinuxApp {
     FocusTimer focusTimer;
     guint focusTimerSource = 0;
     int timerClockSeconds = -1;
+    bool timerClockPaused = false;
+    bool timerClockRinging = false;
     std::string timerClockText;
     double timerAlarmStarted = 0;
     std::optional<timer_clock::Bounds> timerClockBounds;
@@ -2690,13 +2692,16 @@ static double focusTimerNow() {
 
 static void refreshFocusTimerDisplay(LinuxApp& app, double now) {
     const auto& timer = app.focusTimer;
-    const int seconds = (timer.alarmPending() || timer.state() == FocusTimer::State::Running)
-        ? timer.secondsRemaining(now) : -1;
-    if (seconds == app.timerClockSeconds) return;
-    const bool hitAreaChanged = (seconds >= 0) != (app.timerClockSeconds >= 0) || seconds == 0 || app.timerClockSeconds == 0;
+    const int seconds = timer.showsClock() ? timer.clockSeconds(now) : -1;
+    const bool paused = timer.state() == FocusTimer::State::Paused;
+    const bool ringing = timer.alarmPending();
+    if (seconds == app.timerClockSeconds && paused == app.timerClockPaused && ringing == app.timerClockRinging) return;
+    const bool hitAreaChanged = (seconds >= 0) != (app.timerClockSeconds >= 0) || ringing != app.timerClockRinging;
+    if (seconds != app.timerClockSeconds && seconds >= 0) app.timerClockText = FocusTimer::clockText(seconds);
+    if (ringing && !app.timerClockRinging) app.timerAlarmStarted = now;
     app.timerClockSeconds = seconds;
-    if (seconds >= 0) app.timerClockText = FocusTimer::clockText(seconds);
-    if (seconds == 0) app.timerAlarmStarted = now;
+    app.timerClockPaused = paused;
+    app.timerClockRinging = ringing;
     if (hitAreaChanged) updateInputShape(app);
     gtk_widget_queue_draw(app.drawArea);
 }
@@ -2870,6 +2875,8 @@ static void performFocusTimerAction(LinuxApp& app, focus_timer_menu::Action acti
             app.focusTimer.startCountdown(focus_timer_menu::quickMinutes[static_cast<int>(action) - static_cast<int>(Action::Quick5)], now);
             break;
         case Action::Pomodoro: app.focusTimer.startPomodoro(now, app.settings.pomodoro); break;
+        case Action::Stopwatch: app.focusTimer.startStopwatch(now); break;
+        case Action::ResetStopwatch: app.focusTimer.resetStopwatch(now); break;
         case Action::Pause: app.focusTimer.pause(now); break;
         case Action::Resume: app.focusTimer.resume(now); break;
         case Action::Cancel:
@@ -3222,8 +3229,8 @@ static gboolean onDraw(GtkWidget* widget, cairo_t* cr, gpointer) {
         const float start = kurorig::TimerClockBeagleCarryStart;
         const float carry = skin.renderStyle == SkinRenderStyle::Beagle ? (lift - start) / (1 - start) : lift;
         clockBounds = CatRenderer::drawTimerClock(cr, app.settings, keyboard, app.timerClockSeconds, app.timerClockText,
-                                                        carry, clockGrip, app.focusTimer.isBreak(),
-                                                        app.timerClockSeconds == 0 ? focusTimerNow() - app.timerAlarmStarted : -1);
+                                                        carry, clockGrip, app.focusTimer.isBreak(), app.timerClockPaused,
+                                                        app.timerClockRinging ? focusTimerNow() - app.timerAlarmStarted : -1);
     }
     if (clockBounds != app.timerClockBounds) {
         app.timerClockBounds = clockBounds;
@@ -3377,6 +3384,9 @@ static gboolean onButtonPress(GtkWidget*, GdkEventButton* evt, gpointer) {
                 if (app.focusTimer.beginClockAcknowledgement(focusTimerNow(), interval / 1000.0)) {
                     app.keySound.stopTimerMeow();
                 }
+            } else if (evt->type == GDK_BUTTON_PRESS) {
+                using Action = focus_timer_menu::Action;
+                performFocusTimerAction(app, app.timerClockPaused ? Action::Resume : Action::Pause);
             }
             return TRUE;
         }
@@ -4063,7 +4073,7 @@ static gboolean onFrameTick(gpointer) {
     const std::string& kbId = activeKeyboardSkin(*g_app).id;
     auto nearEq = [](float a, float b) { return std::fabs(a - b) <= 0.001f; };
 
-    const bool clockShaking = g_app->timerClockSeconds == 0 && ph.edgePeek.value <= 0.01f
+    const bool clockShaking = g_app->timerClockRinging && ph.edgePeek.value <= 0.01f
         && timer_clock::alarmShakeActive(focusTimerNow() - g_app->timerAlarmStarted);
     const guint want = desiredFrameIntervalMs(*g_app, clockShaking);
     bool dirty = !s_lastDrawn.valid || gamepadPoseChanged || ph.holdsGamepad()

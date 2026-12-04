@@ -87,9 +87,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private lazy var focusTimerMenu = FocusTimerMenu(
         presentAlert: { [weak self] alert in self?.runModalAlert(alert) ?? .abort },
-        displayClock: { [weak self] seconds, isBreak in
-            self?.overlayWindow?.catView.timerClockBreak = isBreak
-            self?.overlayWindow?.catView.timerClockSeconds = seconds
+        displayClock: { [weak self] seconds, isBreak, paused, ringing in
+            self?.overlayWindow?.catView.updateTimerClock(seconds: seconds, isBreak: isBreak, paused: paused, ringing: ringing)
         },
         meow: { [weak self] play in
             KeySoundEngine.shared.setTimerAlarmActive(play)

@@ -613,7 +613,7 @@ enum CatRenderer {
     @discardableResult
     static func drawTimerClock(in ctx: CGContext, seconds: Int, text: String, analogue: Bool, keyboard: KeyboardSkinSpec,
                                flipped: Bool, rotationDeg: CGFloat, lift: CGFloat, mouth: CGPoint?,
-                               alarmLabel: String?, isBreak: Bool = false, alarmElapsed: TimeInterval? = nil) -> CGRect {
+                               alarmLabel: String?, isBreak: Bool = false, paused: Bool = false, alarmElapsed: TimeInterval? = nil) -> CGRect {
         let digit = KuroRig.timerClockDigitWidth, colon = KuroRig.timerClockColonWidth, gap = KuroRig.timerClockDigitGap
         let padding = KuroRig.timerClockPadding
         let width = analogue ? KuroRig.timerClockAnalogueSize
@@ -636,9 +636,9 @@ enum CatRenderer {
         let scale = lerp(1, KuroRig.timerClockCarryScale, blend)
 
         let left = -width / 2, top = -height / 2
-        let base = keyboard.base.ns
-        let face = keyboard.mouseBody.ns
-        let accent = keyboard.accent.ns
+        let base = paused ? rgb(0x626262) : keyboard.base.ns
+        let face = paused ? rgb(0x303030) : keyboard.mouseBody.ns
+        let accent = paused ? rgb(0xBEBEBE) : keyboard.accent.ns
 
         ctx.saveGState()
         ctx.translateBy(x: position.x, y: position.y)
@@ -718,7 +718,7 @@ enum CatRenderer {
             }
             ctx.restoreGState()
         }
-        let shaking = seconds == 0 && alarmElapsed != nil
+        let shaking = alarmElapsed != nil
         let progress = shaking ? alarmShakeProgress(elapsed: alarmElapsed ?? -1) : 1
         if progress < 1 {
             let strength = sin(progress * .pi) * (1 - 0.75 * blend)
@@ -756,8 +756,9 @@ enum CatRenderer {
                 line(position(at: turns, radius: radius - (major ? 3.2 : 1.8)),
                      position(at: turns, radius: radius), major ? 1.25 : 0.85, accent)
             }
-            let target: CGFloat = keyboard.mouseBody.luminance >= 0.52 ? 0 : 1
-            let shadeToward = abs(keyboard.accent.luminance - target) < 0.15 ? 1 - target : target
+            let target: CGFloat = !paused && keyboard.mouseBody.luminance >= 0.52 ? 0 : 1
+            let accentLuminance = paused ? CGFloat(0.745) : keyboard.accent.luminance
+            let shadeToward = abs(accentLuminance - target) < 0.15 ? 1 - target : target
             let neutral = rgb(shadeToward == 0 ? 0x000000 : 0xFFFFFF)
             let secondHand = blendColor(accent, neutral, t: 0.30)
             let hourHand = blendColor(accent, neutral, t: 0.60)

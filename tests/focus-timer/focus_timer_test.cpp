@@ -22,13 +22,13 @@ int main() {
     assert(!timer.startCountdown(0, 0));
     assert(!timer.startCountdown(FocusTimer::maxMinutes + 1, 0));
     assert(timer.startCountdown(FocusTimer::maxMinutes, 0));
-    assert(timer.secondsRemaining(0) == 86400);
-    assert(timer.remainingText(0) == "24:00:00");
+    assert(timer.clockSeconds(0) == 86400);
+    assert(timer.displayText(0) == "24:00:00");
     timer.cancel();
     assert(timer.startCountdown(1, 0));
     assert(!timer.startCountdown(5, 0));
     timer.pause(10.75);
-    assert(timer.state() == State::Paused && timer.remainingText(1000) == "00:50");
+    assert(timer.state() == State::Paused && timer.displayText(1000) == "00:50");
     assert(!timer.finishIfDue(1000));
     timer.resume(1000);
     assert(!timer.finishIfDue(1049));
@@ -36,7 +36,7 @@ int main() {
     assert(timer.finishIfDue(1049.25));
     assert(!timer.finishIfDue(1049.25));
     assert(timer.state() == State::Finished);
-    assert(timer.alarmPending() && timer.remainingText(1049.25) == "00:00");
+    assert(timer.alarmPending() && timer.displayText(1049.25) == "00:00");
     assert(!timer.startCountdown(1, 1050));
     assert(!timer.takeMeow(1049.25, true) && timer.alarmPending());
     assert(timer.takeMeow(1049.25));
@@ -55,7 +55,7 @@ int main() {
     double now = 0;
     for (int round = 1; round <= 4; ++round) {
         assert(timer.round() == round && timer.phase() == Phase::Focus);
-        assert(timer.secondsRemaining(now) == 1500);
+        assert(timer.clockSeconds(now) == 1500);
         now += 1500;
         assert(timer.finishIfDue(now));
         const int breakMinutes = round == 4 ? 15 : 5;
@@ -65,7 +65,7 @@ int main() {
         std::string hint;
         focus_timer_menu::addActions(timer, PomodoroSettings{}, kuro_i18n::LANG_EN, [&](const std::string& label, std::optional<Action> action) {
             if (action) actions.push_back(*action);
-            else hint = label;
+            else if (!label.empty()) hint = label;
         });
         assert(hint == "Double-click the clock to end Pomodoro");
         assert((actions == std::vector<Action>{Action::Acknowledge, Action::Cancel, Action::ToggleAlarmMute}));
@@ -73,7 +73,7 @@ int main() {
         assert(!timer.finishIfDue(now));
         assert(!timer.startCountdown(1, now));
         assert(timer.acknowledge(now));
-        assert(timer.isBreak() && timer.secondsRemaining(now) == breakMinutes * 60);
+        assert(timer.isBreak() && timer.clockSeconds(now) == breakMinutes * 60);
         now += breakMinutes * 60;
         assert(timer.finishIfDue(now));
         assert(timer.beginClockAcknowledgement(now, 0.5));
@@ -89,7 +89,7 @@ int main() {
     PomodoroSettings settings{40, 2, 8, 2};
     timer.startPomodoro(0, settings);
     settings.rounds = 1;
-    assert(timer.roundsPerCycle() == 2 && timer.secondsRemaining(0) == 2400);
+    assert(timer.roundsPerCycle() == 2 && timer.clockSeconds(0) == 2400);
     assert(timer.finishIfDue(2400));
     assert(timer.phase() == Phase::ShortBreak && timer.phaseMinutes() == 2);
     assert(timer.acknowledge(2400));
@@ -119,6 +119,31 @@ int main() {
     assert(timer_clock::alarmShakeActive(0.5));
     assert(!timer_clock::alarmShakeActive(0.6));
     assert(timer_clock::alarmShakeActive(1.5));
+    FocusTimer stopwatch;
+    stopwatch.startStopwatch(100);
+    assert(stopwatch.phase() == Phase::Stopwatch && stopwatch.showsClock());
+    assert(stopwatch.clockSeconds(100.99) == 0 && !stopwatch.alarmPending());
+    assert(stopwatch.displayText(3761) == "1:01:01");
+    assert(!stopwatch.finishIfDue(4000));
+    stopwatch.pause(110.75);
+    assert(stopwatch.state() == State::Paused && stopwatch.showsClock() && stopwatch.clockSeconds(900) == 10);
+    stopwatch.resume(900);
+    assert(stopwatch.clockSeconds(900.25) == 11);
+    stopwatch.resetStopwatch(901);
+    assert(stopwatch.clockSeconds(901.99) == 0 && stopwatch.state() == State::Running);
+    stopwatch.pause(905);
+    stopwatch.resetStopwatch(950);
+    assert(stopwatch.clockSeconds(970) == 0 && stopwatch.state() == State::Paused);
+    stopwatch.cancel();
+    assert(!stopwatch.showsClock());
+
+    std::vector<std::string> menuLabels;
+    focus_timer_menu::addActions(stopwatch, {}, kuro_i18n::LANG_EN,
+        [&](const std::string& label, std::optional<Action>) { menuLabels.push_back(label); });
+    assert(std::find(menuLabels.begin(), menuLabels.end(), "Start Stopwatch") != menuLabels.end());
+    const auto clockSettings = std::find(menuLabels.begin(), menuLabels.end(), "Use Analogue Clock");
+    assert(clockSettings != menuLabels.end() && clockSettings != menuLabels.begin() && (clockSettings - 1)->empty());
+
     const auto disabledShake = timer_clock::alarmShake(-1, 0);
     const auto restingShake = timer_clock::alarmShake(0.8, 0);
     assert(disabledShake.x == 0 && disabledShake.y == 0);
@@ -147,14 +172,17 @@ int main() {
         assert(!hit.contains(carry.x + hit.width, carry.y));
         int litSegments = 0, unlitSegments = 0;
         const auto theme = KeyboardSkinSpec::builtInTheme(1);
-        timer_clock::drawDigits("00:00", width, theme, [&](float, float, float, float, float, SkinColor color) {
+        const auto colors = timer_clock::palette(theme, false);
+        const auto paused = timer_clock::palette(theme, true);
+        assert(paused.accent.r == paused.accent.g && paused.accent.g == paused.accent.b);
+        timer_clock::drawDigits("00:00", width, colors, [&](float, float, float, float, float, SkinColor color) {
             if (color.sameAs(theme.accent)) ++litSegments;
             else ++unlitSegments;
         });
         assert(litSegments == 26 && unlitSegments == 4);
         int dialMarks = 0;
         std::vector<SkinColor> hands;
-        timer_clock::drawAnalogue(35, theme, [&](float, float, float, float, float, SkinColor color) {
+        timer_clock::drawAnalogue(35, colors, [&](float, float, float, float, float, SkinColor color) {
             if (dialMarks++ < 12) assert(color.sameAs(theme.accent));
             else hands.push_back(color);
         }, [](float, float, float, float, SkinColor) {});
@@ -167,7 +195,7 @@ int main() {
                 usesBase |= color.sameAs(theme.base);
                 usesMouseBody |= color.sameAs(theme.mouseBody);
             };
-            timer_clock::drawCase(width, kurorig::TimerClockHeight, analogue, 0, theme,
+            timer_clock::drawCase(width, kurorig::TimerClockHeight, analogue, 0, colors,
                 [&](float, float, float, float, float, SkinColor color) { checkColor(color); },
                 [&](float, float, float, float, SkinColor color) { checkColor(color); });
             assert(usesBase && usesMouseBody);

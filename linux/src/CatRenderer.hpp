@@ -681,7 +681,7 @@ public:
 
     static timer_clock::Bounds drawTimerClock(cairo_t* cr, const CatSettings& settings, const KeyboardSkinSpec& skin,
                                                int seconds, std::string_view text, float lift, timer_clock::Grip mouth,
-                                               bool isBreak, double alarmElapsed) {
+                                               bool isBreak, bool paused, double alarmElapsed) {
         using namespace kurorig;
         const bool analogue = settings.timerAnalogue;
         const float width = analogue ? TimerClockAnalogueSize : timer_clock::widthFor(text);
@@ -720,22 +720,23 @@ public:
             timer_clock::drawBreakItems(height, settings.flipHorizontal, line, ellipse);
             cairo_restore(cr);
         }
-        const bool shaking = seconds == 0 && alarmElapsed >= 0;
+        const auto palette = timer_clock::palette(skin, paused);
+        const bool shaking = alarmElapsed >= 0;
         const auto shake = timer_clock::alarmShake(shaking ? alarmElapsed : -1, place.carry);
         const bool moving = shake.x != 0 || shake.y != 0;
         if (moving) {
             cairo_save(cr);
             cairo_translate(cr, shake.x, shake.y);
         }
-        timer_clock::drawCase(width, height, analogue, place.carry, skin, box, ellipse);
-        if (analogue) timer_clock::drawAnalogue(seconds, skin, line, ellipse);
-        else timer_clock::drawDigits(text, width, skin, box);
+        timer_clock::drawCase(width, height, analogue, place.carry, palette, box, ellipse);
+        if (analogue) timer_clock::drawAnalogue(seconds, palette, line, ellipse);
+        else timer_clock::drawDigits(text, width, palette, box);
         if (moving) cairo_restore(cr);
 
         float labelWidth = 0;
         bool labelAbove = false;
         const float labelHeight = isBreak ? TimerClockBreakBadgeHeight : TimerClockAlarmLabelHeight;
-        if (seconds == 0 || isBreak) {
+        if (shaking || isBreak) {
             const char* label = isBreak
                 ? kuro_i18n::pick(settings.language, "摸鱼时间", "Break time", "Перерыв")
                 : kuro_i18n::pick(settings.language, "点击停止", "Click to stop", "Нажмите: стоп");
@@ -749,8 +750,8 @@ public:
             labelWidth = std::min(TimerClockAlarmLabelWidth, tw + (isBreak ? 10.0f : 12.0f));
             labelAbove = isBreak && (fishAtBase || timer_clock::breakLabelAbove(place, height, labelWidth, settings.flipHorizontal, settings.rotationDeg));
             const float y = place.labelY(height, labelHeight, labelAbove);
-            box(-labelWidth / 2, y, labelWidth, labelHeight, labelHeight / 2, skin.base);
-            setColor(skin.accent);
+            box(-labelWidth / 2, y, labelWidth, labelHeight, labelHeight / 2, palette.base);
+            setColor(palette.accent);
             cairo_move_to(cr, -tw / 2.0f, y + (labelHeight - th) / 2);
             pango_cairo_show_layout(cr, layout);
             pango_font_description_free(font);

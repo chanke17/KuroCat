@@ -2,21 +2,21 @@ import AppKit
 
 final class FocusTimerMenu: NSObject {
     private enum Action: Int {
-        case countdown, quick5, quick15, quick30, pomodoro, pause, resume, cancel, settings, acknowledge, clockStyle, toggleAlarmMute
+        case countdown, quick5, quick15, quick30, pomodoro, pause, resume, cancel, settings, acknowledge, clockStyle, toggleAlarmMute, stopwatch, resetStopwatch
     }
 
     private var timer = FocusTimer()
     private var updateTimer: Timer?
     private static let settingsKey = "KuroCat.PomodoroSettings"
     private var pomodoro = FocusTimerMenu.loadSettings()
-    private let displayClock: (Int?, Bool) -> Void
+    private let displayClock: (Int?, Bool, Bool, Bool) -> Void
     private let meow: (Bool) -> Void
     private let redrawClock: () -> Void
     private let presentAlert: (NSAlert) -> NSApplication.ModalResponse
     private let notify: (String) -> Void
 
     init(presentAlert: @escaping (NSAlert) -> NSApplication.ModalResponse,
-         displayClock: @escaping (Int?, Bool) -> Void, meow: @escaping (Bool) -> Void,
+         displayClock: @escaping (Int?, Bool, Bool, Bool) -> Void, meow: @escaping (Bool) -> Void,
          notify: @escaping (String) -> Void, redrawClock: @escaping () -> Void = {}) {
         self.presentAlert = presentAlert
         self.displayClock = displayClock
@@ -63,6 +63,7 @@ final class FocusTimerMenu: NSObject {
                 addClockHint(L("双击时钟关闭闹钟", "Double-click the clock to dismiss the alarm",
                                "Двойной щелчок по часам выключает будильник"))
             }
+            menu.addItem(.separator())
             add(muteLabel, .toggleAlarmMute)
             let parent = NSMenuItem(title: title + " · " + completionText(for: .countdown), action: nil, keyEquivalent: "")
             parent.submenu = menu
@@ -74,6 +75,7 @@ final class FocusTimerMenu: NSObject {
                 add(L("倒计时 · \(minutes) 分钟", "Countdown · \(minutes) min", "Отсчёт · \(minutes) мин"), action)
             }
             add(L("自定义倒计时…", "Custom Countdown…", "Свой отсчёт…"), .countdown)
+            add(L("启动秒表", "Start Stopwatch", "Запустить секундомер"), .stopwatch)
             menu.addItem(.separator())
             add(L("开始番茄钟", "Start Pomodoro", "Запустить Помодоро")
                 + " · " + FocusTimer.durationText(pomodoro.focusMinutes), .pomodoro)
@@ -84,22 +86,29 @@ final class FocusTimerMenu: NSObject {
             menu.addItem(NSMenuItem(title: phaseTitle, action: nil, keyEquivalent: ""))
             switch timer.state {
             case .running:
-                parentTitle += " · " + timer.remainingText(now: FocusTimer.now())
+                parentTitle += " · " + timer.displayText(now: FocusTimer.now())
                 add(L("暂停", "Pause", "Пауза"), .pause)
             case .paused:
-                parentTitle += " · " + timer.remainingText(now: FocusTimer.now())
+                parentTitle += " · " + timer.displayText(now: FocusTimer.now())
                     + " (" + L("已暂停", "Paused", "Пауза") + ")"
                 add(L("继续", "Resume", "Продолжить"), .resume)
             default: break
             }
+            if timer.phase == .stopwatch {
+                add(L("秒表归零", "Reset Stopwatch", "Сбросить секундомер"), .resetStopwatch)
+            }
             add(L("取消计时", "Cancel Timer", "Отменить таймер"), .cancel)
-            if timer.state == .running {
-                addClockHint(timer.phase == .countdown
-                    ? L("双击时钟结束计时", "Double-click the clock to end the timer",
-                        "Двойной щелчок по часам останавливает таймер")
-                    : endPomodoroHint)
+            addClockHint(timer.state == .paused
+                ? L("单击时钟继续", "Click the clock to resume", "Щёлкните по часам, чтобы продолжить")
+                : L("单击时钟暂停", "Click the clock to pause", "Щёлкните по часам, чтобы поставить на паузу"))
+            switch timer.phase {
+            case .countdown, .stopwatch:
+                addClockHint(L("双击时钟结束计时", "Double-click the clock to end the timer",
+                               "Двойной щелчок по часам останавливает таймер"))
+            default: addClockHint(endPomodoroHint)
             }
         }
+        menu.addItem(.separator())
         add(CatSettings.shared.timerAnalogue
             ? L("使用数字时钟", "Use Digital Clock", "Цифровые часы")
             : L("使用指针时钟", "Use Analogue Clock", "Аналоговые часы"), .clockStyle)
@@ -112,6 +121,7 @@ final class FocusTimerMenu: NSObject {
     private func phaseName(_ phase: FocusTimer.Phase) -> String {
         switch phase {
         case .countdown: return L("倒计时", "Countdown", "Обратный отсчёт")
+        case .stopwatch: return L("秒表", "Stopwatch", "Секундомер")
         case .focus: return L("专注", "Focus", "Фокус")
         case .shortBreak: return L("短休息", "Short Break", "Короткий перерыв")
         case .longBreak: return L("长休息", "Long Break", "Длинный перерыв")
@@ -127,9 +137,18 @@ final class FocusTimerMenu: NSObject {
     func handleClockClick(count: Int) {
         if count >= 2 {
             endSession()
-        } else if timer.beginClockAcknowledgement(now: FocusTimer.now(), doubleClickInterval: NSEvent.doubleClickInterval) {
-            meow(false)
+            return
         }
+        let now = FocusTimer.now()
+        if timer.alarmPending {
+            if timer.beginClockAcknowledgement(now: now, doubleClickInterval: NSEvent.doubleClickInterval) {
+                meow(false)
+            }
+            return
+        }
+        if timer.state == .paused { timer.resume(now: now) }
+        else { timer.pause(now: now) }
+        updateTimerState()
     }
 
     private func endSession() {
@@ -166,6 +185,8 @@ final class FocusTimerMenu: NSObject {
         case .quick15: timer.startCountdown(minutes: 15, now: now)
         case .quick30: timer.startCountdown(minutes: 30, now: now)
         case .pomodoro: timer.startPomodoro(now: now, settings: pomodoro)
+        case .stopwatch: timer.startStopwatch(now: now)
+        case .resetStopwatch: timer.resetStopwatch(now: now)
         case .pause: timer.pause(now: now)
         case .resume: timer.resume(now: now)
         case .settings: editPomodoroSettings()
@@ -175,16 +196,7 @@ final class FocusTimerMenu: NSObject {
         case .acknowledge, .cancel, .toggleAlarmMute: break
         }
         updateTimerState()
-        if timer.state == .running || timer.alarmPending {
-            if updateTimer == nil {
-                let updates = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in self?.updateTimerState() }
-                updateTimer = updates
-                RunLoop.main.add(updates, forMode: .common)
-            }
-        } else {
-            updateTimer?.invalidate()
-            updateTimer = nil
-        }
+
     }
 
     private func askForDuration() -> Int? {
@@ -264,10 +276,17 @@ final class FocusTimerMenu: NSObject {
         if timer.acknowledgeClockIfDue(now: now) { meow(false) }
         let phase = timer.phase
         let finished = timer.finishIfDue(now: now)
-        displayClock(timer.alarmPending || timer.state == .running ? timer.secondsRemaining(now: now) : nil, timer.isBreak)
+        displayClock(timer.showsClock ? timer.clockSeconds(now: now) : nil,
+                     timer.isBreak, timer.state == .paused, timer.alarmPending)
         if timer.takeMeow(now: now, muted: CatSettings.shared.timerAlarmMuted) { meow(true) }
         if finished { notify(completionText(for: phase)) }
-        if timer.state != .running && !timer.alarmPending {
+        if timer.state == .running || timer.alarmPending {
+            if updateTimer == nil {
+                let updates = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in self?.updateTimerState() }
+                updateTimer = updates
+                RunLoop.main.add(updates, forMode: .common)
+            }
+        } else {
             updateTimer?.invalidate()
             updateTimer = nil
         }
@@ -275,7 +294,7 @@ final class FocusTimerMenu: NSObject {
 
     private func completionText(for phase: FocusTimer.Phase) -> String {
         switch phase {
-        case .countdown: return L("时间到！", "Time’s up!", "Время вышло!")
+        case .countdown, .stopwatch: return L("时间到！", "Time’s up!", "Время вышло!")
         case .focus: return L("专注结束", "Focus complete", "Фокус завершён")
         case .shortBreak, .longBreak: return L("休息结束", "Break complete", "Перерыв завершён")
         }

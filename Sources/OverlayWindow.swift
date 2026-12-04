@@ -291,20 +291,28 @@ final class CatCanvasView: NSView {
     private let toastFadeOut: Double = 0.4
     var toastActive: Bool { toastText != nil }
     var onTimerClockClick: ((Int) -> Void)?
-    var timerClockBreak = false
+    private var timerClockBreak = false
+    private var timerClockPaused = false
     private var timerClockBounds: CGRect?
     private var timerAlarmStarted: TimeInterval?
     private var timerClockWasShaking = false
     private var timerClockText = ""
-    var timerClockSeconds: Int? {
-        didSet {
-            guard timerClockSeconds != oldValue else { return }
-            timerAlarmStarted = timerClockSeconds == 0 ? FocusTimer.now() : nil
-            timerClockText = timerClockSeconds.map(FocusTimer.clockText) ?? ""
-            needsDisplay = true
-            if timerClockSeconds == 0 || oldValue == 0 { updateHoverAndClickThrough() }
+    private var timerClockSeconds: Int?
+
+    func updateTimerClock(seconds: Int?, isBreak: Bool, paused: Bool, ringing: Bool) {
+        let wasRinging = timerAlarmStarted != nil
+        guard seconds != timerClockSeconds || paused != timerClockPaused ||
+            isBreak != timerClockBreak || ringing != wasRinging else { return }
+        if seconds != timerClockSeconds {
+            timerClockText = seconds.map(FocusTimer.clockText) ?? ""
         }
+        timerClockSeconds = seconds
+        timerClockBreak = isBreak
+        timerClockPaused = paused
+        if ringing != wasRinging { timerAlarmStarted = ringing ? FocusTimer.now() : nil }
+        needsDisplay = true
     }
+
     func timerClockNeedsAnimationFrame() -> Bool {
         let elapsed = timerAlarmStarted.map { FocusTimer.now() - $0 } ?? -1
         let shaking = physics.edgePeek.value <= 0.01 && CatRenderer.alarmShakeProgress(elapsed: elapsed) < 1
@@ -399,7 +407,7 @@ final class CatCanvasView: NSView {
         let oldBounds = timerClockBounds
         timerClockBounds = nil
         if let timerClockSeconds, physics.edgePeek.value <= 0.01 {
-            let alarmLabel = timerClockSeconds == 0 ? L("点击停止", "Click to stop", "Нажмите: стоп") : nil
+            let alarmLabel = timerAlarmStarted != nil ? L("点击停止", "Click to stop", "Нажмите: стоп") : nil
             let lift = physics.scruffDrag.value
             let beagleStart = KuroRig.timerClockBeagleCarryStart
             let style = settings.activeSkin.renderStyle
@@ -408,7 +416,7 @@ final class CatCanvasView: NSView {
                                                      text: timerClockText, analogue: settings.timerAnalogue,
                                                      keyboard: settings.activeKeyboardSkin, flipped: settings.flipHorizontal,
                                                      rotationDeg: settings.rotationDeg, lift: carry, mouth: mouth, alarmLabel: alarmLabel,
-                                                     isBreak: timerClockBreak, alarmElapsed: timerAlarmStarted.map { FocusTimer.now() - $0 })
+                                                     isBreak: timerClockBreak, paused: timerClockPaused, alarmElapsed: timerAlarmStarted.map { FocusTimer.now() - $0 })
             timerClockBounds = bounds
         }
         if timerClockBounds != oldBounds { updateHoverAndClickThrough() }

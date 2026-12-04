@@ -774,7 +774,7 @@ public:
 
     static timer_clock::Bounds drawTimerClock(Gdiplus::Graphics& g, const CatSettings& settings, const KeyboardSkinSpec& skin,
                                                int seconds, std::string_view text, float lift, timer_clock::Grip mouth,
-                                               bool isBreak, double alarmElapsed) {
+                                               bool isBreak, bool paused, double alarmElapsed) {
         using namespace Gdiplus;
         using namespace kurorig;
         const bool analogue = settings.timerAnalogue;
@@ -812,20 +812,21 @@ public:
             timer_clock::drawBreakItems(height, settings.flipHorizontal, line, ellipse);
             g.Restore(propState);
         }
-        const bool shaking = seconds == 0 && alarmElapsed >= 0;
+        const auto palette = timer_clock::palette(skin, paused);
+        const bool shaking = alarmElapsed >= 0;
         const auto shake = timer_clock::alarmShake(shaking ? alarmElapsed : -1, place.carry);
         const bool moving = shake.x != 0 || shake.y != 0;
         const auto caseState = moving ? g.Save() : 0;
         if (moving) g.TranslateTransform(shake.x, shake.y);
-        timer_clock::drawCase(width, height, analogue, place.carry, skin, box, ellipse);
-        if (analogue) timer_clock::drawAnalogue(seconds, skin, line, ellipse);
-        else timer_clock::drawDigits(text, width, skin, box);
+        timer_clock::drawCase(width, height, analogue, place.carry, palette, box, ellipse);
+        if (analogue) timer_clock::drawAnalogue(seconds, palette, line, ellipse);
+        else timer_clock::drawDigits(text, width, palette, box);
         if (moving) g.Restore(caseState);
 
         float labelWidth = 0;
         bool labelAbove = false;
         const float labelHeight = isBreak ? TimerClockBreakBadgeHeight : TimerClockAlarmLabelHeight;
-        if (seconds == 0 || isBreak) {
+        if (shaking || isBreak) {
             const wchar_t* label = isBreak
                 ? pickLang(settings.language, L"摸鱼时间", L"Break time", L"Перерыв")
                 : pickLang(settings.language, L"点击停止", L"Click to stop", L"Нажмите: стоп");
@@ -836,8 +837,8 @@ public:
             labelWidth = std::min(TimerClockAlarmLabelWidth, textBounds.Width + (isBreak ? 10.0f : 12.0f));
             labelAbove = isBreak && (fishAtBase || timer_clock::breakLabelAbove(place, height, labelWidth, settings.flipHorizontal, settings.rotationDeg));
             const float y = place.labelY(height, labelHeight, labelAbove);
-            box(-labelWidth / 2, y, labelWidth, labelHeight, labelHeight / 2, skin.base);
-            SolidBrush brush(nativeColor(skin.accent));
+            box(-labelWidth / 2, y, labelWidth, labelHeight, labelHeight / 2, palette.base);
+            SolidBrush brush(nativeColor(palette.accent));
             StringFormat format;
             format.SetAlignment(StringAlignmentCenter);
             format.SetLineAlignment(StringAlignmentCenter);

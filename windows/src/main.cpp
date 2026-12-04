@@ -286,6 +286,8 @@ struct AppState {
     FocusTimer focusTimer;
     UINT_PTR focusTimerSource = 0;
     int timerClockSeconds = -1;
+    bool timerClockPaused = false;
+    bool timerClockRinging = false;
     std::string timerClockText;
     double timerAlarmStarted = 0;
     bool timerClockWasShaking = false;
@@ -5493,12 +5495,15 @@ static void stopFocusTimerUpdates(AppState& app) {
 
 static void refreshFocusTimerDisplay(AppState& app, double now) {
     const auto& timer = app.focusTimer;
-    const int seconds = (timer.alarmPending() || timer.state() == FocusTimer::State::Running)
-        ? timer.secondsRemaining(now) : -1;
-    if (seconds == app.timerClockSeconds) return;
+    const int seconds = timer.showsClock() ? timer.clockSeconds(now) : -1;
+    const bool paused = timer.state() == FocusTimer::State::Paused;
+    const bool ringing = timer.alarmPending();
+    if (seconds == app.timerClockSeconds && paused == app.timerClockPaused && ringing == app.timerClockRinging) return;
+    if (seconds != app.timerClockSeconds && seconds >= 0) app.timerClockText = FocusTimer::clockText(seconds);
+    if (ringing && !app.timerClockRinging) app.timerAlarmStarted = now;
     app.timerClockSeconds = seconds;
-    if (seconds >= 0) app.timerClockText = FocusTimer::clockText(seconds);
-    if (seconds == 0) app.timerAlarmStarted = now;
+    app.timerClockPaused = paused;
+    app.timerClockRinging = ringing;
     app.forceRedraw = true;
     app.nextFrameTime = 0;
 }
@@ -5629,6 +5634,8 @@ static void performFocusTimerAction(AppState& app, focus_timer_menu::Action acti
             app.focusTimer.startCountdown(focus_timer_menu::quickMinutes[static_cast<int>(action) - static_cast<int>(Action::Quick5)], now);
             break;
         case Action::Pomodoro: app.focusTimer.startPomodoro(now, app.settings.pomodoro); break;
+        case Action::Stopwatch: app.focusTimer.startStopwatch(now); break;
+        case Action::ResetStopwatch: app.focusTimer.resetStopwatch(now); break;
         case Action::Pause: app.focusTimer.pause(now); break;
         case Action::Resume: app.focusTimer.resume(now); break;
         case Action::Cancel:
@@ -5816,7 +5823,7 @@ void showContextMenu(AppState& app, POINT screenPt) {
     app.inContextMenu = false;
     DestroyMenu(menu);
 
-    if (cmd >= CMD_TIMER_BASE && cmd <= CMD_TIMER_BASE + static_cast<UINT>(focus_timer_menu::Action::ToggleAlarmMute)) {
+    if (cmd >= CMD_TIMER_BASE && cmd <= CMD_TIMER_BASE + static_cast<UINT>(focus_timer_menu::Action::ResetStopwatch)) {
         performFocusTimerAction(app, static_cast<focus_timer_menu::Action>(cmd - CMD_TIMER_BASE));
         return;
     }
@@ -6616,7 +6623,7 @@ void tickAndRender(AppState& app) {
     curPose.marquee20 = app.settings.showsKeyboardMarquee() ? (int)std::lround(app.physics.marqueePhase * 20.0f) : 0;
     curPose.skinSwapMs = app.physics.isSkinSwapping() ? (int)std::lround(app.physics.skinSwap.elapsed() * 1000.0f) : -1;
 
-    const double alarmElapsed = app.timerClockSeconds == 0 ? focusTimerNow() - app.timerAlarmStarted : -1;
+    const double alarmElapsed = app.timerClockRinging ? focusTimerNow() - app.timerAlarmStarted : -1;
     const bool clockShaking = app.physics.edgePeek.value <= 0.01f && timer_clock::alarmShakeActive(alarmElapsed);
     if (!app.forceRedraw && !clockShaking && !app.timerClockWasShaking && curPose == app.lastRenderedPose) {
         return;
@@ -6643,7 +6650,7 @@ void tickAndRender(AppState& app) {
         const float start = kurorig::TimerClockBeagleCarryStart;
         const float carry = curSkin.renderStyle == SkinRenderStyle::Beagle ? (lift - start) / (1 - start) : lift;
         app.timerClockBounds = CatRenderer::drawTimerClock(g, app.settings, keyboard, app.timerClockSeconds, app.timerClockText,
-                                                        carry, clockGrip, app.focusTimer.isBreak(),
+                                                        carry, clockGrip, app.focusTimer.isBreak(), app.timerClockPaused,
                                                         alarmElapsed);
     }
 
@@ -6688,7 +6695,7 @@ double desiredFrameInterval(const AppState& app, double now) {
                   app.physics.petBodyIntensity > 0.05f ||
                   app.physics.isSkinSwapping();
     if (active) return FRAME_INTERVAL; // 60 Hz when active
-    if (app.timerClockSeconds == 0 && app.physics.edgePeek.value <= 0.01f
+    if (app.timerClockRinging && app.physics.edgePeek.value <= 0.01f
         && timer_clock::alarmShakeActive(focusTimerNow() - app.timerAlarmStarted)) return 1.0 / 30.0;
     // Keep the headphone animation at 30 Hz after keyboard and mouse input stops (#52).
     if (app.physics.musicIntensity > 0.01f || app.physics.isMusicPlaying) return 1.0 / 30.0;
@@ -6887,8 +6894,13 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                 POINT cur = {};
                 GetCursorPos(&cur);
                 if (clickOnTimerClock(*app, cur, wr)) {
-                    if (app->focusTimer.beginClockAcknowledgement(focusTimerNow(), GetDoubleClickTime() / 1000.0)) {
-                        app->keySound.stopTimerMeow();
+                    if (app->focusTimer.alarmPending()) {
+                        if (app->focusTimer.beginClockAcknowledgement(focusTimerNow(), GetDoubleClickTime() / 1000.0)) {
+                            app->keySound.stopTimerMeow();
+                        }
+                    } else {
+                        using Action = focus_timer_menu::Action;
+                        performFocusTimerAction(*app, app->timerClockPaused ? Action::Resume : Action::Pause);
                     }
                     return 0;
                 }

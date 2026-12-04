@@ -18,7 +18,7 @@ struct PomodoroSettings {
 
 struct FocusTimer {
     enum Phase {
-        case countdown, focus, shortBreak, longBreak
+        case countdown, stopwatch, focus, shortBreak, longBreak
     }
 
     enum State {
@@ -51,16 +51,20 @@ struct FocusTimer {
         case .focus: return pomodoro.focusMinutes
         case .shortBreak: return pomodoro.shortBreakMinutes
         case .longBreak: return pomodoro.longBreakMinutes
-        case .countdown: return 0
+        case .countdown, .stopwatch: return 0
         }
     }
 
     private var deadline: TimeInterval = 0
+    private var stopwatchStartedAt: TimeInterval = 0
     private var pausedSeconds: TimeInterval = 0
     private(set) var alarmPending = false
     private var nextMeow: TimeInterval = 0
     private var clockAcknowledgement: TimeInterval?
-    var isBreak: Bool { state == .running && (phase == .shortBreak || phase == .longBreak) }
+    var showsClock: Bool { alarmPending || state == .running || state == .paused }
+    var isBreak: Bool {
+        (state == .running || state == .paused) && (phase == .shortBreak || phase == .longBreak)
+    }
 
     mutating func beginClockAcknowledgement(now: TimeInterval, doubleClickInterval: TimeInterval) -> Bool {
         guard alarmPending, clockAcknowledgement == nil else { return false }
@@ -106,15 +110,34 @@ struct FocusTimer {
         start(minutes: phaseMinutes, now: now)
     }
 
+    mutating func startStopwatch(now: TimeInterval) {
+        guard state == .idle else { return }
+        phase = .stopwatch
+        stopwatchStartedAt = now
+        state = .running
+    }
+
+    mutating func resetStopwatch(now: TimeInterval) {
+        guard phase == .stopwatch else { return }
+        stopwatchStartedAt = now
+        pausedSeconds = 0
+    }
+
     mutating func pause(now: TimeInterval) {
-        guard state == .running, now < deadline else { return }
-        pausedSeconds = deadline - now
+        guard state == .running else { return }
+        if phase == .stopwatch {
+            pausedSeconds = max(0, now - stopwatchStartedAt)
+        } else {
+            guard now < deadline else { return }
+            pausedSeconds = deadline - now
+        }
         state = .paused
     }
 
     mutating func resume(now: TimeInterval) {
         guard state == .paused else { return }
-        deadline = now + pausedSeconds
+        if phase == .stopwatch { stopwatchStartedAt = now - pausedSeconds }
+        else { deadline = now + pausedSeconds }
         state = .running
     }
 
@@ -122,7 +145,11 @@ struct FocusTimer {
         self = FocusTimer()
     }
 
-    func secondsRemaining(now: TimeInterval) -> Int {
+    func clockSeconds(now: TimeInterval) -> Int {
+        if phase == .stopwatch {
+            let elapsed = state == .paused ? pausedSeconds : max(0, now - stopwatchStartedAt)
+            return Int(min(elapsed, Double(Int32.max)))
+        }
         switch state {
         case .running: return Int(ceil(max(0, deadline - now)))
         case .paused: return Int(ceil(pausedSeconds))
@@ -130,8 +157,8 @@ struct FocusTimer {
         }
     }
 
-    func remainingText(now: TimeInterval) -> String {
-        Self.clockText(secondsRemaining(now: now))
+    func displayText(now: TimeInterval) -> String {
+        Self.clockText(clockSeconds(now: now))
     }
 
     static func clockText(_ seconds: Int) -> String {
@@ -143,11 +170,12 @@ struct FocusTimer {
 
     @discardableResult
     mutating func finishIfDue(now: TimeInterval) -> Bool {
-        guard state == .running, now >= deadline else { return false }
+        guard state == .running, phase != .stopwatch, now >= deadline else { return false }
         alarmPending = true
         nextMeow = now
         state = .ready
         switch phase {
+        case .stopwatch: break
         case .countdown: state = .finished
         case .focus: phase = round == pomodoro.rounds ? .longBreak : .shortBreak
         case .shortBreak:

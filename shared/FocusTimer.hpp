@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <string>
 #include <string_view>
 
@@ -23,7 +24,7 @@ struct PomodoroSettings {
 
 class FocusTimer {
 public:
-    enum class Phase { Countdown, Focus, ShortBreak, LongBreak };
+    enum class Phase { Countdown, Stopwatch, Focus, ShortBreak, LongBreak };
     enum class State { Idle, Running, Paused, Ready, Finished };
     static constexpr int maxMinutes = 1440;
 
@@ -52,7 +53,11 @@ public:
 
     State state() const { return state_; }
     bool alarmPending() const { return alarmPending_; }
-    bool isBreak() const { return state_ == State::Running && (phase_ == Phase::ShortBreak || phase_ == Phase::LongBreak); }
+    bool showsClock() const { return alarmPending_ || state_ == State::Running || state_ == State::Paused; }
+    bool isBreak() const {
+        return (state_ == State::Running || state_ == State::Paused)
+            && (phase_ == Phase::ShortBreak || phase_ == Phase::LongBreak);
+    }
 
     bool beginClockAcknowledgement(double now, double doubleClickInterval) {
         if (!alarmPending_ || clockAcknowledgement_ > 0) return false;
@@ -87,7 +92,8 @@ public:
             case Phase::Focus: return pomodoro_.focusMinutes;
             case Phase::ShortBreak: return pomodoro_.shortBreakMinutes;
             case Phase::LongBreak: return pomodoro_.longBreakMinutes;
-            case Phase::Countdown: return 0;
+            case Phase::Countdown:
+            case Phase::Stopwatch: return 0;
         }
         return 0;
     }
@@ -109,28 +115,51 @@ public:
         start(phaseMinutes(), now);
     }
 
+    void startStopwatch(double now) {
+        if (state_ != State::Idle) return;
+        phase_ = Phase::Stopwatch;
+        stopwatchStartedAt_ = now;
+        state_ = State::Running;
+    }
+
+    void resetStopwatch(double now) {
+        if (phase_ != Phase::Stopwatch) return;
+        stopwatchStartedAt_ = now;
+        pausedSeconds_ = 0;
+    }
+
     void pause(double now) {
-        if (state_ != State::Running || now >= deadline_) return;
-        pausedSeconds_ = deadline_ - now;
+        if (state_ != State::Running) return;
+        if (phase_ == Phase::Stopwatch) {
+            pausedSeconds_ = std::max(0.0, now - stopwatchStartedAt_);
+        } else {
+            if (now >= deadline_) return;
+            pausedSeconds_ = deadline_ - now;
+        }
         state_ = State::Paused;
     }
 
     void resume(double now) {
         if (state_ != State::Paused) return;
-        deadline_ = now + pausedSeconds_;
+        if (phase_ == Phase::Stopwatch) stopwatchStartedAt_ = now - pausedSeconds_;
+        else deadline_ = now + pausedSeconds_;
         state_ = State::Running;
     }
 
     void cancel() { *this = FocusTimer{}; }
 
-    int secondsRemaining(double now) const {
+    int clockSeconds(double now) const {
+        if (phase_ == Phase::Stopwatch) {
+            const double elapsed = state_ == State::Paused ? pausedSeconds_ : std::max(0.0, now - stopwatchStartedAt_);
+            return static_cast<int>(std::min(elapsed, static_cast<double>(std::numeric_limits<int>::max())));
+        }
         if (state_ == State::Running) return static_cast<int>(std::ceil(std::max(0.0, deadline_ - now)));
         if (state_ == State::Paused) return static_cast<int>(std::ceil(pausedSeconds_));
         return 0;
     }
 
-    std::string remainingText(double now) const {
-        return clockText(secondsRemaining(now));
+    std::string displayText(double now) const {
+        return clockText(clockSeconds(now));
     }
 
     static std::string clockText(int seconds) {
@@ -141,11 +170,12 @@ public:
     }
 
     bool finishIfDue(double now) {
-        if (state_ != State::Running || now < deadline_) return false;
+        if (state_ != State::Running || phase_ == Phase::Stopwatch || now < deadline_) return false;
         alarmPending_ = true;
         nextMeow_ = now;
         state_ = State::Ready;
         switch (phase_) {
+            case Phase::Stopwatch: break;
             case Phase::Countdown: state_ = State::Finished; break;
             case Phase::Focus:
                 phase_ = round_ == pomodoro_.rounds ? Phase::LongBreak : Phase::ShortBreak;
@@ -177,6 +207,7 @@ private:
     int round_ = 1;
     PomodoroSettings pomodoro_;
     double deadline_ = 0;
+    double stopwatchStartedAt_ = 0;
     double pausedSeconds_ = 0;
     bool alarmPending_ = false;
     double nextMeow_ = 0;
