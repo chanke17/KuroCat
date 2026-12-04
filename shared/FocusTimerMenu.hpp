@@ -92,8 +92,13 @@ void addActions(const FocusTimer& timer, const PomodoroSettings& settings, int l
     using State = FocusTimer::State;
     using Phase = FocusTimer::Phase;
     using kuro_i18n::pick;
-    const char* endPomodoroHint = pick(lang, "双击时钟结束番茄钟", "Double-click the clock to end Pomodoro",
-                                       "Двойной щелчок по часам завершает Помодоро");
+    add(timer.alarmPending()
+        ? pick(lang, "单击时钟停止闹钟", "Click the clock to silence the alarm", "Щёлкните по часам, чтобы выключить будильник")
+        : pick(lang, "单击时钟暂停或继续", "Click the clock to pause or resume", "Щёлкните по часам, чтобы приостановить или продолжить отсчёт"),
+        std::nullopt);
+    add(pick(lang, "双击时钟取消计时", "Double-click the clock to cancel", "Двойной щелчок по часам отменяет отсчёт"), std::nullopt);
+    add("", std::nullopt);
+
     const char* muteLabel = alarmMuted
         ? pick(lang, "取消闹钟静音", "Unmute Alarm", "Включить звук будильника")
         : pick(lang, "闹钟静音", "Mute Alarm", "Отключить звук будильника");
@@ -103,23 +108,20 @@ void addActions(const FocusTimer& timer, const PomodoroSettings& settings, int l
             : pick(lang, "停止闹钟", "Acknowledge Alarm", "Остановить будильник"), Action::Acknowledge);
         if (timer.state() == State::Ready) {
             add(pick(lang, "结束番茄钟", "End Pomodoro", "Завершить Помодоро"), Action::Cancel);
-            add(endPomodoroHint, std::nullopt);
-        } else {
-            add(pick(lang, "双击时钟关闭闹钟", "Double-click the clock to dismiss the alarm",
-                     "Двойной щелчок по часам выключает будильник"), std::nullopt);
         }
         add("", std::nullopt);
         add(muteLabel, Action::ToggleAlarmMute);
         return;
     }
     if (timer.state() == State::Idle) {
+        add(pick(lang, "启动秒表", "Start Stopwatch", "Запустить секундомер"), Action::Stopwatch);
+        add("", std::nullopt);
         for (size_t i = 0; i < quickMinutes.size(); ++i) {
             const auto minutes = std::to_string(quickMinutes[i]);
             add(pick(lang, "倒计时 · ", "Countdown · ", "Отсчёт · ") + minutes
                 + pick(lang, " 分钟", " min", " мин"), static_cast<Action>(static_cast<int>(Action::Quick5) + i));
         }
         add(pick(lang, "自定义倒计时…", "Custom Countdown…", "Свой отсчёт…"), Action::Countdown);
-        add(pick(lang, "启动秒表", "Start Stopwatch", "Запустить секундомер"), Action::Stopwatch);
         add("", std::nullopt);
         add(pick(lang, "开始番茄钟", "Start Pomodoro", "Запустить Помодоро")
             + (" · " + FocusTimer::durationText(settings.focusMinutes)), Action::Pomodoro);
@@ -144,13 +146,6 @@ void addActions(const FocusTimer& timer, const PomodoroSettings& settings, int l
         add(pick(lang, "秒表归零", "Reset Stopwatch", "Сбросить секундомер"), Action::ResetStopwatch);
     }
     add(pick(lang, "取消计时", "Cancel Timer", "Отменить таймер"), Action::Cancel);
-    add(timer.state() == State::Paused
-        ? pick(lang, "单击时钟继续", "Click the clock to resume", "Щёлкните по часам, чтобы продолжить")
-        : pick(lang, "单击时钟暂停", "Click the clock to pause", "Щёлкните по часам, чтобы поставить на паузу"), std::nullopt);
-    add(timer.phase() == Phase::Countdown || timer.phase() == Phase::Stopwatch
-        ? pick(lang, "双击时钟结束计时", "Double-click the clock to end the timer",
-               "Двойной щелчок по часам останавливает таймер")
-        : endPomodoroHint, std::nullopt);
     add("", std::nullopt);
     add(changeClockStyleLabel(analogue, lang), Action::ClockStyle);
     add(muteLabel, Action::ToggleAlarmMute);

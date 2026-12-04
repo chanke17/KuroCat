@@ -62,12 +62,12 @@ int main() {
         assert(timer.phase() == (round == 4 ? Phase::LongBreak : Phase::ShortBreak));
         assert(timer.state() == State::Ready && !timer.isBreak());
         std::vector<Action> actions;
-        std::string hint;
+        std::vector<std::string> hints;
         focus_timer_menu::addActions(timer, PomodoroSettings{}, kuro_i18n::LANG_EN, [&](const std::string& label, std::optional<Action> action) {
             if (action) actions.push_back(*action);
-            else if (!label.empty()) hint = label;
+            else if (!label.empty()) hints.push_back(label);
         });
-        assert(hint == "Double-click the clock to end Pomodoro");
+        assert((hints == std::vector<std::string>{"Click the clock to silence the alarm", "Double-click the clock to cancel"}));
         assert((actions == std::vector<Action>{Action::Acknowledge, Action::Cancel, Action::ToggleAlarmMute}));
         now += 3600;
         assert(!timer.finishIfDue(now));
@@ -140,7 +140,11 @@ int main() {
     std::vector<std::string> menuLabels;
     focus_timer_menu::addActions(stopwatch, {}, kuro_i18n::LANG_EN,
         [&](const std::string& label, std::optional<Action>) { menuLabels.push_back(label); });
-    assert(std::find(menuLabels.begin(), menuLabels.end(), "Start Stopwatch") != menuLabels.end());
+    assert(menuLabels.size() >= 6);
+    assert(menuLabels[0] == "Click the clock to pause or resume");
+    assert(menuLabels[1] == "Double-click the clock to cancel" && menuLabels[2].empty());
+    assert(menuLabels[3] == "Start Stopwatch" && menuLabels[4].empty());
+    assert(menuLabels[5] == "Countdown · 5 min");
     const auto clockSettings = std::find(menuLabels.begin(), menuLabels.end(), "Use Analogue Clock");
     assert(clockSettings != menuLabels.end() && clockSettings != menuLabels.begin() && (clockSettings - 1)->empty());
 

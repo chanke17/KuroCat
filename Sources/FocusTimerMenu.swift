@@ -46,8 +46,11 @@ final class FocusTimerMenu: NSObject {
             item.isEnabled = false
             menu.addItem(item)
         }
-        let endPomodoroHint = L("双击时钟结束番茄钟", "Double-click the clock to end Pomodoro",
-                                "Двойной щелчок по часам завершает Помодоро")
+        addClockHint(timer.alarmPending
+            ? L("单击时钟停止闹钟", "Click the clock to silence the alarm", "Щёлкните по часам, чтобы выключить будильник")
+            : L("单击时钟暂停或继续", "Click the clock to pause or resume", "Щёлкните по часам, чтобы приостановить или продолжить отсчёт"))
+        addClockHint(L("双击时钟取消计时", "Double-click the clock to cancel", "Двойной щелчок по часам отменяет отсчёт"))
+        menu.addItem(.separator())
 
         let muteLabel = CatSettings.shared.timerAlarmMuted
             ? L("取消闹钟静音", "Unmute Alarm", "Включить звук будильника")
@@ -57,11 +60,8 @@ final class FocusTimerMenu: NSObject {
             if timer.state == .ready {
                 add(L("进入下一阶段", "Start Next Phase", "Начать следующий этап"), .acknowledge)
                 add(L("结束番茄钟", "End Pomodoro", "Завершить Помодоро"), .cancel)
-                addClockHint(endPomodoroHint)
             } else {
                 add(L("停止闹钟", "Acknowledge Alarm", "Остановить будильник"), .acknowledge)
-                addClockHint(L("双击时钟关闭闹钟", "Double-click the clock to dismiss the alarm",
-                               "Двойной щелчок по часам выключает будильник"))
             }
             menu.addItem(.separator())
             add(muteLabel, .toggleAlarmMute)
@@ -71,11 +71,12 @@ final class FocusTimerMenu: NSObject {
         }
         switch timer.state {
         case .idle, .finished:
+            add(L("启动秒表", "Start Stopwatch", "Запустить секундомер"), .stopwatch)
+            menu.addItem(.separator())
             for (minutes, action) in [(5, Action.quick5), (15, .quick15), (30, .quick30)] {
                 add(L("倒计时 · \(minutes) 分钟", "Countdown · \(minutes) min", "Отсчёт · \(minutes) мин"), action)
             }
             add(L("自定义倒计时…", "Custom Countdown…", "Свой отсчёт…"), .countdown)
-            add(L("启动秒表", "Start Stopwatch", "Запустить секундомер"), .stopwatch)
             menu.addItem(.separator())
             add(L("开始番茄钟", "Start Pomodoro", "Запустить Помодоро")
                 + " · " + FocusTimer.durationText(pomodoro.focusMinutes), .pomodoro)
@@ -98,15 +99,6 @@ final class FocusTimerMenu: NSObject {
                 add(L("秒表归零", "Reset Stopwatch", "Сбросить секундомер"), .resetStopwatch)
             }
             add(L("取消计时", "Cancel Timer", "Отменить таймер"), .cancel)
-            addClockHint(timer.state == .paused
-                ? L("单击时钟继续", "Click the clock to resume", "Щёлкните по часам, чтобы продолжить")
-                : L("单击时钟暂停", "Click the clock to pause", "Щёлкните по часам, чтобы поставить на паузу"))
-            switch timer.phase {
-            case .countdown, .stopwatch:
-                addClockHint(L("双击时钟结束计时", "Double-click the clock to end the timer",
-                               "Двойной щелчок по часам останавливает таймер"))
-            default: addClockHint(endPomodoroHint)
-            }
         }
         menu.addItem(.separator())
         add(CatSettings.shared.timerAnalogue
