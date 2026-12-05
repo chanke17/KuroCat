@@ -85,22 +85,27 @@ private:
     static void onOwnerChanged(GDBusConnection*, const char*, const char*, const char*, const char*,
                                GVariant* args, gpointer data) {
         auto& self = *static_cast<PasswordFocus*>(data);
-        if (self.sender_.empty()) return;
+        if (self.sender_.empty() || !args || !g_variant_is_of_type(args, G_VARIANT_TYPE("(sss)"))) return;
         const char *name = nullptr, *oldOwner = nullptr, *newOwner = nullptr;
         g_variant_get(args, "(&s&s&s)", &name, &oldOwner, &newOwner);
-        if (!*newOwner && self.sender_ == name) self.clear();
+        if (name && newOwner && !*newOwner && self.sender_ == name) self.clear();
     }
 
     static void onEvent(GDBusConnection* bus, const char* sender, const char* path, const char*,
                         const char* signal, GVariant* args, gpointer data) {
         auto& self = *static_cast<PasswordFocus*>(data);
+        if (!sender || !path || !signal || !args) return;
         if (g_str_equal(signal, "Deactivate")) {
             if (self.sender_ == sender) self.clear();
             return;
         }
-        if (g_variant_n_children(args) < 2) return;
-        gint32 gained = 0;
-        g_variant_get_child(args, 1, "i", &gained);
+        if (!g_variant_is_container(args) || g_variant_n_children(args) < 2) return;
+        GVariant* child = g_variant_get_child_value(args, 1);
+        if (!child) return;
+        const bool isInt = g_variant_is_of_type(child, G_VARIANT_TYPE_INT32);
+        const gint32 gained = isInt ? g_variant_get_int32(child) : 0;
+        g_variant_unref(child);
+        if (!isInt) return;
         if (!gained) {
             if (self.sender_ == sender && self.path_ == path) self.clear();
             return;

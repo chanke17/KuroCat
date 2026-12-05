@@ -3,7 +3,7 @@
 > **所有 AI Agent 与开发者在修改代码、回退提交或发版前，必须先完整阅读本文档！**  
 > 每次完成功能改动、Bug 修复或版本发布后，必须同步更新本文档对应条目。
 
-最后更新：2026-12-04（当前最新线上版本：`v1.7.2`）
+最后更新：2026-12-04（当前最新线上版本：`v1.7.3`）
 
 ---
 
@@ -59,7 +59,7 @@
 | **P2** | 🟡 已纳入 v1.7.2（待实机验证） | **密码框闭眼**：系统识别出密码框获得焦点时闭眼，并暂停按键动画、键帽提示、按键音效与今日击键/KPM 统计。 | macOS / Windows / Linux | PR [#107](https://github.com/chanke17/KuroCat/pull/107)；使用 Secure Event Input / 辅助功能、UI Automation 或 AT-SPI 焦点元数据（Linux 增加取消令牌与旧版注册签名回退）。 |
 | **P1** | 🟢 已纳入 v1.7.2（Windows / Linux 待实机验证） | **打开 GarageBand / Logic 即戴耳机；v1.7.1 起浏览器播放不再戴耳机**：根因是「输出流已打开」≠「正在播放」（DAW 空闲也常开音频引擎），v1.7.1 又用白名单把浏览器排除。现三端统一改为以系统「正在播放」为主信号：macOS 读取 Now Playing（内置 `third_party/mediaremote-adapter`，补充子进程生命周期管理）、Windows 读取 SMTC 并要求会话峰值 > 0、Linux 接受任意 MPRIS `Playing` 播放器；白名单（含汽水音乐 `com.soda.music`）降为兜底并收敛到 `shared/music-players.json` 单一来源。 | macOS / Windows / Linux | PR [#95](https://github.com/chanke17/KuroCat/pull/95) + PR [#106](https://github.com/chanke17/KuroCat/pull/106)；设计见 [music-detection-design.md](music-detection-design.md)；后续：DAW 前台时的「作曲」状态（新功能，未开始） |
 | **P2** | ✅ **已完成** | **README 与官网赞赏入口**：三语 README 加入赞赏码，官网中英文导航复用赞赏弹窗，图片宽度 260px。 | 文档 / 官网 | 使用作者提供的微信赞赏码 |
-| **P2** | 🟡 已纳入 v1.7.2（待 macOS / Linux 实机复测） | **拖到屏幕外沿扒住边缘只露眼睛**：上下左右四边同构，松手吸附边缘只露眼睛与双前爪，鼠标靠近探头、拖回约 46px 解锁；贴边期间暂停敲键/甩鼠标/生气/眩晕/躺下，点击判定与遮罩同步（已补齐 macOS 探头 Y 轴修正、Linux 动态输入区域/退出恢复与 HiDPI 离屏表面、三端 `scruff=0` 采样及旋转/翻转遮罩对齐，并保留 `windows/build.bat` 修复）。设置 → 互动可关闭，默认开启。 | macOS / Windows / Linux | PR [#103](https://github.com/chanke17/KuroCat/pull/103)；几何在 `shared/EdgePeek.hpp` 与 `Sources/EdgePeek.swift`，单测 `tests/edge-peek/edge_peek_test.cpp` |
+| **P2** | 🗑️ 已于 v1.7.3 移除 | **拖到屏幕外沿扒住边缘只露眼睛**：原 PR #103 已因 v1.7.2 线上贴边卡死与 Windows 闪退反馈在 v1.7.3 全端移除（仅保留其 `windows/build.bat` MinGW 编译修复，并在三端新增 v1.7.2 越界坐标一次性复位）。 | macOS / Windows / Linux | 原 PR [#103](https://github.com/chanke17/KuroCat/pull/103)，跟踪问题 [#115](https://github.com/chanke17/KuroCat/issues/115) |
 | **P1** | 🟢 已纳入 v1.7.0（待 Windows 实机复测） | **Windows 单次按键重复键帽（#75）**：按设备和来源隔离持键，关联跨源手势，释放后 Async 防重触发，清理拔除设备。 | Windows | PR [#88](https://github.com/chanke17/KuroCat/pull/88)；macOS C++17 回归、项目检查及构建、MinGW 编译通过；Windows 11 26H2 实机验证待完成 |
 | **P0** | ✅ **已发布（v1.7.0）** | **macOS 使用键盘改键工具（如 Karabiner-Elements）时运行 1–2 小时后卡死**：部分键盘被独占导致 `IOHIDManagerOpen` 报错，`tryStartHID()` 每 1.5 秒新建管理器并泄漏内核 HID 连接。现复用同一个管理器，仅权限被拒视为失败。 | macOS | PR [#87](https://github.com/chanke17/KuroCat/pull/87)；Windows / Linux 无同类问题 |
 | **P1** | 🟡 已纳入 v1.7.0（待 Windows 原环境复测） | **B站直播姬能选窗口但捕获空白**：Windows 绿幕改为全新普通 HWND（APPWINDOW、固定标题栏/边框），进入/退出重建并重绑输入、会话通知和定时器；客户区独立定尺，使用不透明绿幕 DIB + WM_PAINT/WM_PRINT，禁用穿透、全屏自动隐藏与 1px 移屏。 | Windows | 已通过 MinGW 交叉编译与指定源码自检；尚未在直播姬 / OBS / 抖音实机验收 |
@@ -100,6 +100,15 @@
 ### 未发布
 
 - **计时器**：可设置倒计时，或使用 25 分钟专注、5 分钟短休息、每四轮后 15 分钟长休息的番茄钟。完成时提示，停止猫叫后自动开始下一阶段。计时器菜单顶部以灰色提示单击和双击的操作，提示下方单独放置「启动秒表」。秒表从零正向计时，可以归零。单击未响铃的时钟可暂停或继续，暂停时钟保持显示并变为灰色。计时器菜单用分隔线区分计时操作与时钟设置。计时基于包含系统休眠的单调时钟。可直接启动 5、15 或 30 分钟倒计时，或用 h:mm 输入自定义时长。番茄钟设置保存专注、短休息和长休息时长及轮数。运行时桌宠身边显示与键盘配色一致的闹钟，可切换数字或指针显示，数字时钟采用圆角外壳、凹入式显示面和更宽的数字。时钟外壳和休息标记使用键盘底色，表盘使用鼠标外壳的颜色，数字、指针及标记文字使用键盘强调色。时针、分针和秒针以不同深浅的强调色显示剩余时间。鼠标拎起时猫用嘴叼住闹钟，放下后回到身边。结束后时钟会间歇摇晃，每三秒播放一次猫叫，并显示「点击停止」。静音时仍保留摇晃提示。时钟仅在摇晃期间加快刷新，倒计时文本在剩余秒数变化时更新。可在计时器菜单中静音，静音状态会保存。单击时钟可停止猫叫并自动进入下一阶段，双击可结束当前倒计时或整个番茄钟。计时器菜单会提示双击操作。休息阶段与普通计时使用相同的时钟位置。时钟会显示与键盘配色一致的小巧「摸鱼时间」标记，底部摆放四个鱼形猫零食。标记与键盘碰撞时自动移到时钟上方。猫叫录音来自 tuberatanka，采用 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)，经单声道转换、重采样和淡入淡出。[原始录音](https://freesound.org/people/tuberatanka/sounds/110011/)
+
+### `v1.7.3`（2026-12-04）
+
+- **紧急移除「拖到屏幕边缘只露头」（原 #103）与升级复位**：根据 v1.7.2 发布后收到的贴边卡死与闪退反馈（[#115](https://github.com/chanke17/KuroCat/issues/115)），在 macOS / Windows / Linux 三端、共享头文件（`shared/EdgePeek.hpp`）、单测（`tests/edge-peek/edge_peek_test.cpp`）及 CI 中完整移除该实验性功能（保留原 PR 中的 `windows/build.bat` MinGW 修复）；从 v1.7.2 升级启动时若持久化坐标超出屏幕工作区，一次性将其自动夹回最近显示器工作区内并持久化，防止小猫仍停在屏幕外。
+- **跨端稳定性与闪退修复**：
+  - **Windows**：将 `CatRenderer::cachedScratchBitmap` 替换为带占用槽位与 RAII 借用生命周期的 `ScopedScratchBitmap` 池，消除嵌套或容量清理引发的悬垂指针风险，并补齐 `drawEye3D` 分配失败前的 `g.Restore(st)`；将 `renderCat` 中的 `Gdiplus::Bitmap` / `Gdiplus::Graphics` 限制在内层作用域，确保在 `UpdateLayeredWindow` / `InvalidateRect` 之前完成析构与刷新；修复设置开关窄列下 `measureSwitchColumns` / `switchColumns` 中 `std::clamp` 上界小于下界的未定义行为；移除 Edge Peek 项并恢复设置窗口 `H = 604`；在 `wWinMain` 入口注册零堆分配 `SetUnhandledExceptionFilter` 崩溃诊断日志（写入 `%LOCALAPPDATA%\KuroCat\crash.log`）。
+  - **macOS**：`NowPlayingMonitor` 改为在 `proc.run()` 成功后再安装 `readabilityHandler`，以 `read(upToCount:)` 替代会抛 Objective-C 异常的 `availableData` 并在空数据/EOF 时及时解绑句柄；修复 `CatRenderer` 比格犬分支缺失 `ctx.restoreGState()` 与 `drawEditOverlay` 的图形状态泄漏；`InputEngine.suppressStats` 收紧密码框检测节流（`IsSecureEventInputEnabled()` + `minInterval: 0.05`）消除击键统计时间差。
+  - **Linux**：`PasswordFocus.hpp` 加固 D-Bus / AT-SPI `onOwnerChanged` 与 `onEvent` 的空指针与 `GVariant` 签名/子项类型校验（`g_variant_get_child_value` + `G_VARIANT_TYPE_INT32`），避免畸形事件引发未定义行为或崩溃。
+- **完整保留 v1.7.2 核心改进**：包括 [#95](https://github.com/chanke17/KuroCat/pull/95) + [#106](https://github.com/chanke17/KuroCat/pull/106) 系统「正在播放」耳机检测（macOS `mediaremote-adapter`、Windows SMTC + 峰值、Linux MPRIS、`shared/music-players.json` 含汽水音乐）、[#107](https://github.com/chanke17/KuroCat/pull/107) 密码框自动闭眼、[#101](https://github.com/chanke17/KuroCat/pull/101) Windows 自绘设置界面、[#104](https://github.com/chanke17/KuroCat/pull/104) 跨 DPI 拖拽防弹回、[#108](https://github.com/chanke17/KuroCat/pull/108) Linux PangoCairo 字形回退以及 [#110](https://github.com/chanke17/KuroCat/issues/110) / [#111](https://github.com/chanke17/KuroCat/issues/111) / [#112](https://github.com/chanke17/KuroCat/issues/112) 回归修复。
 
 ### `v1.7.2`（2026-12-03）
 

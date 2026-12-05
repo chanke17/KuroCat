@@ -117,10 +117,16 @@ class CatRenderer {
 public:
     static constexpr float RadToDeg = 57.2957795f;
 
+    struct ScratchBitmapSlot {
+        int w = 0, h = 0;
+        bool inUse = false;
+        std::unique_ptr<Gdiplus::Bitmap> bmp;
+    };
+
     struct GdiplusCachePool {
         std::unordered_map<uint32_t, std::unique_ptr<Gdiplus::SolidBrush>> brushes;
         std::unordered_map<uint64_t, std::unique_ptr<Gdiplus::Pen>> pens;
-        std::unordered_map<uint64_t, std::unique_ptr<Gdiplus::Bitmap>> scratchBitmaps;
+        std::vector<ScratchBitmapSlot> scratchBitmaps;
         std::unordered_map<std::string, std::unique_ptr<Gdiplus::Bitmap>> bakedCoatTextures;
         std::unordered_map<std::string, std::unique_ptr<Gdiplus::Bitmap>> partHeadDomeCache;
         std::vector<std::string> partHeadDomeOrder;
@@ -207,19 +213,57 @@ public:
         return ptr;
     }
 
-    static Gdiplus::Bitmap* cachedScratchBitmap(int w, int h) {
-        auto& bmps = cachePool().scratchBitmaps;
-        uint64_t key = (static_cast<uint64_t>(static_cast<uint32_t>(w)) << 32) |
-                       static_cast<uint32_t>(h);
-        auto it = bmps.find(key);
-        if (it != bmps.end()) return it->second.get();
-        if (bmps.size() >= 16) bmps.clear();
-        auto b = std::make_unique<Gdiplus::Bitmap>(w, h, PixelFormat32bppPARGB);
-        if (b->GetLastStatus() != Gdiplus::Ok) return nullptr;
-        Gdiplus::Bitmap* ptr = b.get();
-        bmps.emplace(key, std::move(b));
-        return ptr;
-    }
+    class ScopedScratchBitmap {
+    public:
+        ScopedScratchBitmap(int w, int h) {
+            if (w <= 0 || h <= 0) return;
+            auto& slots = cachePool().scratchBitmaps;
+            for (size_t i = 0; i < slots.size(); ++i) {
+                auto& s = slots[i];
+                if (!s.inUse && s.w == w && s.h == h && s.bmp) {
+                    s.inUse = true;
+                    slotIndex_ = i;
+                    ptr_ = s.bmp.get();
+                    return;
+                }
+            }
+            auto b = std::make_unique<Gdiplus::Bitmap>(w, h, PixelFormat32bppPARGB);
+            if (b->GetLastStatus() != Gdiplus::Ok) return;
+            if (slots.size() < 16) {
+                slotIndex_ = slots.size();
+                ptr_ = b.get();
+                slots.push_back({ w, h, true, std::move(b) });
+                return;
+            }
+            for (size_t i = 0; i < slots.size(); ++i) {
+                if (!slots[i].inUse) {
+                    slotIndex_ = i;
+                    slots[i].w = w;
+                    slots[i].h = h;
+                    slots[i].inUse = true;
+                    slots[i].bmp = std::move(b);
+                    ptr_ = slots[i].bmp.get();
+                    return;
+                }
+            }
+            owned_ = std::move(b);
+            ptr_ = owned_.get();
+        }
+        ~ScopedScratchBitmap() {
+            if (slotIndex_ != kNoSlot) {
+                auto& slots = cachePool().scratchBitmaps;
+                if (slotIndex_ < slots.size()) slots[slotIndex_].inUse = false;
+            }
+        }
+        ScopedScratchBitmap(const ScopedScratchBitmap&) = delete;
+        ScopedScratchBitmap& operator=(const ScopedScratchBitmap&) = delete;
+        Gdiplus::Bitmap* get() const { return ptr_; }
+    private:
+        static constexpr size_t kNoSlot = static_cast<size_t>(-1);
+        size_t slotIndex_ = kNoSlot;
+        std::unique_ptr<Gdiplus::Bitmap> owned_;
+        Gdiplus::Bitmap* ptr_ = nullptr;
+    };
 
     static uint64_t skinArtHash(const SkinSpec& skin) {
         uint64_t h = 14695981039346656037ULL;
@@ -270,22 +314,6 @@ public:
         }
     }
 
-    static edgepeek::HeadSample edgePeekSample(const CatPhysics& physics, const SkinSpec& skin) {
-        edgepeek::HeadSample s;
-        s.douniLike = skin.renderStyle == SkinRenderStyle::Douni || skin.renderStyle == SkinRenderStyle::Beagle;
-        s.scruff = std::clamp(physics.scruffDrag.value, 0.0f, 1.0f);
-        s.loaf = std::clamp(physics.douniLoafBlend.value, 0.0f, 1.0f);
-        s.headScale = skin.shape.headScale;
-        s.cheek = skin.shape.cheekFullness;
-        s.earSize = skin.shape.earSize;
-        s.headphones = physics.musicIntensity > 0.02f;
-        s.seatX = CatPhysics::SeatAnchor.x;
-        s.bodyShiftX = physics.bodyShiftX.value;
-        s.headOffsetY = physics.headOffsetY.value;
-        s.headLift = buildOf(skin).headLift;
-        return s;
-    }
-
     static Pt headPosition(const CatPhysics& physics, const SkinSpec& skin) {
         float breath = physics.breathingOffset();
         float scruff = std::clamp(physics.scruffDrag.value, 0.0f, 1.0f);
@@ -296,21 +324,6 @@ public:
     }
 
     static CatHitZone hitTest(Pt p, const CatPhysics& physics, const SkinSpec& skin) {
-        // Match hit testing to the mask the renderer actually applied, so whatever is left visible
-        // on screen — the eye band while parked, the propped-up chest while revealed — is grabbable.
-        if (physics.edgePeek.value > 0.01f) {
-            edgepeek::HeadSample sample = edgePeekSample(physics, skin);
-            sample.scruff = 0.0f;
-            const edgepeek::CanvasPose pose = edgepeek::poseOf(sample);
-            const float reveal = std::clamp(physics.edgePeekReveal.value, 0.0f, 1.0f);
-            const edgepeek::PeekMask mask = edgepeek::peekMask(
-                pose, physics.edgePeekEdge, physics.edgePeekBoundary,
-                edgepeek::maskEllipseMix(physics.edgePeek.value, reveal),
-                std::clamp(physics.edgePeekPaws.value, 0.0f, 1.0f) * (1.0f - reveal),
-                physics.edgePeekHang.value);
-            if (mask.active && edgepeek::maskContains(mask, p.x, p.y)) return CatHitZone::Head;
-            return CatHitZone::None;
-        }
         if (skin.renderStyle == SkinRenderStyle::Douni || skin.renderStyle == SkinRenderStyle::Beagle) {
             float loaf = std::clamp(physics.douniLoafBlend.value, 0.0f, 1.0f);
             float loafS = loaf * loaf * (3.0f - 2.0f * loaf);
@@ -438,19 +451,6 @@ public:
             g.ScaleTransform(-1.0f, 1.0f);
         }
 
-        // The head-only mask is applied to the finished DIB (see applyEdgePeekMask), but the
-        // upside-down pose on the top edge is a content rotation, so it stays in the renderer.
-        GraphicsState peekState = 0;
-        bool peekHang = false;
-        if (physics.edgePeek.value > 0.01f && std::fabs(physics.edgePeekHang.value) > 0.05f) {
-            const edgepeek::CanvasPose pose = edgepeek::poseOf(edgePeekSample(physics, skin));
-            peekState = g.Save();
-            g.TranslateTransform(pose.anchorX, pose.anchorY);
-            g.RotateTransform(physics.edgePeekHang.value);
-            g.TranslateTransform(-pose.anchorX, -pose.anchorY);
-            peekHang = true;
-        }
-
         float scruff = std::clamp(physics.scruffDrag.value, 0.0f, 1.0f);
         float lie = std::clamp(physics.lieIntensity.value, 0.0f, 1.0f);
         float dizzy = std::clamp(physics.dizzyIntensity.value, 0.0f, 1.0f);
@@ -460,7 +460,6 @@ public:
             if (!physics.floatingKeycaps.empty()) {
                 drawFloatingKeycaps(g, physics, settings.flipHorizontal);
             }
-            if (peekHang) g.Restore(peekState);
             g.Restore(flipState);
             if (settings.isEditMode) {
                 drawEditOverlay(g, settings.scale, settings.rotationDeg, settings.flipHorizontal);
@@ -473,7 +472,6 @@ public:
             if (!physics.floatingKeycaps.empty()) {
                 drawFloatingKeycaps(g, physics, settings.flipHorizontal);
             }
-            if (peekHang) g.Restore(peekState);
             g.Restore(flipState);
             if (settings.isEditMode) {
                 drawEditOverlay(g, settings.scale, settings.rotationDeg, settings.flipHorizontal);
@@ -490,7 +488,6 @@ public:
             if (!physics.floatingKeycaps.empty()) {
                 drawFloatingKeycaps(g, physics, settings.flipHorizontal);
             }
-            if (peekHang) g.Restore(peekState);
             g.Restore(flipState);
             if (settings.isEditMode) {
                 drawEditOverlay(g, settings.scale, settings.rotationDeg, settings.flipHorizontal);
@@ -519,7 +516,6 @@ public:
             drawStandardCatAndEffects(g, physics, settings, skin, true);
         }
 
-        if (peekHang) g.Restore(peekState);
         g.Restore(flipState);
 
         if (settings.isEditMode) {
@@ -541,10 +537,7 @@ public:
         float dizzyFallRaw = std::clamp((dizzy - 0.50f) / 0.50f, 0.0f, 1.0f);
         float dizzyFall = dizzyFallRaw * dizzyFallRaw * (3.0f - 2.0f * dizzyFallRaw);
         float preWobble = std::clamp((dizzy - 0.12f) / 0.38f, 0.0f, 1.0f) * (1.0f - dizzyFall);
-        // Peeking: the cat props itself up out of the hole, but the desk props and the boundary do
-        // not move, so only the drawn cat rises and the front paws stay hooked on the ledge.
-        const float peekLift = edgePeekLift(physics);
-        float seatY = CatPhysics::SeatAnchor.y - scruff * 22.0f + lieS * 10.0f - peekLift;
+        float seatY = CatPhysics::SeatAnchor.y - scruff * 22.0f + lieS * 10.0f;
         float fallAngle = -dizzyFall * 1.46f + std::sin(physics.time * 9.5f) * 0.16f * preWobble;
         float fallShiftX = dizzyFall * 56.0f;
         float fallShiftY = dizzyFall * 20.0f;
@@ -553,7 +546,7 @@ public:
 
         Pt headCenter = {
             seatX + physics.bodyTilt.value * 36.0f + physics.headYaw.value * kurorig::HeadShiftPerYaw - lieS * 4.0f,
-            126.0f + buildOf(skin).headLift + sharedSleepHead + physics.headOffsetY.value + physics.headPitch.value * 4.8f + breath * 1.1f - scruff * 22.0f + lieS * 60.0f - peekLift
+            126.0f + buildOf(skin).headLift + sharedSleepHead + physics.headOffsetY.value + physics.headPitch.value * 4.8f + breath * 1.1f - scruff * 22.0f + lieS * 60.0f
         };
         const bool holdingGamepad = skin.supportsGamepad() && physics.holdsGamepad();
 
@@ -638,11 +631,6 @@ public:
 
         // 8. 2.5D Eyes & Whiskers (+ optional nose/mouth, yawn, angry vein)
         drawHeadFeatures(g, headCenter, physics, settings.eyeTheme, skin, 0.0f, 0.0f, settings.overrideSkinIris);
-
-        // 8a. The ledge grip is drawn over the head: the paws hook over the edge, in front of the chin.
-        if (edgePeekGripAmount(physics) > 0.001f) {
-            drawFrontPaws(g, seatX, seatY, breath, physics, skin, false, true);
-        }
 
         // 8b. Face & head-top stickers cleanly above eyes, ears & features
         if (!skin.decorations.empty()) {
@@ -730,7 +718,7 @@ public:
             g.Restore(st);
             return;
         }
-        // Fade through a private layer: cachedScratchBitmap() may be reused by the cat drawing itself.
+        // Fade through a private layer: ScopedScratchBitmap avoids nested-slot eviction.
         constexpr float pad = 60.0f;
         const float x = -pad, y = -pad, w = CatPhysics::CanvasWidth + pad * 2.0f, h = CatPhysics::CanvasHeight + pad * 2.0f;
         Matrix mat;
@@ -3549,8 +3537,9 @@ private:
         constexpr float kEyeHalf = 20.0f;
         constexpr float kSS = 2.0f;
         constexpr int kEyeBmp = (int)(kEyeHalf * 2.0f * kSS); // 80x80
-        Bitmap* eyeBmpPtr = cachedScratchBitmap(kEyeBmp, kEyeBmp);
-        if (!eyeBmpPtr) return;
+        ScopedScratchBitmap eyeScratch(kEyeBmp, kEyeBmp);
+        Bitmap* eyeBmpPtr = eyeScratch.get();
+        if (!eyeBmpPtr) { g.Restore(st); return; }
         Bitmap& eyeBmp = *eyeBmpPtr;
         {
             Graphics eg(&eyeBmp);
@@ -4041,52 +4030,7 @@ private:
 
     // MARK: - Front Paws
 
-    /// How far the two front legs have moved from the mouse/keyboard onto the screen edge, eased by
-    /// the same spring that drives the peek. One pair of legs, one continuous pose.
-    static float edgePeekGripAmount(const CatPhysics& physics) {
-        if (physics.edgePeekEdge == 0) return 0.0f;
-        return std::clamp(physics.edgePeekPaws.value, 0.0f, 1.0f);
-    }
-
-    /// How far the drawn cat props itself up out of the hole while the cursor is close. The window
-    /// and the desk props do not move, so the paws stay on the ledge and the body never slides out.
-    static float edgePeekLift(const CatPhysics& physics) {
-        if (physics.edgePeekEdge == 0) return 0.0f;
-        return edgepeek::revealLift(physics.edgePeekReveal.value);
-    }
-
-    /// The exact shoulder points drawFrontPaws uses, so the ledge arms start where the body's own
-    /// arms start instead of at a guessed offset.
-    static void frontShoulderPoints(const CatPhysics& physics, const SkinSpec& skin, float seatX, float seatY,
-                                    float breath, Pt& left, Pt& right) {
-        const Build& bd = buildOf(skin);
-        const float bw = skin.shape.bodyWidth;
-        const float headLift = bd.headLift;
-        const float lie = std::clamp(physics.lieIntensity.value, 0.0f, 1.0f);
-        const float lieS = lie * lie * (3.0f - 2.0f * lie);
-        const float armSp = skin.shape.armSpacing;
-        const float armRY = skin.shape.armRootY;
-        const float shX = bd.shoulderX * bw * armSp;
-        const bool approved = !skin.palette.points.set && skin.palette.belly.set && skin.palette.belly.sameAs(skin.palette.legs) && !skin.idleLegsTinted && !skin.marks.empty();
-        const float shoulderDepth = std::max(16.0f, (approved ? 43.0f : 49.0f) - armRY);
-        const float tiltChinDrop = std::fabs(std::sin(physics.headTilt.value)) * 20.0f * skin.shape.cheekFullness * skin.shape.headScale
-                                 + std::max(0.0f, skin.shape.headScale - 1.0f) * 32.0f;
-        const float faceClearance = (approved ? 52.0f : 51.0f) + tiltChinDrop;
-        const float headBottom = 126.0f + headLift + lieS * 60.0f + physics.headOffsetY.value + physics.headPitch.value * 4.8f
-                               + breath * 1.1f + faceClearance;
-        auto shoulder = [&](float x) -> Pt {
-            float sy=physics.bodySquash.value*(1.0f-lieS*0.42f), sx=(1+(1-physics.bodySquash.value)*0.55f)*(1.0f+lieS*0.03f);
-            float c=std::cos(physics.bodyTilt.value), s=std::sin(physics.bodyTilt.value);
-            return {seatX+x*sx*c+shoulderDepth*sy*s, std::max(seatY+x*sx*s-shoulderDepth*sy*c, headBottom - std::max(0.0f, -armRY) * 0.6f)};
-        };
-        left = shoulder(-shX);
-        right = shoulder(shX);
-    }
-
-    static void drawFrontPaws(Gdiplus::Graphics& g, float seatX, float seatY, float breath, const CatPhysics& physics, const SkinSpec& skin, bool outlineOnly = false, bool overlay = false) {
-        // While gripping the ledge the paws sit on the eye line, so the head would cover them.
-        // Skip the normal pass and redraw the same legs on top of the head (overlay).
-        if (edgePeekGripAmount(physics) > 0.001f && !overlay) return;
+    static void drawFrontPaws(Gdiplus::Graphics& g, float seatX, float seatY, float breath, const CatPhysics& physics, const SkinSpec& skin, bool outlineOnly = false) {
         Pt lPos = physics.leftPaw.point();
         Pt rPos = physics.rightPaw.point();
         const bool gamepad = skin.supportsGamepad() && physics.holdsGamepad();
@@ -4100,23 +4044,6 @@ private:
 
         float lDist = std::hypot(lPos.x - CatPhysics::LeftPawRest.x, lPos.y - CatPhysics::LeftPawRest.y);
         float rDist = std::hypot(rPos.x - CatPhysics::RightPawRest.x, rPos.y - CatPhysics::RightPawRest.y);
-
-        // Peeking: the cat plants the same two front legs on the screen edge instead of swapping
-        // in another pair, so the pose morphs continuously and the hands always belong to the cat.
-        const float grip = edgePeekGripAmount(physics);
-        if (grip > 0.001f) {
-            edgepeek::HeadSample hs = edgePeekSample(physics, skin);
-            hs.scruff = 0.0f;
-            const edgepeek::CanvasPose pose = edgepeek::poseOf(hs);
-            // The ledge is always "below the chin" in the cat's own frame: the renderer hangs the
-            // whole drawing by the peek angle, so the boundary is on that side on every edge and
-            // the paws stay planted on it while the reveal lifts the body.
-            const float ledgeY = pose.anchorY + std::fabs(physics.edgePeekBoundary) - edgepeek::kPawRadius * 0.25f;
-            const Pt lLedge{ pose.anchorX - edgepeek::kPawOffset, ledgeY };
-            const Pt rLedge{ pose.anchorX + edgepeek::kPawOffset, ledgeY };
-            lPos = { lPos.x + (lLedge.x - lPos.x) * grip, lPos.y + (lLedge.y - lPos.y) * grip };
-            rPos = { rPos.x + (rLedge.x - rPos.x) * grip, rPos.y + (rLedge.y - rPos.y) * grip };
-        }
 
         const Build& bd = buildOf(skin);
         float bw = skin.shape.bodyWidth;
@@ -4151,7 +4078,7 @@ private:
         float idleBotY = std::max(std::max(leftIdleTop.y, rightIdleTop.y) + 14.0f, (seatY + 12.0f + (armLen - 1.0f) * 16.0f) + lieS * 12.0f);
         float elbowFlare = (armLen - 1.0f) * 18.0f;
 
-        if (edgePeekGripAmount(physics) <= 0.001f && (gamepad ? physics.gamepad.leftLift < 0.055f : (lDist < 6.0f && !physics.leftPawOnMouse && !physics.leftPawTyping))) {
+        if (gamepad ? physics.gamepad.leftLift < 0.055f : (lDist < 6.0f && !physics.leftPawOnMouse && !physics.leftPawTyping)) {
             if (lieS < 0.78f) {
                 auto drawLeftIdle = [&](Gdiplus::Graphics& lg) {
                     drawIdleFrontLeg(lg, leftIdleTop, { seatX - idleBotX, idleBotY }, true, skin, outlineOnly);
@@ -4165,7 +4092,7 @@ private:
             drawLimb(g, leftShoulder, mid, lPos, limbStartW, limbEndW, false, 0.78f, skin, true, outlineOnly);
         }
 
-        if (edgePeekGripAmount(physics) <= 0.001f && (gamepad ? physics.gamepad.rightLift < 0.055f : (rDist < 6.0f && !physics.rightPawTyping))) {
+        if (gamepad ? physics.gamepad.rightLift < 0.055f : (rDist < 6.0f && !physics.rightPawTyping)) {
             if (lieS < 0.78f) {
                 auto drawRightIdle = [&](Gdiplus::Graphics& lg) {
                     drawIdleFrontLeg(lg, rightIdleTop, { seatX + idleBotX, idleBotY }, false, skin, outlineOnly);
@@ -4748,7 +4675,8 @@ private:
         int bw = std::max(1, (int)std::ceil(w * ss));
         int bh = std::max(1, (int)std::ceil(h * ss));
 
-        Bitmap* layerPtr = cachedScratchBitmap(bw, bh);
+        ScopedScratchBitmap layerScratch(bw, bh);
+        Bitmap* layerPtr = layerScratch.get();
         if (!layerPtr || layerPtr->GetLastStatus() != Ok) {
             drawFn(g);
             return;

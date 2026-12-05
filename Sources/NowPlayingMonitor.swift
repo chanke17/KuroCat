@@ -137,11 +137,6 @@ final class NowPlayingMonitor {
                                         "--no-diff", "--no-artwork", "--allow-missing-title", "--debounce=200"])
         let out = Pipe()
         proc.standardOutput = out
-        out.fileHandleForReading.readabilityHandler = { [weak self, weak proc] h in
-            let chunk = h.availableData
-            guard let self, let proc, !chunk.isEmpty else { return }
-            self.queue.async { self.consume(chunk, from: proc) }
-        }
         proc.terminationHandler = { [weak self] finished in
             out.fileHandleForReading.readabilityHandler = nil
             guard let self else { return }
@@ -159,6 +154,21 @@ final class NowPlayingMonitor {
             return
         }
         stream = proc
+        out.fileHandleForReading.readabilityHandler = { [weak self, weak proc] h in
+            do {
+                guard let chunk = try h.read(upToCount: 65536), !chunk.isEmpty else {
+                    h.readabilityHandler = nil
+                    return
+                }
+                guard let self, let proc else {
+                    h.readabilityHandler = nil
+                    return
+                }
+                self.queue.async { self.consume(chunk, from: proc) }
+            } catch {
+                h.readabilityHandler = nil
+            }
+        }
         lineBuffer.removeAll()
         streamProducedOutput = false
     }

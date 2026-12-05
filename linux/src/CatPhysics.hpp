@@ -16,7 +16,6 @@
 #include "../../shared/SkinSpec.hpp"
 #include "../../shared/SkinSwap.hpp"
 #include "../../shared/UiLanguage.hpp"
-#include "../../shared/EdgePeek.hpp"
 
 enum class CatCoatTheme : int {
     ClassicBlack = 0,
@@ -73,7 +72,6 @@ struct CatSettings {
     bool isEditMode = false; // runtime-only interactive resize & rotate box
     bool petInteraction = true;
     bool alwaysHunt = false;
-    bool edgePeek = true;
 
     bool showsKeyboardMarquee() const { return keyboardMarquee && obsCaptureMode != 2; }
     bool fullClickThrough = false;
@@ -156,7 +154,6 @@ struct CatSettings {
                 else if (k == "language") { language = kuro_i18n::clampLanguage(std::stoi(v)); sawLanguage = true; }
                 else if (k == "petInteraction") petInteraction = (std::stoi(v) != 0);
                 else if (k == "alwaysHunt") alwaysHunt = (std::stoi(v) != 0);
-                else if (k == "edgePeek") edgePeek = (std::stoi(v) != 0);
                 else if (k == "timerAlarmMuted") timerAlarmMuted = (std::stoi(v) != 0);
                 else if (k == "timerAnalogue") timerAnalogue = (std::stoi(v) != 0);
                 else if (k == "fullClickThrough") fullClickThrough = (std::stoi(v) != 0);
@@ -223,7 +220,6 @@ struct CatSettings {
           << "language=" << kuro_i18n::clampLanguage(language) << "\n"
           << "petInteraction=" << (petInteraction ? 1 : 0) << "\n"
           << "alwaysHunt=" << (alwaysHunt ? 1 : 0) << "\n"
-          << "edgePeek=" << (edgePeek ? 1 : 0) << "\n"
           << "timerAlarmMuted=" << (timerAlarmMuted ? 1 : 0) << "\n"
           << "timerAnalogue=" << (timerAnalogue ? 1 : 0) << "\n"
           << "fullClickThrough=" << (fullClickThrough ? 1 : 0) << "\n"
@@ -369,18 +365,6 @@ public:
     Spring1D pupilScale{1.0f};
     Spring1D huntIntensity{0.0f};
     Spring1D scruffDrag{0.0f};
-    Spring1D edgePeek{0.0f};
-    Spring1D edgePeekHang{0.0f};
-    Spring1D edgePeekPaws{0.0f};
-    Spring1D edgePeekReveal{0.0f};
-    float edgePeekTarget = 0.0f;
-    float edgePeekHangTarget = 0.0f;
-    float edgePeekRevealTarget = 0.0f;
-    /// Work-area edge the cat is parked on (edgepeek::kEdge*), 0 when it is not peeking.
-    int edgePeekEdge = 0;
-    /// Canvas-space distance from the head centre to that edge; the renderer masks against it.
-    float edgePeekBoundary = 0.0f;
-    bool edgePeekHold = false;
     Spring1D scruffSwing{0.0f};
     Spring1D scruffSwingY{0.0f};
     Spring1D scruffTailSwing{0.0f};
@@ -462,7 +446,7 @@ public:
     bool hadGamepad = false;
     bool gamepadConnected() const { return gamepad.layout > 0; }
     bool holdsGamepad() const {
-        return !edgePeekHold && gamepadConnected() && scruffDrag.value <= 0.005f &&
+        return gamepadConnected() && scruffDrag.value <= 0.005f &&
                lieIntensity.value <= 0.22f && sleepiness < 0.45f && dizzyIntensity.value <= 0.10f;
     }
     float musicIntensity = 0.0f;
@@ -528,14 +512,6 @@ public:
         hasLastTypedPoint_ = true;
         lastTypedPoint_ = pt;
 
-        if (edgePeekHold) {
-            // Both paws are gripping the ledge. Any keystroke reaction here would move the head
-            // sample (the paw snap nudges bodyShiftX, the bob nudges headOffsetY) and the parked
-            // window chases it, which reads as the cat shivering on the edge.
-            sleepiness = 0.0f;
-            return;
-        }
-
         if (prefersViewerLeftPaw(key)) {
             recentLeftKey_ = vk;
             recentLeftTime_ = now;
@@ -546,7 +522,7 @@ public:
             rightPaw.y.velocity -= 180.0f;
         }
 
-        if (typingStyle == SkinTypingStyle::Douni && !edgePeekHold) {
+        if (typingStyle == SkinTypingStyle::Douni) {
             Pt keyPt = KeyboardLayout::v2KeyCellCenter(vk);
             bool useLeft = prefersViewerLeftPaw(vk);
             douniSlapSide = useLeft ? 0 : 1;
@@ -777,22 +753,12 @@ public:
               bool isClassicBuiltIn = false) {
         float dt = std::min(rawDt, 1.0f / 25.0f);
         time += dt;
-        edgePeek.target = edgePeekTarget;
-        edgePeek.step(dt, 70.0f, 16.0f);
-        // The hang is a full 180° swing, so it needs a stiffer spring than the mask itself.
-        edgePeekHang.target = edgePeekTarget > 0.5f ? edgePeekHangTarget : 0.0f;
-        edgePeekHang.step(dt, 150.0f, 21.0f);
-        edgePeekReveal.target = edgePeekRevealTarget;
-        edgePeekReveal.step(dt, 110.0f, 20.0f);
-        edgePeekPaws.target = edgePeek.value > 0.55f ? 1.0f : 0.0f;
-        edgePeekPaws.step(dt, edgePeekPaws.target > 0.5f ? 190.0f : 260.0f, 22.0f);
-        if (edgePeekHold) floatingKeycaps.clear();
 
         double now = nowSeconds();
         static const std::unordered_set<PhysicalKey> noKeys;
         const auto& activeKeys = passwordFieldFocused ? noKeys : engine.activeKeys;
         static const std::vector<PhysicalKey> noOrderedKeys;
-        const auto& orderedKeys = (passwordFieldFocused || edgePeekHold) ? noOrderedKeys : engine.pressedOrder;
+        const auto& orderedKeys = passwordFieldFocused ? noOrderedKeys : engine.pressedOrder;
 
         if (now - lastPetTime_ > 0.28) {
             petHeadIntensity = std::max(0.0f, petHeadIntensity - dt * 1.4f);
@@ -862,11 +828,7 @@ public:
         // Fast Mouse Movement -> Hunting Mode (big round boba pupils + low crouch!)
         // Sustained > 10s of rapid mouse shaking -> Dizzy spiral eyes & slump beside keyboard!
         float mouseSpeed = std::hypot(engine.mouseVelocity.x, engine.mouseVelocity.y);
-        if (edgePeekHold) {
-            huntIntensity.target = 0.0f;
-            fastMouseDuration_ = 0.0f;
-            dizzyTimer_ = 0.0f;
-        } else if (settings.alwaysHunt) {
+        if (settings.alwaysHunt) {
             huntIntensity.target = 1.0f;
             fastMouseDuration_ = 0.0f;
             dizzyTimer_ = 0.0f;
@@ -965,7 +927,7 @@ public:
         scruffTailSwing.step(dt, 58.0f, 5.2f);
         float scruff = std::clamp(scruffDrag.value, 0.0f, 1.0f);
 
-        lieIntensity.target = (!edgePeekHold && !isScruffDragging_ && dizzyTimer_ <= 0.0f && sleepiness > 0.65f)
+        lieIntensity.target = (!isScruffDragging_ && dizzyTimer_ <= 0.0f && sleepiness > 0.65f)
             ? std::min(1.0f, (sleepiness - 0.65f) / 0.30f) : 0.0f;
         lieIntensity.step(dt, 55.0f, 14.0f);
         float lie = std::clamp(lieIntensity.value, 0.0f, 1.0f);
@@ -974,7 +936,7 @@ public:
         // Low-frequency episodic anger: ~3.2s of brisk typing (>= 260 KPM) triggers a brief ~4.2s grumpy burst,
         // followed by a ~28s cooldown so fast typists get occasional cute anger without staying angry non-stop!
         float kpmVal = (float)engine.currentKPM();
-        if (edgePeekHold || !settings.enableAnger || isScruffDragging_ || dizzyTimer_ > 0.0f) {
+        if (!settings.enableAnger || isScruffDragging_ || dizzyTimer_ > 0.0f) {
             fastTypeAccum_ = 0.0f;
             angerBurstTimer_ = 0.0f;
             angerCooldown_ = std::max(0.0f, angerCooldown_ - dt);
@@ -1057,16 +1019,6 @@ public:
         if (rightKey == PhysicalKey::None && recentRightKey_ != PhysicalKey::None) {
             rightKey = recentRightKey_;
         }
-        // Typing must not reach the limbs while the cat grips the edge: the tap-hold memory would
-        // otherwise keep feeding the last key every 0.14s, bending the body and the head sample and
-        // shoving the parked window along the edge.
-        if (edgePeekHold) {
-            leftKey = PhysicalKey::None;
-            rightKey = PhysicalKey::None;
-            footKey = PhysicalKey::None;
-            recentLeftKey_ = PhysicalKey::None;
-            recentRightKey_ = PhysicalKey::None;
-        }
 
         bool hasRot = std::fabs(settings.rotationDeg) > 0.05f;
         float rotRad = hasRot ? (settings.rotationDeg * 3.14159265f / 180.0f) : 0.0f;
@@ -1118,7 +1070,7 @@ public:
         bool isDouniTyping = (typingStyle == SkinTypingStyle::Douni);
         bool isDouniSkin = (renderStyle == SkinRenderStyle::Douni);
         bool isBeagleSkin = (renderStyle == SkinRenderStyle::Beagle);
-        if (isDouniTyping && !edgePeekHold) {
+        if (isDouniTyping) {
             douniSlapTimer = std::max(0.0f, douniSlapTimer - dt);
             bool leftHeldNow = false;
             bool rightHeldNow = false;
@@ -1154,15 +1106,15 @@ public:
             kbImpactY.value = 0.0f; kbImpactTilt.value = 0.0f; kbSparkTimer = 0.0f;
         }
         if (isDouniSkin || isBeagleSkin) {
-            bool wantsLoaf = !edgePeekHold && (isBeagleSkin
+            bool wantsLoaf = isBeagleSkin
                 ? (!isScruffDragging_ && scruff < 0.08f && (lie > 0.45f || sleepiness > 0.48f))
                 : (!isScruffDragging_ && scruff < 0.08f && dizzy < 0.15f && hunt < 0.22f
-                    && (petHeadIntensity > 0.30f || isCurrentlyPetting_ || petBodyIntensity > 0.35f || sleepiness > 0.48f)));
+                    && (petHeadIntensity > 0.30f || isCurrentlyPetting_ || petBodyIntensity > 0.35f || sleepiness > 0.48f));
             douniLoafBlend.target = (!isBeagleSkin && wantsLoaf) ? 1.0f : 0.0f;
             douniLoafBlend.step(dt, 52.0f, 13.5f);
             bool typingNow = (douniSlapTimer > 0.04f || !activeKeys.empty());
             bool tabletUsed = isTabletActive && (engine.leftMouseDown || mouseActivelyUsed);
-            bool wantsMouse = !edgePeekHold && !isScruffDragging_ && !wantsLoaf && !typingNow && (mouseActivelyUsed || tabletUsed);
+            bool wantsMouse = !isScruffDragging_ && !wantsLoaf && !typingNow && (mouseActivelyUsed || tabletUsed);
             douniMouseBlend.target = wantsMouse ? 1.0f : 0.0f;
             douniMouseBlend.step(dt, wantsMouse ? 280.0f : 460.0f, wantsMouse ? 22.0f : 28.0f);
             // Keep tablet ink trail alive for Xiao Douni when drawing on the hand-drawn comic tablet!
@@ -1177,7 +1129,7 @@ public:
             douniLoafBlend.value = 0.0f; douniLoafBlend.target = 0.0f;
             douniMouseBlend.value = 0.0f; douniMouseBlend.target = 0.0f;
         }
-        bool douniActive = !edgePeekHold && isDouniTyping && (douniSlapTimer > 0.01f || !activeKeys.empty()) && scruff <= 0.25f && dizzy <= 0.35f && lie <= 0.45f;
+        bool douniActive = isDouniTyping && (douniSlapTimer > 0.01f || !activeKeys.empty()) && scruff <= 0.25f && dizzy <= 0.35f && lie <= 0.45f;
 
         if (scruff > 0.24f) {
             float scruffS = scruff * scruff * (3.0f - 2.0f * scruff);
@@ -1236,7 +1188,7 @@ public:
                 leftPaw.setTarget(KeyboardLayout::canvasPointForKey(leftKey));
                 leftPawTyping = true;
                 leftPawOnMouse = false;
-            } else if (!edgePeekHold && mouseRecent && sleepiness < 0.3f) {
+            } else if (mouseRecent && sleepiness < 0.3f) {
                 if (isTabletActive) {
                     Pt nib = tabletNib.point();
                     leftPaw.setTarget(stylusPawGrip());
@@ -1276,7 +1228,7 @@ public:
 
         // Count held physical keys, never key-repeat events or mouse buttons.
         bool tailOnlyTrigger = !settings.footEasterEgg && (orderedKeys.size() >= 3 || (mouseActivelyUsed && leftKey == PhysicalKey::None && orderedKeys.size() >= 2 && rightKey != PhysicalKey::None));
-        bool tailActiveNow = !edgePeekHold && settings.tailEasterEgg && (activeKeys.size() >= 4 || tailOnlyTrigger);
+        bool tailActiveNow = settings.tailEasterEgg && (activeKeys.size() >= 4 || tailOnlyTrigger);
         tailTyping.target = tailActiveNow ? 1.0f : 0.0f;
         tailTyping.step(dt, 180.0f, 24.0f);
         // Marquee chase across the keyboard deck: a steady sweep that speeds up while
@@ -1328,12 +1280,8 @@ public:
         bodyShiftX.target = std::clamp(targetShiftX, -16.0f, 16.0f);
         bodyTilt.target = std::clamp(targetBodyTilt, -0.12f, 0.12f) + scruffSwing.value * scruff;
         bodySquash.target = 1.0f - hunt * 0.11f + scruff * 0.16f;
-        // Parked, the head has to stay exactly where the window was snapped to: any offset here
-        // moves the sampled head and the window follows it (a slow creep while sleepy, a shiver
-        // while typing).
-        headOffsetY.target = edgePeekHold ? 0.0f
-            : (((leftPawTyping || rightPawTyping) ? 3.5f : (sleepiness * 5.0f * (1.0f - classicSleepBlend) + hunt * 10.5f))
-                - scruff * 10.0f);
+        headOffsetY.target = ((leftPawTyping || rightPawTyping) ? 3.5f : (sleepiness * 5.0f * (1.0f - classicSleepBlend) + hunt * 10.5f))
+            - scruff * 10.0f;
         earFold.target = std::max(petHeadIntensity * 0.7f, petBodyIntensity * 0.45f) + sleepiness * 0.25f * (1.0f - 0.45f * classicSleepBlend) - hunt * 0.18f
             + scruff * 0.35f + anger * 0.45f + dizzy * 0.35f;
         earTwitch.target = 0.0f;
@@ -1345,7 +1293,7 @@ public:
         earFold.step(dt, 120.0f, 16.0f);
         earTwitch.step(dt, 320.0f, 16.0f);
 
-        bool typingRecently = !edgePeekHold && (!activeKeys.empty() || (now - engine.lastKeyActivityTime < 0.65));
+        bool typingRecently = !activeKeys.empty() || (now - engine.lastKeyActivityTime < 0.65);
         bool mouseMovedRecently = (now - engine.lastMouseMoveTime < 1.2);
         Pt eyeOrigin = { SeatAnchor.x + bodyShiftX.value, 124.0f + headOffsetY.value };
 
@@ -1364,9 +1312,9 @@ public:
 
         float rawWorldDx = engine.lastCursorPos.x - headScreenX;
         float rawWorldDy = engine.lastCursorPos.y - headScreenY;
-        float localWorldDx = 0.0f, localWorldDy = 0.0f;
-        edgepeek::mapLook(rawWorldDx, rawWorldDy, settings.rotationDeg, edgePeekHang.value, flipSign, localWorldDx, localWorldDy);
-        float curDx = localWorldDx / 290.0f;
+        float localWorldDx = hasRot ? (rawWorldDx * std::cos(-rotRad) - rawWorldDy * std::sin(-rotRad)) : rawWorldDx;
+        float localWorldDy = hasRot ? (rawWorldDx * std::sin(-rotRad) + rawWorldDy * std::cos(-rotRad)) : rawWorldDy;
+        float curDx = (localWorldDx / 290.0f) * flipSign;
         float curDy = localWorldDy / 260.0f;
         float curMag = std::hypot(curDx, curDy);
         float clampedCur = std::min(1.0f, curMag);
@@ -1398,7 +1346,7 @@ public:
         float musicNod = std::fabs(std::sin(musicPhase)) * 0.14f * musicRhythm;
         float musicSway = std::sin(musicPhase * 0.5f) * 0.068f * musicRhythm;
 
-        if (holdsGamepad() || (edgePeekHold && gamepadConnected())) {
+        if (holdsGamepad()) {
             lookX = gamepad.x*0.34f;
             lookY = 0.23f+gamepad.y*0.21f;
             headYaw.target = lookX;
@@ -1504,7 +1452,7 @@ private:
     }
 
     void spawnFloatingKeycap(const std::string& label, Pt pt, double now) {
-        if (edgePeekHold || label.empty()) return;
+        if (label.empty()) return;
         if (now - lastBadgeTime_ < 0.38) badgeCascade_ = (badgeCascade_ + 1) % 6;
         else badgeCascade_ = 0;
         lastBadgeTime_ = now;

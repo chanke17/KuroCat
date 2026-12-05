@@ -245,10 +245,6 @@ final class CatSettings {
     var alwaysHunt: Bool {
         didSet { UserDefaults.standard.set(alwaysHunt, forKey: "KuroCat.AlwaysHunt") }
     }
-    /// Dragging onto a screen edge leaves only the head visible. Default on.
-    var edgePeek: Bool {
-        didSet { UserDefaults.standard.set(edgePeek, forKey: "KuroCat.EdgePeek") }
-    }
     var showsKeyboardMarquee: Bool { keyboardMarquee && obsCaptureMode != 2 }
 
     /// Runtime-only interactive resize & flip bounding box (toggled via double-click or menu)
@@ -366,7 +362,6 @@ final class CatSettings {
         language = d.string(forKey: "KuroCat.Language") ?? "zh"
         petInteraction = d.object(forKey: "KuroCat.PetInteraction") as? Bool ?? true
         alwaysHunt = d.bool(forKey: "KuroCat.AlwaysHunt")
-        edgePeek = d.object(forKey: "KuroCat.EdgePeek") as? Bool ?? true
         timerAlarmMuted = d.bool(forKey: "KuroCat.TimerAlarmMuted")
         timerAnalogue = d.bool(forKey: "KuroCat.TimerAnalogue")
         fullClickThrough = d.object(forKey: "KuroCat.FullClickThrough") as? Bool ?? false
@@ -674,24 +669,6 @@ final class CatPhysics {
     var pupilScale = Spring1D(1.0)
     var huntIntensity = Spring1D(0)  // 0 = normal slit pupils, 1 = full hunting crouch + big round boba pupils!
     var scruffDrag = Spring1D(0)      // 0 = seated, 1 = picked up by neck scruff
-    /// 0 = full cat, 1 = clipped to the head at a screen edge. `edgePeekHang` is degrees, 180 on the top edge.
-    var edgePeek = Spring1D(0)
-    var edgePeekHang = Spring1D(0)
-    var edgePeekPaws = Spring1D(0)
-    var edgePeekReveal = Spring1D(0)
-    var edgePeekTarget: CGFloat = 0
-    var edgePeekHangTarget: CGFloat = 0
-    var edgePeekRevealTarget: CGFloat = 0
-    /// Work-area edge the cat is parked on (EdgePeek.edge*), 0 when it is not peeking.
-    var edgePeekEdge = 0
-    /// Canvas-space distance from the head centre to that edge; the renderer masks against it.
-    var edgePeekBoundary: CGFloat = 0
-    /// Parked window origin without the reveal offset, so leaning out is never mistaken for the
-    /// user dragging the cat away from the edge.
-    var edgePeekBase = CGPoint.zero
-    var edgePeekLast = CGPoint.zero
-    /// True after the mouse is released while the head is still on an outer edge.
-    var edgePeekHold = false
     var scruffSwing = Spring1D(0)     // horizontal pendulum sway while dragged (+ = trails left when dragged right)
     var scruffSwingY = Spring1D(0)    // vertical inertia while dragged (+ = stretches down when lifted up, - = floats up when dropped)
     var scruffTailSwing = Spring1D(0) // looser secondary tail whip/billow while dragged
@@ -828,7 +805,7 @@ final class CatPhysics {
     private var hadGamepad = false
     var gamepadConnected: Bool { gamepad.layout != 0 }
     var holdsGamepad: Bool {
-        !edgePeekHold && gamepadConnected && scruffDrag.value <= 0.005 && lieIntensity.value <= 0.22 && sleepiness < 0.45 && dizzyIntensity.value <= 0.10
+        gamepadConnected && scruffDrag.value <= 0.005 && lieIntensity.value <= 0.22 && sleepiness < 0.45 && dizzyIntensity.value <= 0.10
     }
     private(set) var musicIntensity: CGFloat = 0 // 0 = no headphones, 1 = wearing headphones & vibing
     private(set) var musicPhase: CGFloat = 0     // continuous beat phase (~112 BPM)
@@ -899,14 +876,6 @@ final class CatPhysics {
 
         let pt = KeyboardLayout.canvasPoint(for: vk)
         lastTypedPoint = pt
-
-        if edgePeekHold {
-            // Both paws are gripping the ledge. Any keystroke reaction here would move the head
-            // sample (the paw snap nudges bodyShiftX, the bob nudges headOffsetY) and the parked
-            // window chases it, which reads as the cat shivering on the edge.
-            sleepiness = 0
-            return
-        }
 
         // Snap memory to the appropriate paw with lively bounce velocity
         let active = InputEngine.shared.activeKeys
@@ -1168,7 +1137,6 @@ final class CatPhysics {
     }
 
     private func spawnFloatingKeycap(label: String, near pt: CGPoint, now: CFTimeInterval) {
-        if edgePeekHold { return }
         if now - lastBadgeTime < 0.38 {
             badgeCascadeIndex = (badgeCascadeIndex + 1) % 6
         } else {
@@ -1214,24 +1182,13 @@ final class CatPhysics {
 
     private func stepSingle(dt: CGFloat, now: CFTimeInterval, windowFrameInScreen: CGRect, scripted: ScriptedFrameInput?) {
         time += dt
-        edgePeek.target = edgePeekTarget
-        edgePeek.step(dt: dt, stiffness: 70, damping: 16)
-        // The hang is a full 180° swing, so it needs a stiffer spring than the mask itself or
-        // the cat visibly spins into place for a second after it latches.
-        edgePeekHang.target = edgePeekTarget > 0.5 ? edgePeekHangTarget : 0
-        edgePeekHang.step(dt: dt, stiffness: 150, damping: 21)
-        edgePeekReveal.target = edgePeekRevealTarget
-        edgePeekReveal.step(dt: dt, stiffness: 110, damping: 20)
-        edgePeekPaws.target = edgePeek.value > 0.55 ? 1 : 0
-        edgePeekPaws.step(dt: dt, stiffness: edgePeekPaws.target > 0.5 ? 190 : 260, damping: 22)
-        if edgePeekHold { floatingKeycaps.removeAll() }
 
         let engine = InputEngine.shared
         let kpm = CGFloat(engine.currentKPM)
         let activeSkin = CatSettings.shared.activeSkin
         updateSkinSwap(activeSkin, dt: dt)
         let activeKeys = passwordFieldFocused ? [] : (scripted?.activeKeys ?? engine.activeKeys)
-        let orderedKeys = (passwordFieldFocused || edgePeekHold) ? [] : (scripted?.orderedKeys ?? engine.pressedOrder)
+        let orderedKeys = passwordFieldFocused ? [] : (scripted?.orderedKeys ?? engine.pressedOrder)
         let curMouseVel = scripted?.mouseVelocity ?? engine.mouseVelocity
         let curMouseLoc = scripted?.mouseScreenPos ?? engine.lastMouseLocation
         let curLeftMouse = scripted?.leftMouseDown ?? engine.leftMouseDown
@@ -1318,11 +1275,7 @@ final class CatPhysics {
         // 2b. Fast Mouse Movement -> Hunting / Stalking Mode (dilated round boba pupils + low crouch!)
         // Sustained > 10s of rapid mouse shaking -> Dizzy spiral eyes & slump beside keyboard!
         let mouseSpeed = hypot(curMouseVel.dx, curMouseVel.dy)
-        if edgePeekHold {
-            huntIntensity.target = 0
-            fastMouseDuration = 0
-            dizzyTimer = 0
-        } else if alwaysHunt {
+        if alwaysHunt {
             huntIntensity.target = 1
             fastMouseDuration = 0
             dizzyTimer = 0
@@ -1426,14 +1379,14 @@ final class CatPhysics {
         scruffTailSwing.step(dt: dt, stiffness: 58, damping: 5.2)
         let scruff = max(0, min(1, scruffDrag.value))
 
-        lieIntensity.target = (!edgePeekHold && !isScruffDragging && dizzyTimer <= 0 && sleepiness > 0.65)
+        lieIntensity.target = (!isScruffDragging && dizzyTimer <= 0 && sleepiness > 0.65)
             ? min(1.0, (sleepiness - 0.65) / 0.30) : 0.0
         lieIntensity.step(dt: dt, stiffness: 55, damping: 14)
         let lie = max(0, min(1, lieIntensity.value))
 
         // Low-frequency episodic anger: ~3.2s of brisk typing (>= 260 KPM) triggers a brief ~4.2s grumpy burst,
         // followed by a ~28s cooldown so fast typists get occasional cute anger without staying angry non-stop!
-        if edgePeekHold || !CatSettings.shared.enableAnger || isScruffDragging || dizzyTimer > 0 {
+        if !CatSettings.shared.enableAnger || isScruffDragging || dizzyTimer > 0 {
             fastTypeAccum = 0
             angerBurstTimer = 0
             angerCooldown = max(0, angerCooldown - dt)
@@ -1521,17 +1474,6 @@ final class CatPhysics {
             }
         }
 
-        // Typing must not reach the limbs while the cat grips the edge: the tap-hold memory would
-        // otherwise keep feeding the last key every 0.14s, bending the body and the head sample and
-        // shoving the parked window along the edge.
-        if edgePeekHold {
-            leftKey = nil
-            rightKey = nil
-            footKey = nil
-            recentLeftKey = nil
-            recentRightKey = nil
-        }
-
         // Subtle mini-mouse movement driven by global cursor velocity
         let flipped = CatSettings.shared.flipHorizontal
         let rotationDeg = CatSettings.shared.rotationDeg
@@ -1594,7 +1536,7 @@ final class CatPhysics {
             trackpadNib.target = CatPhysics.trackpadTouch(screenX: mappedNx, fromTop: ny)
             trackpadNib.step(dt: dt, stiffness: 220, damping: 24)
         }
-        if isDouniTyping && !edgePeekHold {
+        if isDouniTyping {
             douniSlapTimer = max(0, douniSlapTimer - dt)
             let leftHeldNow = activeKeys.contains { $0.prefersLeftPaw }
             let rightHeldNow = activeKeys.contains { !$0.prefersLeftPaw }
@@ -1627,15 +1569,15 @@ final class CatPhysics {
         }
         if usesDouniDesk {
             // Deliberate petting threshold for Douni; Beagle stays at desk showing Pose 2 happy blush on pet and curls to Pose 4 on sleep
-            let wantsLoaf = !edgePeekHold && (isDouniSkin
+            let wantsLoaf = isDouniSkin
                 ? (!isScruffDragging && scruff < 0.08 && dizzy < 0.15 && hunt < 0.22
                     && (petHeadIntensity > 0.30 || isCurrentlyPetting || petBodyIntensity > 0.35 || sleepiness > 0.48))
-                : (!isScruffDragging && scruff < 0.08 && (lieIntensity.value > 0.45 || sleepiness > 0.48)))
+                : (!isScruffDragging && scruff < 0.08 && (lieIntensity.value > 0.45 || sleepiness > 0.48))
             douniLoafBlend.target = wantsLoaf ? 1.0 : 0.0
             douniLoafBlend.step(dt: dt, stiffness: 52, damping: 13.5)
             let typingNow = (douniSlapTimer > 0.04 || !activeKeys.isEmpty)
             let tabletUsed = isTabletActive && (engine.isPenInProximity || curLeftMouse || mouseActivelyUsed)
-            let wantsMouse = !edgePeekHold && !isScruffDragging && !wantsLoaf && !typingNow && (mouseActivelyUsed || tabletUsed)
+            let wantsMouse = !isScruffDragging && !wantsLoaf && !typingNow && (mouseActivelyUsed || tabletUsed)
             douniMouseBlend.target = wantsMouse ? 1.0 : 0.0
             douniMouseBlend.step(dt: dt, stiffness: wantsMouse ? 280 : 460, damping: wantsMouse ? 22 : 28)
             // Keep tablet ink trail alive for Xiao Douni when drawing on the hand-drawn comic tablet!
@@ -1651,7 +1593,7 @@ final class CatPhysics {
             douniLoafBlend.value = 0; douniLoafBlend.target = 0
             douniMouseBlend.value = 0; douniMouseBlend.target = 0
         }
-        let douniActive = !edgePeekHold && isDouniTyping && (douniSlapTimer > 0.01 || !activeKeys.isEmpty) && scruff <= 0.25 && dizzy <= 0.35 && lie <= 0.45
+        let douniActive = isDouniTyping && (douniSlapTimer > 0.01 || !activeKeys.isEmpty) && scruff <= 0.25 && dizzy <= 0.35 && lie <= 0.45
 
         // Left paw target (Video 1 chubby mid-air dangling mittens during scruff / Video 2 Douni slap / normal typing)
         if scruff > 0.24 {
@@ -1679,7 +1621,7 @@ final class CatPhysics {
             leftPaw.target = KeyboardLayout.canvasPoint(for: lk)
             leftPawTyping = true
             leftPawOnMouse = false
-        } else if !edgePeekHold && (mouseRecent || (isTabletActive && engine.isPenInProximity)) && sleepiness < 0.3 {
+        } else if (mouseRecent || (isTabletActive && engine.isPenInProximity)) && sleepiness < 0.3 {
             if isTabletActive {
                 let nib = tabletNib.point
                 leftPaw.target = usesDouniDesk ? CGPoint(x: nib.x + 6, y: nib.y - 7) : stylusPawGrip
@@ -1743,7 +1685,7 @@ final class CatPhysics {
         // When both foot & tail are enabled: 3rd key -> hind foot, 4th key -> tail.
         // When tail-only mode is selected (!footEasterEgg && tailEasterEgg): 3+ keys (or 2+ keys while mouse is active) -> tail!
         let tailOnlyTrigger = !CatSettings.shared.footEasterEgg && (orderedKeys.count >= 3 || (mouseActivelyUsed && leftKey == nil && rightCandidates.count >= 2))
-        let tailActiveNow = !edgePeekHold && CatSettings.shared.tailEasterEgg && (activeKeys.count >= 4 || tailOnlyTrigger)
+        let tailActiveNow = CatSettings.shared.tailEasterEgg && (activeKeys.count >= 4 || tailOnlyTrigger)
         tailTyping.target = tailActiveNow ? 1 : 0
         tailTyping.step(dt: dt, stiffness: 180, damping: 24)
         // Marquee chase across the keyboard deck: steady sweep, faster while many keys are held.
@@ -1803,12 +1745,8 @@ final class CatPhysics {
 
         let classicSleepBlend: CGFloat = ["builtin:0", "builtin:1", "builtin:2", "builtin:3"].contains(CatSettings.shared.activeSkin.id)
             ? lie * lie * (3.0 - 2.0 * lie) : 0
-        // Parked, the head has to stay exactly where the window was snapped to: any offset here
-        // moves the sampled head and the window follows it (a slow creep while sleepy, a shiver
-        // while typing).
-        headOffsetY.target = edgePeekHold ? 0
-            : ((leftPawTyping || rightPawTyping) ? 3.5 : (sleepiness * 5.0 * (1.0 - classicSleepBlend) + hunt * 10.5))
-                - scruff * 10.0
+        headOffsetY.target = ((leftPawTyping || rightPawTyping) ? 3.5 : (sleepiness * 5.0 * (1.0 - classicSleepBlend) + hunt * 10.5))
+            - scruff * 10.0
         earFold.target = max(petHeadIntensity * 0.7, petBodyIntensity * 0.45) + sleepiness * 0.25 * (1.0 - classicSleepBlend) - hunt * 0.18
             + scruff * 0.35 + anger * 0.45 + dizzy * 0.35
         earTwitch.target = 0
@@ -1822,7 +1760,7 @@ final class CatPhysics {
 
         // 5. 2.5D Head Turning (Yaw + Pitch) + Eye Tracking!
         // Head smoothly turns in pseudo-3D toward the mouse cursor (or subtly nods down toward keys while typing).
-        let typingRecently = !edgePeekHold && (!activeKeys.isEmpty || (now - curLastKeyTime < 0.65))
+        let typingRecently = !activeKeys.isEmpty || (now - curLastKeyTime < 0.65)
         let mouseMovedRecently = (now - curLastMouseMove < 1.2)
         let eyeOriginCanvas = CGPoint(x: CatPhysics.seatAnchor.x + bodyShiftX.value, y: 124 + headOffsetY.value)
 
@@ -1842,10 +1780,9 @@ final class CatPhysics {
         let cursor = curMouseLoc
         let rawWorldDx = cursor.x - headScreenX
         let rawWorldDy = -(cursor.y - headScreenY)
-        let (localWorldDx, localWorldDy) = EdgePeek.mapLook(
-            rawDx: rawWorldDx, rawDy: rawWorldDy,
-            rotationDeg: CatSettings.shared.rotationDeg, hangDeg: edgePeekHang.value, flipSign: flipSign)
-        let curDx = localWorldDx / 290.0
+        let localWorldDx = hasRot ? (rawWorldDx * cos(-rotRad) - rawWorldDy * sin(-rotRad)) : rawWorldDx
+        let localWorldDy = hasRot ? (rawWorldDx * sin(-rotRad) + rawWorldDy * cos(-rotRad)) : rawWorldDy
+        let curDx = (localWorldDx / 290.0) * flipSign
         let curDy = localWorldDy / 260.0
         let curMag = hypot(curDx, curDy)
         let clampedCur = min(1.0, curMag)
@@ -1887,7 +1824,7 @@ final class CatPhysics {
         let musicNod = abs(sin(musicPhase)) * 0.14 * musicRhythm
         let musicSway = sin(musicPhase * 0.5) * 0.068 * musicRhythm
 
-        if holdsGamepad || (edgePeekHold && gamepadConnected) {
+        if holdsGamepad {
             lookTargetX = gamepad.x * 0.34
             lookTargetY = 0.23 + gamepad.y * 0.21
             headYaw.target = lookTargetX

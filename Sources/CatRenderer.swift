@@ -199,22 +199,6 @@ enum CatRenderer {
     /// Scale v around c by k; returns v untouched when k == 1 so default shapes stay bit-identical.
     private static func around(_ v: CGFloat, _ c: CGFloat, _ k: CGFloat) -> CGFloat { k == 1 ? v : c + (v - c) * k }
 
-    static func edgePeekSample(physics: CatPhysics, skin: SkinSpec) -> EdgePeek.HeadSample {
-        var sample = EdgePeek.HeadSample()
-        sample.douniLike = skin.renderStyle == .douni || skin.renderStyle == .beagle
-        sample.scruff = max(0, min(1, physics.scruffDrag.value))
-        sample.loaf = max(0, min(1, physics.douniLoafBlend.value))
-        sample.headScale = skin.shape.headScale
-        sample.cheek = skin.shape.cheekFullness
-        sample.earSize = skin.shape.earSize
-        sample.headphones = physics.musicIntensity > 0.02
-        sample.seatX = CatPhysics.seatAnchor.x
-        sample.bodyShiftX = physics.bodyShiftX.value
-        sample.headOffsetY = physics.headOffsetY.value
-        sample.headLift = build(skin).headLift
-        return sample
-    }
-
     /// Hit test in 360x320 logical canvas coordinates for smart click-through & petting.
     static func hitTest(point p: CGPoint, physics: CatPhysics, showPermissionPill: Bool) -> CatHitZone {
         if showPermissionPill,
@@ -222,20 +206,6 @@ enum CatRenderer {
             return .permissionPill
         }
         let skin = CatSettings.shared.activeSkin
-        // Match hit testing to the mask the renderer actually applied, so whatever is left visible
-        // on screen — the eye band while parked, the propped-up chest while revealed — is grabbable.
-        if physics.edgePeek.value > 0.01 {
-            var sample = edgePeekSample(physics: physics, skin: skin)
-            sample.scruff = 0
-            let pose = EdgePeek.poseOf(sample)
-            let reveal = max(0, min(1, physics.edgePeekReveal.value))
-            let mask = EdgePeek.peekMask(pose, physics.edgePeekEdge, physics.edgePeekBoundary,
-                                         EdgePeek.maskEllipseMix(physics.edgePeek.value, reveal),
-                                         max(0, min(1, physics.edgePeekPaws.value)) * (1 - reveal),
-                                         physics.edgePeekHang.value)
-            if mask.active && EdgePeek.maskContains(mask, p.x, p.y) { return .head }
-            return .none
-        }
         if skin.renderStyle == .douni || skin.renderStyle == .beagle {
             let loaf = max(0, min(1, physics.douniLoafBlend.value))
             let loafS = loaf * loaf * (3.0 - 2.0 * loaf)
@@ -301,7 +271,7 @@ enum CatRenderer {
     }
 
     static func canSplitLayers(physics: CatPhysics, skin: SkinSpec) -> Bool {
-        skin.renderStyle != .douni && skin.renderStyle != .beagle && physics.scruffDrag.value <= 0.005 && !physics.holdsGamepad && physics.skinSwap == nil && physics.edgePeek.value <= 0.01
+        skin.renderStyle != .douni && skin.renderStyle != .beagle && physics.scruffDrag.value <= 0.005 && !physics.holdsGamepad && physics.skinSwap == nil
     }
 
     /// Backdrop only (optional green screen + mouse/tablet + keyboard) for split-layer marquee caching.
@@ -394,69 +364,6 @@ enum CatRenderer {
     /// True while draw() re-enters itself to paint the seated pose underneath a fading scruff-lift pose.
     private static var seatedOnlyPass = false
 
-    /// Head-only mask plus the two paws gripping the edge. Drawn as one path so the paws can sit
-    /// outside the cheek ellipse while the boundary still cuts them.
-    private static func beginEdgePeek(in ctx: CGContext, physics: CatPhysics, skin: SkinSpec) -> Bool {
-        let amount = physics.edgePeek.value
-        if amount < 0.01 || physics.edgePeekEdge == 0 { return false }
-        var sample = edgePeekSample(physics: physics, skin: skin)
-        sample.scruff = 0
-        let pose = EdgePeek.poseOf(sample)
-        let reveal = max(0, min(1, physics.edgePeekReveal.value))
-        let mask = EdgePeek.peekMask(pose, physics.edgePeekEdge, physics.edgePeekBoundary,
-                                     EdgePeek.maskEllipseMix(amount, reveal),
-                                     max(0, min(1, physics.edgePeekPaws.value)) * (1 - reveal),
-                                     physics.edgePeekHang.value)
-        if !mask.active { return false }
-        ctx.saveGState()
-        let hang = physics.edgePeekHang.value * .pi / 180
-        func applyHang(_ angle: CGFloat) {
-            ctx.translateBy(x: pose.anchorX, y: pose.anchorY)
-            ctx.rotate(by: angle)
-            ctx.translateBy(x: -pose.anchorX, y: -pose.anchorY)
-        }
-        // Visible body: inside the head ellipse plus the two paws. The paws sit outside the cheek
-        // silhouette so they are their own region; the boundary clip below then trims them into
-        // fingers hooked over the ledge. The path is stored in device space, so it can be built
-        // part in the hung frame and part in canvas space.
-        ctx.beginPath()
-        var hasBodyRegion = false
-        ctx.saveGState()
-        if abs(hang) > 0.001 { applyHang(hang) }
-        if mask.useEllipse {
-            ctx.addEllipse(in: CGRect(x: mask.anchorX - mask.rx, y: mask.anchorY + mask.offY - mask.ry,
-                                      width: mask.rx * 2, height: mask.ry * 2))
-            hasBodyRegion = true
-        }
-        ctx.restoreGState()
-        if mask.pawAlpha > 0.01 {
-            for i in 0..<2 {
-                let px = i == 0 ? mask.pawX.0 : mask.pawX.1
-                let py = i == 0 ? mask.pawY.0 : mask.pawY.1
-                ctx.addEllipse(in: CGRect(x: px - mask.pawR, y: py - mask.pawR,
-                                          width: mask.pawR * 2, height: mask.pawR * 2))
-            }
-            hasBodyRegion = true
-        }
-        let big: CGFloat = 800
-        if !hasBodyRegion {
-            ctx.addRect(CGRect(x: mask.anchorX - big, y: mask.anchorY - big, width: big * 2, height: big * 2))
-        }
-        ctx.clip()
-        if mask.useLine {
-            let boundary: CGRect
-            if mask.nx > 0.5 { boundary = CGRect(x: mask.lineX, y: mask.lineY - big, width: big, height: big * 2) }
-            else if mask.nx < -0.5 { boundary = CGRect(x: mask.lineX - big, y: mask.lineY - big, width: big, height: big * 2) }
-            else if mask.ny > 0.5 { boundary = CGRect(x: mask.lineX - big, y: mask.lineY, width: big * 2, height: big) }
-            else { boundary = CGRect(x: mask.lineX - big, y: mask.lineY - big, width: big * 2, height: big) }
-            ctx.addRect(boundary)
-            ctx.clip()
-        }
-        // Hang the whole drawing inside the clip: top edge upside down, sides a quarter turn.
-        if abs(hang) > 0.001 { applyHang(hang) }
-        return true
-    }
-
     /// Main 60fps draw routine in flipped 360x320 logical coordinate space.
     static func draw(in ctx: CGContext, physics: CatPhysics, showPermissionPill: Bool,
                      permissionPillText: String = "点击开启全局/游戏键盘监听 🔑",
@@ -478,7 +385,6 @@ enum CatRenderer {
             ctx.saveGState()
             applyCanvasTransform(in: ctx, flipped: flipped, rotationDeg: rotationDeg)
         }
-        let peekClip = beginEdgePeek(in: ctx, physics: physics, skin: settings.activeSkin)
         let skin = settings.activeSkin
         let scruff = max(0, min(1, physics.scruffDrag.value))
         let lie = max(0, min(1, physics.lieIntensity.value))
@@ -501,7 +407,10 @@ enum CatRenderer {
             if !physics.floatingKeycaps.isEmpty {
                 drawFloatingKeycaps(in: ctx, physics: physics, flipped: flipped)
             }
-            if peekClip { ctx.restoreGState() }
+            if hasCanvasTransform { ctx.restoreGState() }
+            if showEdit {
+                drawEditOverlay(in: ctx, isEnglish: settings.isEnglish, scale: settings.scale, rotationDeg: rotationDeg, flipped: flipped)
+            }
             if !isPreview && showPermissionPill {
                 drawPermissionPill(in: ctx, text: permissionPillText)
             }
@@ -522,7 +431,6 @@ enum CatRenderer {
             if !physics.floatingKeycaps.isEmpty {
                 drawFloatingKeycaps(in: ctx, physics: physics, flipped: flipped)
             }
-            if peekClip { ctx.restoreGState() }
             if hasCanvasTransform { ctx.restoreGState() }
             if showEdit {
                 drawEditOverlay(in: ctx, isEnglish: settings.isEnglish, scale: settings.scale, rotationDeg: rotationDeg, flipped: flipped)
@@ -545,7 +453,6 @@ enum CatRenderer {
             if !physics.floatingKeycaps.isEmpty {
                 drawFloatingKeycaps(in: ctx, physics: physics, flipped: flipped)
             }
-            if peekClip { ctx.restoreGState() }
             if hasCanvasTransform { ctx.restoreGState() }
             if showEdit {
                 drawEditOverlay(in: ctx, isEnglish: settings.isEnglish, scale: settings.scale, rotationDeg: rotationDeg, flipped: flipped)
@@ -586,7 +493,6 @@ enum CatRenderer {
                                       overrideSkinIris: settings.overrideSkinIris)
         }
 
-        if peekClip { ctx.restoreGState() }
         if hasCanvasTransform {
             ctx.restoreGState()
         }
@@ -1172,10 +1078,7 @@ enum CatRenderer {
         let dizzyFall = dizzyFallRaw * dizzyFallRaw * (3.0 - 2.0 * dizzyFallRaw)
         let preWobble = max(0, min(1, (dizzy - 0.12) / 0.38)) * (1.0 - dizzyFall)
         let seatX = CatPhysics.seatAnchor.x + physics.bodyShiftX.value
-        // Peeking: the cat props itself up out of the hole, but the desk props and the boundary do
-        // not move, so only the drawn cat rises and the front paws stay hooked on the ledge.
-        let peekLift = edgePeekLift(physics)
-        let seatY = CatPhysics.seatAnchor.y - scruff * 22.0 + lieS * 10.0 - peekLift
+        let seatY = CatPhysics.seatAnchor.y - scruff * 22.0 + lieS * 10.0
 
         // Rigid-body wobble (pre-dizzy) -> natural sideways collapse onto the keyboard (dizzy >= 0.5)
         let fallAngle: CGFloat = -dizzyFall * 1.46 + sin(physics.time * 9.5) * 0.16 * preWobble
@@ -1184,7 +1087,7 @@ enum CatRenderer {
         let baseHead = headPosition(physics, skin: skin)
         let sharedSleepHead = ["builtin:0", "builtin:1", "builtin:2", "builtin:3"].contains(skin.id)
             ? (standardBuild.headLift - build(skin).headLift) * lieS : 0
-        let localHeadCenter = CGPoint(x: baseHead.x - lieS * 4.0, y: baseHead.y + lieS * 60.0 + sharedSleepHead - peekLift)
+        let localHeadCenter = CGPoint(x: baseHead.x - lieS * 4.0, y: baseHead.y + lieS * 60.0 + sharedSleepHead)
         let holdingGamepad = skin.supportsGamepad && physics.holdsGamepad
         let tailInFront = !holdingGamepad && (physics.tailTyping.value > 0.05 || lieS >= 0.45)
 
@@ -1288,11 +1191,6 @@ enum CatRenderer {
         // 8. 2.5D Turning Head Features: Luminous Eyes & Whiskers (+ optional nose/mouth)
         drawHeadFeatures(in: ctx, center: localHeadCenter, physics: physics, eyeTheme: eyeTheme, skin: skin,
                          overrideSkinIris: overrideSkinIris)
-
-        // 8a. The ledge grip is drawn over the head: the paws hook over the edge, in front of the chin.
-        if edgePeekGripAmount(physics) > 0.001 {
-            drawFrontPaws(in: ctx, seatX: seatX, seatY: seatY, breath: breath, physics: physics, skin: skin, overlay: true)
-        }
 
         // 8b. Face & head-top stickers cleanly above eyes, ears & features
         if !skin.decorations.isEmpty {
@@ -5590,20 +5488,6 @@ enum CatRenderer {
 
     // MARK: - Front Paws (Idle Sitting & Dynamic Reaching with Signature Outlines / Colour-point Socks)
 
-    /// How far the two front legs have moved from the mouse/keyboard onto the screen edge, eased
-    /// by the same spring that drives the peek. One pair of legs, one continuous pose.
-    private static func edgePeekGripAmount(_ physics: CatPhysics) -> CGFloat {
-        if physics.edgePeekEdge == 0 { return 0 }
-        return max(0, min(1, physics.edgePeekPaws.value))
-    }
-
-    /// How far the drawn cat props itself up out of the hole while the cursor is close. The window
-    /// and the desk props do not move, so the paws stay on the ledge and the body never slides out.
-    private static func edgePeekLift(_ physics: CatPhysics) -> CGFloat {
-        if physics.edgePeekEdge == 0 { return 0 }
-        return EdgePeek.revealLift(physics.edgePeekReveal.value)
-    }
-
     private static func drawFrontPaws(
         in ctx: CGContext,
         seatX: CGFloat,
@@ -5611,41 +5495,20 @@ enum CatRenderer {
         breath: CGFloat,
         physics: CatPhysics,
         skin: SkinSpec,
-        outlineOnly: Bool = false,
-        overlay: Bool = false
+        outlineOnly: Bool = false
     ) {
-        // While gripping the ledge the paws sit on the eye line, so the head would cover them.
-        // Skip the normal pass and redraw the same legs on top of the head (overlay).
-        if edgePeekGripAmount(physics) > 0.001 && !overlay { return }
         // tabletNib is already spring-smoothed: use the same geometric contact for pen and paw,
         // avoiding a second spring lag that would let the barrel slip out of the fingers.
         let gamepad = skin.supportsGamepad && physics.holdsGamepad
         let holdingPen = !gamepad && physics.isTabletActive && physics.leftPawOnMouse
             && physics.dizzyIntensity.value <= 0.35 && physics.lieIntensity.value <= 0.45
-        var lPos = gamepad ? physics.gamepad.paw(onLeft:true,time:physics.time,seatX:seatX,seatY:seatY)
+        let lPos = gamepad ? physics.gamepad.paw(onLeft:true,time:physics.time,seatX:seatX,seatY:seatY)
                           : (holdingPen ? physics.stylusPawGrip : physics.leftPaw.point)
-        var rPos = gamepad ? physics.gamepad.paw(onLeft:false,time:physics.time,seatX:seatX,seatY:seatY)
+        let rPos = gamepad ? physics.gamepad.paw(onLeft:false,time:physics.time,seatX:seatX,seatY:seatY)
                           : physics.rightPaw.point
 
         let lDist = hypot(lPos.x - CatPhysics.leftPawRest.x, lPos.y - CatPhysics.leftPawRest.y)
         let rDist = hypot(rPos.x - CatPhysics.rightPawRest.x, rPos.y - CatPhysics.rightPawRest.y)
-
-        // Peeking: the cat plants the same two front legs on the screen edge instead of swapping
-        // in another pair, so the pose morphs continuously and the hands always belong to the cat.
-        let grip = edgePeekGripAmount(physics)
-        if grip > 0.001 {
-            var hs = edgePeekSample(physics: physics, skin: skin)
-            hs.scruff = 0
-            let pose = EdgePeek.poseOf(hs)
-            // The ledge is always "below the chin" in the cat's own frame: the renderer hangs the
-            // whole drawing by the peek angle, so the boundary is on that side on every edge and
-            // the paws stay planted on it while the reveal lifts the body.
-            let ledgeY = pose.anchorY + abs(physics.edgePeekBoundary) - EdgePeek.pawRadius * 0.25
-            let lLedge = CGPoint(x: pose.anchorX - EdgePeek.pawOffset, y: ledgeY)
-            let rLedge = CGPoint(x: pose.anchorX + EdgePeek.pawOffset, y: ledgeY)
-            lPos = CGPoint(x: lPos.x + (lLedge.x - lPos.x) * grip, y: lPos.y + (lLedge.y - lPos.y) * grip)
-            rPos = CGPoint(x: rPos.x + (rLedge.x - rPos.x) * grip, y: rPos.y + (rLedge.y - rPos.y) * grip)
-        }
 
         // Attach to the transformed chest, cleanly below the moving chin/cheeks so limbs never clip into face!
         let bd = build(skin)
@@ -5682,7 +5545,7 @@ enum CatRenderer {
 
         let elbowFlare = (armLen - 1.0) * 18.0
         // Left arm
-        if edgePeekGripAmount(physics) <= 0.001 && (gamepad ? physics.gamepad.leftLift < 0.055 : (lDist < 6.0 && !physics.leftPawOnMouse && !physics.leftPawTyping)) {
+        if gamepad ? physics.gamepad.leftLift < 0.055 : (lDist < 6.0 && !physics.leftPawOnMouse && !physics.leftPawTyping) {
             if idleAlpha > 0.01 {
                 ctx.saveGState()
                 if !outlineOnly && idleAlpha < 0.995 { ctx.setAlpha(idleAlpha) }
@@ -5710,7 +5573,7 @@ enum CatRenderer {
         }
 
         // Right arm
-        if edgePeekGripAmount(physics) <= 0.001 && (gamepad ? physics.gamepad.rightLift < 0.055 : (rDist < 6.0 && !physics.rightPawTyping)) {
+        if gamepad ? physics.gamepad.rightLift < 0.055 : (rDist < 6.0 && !physics.rightPawTyping) {
             if idleAlpha > 0.01 {
                 ctx.saveGState()
                 if !outlineOnly && idleAlpha < 0.995 { ctx.setAlpha(idleAlpha) }

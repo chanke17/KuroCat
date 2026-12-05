@@ -44,6 +44,7 @@ __CRT_UUID_DECL(IAudioMeterInformation, 0xc02216f6, 0x8c67, 0x4b5b,
 #include <initializer_list>
 #include <unordered_set>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <cwchar>
 #include <cwctype>
@@ -93,7 +94,7 @@ __CRT_UUID_DECL(IAudioMeterInformation, 0xc02216f6, 0x8c67, 0x4b5b,
 
 namespace {
 
-constexpr const wchar_t* APP_VERSION = L"1.7.2";
+constexpr const wchar_t* APP_VERSION = L"1.7.3";
 constexpr const wchar_t* VERSION_PROP = L"KuroCatVersion"; // set on the tray owner window so newer builds can take over older ones
 constexpr const wchar_t* TRAY_OWNER_CLASS = L"KuroCatTrayOwnerClass";
 constexpr const wchar_t* OVERLAY_CLASS = L"KuroCatOverlayWindowClass";
@@ -1293,6 +1294,23 @@ void applyWindowScaleAndPosition(AppState& app, bool anchorBottomCenter, bool pe
         computeDefaultOrigin(newW, newH, x, y);
     }
 
+    // One-time rescue for users upgrading from v1.7.2 whose cat was parked past a screen edge.
+    bool rescuedFrom172Edge = false;
+    if (app.settings.lastSeenChangelogVersion == "1.7.2") {
+        MONITORINFO mi = {};
+        mi.cbSize = sizeof(mi);
+        HMONITOR mon = MonitorFromPoint(POINT{ x + newW / 2, y + newH / 2 }, MONITOR_DEFAULTTONEAREST);
+        if (mon && GetMonitorInfoW(mon, &mi)) {
+            int cx = std::clamp(x, (int)mi.rcWork.left, std::max((int)mi.rcWork.left, (int)mi.rcWork.right - newW));
+            int cy = std::clamp(y, (int)mi.rcWork.top, std::max((int)mi.rcWork.top, (int)mi.rcWork.bottom - newH));
+            if (cx != x || cy != y) {
+                x = cx;
+                y = cy;
+                rescuedFrom172Edge = true;
+            }
+        }
+    }
+
     bool updateBlockingTopmost = (app.updateWnd && IsWindow(app.updateWnd) && IsWindowVisible(app.updateWnd) && !IsIconic(app.updateWnd));
     bool wantTopmost = app.settings.alwaysOnTop
         && !(app.settings.obsCaptureMode == 1 && app.settings.obsHideDesktop)
@@ -1305,7 +1323,7 @@ void applyWindowScaleAndPosition(AppState& app, bool anchorBottomCenter, bool pe
     }
     setCatClientBounds(app, x, y, newW, newH, insertAfter, SWP_NOACTIVATE);
     app.forceRedraw = true;
-    if (persist) {
+    if (persist || rescuedFrom172Edge) {
         app.settings.posX = x;
         app.settings.posY = y;
         app.settings.saveToRegistry();
@@ -2994,7 +3012,7 @@ static void measureSwitchColumns(HWND win) {
         else labelX = switchX - gap - a;
         // A cell narrower than its column keeps both inside itself.
         labelX = std::max(labelX, it.cellL);
-        switchX = std::clamp(switchX, it.cellL, it.cellR - sw);
+        switchX = std::clamp(switchX, it.cellL, std::max(it.cellL, it.cellR - sw));
         SetPropW(it.h, kSwitchXProp, (HANDLE)(INT_PTR)std::lround(switchX));
         SetPropW(it.h, kSwitchLabelXProp, (HANDLE)(INT_PTR)std::lround(labelX));
     }
@@ -3018,8 +3036,8 @@ static void switchColumns(HWND h, float w, float& sx, float& labelX) {
         sx = (float)(INT_PTR)px - cellLeft;
         labelX = (float)(INT_PTR)GetPropW(h, kSwitchLabelXProp) - cellLeft;
     }
-    sx = std::clamp(sx, 0.0f, w - sw);
-    labelX = std::clamp(labelX, 0.0f, sx - gap);
+    sx = std::clamp(sx, 0.0f, std::max(0.0f, w - sw));
+    labelX = std::clamp(labelX, 0.0f, std::max(0.0f, sx - gap));
 }
 
 // The pill itself in control pixels: the part of a switch that reacts to the pointer (hover, hand
@@ -3756,7 +3774,6 @@ enum CtrlId : int {
     ID_CHK_ANGER,
     ID_CHK_PET,
     ID_CHK_ALWAYS_HUNT,
-    ID_CHK_EDGE_PEEK,
     ID_CHK_BADGES,
     ID_GAMEPAD_COMBO,
     ID_CHK_MOUSE_BADGES,
@@ -3949,7 +3966,6 @@ void rebuildCombosAndSync(AppState& app) {
     setChk(ID_CHK_ANGER, app.settings.enableAnger);
     setChk(ID_CHK_PET, app.settings.petInteraction);
     setChk(ID_CHK_ALWAYS_HUNT, app.settings.alwaysHunt);
-    setChk(ID_CHK_EDGE_PEEK, app.settings.edgePeek);
     setChk(ID_CHK_BADGES, app.settings.showKeyBadges);
     SendDlgItemMessageW(hwnd,ID_GAMEPAD_COMBO,CB_SETCURSEL,app.settings.gamepad.mode,0);
     setChk(ID_CHK_MOUSE_BADGES, app.settings.showMouseBadges);
@@ -4605,11 +4621,6 @@ LRESULT CALLBACK settingsWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
                         app->settings.saveToRegistry();
                         app->forceRedraw = true;
                         break;
-                    case ID_CHK_EDGE_PEEK:
-                        app->settings.edgePeek = isChk(id);
-                        app->settings.saveToRegistry();
-                        app->forceRedraw = true;
-                        break;
                     case ID_CHK_BADGES:
                         app->settings.showKeyBadges = isChk(id);
                         app->settings.saveToRegistry();
@@ -4753,7 +4764,7 @@ void showSettingsWindow(AppState& app) {
     float dpiScale = GetDeviceCaps(screen, LOGPIXELSY) / 96.0f;
     ReleaseDC(nullptr, screen);
 
-    const int W = 520, H = 644;
+    const int W = 520, H = 604;
     // WS_CLIPCHILDREN: when the window repaints itself (a tab switch), its erasing and painting leave
     // the controls alone. Without it the whole content was wiped first and drawn again control by
     // control, which showed as the card going blank for a moment.
@@ -4958,9 +4969,6 @@ void showSettingsWindow(AppState& app) {
                                       std::to_wstring(kKeySoundVolumeLevels[i]) + L"%";
             SendMessageW(purrVolCb, CB_ADDSTRING, 0, (LPARAM)item.c_str());
         }
-        y += dy;
-        addTabCtrl(1, L"BUTTON", tr(L"拖到屏幕边缘时只露头", L"Peek Only the Head at Screen Edges", L"У края экрана видна только голова"),
-                   BS_AUTOCHECKBOX | WS_TABSTOP, xL, y, 440, 22, ID_CHK_EDGE_PEEK);
     }
 
     // --- Tab 2: System ---
@@ -5360,15 +5368,15 @@ void showChangelogWindow(AppState& app) {
         ? (L"Добро пожаловать в KuroCat v" + std::wstring(APP_VERSION))
         : (L"\u6B22\u8FCE\u4F7F\u7528 KuroCat v" + std::wstring(APP_VERSION) + L"\uFF01\u672C\u6B21\u6838\u5FC3\u5347\u7EA7\uFF1A");
     std::wstring body = pickLang(lang,
-        L"• 屏幕贴边扒边与密码框闭眼：拖到屏幕四边外沿会扒住边缘只露眼睛和双前爪（鼠标靠近探头、拖回解锁）；聚焦密码框时自动闭眼并暂停按键动画、键帽气泡、按键音效与击键统计。\n\n"
-        L"• 设置窗口全面重绘 + 系统 SMTC 耳机识别：开关、下拉框与滑块统一自绘外观（浅/深色随系统、离屏防闪烁）；耳机检测结合系统 SMTC 与会话峰值，支持浏览器播放并避免 DAW 空闲误触发。\n\n"
-        L"• 稳定性与输入/音频修复：修复跨不同 DPI 显示器拖拽弹回原屏、Colemak 等自定义键盘布局重复键/提前释放、OBS 隐藏桌面视线与触摸判定、隐藏停呼噜，以及 48 kHz 立体声预填充音频缓冲优化。",
-        L"• Edge Peek & Password Privacy: Drag the cat past any screen edge to cling with eyes and paws peeking out; focusing a password field automatically closes its eyes and pauses key visuals, sounds, and counters.\n\n"
-        L"• Restyled Settings & SMTC Headphone Detection: Unified owner-drawn switches, dropdowns, and sliders with flicker-free painting; headphone detection combines Windows SMTC with per-session audio peaks so browsers work without idle DAW false positives.\n\n"
-        L"• Input, Audio & Multi-DPI Fixes: Fixed snap-back when dragging across different-DPI monitors, duplicate/early-released keys on custom layouts like Colemak, OBS desktop-hide gaze/petting, hidden-state purr silencing, and stereo prefilled waveOut buffering.",
-        L"• Выглядывание из-за края и закрытие глаз на паролях: перетащите кота за край экрана, чтобы он выглядывал лапками и глазами; в полях пароля кот закрывает глаза и ставит на паузу анимацию, звук и счётчик клавиш.\n\n"
-        L"• Обновлённые настройки и наушники через SMTC: единая отрисовка переключателей, списков и ползунков без мерцания; наушники определяются через системный SMTC и пики сессий (работают браузеры без ложных срабатываний DAW).\n\n"
-        L"• Исправления: перетаскивание между мониторами с разным DPI, повторы клавиш на раскладках вроде Colemak, взгляд при скрытии в OBS, отключение мурлыканья при скрытии и стереобуферизация waveOut."
+        L"• 紧急修复与致歉：已移除 v1.7.2 中导致贴边卡死和闪退的「拖到屏幕边缘只露头」功能，给大家带来不便深表歉意；从 v1.7.2 升级时若小猫曾停在屏幕外沿，启动后会自动复位至屏幕内。\n\n"
+        L"• Windows 稳定性与闪退修复：修复 GDI+ 临时离屏位图缓存复用冲突、绘制缓冲在提交桌面窗口前未提前释放以及设置开关窄列下 clamp 越界问题，并新增本地崩溃诊断日志（%LOCALAPPDATA%\\KuroCat\\crash.log）。\n\n"
+        L"• 保留 v1.7.2 核心改进：密码框自动闭眼隐私保护、系统 SMTC 耳机识别、重绘设置界面、跨 DPI 显示器拖拽与自定义键盘布局及音频修复。",
+        L"• Emergency Hotfix & Apology: Removed the experimental Edge Peek feature introduced in v1.7.2 that caused edge-stuck and crash issues—we sincerely apologize for the disruption. Any cat parked past a screen edge in v1.7.2 is automatically returned inside the screen on launch.\n\n"
+        L"• Windows Stability & Crash Fixes: Fixed a GDI+ scratch bitmap cache reuse conflict, scoped offscreen bitmap teardown before UpdateLayeredWindow, fixed switch layout clamp bounds, and added a local crash log (%LOCALAPPDATA%\\KuroCat\\crash.log).\n\n"
+        L"• Kept from v1.7.2: Password-field eye closure, SMTC headphone detection, restyled settings UI, multi-DPI dragging, custom keyboard layout & audio fixes.",
+        L"• Срочное исправление и извинения: удалена экспериментальная функция выглядывания из-за края экрана (v1.7.2), вызывавшая зависания и вылеты; приносим искренние извинения за неудобства. Позиция за краем экрана автоматически возвращается внутрь экрана.\n\n"
+        L"• Исправления стабильности Windows: устранён конфликт переиспользования временных битмапов GDI+, освобождение буфера перед UpdateLayeredWindow и переполнение clamp в настройках, а также добавлен локальный журнал сбоев (%LOCALAPPDATA%\\KuroCat\\crash.log).\n\n"
+        L"• Сохранено из v1.7.2: закрытие глаз на паролях, наушники через SMTC, обновлённые настройки, перетаскивание между мониторами с разным DPI и исправления звука."
     );
     showUpdateResultWindow(
         app, UpdateDialogKind::UpToDate, title, heading, body, false, false,
@@ -6244,191 +6252,6 @@ bool physicsLooksSane(const CatPhysics& p) {
     return true;
 }
 
-static BOOL CALLBACK edgePeekMonitorProc(HMONITOR monitor, HDC, LPRECT, LPARAM param) {
-    MONITORINFO info = {};
-    info.cbSize = sizeof(info);
-    if (!GetMonitorInfoW(monitor, &info)) return TRUE;
-    auto* monitors = reinterpret_cast<std::vector<edgepeek::Monitor>*>(param);
-    edgepeek::Monitor item;
-    item.full = {
-        (float)info.rcMonitor.left, (float)info.rcMonitor.top,
-        (float)(info.rcMonitor.right - info.rcMonitor.left),
-        (float)(info.rcMonitor.bottom - info.rcMonitor.top)
-    };
-    item.work = {
-        (float)info.rcWork.left, (float)info.rcWork.top,
-        (float)(info.rcWork.right - info.rcWork.left),
-        (float)(info.rcWork.bottom - info.rcWork.top)
-    };
-    monitors->push_back(item);
-    return TRUE;
-}
-
-static POINT clampEdgePeekOrigin(AppState& app, POINT origin, bool dragging) {
-    auto clear = [&]() {
-        app.physics.edgePeekTarget = 0.0f;
-        app.physics.edgePeekHangTarget = 0.0f;
-        app.physics.edgePeekHold = false;
-        app.physics.edgePeekEdge = 0;
-        app.physics.edgePeekRevealTarget = 0.0f;
-    };
-    if (!app.settings.edgePeek || app.settings.isEditMode || app.isRotating || app.activeResizeCorner >= 0
-        || app.settings.obsCaptureMode != 0 || app.physics.isSkinSwapping()) {
-        clear();
-        return origin;
-    }
-    const SkinSpec& skin = activeSkin(app);
-    // Edge math always uses the settled pose: the scruff lift only belongs to dragging, and a
-    // pose that shifts 22px on release would break the parked position.
-    edgepeek::HeadSample sample = CatRenderer::edgePeekSample(app.physics, skin);
-    sample.scruff = 0.0f;
-    const edgepeek::CanvasPose pose = edgepeek::poseOf(sample);
-    RECT current = catCanvasRect(app.hwnd);
-    float scale = std::max(0.2f, (float)std::max(1L, current.right - current.left) / CatPhysics::CanvasWidth);
-    // While parked, measure from the parked origin rather than the on-screen one, so a window that
-    // the OS nudged can be told apart from our own parked position.
-    POINT base = origin;
-    if (!dragging && app.physics.edgePeekEdge != 0) {
-        const bool movedOutside = std::abs(origin.x - app.physics.edgePeekLastX) > 3
-                               || std::abs(origin.y - app.physics.edgePeekLastY) > 3;
-        if (!movedOutside) {
-            base.x = app.physics.edgePeekBaseX;
-            base.y = app.physics.edgePeekBaseY;
-        }
-    }
-    float headX = 0.0f, headY = 0.0f;
-    edgepeek::canvasToScreen(pose.anchorX, pose.anchorY, app.settings.flipHorizontal, app.settings.rotationDeg,
-                              (float)base.x, (float)base.y, scale, true, headX, headY);
-    std::vector<edgepeek::Monitor> monitors;
-    EnumDisplayMonitors(nullptr, nullptr, edgePeekMonitorProc, reinterpret_cast<LPARAM>(&monitors));
-    int index = edgepeek::pickMonitor(headX, headY, monitors.data(), (int)monitors.size());
-    if (index < 0) {
-        clear();
-        return origin;
-    }
-    std::vector<edgepeek::ScreenRect> others;
-    for (int i = 0; i < (int)monitors.size(); ++i) {
-        if (i != index) others.push_back(monitors[(size_t)i].full);
-    }
-    edgepeek::PeekQuery query;
-    query.headX = headX;
-    query.headY = headY;
-    // The hang rotation always turns the cat's chin toward the screen edge, so the chin distance
-    // is what meets the edge on every side; the head's width only matters along the edge. Using
-    // clipRx for the horizontal test made the sides latch ~10px early and park off-centre.
-    const bool sideHang = app.physics.edgePeekEdge == edgepeek::kEdgeLeft ||
-                          app.physics.edgePeekEdge == edgepeek::kEdgeRight;
-    query.radiusX = (sideHang ? pose.clipBottom : pose.clipRx) * scale;
-    query.radiusY = (sideHang ? pose.clipRx : pose.clipBottom) * scale;
-    query.work = monitors[(size_t)index].work;
-    query.full = monitors[(size_t)index].full;
-    query.others = others.empty() ? nullptr : others.data();
-    query.otherCount = (int)others.size();
-    query.latchedEdge = app.physics.edgePeekEdge;
-    const edgepeek::PeekResult result = edgepeek::resolve(query);
-
-    // A parked cat props itself up when the cursor comes close. It is a pure content lift in the
-    // renderer: the window and the boundary stay put, so leaning out can never unlock the peek.
-    float reveal = 0.0f;
-    if (result.edge != 0 && !dragging) {
-        const POINT cursor = app.input.lastCursorPos;
-        const float dist = std::hypot((float)cursor.x - result.headX, (float)cursor.y - result.headY);
-        const float nearPx = edgepeek::kRevealNear * scale;
-        const float farPx = edgepeek::kRevealFar * scale;
-        const float raw = farPx > nearPx ? 1.0f - (dist - nearPx) / (farPx - nearPx) : 0.0f;
-        reveal = std::clamp(raw, 0.0f, 1.0f);
-    }
-    app.physics.edgePeekRevealTarget = reveal;
-    app.physics.edgePeekTarget = result.peekTarget;
-    app.physics.edgePeekHangTarget = result.hangDeg;
-    app.physics.edgePeekEdge = result.edge;
-    // The boundary is the real screen edge and the window does not move for the reveal (the drawn
-    // cat props itself up instead), so the cut line stays exactly on the edge.
-    app.physics.edgePeekBoundary = result.boundaryOffset / scale;
-    app.physics.edgePeekHold = !dragging && result.edge != 0;
-
-    app.physics.edgePeekBaseX = base.x + (int)std::lround(result.headX - headX);
-    app.physics.edgePeekBaseY = base.y + (int)std::lround(result.headY - headY);
-    POINT moved = base;
-    moved.x = app.physics.edgePeekBaseX;
-    moved.y = app.physics.edgePeekBaseY;
-    app.physics.edgePeekLastX = moved.x;
-    app.physics.edgePeekLastY = moved.y;
-    if (moved.x != origin.x || moved.y != origin.y) app.forceRedraw = true;
-    return moved;
-}
-
-// GDI+ clips leak for some gradient fills (the keyboard marquee's radial lamp is one), and an
-// unbalanced inner clip would silently re-open the body. Masking the finished DIB instead makes
-// the head-only result exact no matter what the renderer draws.
-static void applyEdgePeekMask(AppState& app, int w, int h) {
-    const float peek = std::clamp(app.physics.edgePeek.value, 0.0f, 1.0f);
-    if (peek <= 0.01f || !app.dibBits || w <= 0 || h <= 0) return;
-    if (app.settings.obsCaptureMode != 0) return;
-    edgepeek::HeadSample sample = CatRenderer::edgePeekSample(app.physics, activeSkin(app));
-    sample.scruff = 0.0f;
-    const edgepeek::CanvasPose pose = edgepeek::poseOf(sample);
-    const float reveal = std::clamp(app.physics.edgePeekReveal.value, 0.0f, 1.0f);
-    const edgepeek::PeekMask mask = edgepeek::peekMask(
-        pose, app.physics.edgePeekEdge, app.physics.edgePeekBoundary,
-        edgepeek::maskEllipseMix(peek, reveal),
-        app.physics.edgePeekPaws.value * (1.0f - reveal),
-        app.physics.edgePeekHang.value);
-    if (!mask.active) return;
-    const float sx = (float)w / CatPhysics::CanvasWidth;
-    const float sy = (float)h / CatPhysics::CanvasHeight;
-    const float featherPx = 1.4f / sx;
-    auto soft = [](float edge0, float edge1, float v) {
-        float t = (v - edge0) / (edge1 - edge0);
-        t = t < 0.0f ? 0.0f : (t > 1.0f ? 1.0f : t);
-        return t * t * (3.0f - 2.0f * t);
-    };
-    auto* base = static_cast<uint8_t*>(app.dibBits);
-    const size_t stride = (size_t)w * 4;
-    for (int y = 0; y < h; ++y) {
-        uint8_t* row = base + (size_t)y * stride;
-        const float canvasY = ((float)y + 0.5f) / sy;
-        for (int x = 0; x < w; ++x) {
-            const Pt local = CatRenderer::canvasPointToCatSpace({((float)x + 0.5f) / sx, canvasY}, app.settings.flipHorizontal, app.settings.rotationDeg);
-            const float px = local.x, py = local.y;
-            // Inside of the screen edge, whichever way that edge faces.
-            const float lineCover = mask.useLine
-                ? soft(-featherPx, featherPx, (px - mask.lineX) * mask.nx + (py - mask.lineY) * mask.ny)
-                : 1.0f;
-            float cover = 0.0f;
-            if (mask.useEllipse) {
-                float u = 0.0f, v = 0.0f;
-                edgepeek::maskLocal(mask, px, py, u, v);
-                const float nu = u / mask.rx;
-                const float nv = (v - mask.offY) / mask.ry;
-                const float dNorm = std::sqrt(nu * nu + nv * nv);
-                cover = std::min(lineCover,
-                                 1.0f - soft(1.0f - featherPx / mask.ry, 1.0f + featherPx / mask.ry, dNorm));
-            } else {
-                cover = lineCover;
-            }
-            // but still clipped by the edge, which is what makes them look hooked over it.
-            if (mask.pawAlpha > 0.01f) {
-                for (int i = 0; i < 2; ++i) {
-                    const float d = std::hypot(px - mask.pawX[i], py - mask.pawY[i]);
-                    const float pawCover = (1.0f - soft(mask.pawR - featherPx, mask.pawR + featherPx, d)) * mask.pawAlpha;
-                    cover = std::max(cover, pawCover * (mask.useLine ? lineCover : 1.0f));
-                }
-            }
-            if (cover >= 0.999f) continue;
-            uint8_t* p = row + (size_t)x * 4;
-            if (cover <= 0.001f) {
-                p[0] = 0; p[1] = 0; p[2] = 0; p[3] = 0;
-                continue;
-            }
-            p[0] = (uint8_t)(p[0] * cover);
-            p[1] = (uint8_t)(p[1] * cover);
-            p[2] = (uint8_t)(p[2] * cover);
-            p[3] = (uint8_t)(p[3] * cover);
-        }
-    }
-}
-
 void tickAndRender(AppState& app) {
     if (!app.isVisible || app.hiddenByFullscreen || !app.hwnd || IsIconic(app.hwnd)) { app.keySound.silencePurr(); return; }
 
@@ -6462,16 +6285,6 @@ void tickAndRender(AppState& app) {
     bool isClassicBuiltIn = (curSkin.id == "builtin:0" || curSkin.id == "builtin:1" || curSkin.id == "builtin:2" || curSkin.id == "builtin:3");
     updateGamepad(app,now,dt,curSkin.supportsGamepad());
     app.physics.setPasswordFieldFocused(app.passwordFocus.isPassword());
-    if (!app.isDragging) {
-        POINT cur = { wr.left, wr.top };
-        POINT next = clampEdgePeekOrigin(app, cur, false);
-        if (next.x != cur.x || next.y != cur.y) {
-            setCatClientBounds(app, next.x, next.y, 0, 0, nullptr, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
-            wr = catCanvasRect(app.hwnd);
-            w = std::max(1, (int)(wr.right - wr.left));
-            h = std::max(1, (int)(wr.bottom - wr.top));
-        }
-    }
     RECT gazeRect = wr;
     if (app.settings.obsCaptureMode == 1 && app.settings.obsHideDesktop) {
         int x = app.settings.posX, y = app.settings.posY;
@@ -6544,7 +6357,7 @@ void tickAndRender(AppState& app) {
                 // so window capture tools never skip or misread the solid green-screen window.
                 bool altHeld = (GetAsyncKeyState(VK_MENU) & 0x8000) != 0;
                 bool holdClickable = app.rButtonDown || app.pendingMenuAfterAlt;
-                const bool overClock = app.timerClockSeconds >= 0 && app.physics.edgePeek.value <= 0.01f
+                const bool overClock = app.timerClockSeconds >= 0
                     && app.timerClockBounds && app.timerClockBounds->contains(rawCp.x, rawCp.y);
                 bool clickThrough = !holdClickable && ((app.settings.fullClickThrough && !altHeld)
                                   || (app.settings.obsCaptureMode != 2 && zone == CatHitZone::None && !overClock));
@@ -6624,7 +6437,7 @@ void tickAndRender(AppState& app) {
     curPose.skinSwapMs = app.physics.isSkinSwapping() ? (int)std::lround(app.physics.skinSwap.elapsed() * 1000.0f) : -1;
 
     const double alarmElapsed = app.timerClockRinging ? focusTimerNow() - app.timerAlarmStarted : -1;
-    const bool clockShaking = app.physics.edgePeek.value <= 0.01f && timer_clock::alarmShakeActive(alarmElapsed);
+    const bool clockShaking = timer_clock::alarmShakeActive(alarmElapsed);
     if (!app.forceRedraw && !clockShaking && !app.timerClockWasShaking && curPose == app.lastRenderedPose) {
         return;
     }
@@ -6636,26 +6449,27 @@ void tickAndRender(AppState& app) {
     if (!app.memDC || !app.dibBits) { app.forceRedraw = true; return; }
     app.timerClockWasShaking = clockShaking;
 
-    Gdiplus::Bitmap bmp(w, h, w * 4, PixelFormat32bppPARGB, static_cast<BYTE*>(app.dibBits));
-    Gdiplus::Graphics g(&bmp);
-    g.Clear(app.settings.obsCaptureMode == 2 ? Gdiplus::Color(255, 0, 255, 0) : Gdiplus::Color(0, 0, 0, 0));
-    g.ScaleTransform((float)w / CatPhysics::CanvasWidth, (float)h / CatPhysics::CanvasHeight);
-    const auto& keyboard = activeKeyboardSkin(app);
-    const bool showClock = app.physics.edgePeek.value <= 0.01f && app.timerClockSeconds >= 0;
-    timer_clock::Grip clockGrip;
-    CatRenderer::draw(g, app.physics, app.settings, curSkin, keyboard, showClock ? &clockGrip : nullptr);
-    app.timerClockBounds.reset();
-    if (showClock) {
-        const float lift = app.physics.scruffDrag.value;
-        const float start = kurorig::TimerClockBeagleCarryStart;
-        const float carry = curSkin.renderStyle == SkinRenderStyle::Beagle ? (lift - start) / (1 - start) : lift;
-        app.timerClockBounds = CatRenderer::drawTimerClock(g, app.settings, keyboard, app.timerClockSeconds, app.timerClockText,
-                                                        carry, clockGrip, app.focusTimer.isBreak(), app.timerClockPaused,
-                                                        alarmElapsed);
-    }
+    {
+        Gdiplus::Bitmap bmp(w, h, w * 4, PixelFormat32bppPARGB, static_cast<BYTE*>(app.dibBits));
+        Gdiplus::Graphics g(&bmp);
+        g.Clear(app.settings.obsCaptureMode == 2 ? Gdiplus::Color(255, 0, 255, 0) : Gdiplus::Color(0, 0, 0, 0));
+        g.ScaleTransform((float)w / CatPhysics::CanvasWidth, (float)h / CatPhysics::CanvasHeight);
+        const auto& keyboard = activeKeyboardSkin(app);
+        const bool showClock = app.timerClockSeconds >= 0;
+        timer_clock::Grip clockGrip;
+        CatRenderer::draw(g, app.physics, app.settings, curSkin, keyboard, showClock ? &clockGrip : nullptr);
+        app.timerClockBounds.reset();
+        if (showClock) {
+            const float lift = app.physics.scruffDrag.value;
+            const float start = kurorig::TimerClockBeagleCarryStart;
+            const float carry = curSkin.renderStyle == SkinRenderStyle::Beagle ? (lift - start) / (1 - start) : lift;
+            app.timerClockBounds = CatRenderer::drawTimerClock(g, app.settings, keyboard, app.timerClockSeconds, app.timerClockText,
+                                                            carry, clockGrip, app.focusTimer.isBreak(), app.timerClockPaused,
+                                                            alarmElapsed);
+        }
 
-    g.Flush(Gdiplus::FlushIntentionSync);
-    applyEdgePeekMask(app, w, h);
+        g.Flush(Gdiplus::FlushIntentionSync);
+    }
     if (app.settings.obsCaptureMode == 2) {
         InvalidateRect(app.hwnd, nullptr, FALSE);
         UpdateWindow(app.hwnd);
@@ -6695,7 +6509,7 @@ double desiredFrameInterval(const AppState& app, double now) {
                   app.physics.petBodyIntensity > 0.05f ||
                   app.physics.isSkinSwapping();
     if (active) return FRAME_INTERVAL; // 60 Hz when active
-    if (app.timerClockRinging && app.physics.edgePeek.value <= 0.01f
+    if (app.timerClockRinging
         && timer_clock::alarmShakeActive(focusTimerNow() - app.timerAlarmStarted)) return 1.0 / 30.0;
     // Keep the headphone animation at 30 Hz after keyboard and mouse input stops (#52).
     if (app.physics.musicIntensity > 0.01f || app.physics.isMusicPlaying) return 1.0 / 30.0;
@@ -6715,7 +6529,7 @@ void renderIfDue(AppState& app) {
 }
 
 static bool clickOnTimerClock(const AppState& app, POINT cursor, const RECT& canvas) {
-    if (app.timerClockSeconds < 0 || !app.timerClockBounds || app.physics.edgePeek.value > 0.01f) return false;
+    if (app.timerClockSeconds < 0 || !app.timerClockBounds) return false;
     const bool altHeld = (GetAsyncKeyState(VK_MENU) & 0x8000) != 0;
     if (app.settings.fullClickThrough && !app.settings.isEditMode && !altHeld) return false;
     const float w = static_cast<float>(std::max(1L, canvas.right - canvas.left));
@@ -7032,9 +6846,6 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                 wr = catCanvasRect(hwnd);
                 int nx = app->dragStartWinOrigin.x + (cur.x - app->dragStartCursor.x);
                 int ny = app->dragStartWinOrigin.y + (cur.y - app->dragStartCursor.y);
-                POINT clamped = clampEdgePeekOrigin(*app, POINT{ nx, ny }, true);
-                nx = clamped.x;
-                ny = clamped.y;
                 float stepDx = (float)(nx - wr.left);
                 float stepDy = (float)(ny - wr.top);
                 float rad = -app->settings.rotationDeg * (3.14159265f / 180.0f);
@@ -7509,7 +7320,60 @@ std::wstring layoutKeyBadge(PhysicalKey key, UINT scanCode) {
 
 } // namespace
 
+static LONG WINAPI kuroCrashFilter(EXCEPTION_POINTERS* ep) {
+    wchar_t localAppData[MAX_PATH] = {};
+    DWORD envLen = GetEnvironmentVariableW(L"LOCALAPPDATA", localAppData, MAX_PATH);
+    if (envLen > 0 && envLen < MAX_PATH - 32) {
+        wchar_t dir[MAX_PATH] = {};
+        std::swprintf(dir, MAX_PATH, L"%ls\\KuroCat", localAppData);
+        CreateDirectoryW(dir, nullptr);
+        wchar_t path[MAX_PATH] = {};
+        std::swprintf(path, MAX_PATH, L"%ls\\KuroCat\\crash.log", localAppData);
+        HANDLE h = CreateFileW(path, FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE,
+                               nullptr, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+        if (h != INVALID_HANDLE_VALUE) {
+            DWORD code = (ep && ep->ExceptionRecord) ? ep->ExceptionRecord->ExceptionCode : 0;
+            void* addr = (ep && ep->ExceptionRecord) ? ep->ExceptionRecord->ExceptionAddress : nullptr;
+            uintptr_t addrVal = reinterpret_cast<uintptr_t>(addr);
+            uintptr_t rva = 0;
+            char modUtf8[128] = "<unknown>";
+            HMODULE mod = nullptr;
+            if (addr && GetModuleHandleExW(
+                    GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                    reinterpret_cast<LPCWSTR>(addr), &mod) && mod) {
+                rva = addrVal - reinterpret_cast<uintptr_t>(mod);
+                wchar_t modPath[MAX_PATH] = {};
+                DWORD modLen = GetModuleFileNameW(mod, modPath, MAX_PATH);
+                if (modLen > 0 && modLen < MAX_PATH) {
+                    const wchar_t* base = modPath;
+                    for (const wchar_t* p = modPath; *p; ++p) {
+                        if (*p == L'\\' || *p == L'/') base = p + 1;
+                    }
+                    int n = WideCharToMultiByte(CP_UTF8, 0, base, -1, modUtf8, (int)sizeof(modUtf8), nullptr, nullptr);
+                    if (n <= 0) lstrcpynA(modUtf8, "<unknown>", (int)sizeof(modUtf8));
+                }
+            }
+            SYSTEMTIME st = {};
+            GetLocalTime(&st);
+            char line[384] = {};
+            int len = std::snprintf(
+                line, sizeof(line),
+                "%04u-%02u-%02u %02u:%02u:%02u.%03u v1.7.3 code=0x%08lX addr=0x%016llX mod=%s rva=0x%llX\r\n",
+                st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond, st.wMilliseconds,
+                static_cast<unsigned long>(code), static_cast<unsigned long long>(addrVal),
+                modUtf8, static_cast<unsigned long long>(rva));
+            if (len > 0) {
+                DWORD written = 0;
+                WriteFile(h, line, static_cast<DWORD>(std::min<size_t>((size_t)len, sizeof(line) - 1)), &written, nullptr);
+            }
+            CloseHandle(h);
+        }
+    }
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+
 int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int) {
+    SetUnhandledExceptionFilter(kuroCrashFilter);
     { // skins carrying a newer minAppVersion are refused with an upgrade hint
         std::wstring v = APP_VERSION;
         SkinSpec::appVersion.assign(v.begin(), v.end());

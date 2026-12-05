@@ -45,7 +45,7 @@
 #include <fcntl.h>
 #include <glib-unix.h>
 
-#define KUROCAT_VERSION_STR "1.7.2"
+#define KUROCAT_VERSION_STR "1.7.3"
 static constexpr const char* APP_VERSION = KUROCAT_VERSION_STR;
 // Other KuroCat builds scan installed binaries for this marker (see readBinaryVersion) to find the
 // newest copy WITHOUT executing it. Always derived from KUROCAT_VERSION_STR.
@@ -126,7 +126,6 @@ struct LinuxApp {
     GtkWidget* setAngerChk = nullptr;
     GtkWidget* setPetChk = nullptr;
     GtkWidget* setAlwaysHuntChk = nullptr;
-    GtkWidget* setEdgePeekChk = nullptr;
     GtkWidget* setBadgesChk = nullptr;
     GtkWidget* setMouseBadgesChk = nullptr;
     GtkWidget* setLegendsChk = nullptr;
@@ -444,19 +443,7 @@ static void updateInputShape(LinuxApp& app) {
     // while the cat head/body & mini keyboard remain interactive for petting, dragging & right-click!
     float s = app.settings.scale;
     cairo_region_t* reg = cairo_region_create();
-    if (app.physics.edgePeek.value > 0.01f) {
-        const int width = std::max(1, (int)std::ceil(CatPhysics::CanvasWidth * s));
-        const int height = std::max(1, (int)std::ceil(CatPhysics::CanvasHeight * s));
-        for (int y = 0; y < height; ++y) {
-            int start = -1;
-            for (int x = 0; x <= width; ++x) {
-                Pt p = CatRenderer::canvasPointToCatSpace({(x + 0.5f) / s, (y + 0.5f) / s}, app.settings.flipHorizontal, app.settings.rotationDeg);
-                bool hit = x < width && CatRenderer::hitTest(p, app.physics, activeSkin(app)) != CatHitZone::None;
-                if (hit && start < 0) start = x;
-                if (!hit && start >= 0) { cairo_rectangle_int_t r{start, y, x - start, 1}; cairo_region_union_rectangle(reg, &r); start = -1; }
-            }
-        }
-    } else     if (std::fabs(app.settings.rotationDeg) > 1.0f) {
+    if (std::fabs(app.settings.rotationDeg) > 1.0f) {
         cairo_rectangle_int_t rotBox = { (int)(28 * s), (int)(24 * s), (int)(304 * s), (int)(272 * s) };
         cairo_region_union_rectangle(reg, &rotBox);
     } else if (activeSkin(app).renderStyle == SkinRenderStyle::Douni || activeSkin(app).renderStyle == SkinRenderStyle::Beagle) {
@@ -487,7 +474,7 @@ static void updateInputShape(LinuxApp& app) {
             cairo_region_union_rectangle(reg, &kbBox);
         }
     }
-    if (app.timerClockSeconds >= 0 && app.timerClockBounds && app.physics.edgePeek.value <= 0.01f) {
+    if (app.timerClockSeconds >= 0 && app.timerClockBounds) {
         const auto& box = *app.timerClockBounds;
         const float sx = app.winW > 0 ? app.winW / static_cast<float>(CatPhysics::CanvasWidth) : s;
         const float sy = app.winH > 0 ? app.winH / static_cast<float>(CatPhysics::CanvasHeight) : s;
@@ -608,6 +595,21 @@ static void applyWindowScaleAndPos(LinuxApp& app, bool anchorBottomCenter) {
         y = oldY + oldH - newH;
     } else if (x == -99999 || y == -99999) {
         getDefaultOrigin(newW, newH, x, y);
+    }
+
+    // One-time rescue for users upgrading from v1.7.2 whose cat was parked past a screen edge.
+    if (app.settings.lastSeenChangelogVersion == "1.7.2") {
+        if (GdkDisplay* dpy = gdk_display_get_default()) {
+            GdkMonitor* mon = gdk_display_get_monitor_at_point(dpy, x + newW / 2, y + newH / 2);
+            if (!mon) mon = gdk_display_get_primary_monitor(dpy);
+            if (!mon) mon = gdk_display_get_monitor(dpy, 0);
+            if (mon) {
+                GdkRectangle geo = {};
+                gdk_monitor_get_workarea(mon, &geo);
+                x = std::clamp(x, geo.x, std::max(geo.x, geo.x + geo.width - newW));
+                y = std::clamp(y, geo.y, std::max(geo.y, geo.y + geo.height - newH));
+            }
+        }
     }
 
     app.settings.posX = x;
@@ -1884,7 +1886,6 @@ static void refreshSettingsWindow(LinuxApp& app) {
     setChk(app.setAngerChk, app.settings.enableAnger);
     setChk(app.setPetChk, app.settings.petInteraction);
     setChk(app.setAlwaysHuntChk, app.settings.alwaysHunt);
-    setChk(app.setEdgePeekChk, app.settings.edgePeek);
     setChk(app.setBadgesChk, app.settings.showKeyBadges);
     setChk(app.setMouseBadgesChk, app.settings.showMouseBadges);
     setChk(app.setLegendsChk, app.settings.showKeyLegends);
@@ -2014,7 +2015,7 @@ static void showSettingsWindow() {
         g_app->settingsWindow = nullptr;
         g_app->setCoatCombo = g_app->setDeleteSkinBtn = g_app->setBatchDeleteSkinBtn = g_app->setSkinsDirLabel = g_app->setResetSkinsDirBtn = g_app->setEyeCombo = g_app->setKbCombo = g_app->setDeleteKbBtn = nullptr;
         g_app->setScaleSlider = g_app->setScaleLabel = g_app->setRotSlider = g_app->setRotLabel = nullptr;
-        g_app->setFlipChk = g_app->setOutlineChk = g_app->setAngerChk = g_app->setPetChk = g_app->setAlwaysHuntChk = g_app->setEdgePeekChk = nullptr;
+        g_app->setFlipChk = g_app->setOutlineChk = g_app->setAngerChk = g_app->setPetChk = g_app->setAlwaysHuntChk = nullptr;
         g_app->setGamepadCombo = nullptr;
         g_app->setBadgesChk = g_app->setMouseBadgesChk = g_app->setLegendsChk = g_app->setMarqueeChk = g_app->setSkinSwapChk = g_app->setLevelKeyboardChk = g_app->setTypingLimbCombo = nullptr;
         g_app->setKeySoundCombo = g_app->setKeySoundVolume = nullptr;
@@ -2334,15 +2335,6 @@ static void showSettingsWindow() {
         }), nullptr);
         gtk_grid_attach(GTK_GRID(g), app.setAlwaysHuntChk, 1, r++, 2, 1);
 
-        app.setEdgePeekChk = gtk_check_button_new_with_label(tr("拖到屏幕边缘时只露头", "Peek Only the Head at Screen Edges", "У края экрана видна только голова"));
-        g_signal_connect(app.setEdgePeekChk, "toggled", G_CALLBACK(+[](GtkToggleButton* b, gpointer) {
-            if (g_app->settingsUpdating) return;
-            g_app->settings.edgePeek = gtk_toggle_button_get_active(b);
-            g_app->settings.save();
-            gtk_widget_queue_draw(g_app->drawArea);
-        }), nullptr);
-        gtk_grid_attach(GTK_GRID(g), app.setEdgePeekChk, 0, r++, 3, 1);
-
         app.setBadgesChk = gtk_check_button_new_with_label(tr("显示按键气泡", "Show Key Badges", "Показывать пузырьки клавиш"));
         g_signal_connect(app.setBadgesChk, "toggled", G_CALLBACK(+[](GtkToggleButton* b, gpointer) {
             if (g_app->settingsUpdating) return;
@@ -2661,15 +2653,15 @@ static void showChangelogDialog() {
     auto tr = [&](const char* zh, const char* eng, const char* ru) -> const char* { return kuro_i18n::pick(lang, zh, eng, ru); };
     std::string heading = std::string(tr("✨ KuroCat v", "✨ What's New in KuroCat v", "✨ Что нового в KuroCat v")) + APP_VERSION + (lang == kuro_i18n::LANG_ZH ? " 更新日志" : "");
     std::string body = tr(
-        "• 屏幕贴边扒边与密码框闭眼：拖到屏幕四边外沿会扒住边缘只露眼睛和双前爪（鼠标靠近探头、拖回解锁）；AT-SPI 识别密码框焦点时自动闭眼并暂停按键动画、键帽气泡、按键音效与击键统计。\n\n"
-        "• MPRIS 浏览器耳机识别与字形回退：任意 MPRIS 正在播放的播放器（含浏览器）均可触发耳机；键帽、手柄气泡与编辑缩放提示缺字时通过 PangoCairo 自动回退系统字体并缓存排版。\n\n"
-        "• Wayland/X11 与性能修复：修复 XWayland 全屏检测 BadWindow 崩溃与桌面光标冻结、OBS 隐藏桌面视线与触摸判定、隐藏停呼噜，以及头部烘焙缓存精简与绘制时变换优化。",
-        "• Edge Peek & Password Privacy: Drag the cat past any screen edge to cling with eyes and paws peeking out; AT-SPI password focus closes the cat's eyes and pauses key visuals, sounds, and counters.\n\n"
-        "• MPRIS Headphone Detection & Font Fallback: Any MPRIS player reporting Playing (including browsers) triggers headphones; missing glyphs in keycap, gamepad, and edit labels now fall back via PangoCairo with layout caching.\n\n"
-        "• Wayland/X11 & Performance Fixes: Fixed XWayland fullscreen BadWindow SIGTRAP crash and desktop cursor freeze, OBS desktop-hide gaze/petting, hidden-state purr silencing, and leaner head bake caching.",
-        "• Выглядывание из-за края и закрытие глаз на паролях: перетащите кота за край экрана, чтобы он выглядывал; при фокусе на поле пароля через AT-SPI кот закрывает глаза и приостанавливает анимацию, звук и счётчик клавиш.\n\n"
-        "• Наушники по MPRIS и подбор шрифтов: наушники включаются для любого плеера MPRIS со статусом Playing (включая браузеры); недостающие символы в подсказках клавиш и геймпада подбираются через PangoCairo с кэшированием.\n\n"
-        "• Исправления Wayland/X11 и оптимизация: устранён краш BadWindow при проверке полноэкранного режима и зависание курсора на рабочем столе, исправлен взгляд при скрытии в OBS, отключение мурлыканья при скрытии и оптимизирован кэш головы."
+        "• 紧急修复与致歉：已移除 v1.7.2 中导致贴边卡死和闪退的「拖到屏幕边缘只露头」功能，给大家带来不便深表歉意；从 v1.7.2 升级时若小猫曾停在屏幕外沿，启动后会自动复位至屏幕内。\n\n"
+        "• 稳定性与防护修复：加固 AT-SPI 密码框焦点事件的 GVariant 类型校验，避免畸形 D-Bus 参数引发崩溃。\n\n"
+        "• 保留 v1.7.2 核心改进：AT-SPI 密码框自动闭眼隐私保护、MPRIS 播放器（含浏览器）耳机识别、PangoCairo 字形回退以及 XWayland/OBS/呼噜声与缓存优化。",
+        "• Emergency Hotfix & Apology: Removed the experimental Edge Peek feature introduced in v1.7.2 that caused edge-stuck and crash issues—we sincerely apologize for the disruption. Any cat parked past a screen edge in v1.7.2 is automatically returned inside the screen on launch.\n\n"
+        "• Stability Hardening: Added strict GVariant type validation for AT-SPI password focus events to guard against malformed D-Bus arguments.\n\n"
+        "• Kept from v1.7.2: AT-SPI password-field eye closure, MPRIS headphone detection (including browsers), PangoCairo glyph fallback, and XWayland/OBS/purr & cache fixes.",
+        "• Срочное исправление и извинения: удалена экспериментальная функция выглядывания из-за края экрана (v1.7.2), вызывавшая зависания и вылеты; приносим искренние извинения за неудобства. Позиция за краем экрана автоматически возвращается внутрь экрана.\n\n"
+        "• Повышение стабильности: усилена проверка типов GVariant в событиях фокуса AT-SPI для защиты от некорректных сообщений D-Bus.\n\n"
+        "• Сохранено из v1.7.2: закрытие глаз на паролях через AT-SPI, наушники по MPRIS (включая браузеры), подбор шрифтов PangoCairo и исправления XWayland/OBS/звука."
     );
     GtkWidget* dlg = gtk_message_dialog_new(
         nullptr, GTK_DIALOG_DESTROY_WITH_PARENT, GTK_MESSAGE_INFO, GTK_BUTTONS_NONE,
@@ -3125,102 +3117,12 @@ static gboolean onDraw(GtkWidget* widget, cairo_t* cr, gpointer) {
     cairo_paint(cr);
     cairo_restore(cr);
 
-    const float peek = g_app ? std::clamp(g_app->physics.edgePeek.value, 0.0f, 1.0f) : 0.0f;
-    if (peek > 0.01f && g_app) {
-        if (g_app->timerClockBounds) {
-            g_app->timerClockBounds.reset();
-            updateInputShape(*g_app);
-        }
-        // Draw the scene offscreen and composite it once through the head ellipse: a clip set on
-        // the GTK context can be reset by nested drawing, so the mask must wrap a single paint.
-        static cairo_surface_t* layer = nullptr;
-        static int layerW = 0, layerH = 0, layerScale = 0;
-        const int backingScale = gtk_widget_get_scale_factor(widget);
-        if (!layer || layerW != w || layerH != h || layerScale != backingScale) {
-            if (layer) cairo_surface_destroy(layer);
-            layer = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, w * backingScale, h * backingScale);
-            cairo_surface_set_device_scale(layer, backingScale, backingScale);
-            layerScale = backingScale;
-            layerW = w;
-            layerH = h;
-        }
-        if (layer && cairo_surface_status(layer) == CAIRO_STATUS_SUCCESS) {
-            cairo_t* lc = cairo_create(layer);
-            cairo_set_operator(lc, CAIRO_OPERATOR_SOURCE);
-            cairo_set_source_rgba(lc, 0.0, 0.0, 0.0, 0.0);
-            cairo_paint(lc);
-            cairo_scale(lc, (double)w / CatPhysics::CanvasWidth, (double)h / CatPhysics::CanvasHeight);
-            CatRenderer::draw(lc, g_app->physics, g_app->settings, activeSkin(*g_app), activeKeyboardSkin(*g_app));
-            cairo_destroy(lc);
-
-            edgepeek::HeadSample peekSample = CatRenderer::edgePeekSample(g_app->physics, activeSkin(*g_app));
-            peekSample.scruff = 0.0f;
-            const edgepeek::CanvasPose pose = edgepeek::poseOf(peekSample);
-            const edgepeek::PeekMask mask = edgepeek::peekMask(
-                pose, g_app->physics.edgePeekEdge, g_app->physics.edgePeekBoundary,
-                edgepeek::maskEllipseMix(peek, g_app->physics.edgePeekReveal.value),
-                g_app->physics.edgePeekPaws.value * (1.0f - std::clamp(g_app->physics.edgePeekReveal.value, 0.0f, 1.0f)),
-                g_app->physics.edgePeekHang.value);
-            cairo_save(cr);
-            cairo_scale(cr, (double)w / CatPhysics::CanvasWidth, (double)h / CatPhysics::CanvasHeight);
-            cairo_matrix_t compositeMatrix;
-            cairo_get_matrix(cr, &compositeMatrix);
-            if (std::fabs(g_app->settings.rotationDeg) > 0.01f) {
-                const double rad = g_app->settings.rotationDeg * 3.141592653589793 / 180.0;
-                const double fit = 1.0 - std::fabs(std::sin(rad)) * 0.14;
-                cairo_translate(cr, 180, 160); cairo_rotate(cr, rad); cairo_scale(cr, fit, fit); cairo_translate(cr, -180, -160);
-            }
-            if (g_app->settings.flipHorizontal) { cairo_translate(cr, 360, 0); cairo_scale(cr, -1, 1); }
-            cairo_new_path(cr);
-            // Visible body: inside the head ellipse plus the two paws. The paws sit outside the
-            // cheek silhouette so they are their own region, and both are then clipped by the edge
-            // half-plane below, which is what trims them into fingers hooked over the ledge.
-            bool bodyRegion = false;
-            if (mask.useEllipse) {
-                cairo_save(cr);
-                cairo_translate(cr, mask.anchorX, mask.anchorY);
-                cairo_rotate(cr, mask.rotationDeg * 3.141592653589793 / 180.0);
-                cairo_translate(cr, -mask.anchorX, -mask.anchorY);
-                cairo_translate(cr, mask.anchorX, mask.anchorY + mask.offY);
-                cairo_scale(cr, std::max(1.0f, mask.rx), std::max(1.0f, mask.ry));
-                cairo_arc(cr, 0.0, 0.0, 1.0, 0.0, 6.283185307179586);
-                cairo_restore(cr);
-                bodyRegion = true;
-            }
-            if (mask.pawAlpha > 0.01f) {
-                for (int i = 0; i < 2; ++i) {
-                    cairo_new_sub_path(cr);
-                    cairo_arc(cr, mask.pawX[i], mask.pawY[i], mask.pawR, 0.0, 6.283185307179586);
-                }
-                bodyRegion = true;
-            }
-            if (!bodyRegion) cairo_rectangle(cr, -1000.0, -1000.0, 4000.0, 4000.0);
-            cairo_clip(cr);
-            if (mask.useLine) {
-                const double L = 400.0;
-                cairo_new_path(cr);
-                if (mask.nx > 0.5f) cairo_rectangle(cr, mask.lineX, mask.lineY - L, L, L * 2.0);
-                else if (mask.nx < -0.5f) cairo_rectangle(cr, mask.lineX - L, mask.lineY - L, L, L * 2.0);
-                else if (mask.ny > 0.5f) cairo_rectangle(cr, mask.lineX - L, mask.lineY, L * 2.0, L);
-                else cairo_rectangle(cr, mask.lineX - L, mask.lineY - L, L * 2.0, L);
-                cairo_clip(cr);
-            }
-            cairo_set_matrix(cr, &compositeMatrix);
-            cairo_scale(cr, (double)CatPhysics::CanvasWidth / w, (double)CatPhysics::CanvasHeight / h);
-            cairo_set_operator(cr, CAIRO_OPERATOR_OVER);
-            cairo_set_source_surface(cr, layer, 0.0, 0.0);
-            cairo_paint(cr);
-            cairo_restore(cr);
-            return FALSE;
-        }
-    }
-
     cairo_save(cr);
     cairo_scale(cr, (double)w / CatPhysics::CanvasWidth, (double)h / CatPhysics::CanvasHeight);
     auto& app = *g_app;
     const auto& skin = activeSkin(app);
     const auto& keyboard = activeKeyboardSkin(app);
-    const bool showClock = peek <= 0.01f && app.timerClockSeconds >= 0;
+    const bool showClock = app.timerClockSeconds >= 0;
     timer_clock::Grip clockGrip;
     CatRenderer::draw(cr, app.physics, app.settings, skin, keyboard, showClock ? &clockGrip : nullptr);
     std::optional<timer_clock::Bounds> clockBounds;
@@ -3265,113 +3167,9 @@ static void dismissEditBoxOnOutsideClick(LinuxApp& app) {
     gtk_widget_queue_draw(app.drawArea);
 }
 
-static void applyEdgePeek(LinuxApp& app, int* gtkX, int* gtkY, bool dragging) {
-    auto clear = [&]() {
-        app.physics.edgePeekTarget = 0.0f;
-        app.physics.edgePeekHangTarget = 0.0f;
-        app.physics.edgePeekHold = false;
-        app.physics.edgePeekEdge = 0;
-        app.physics.edgePeekRevealTarget = 0.0f;
-    };
-    if (!app.window || !app.settings.edgePeek || app.settings.isEditMode || app.isRotating || app.activeResizeCorner >= 0
-        || app.settings.obsCaptureMode != 0 || app.physics.isSkinSwapping()) {
-        clear();
-        return;
-    }
-    const int cursorScale = std::max(1, app.input.cursorUsesX11RootPixels() ? gtk_widget_get_scale_factor(app.window) : 1);
-    const int baseX = gtkX ? *gtkX : app.winX;
-    const int baseY = gtkY ? *gtkY : app.winY;
-    const float drawScale = std::max(0.2f, app.settings.scale * (float)cursorScale);
-    auto sample = CatRenderer::edgePeekSample(app.physics, activeSkin(app));
-    sample.scruff = 0.0f;
-    const edgepeek::CanvasPose pose = edgepeek::poseOf(sample);
-    float headX = 0.0f, headY = 0.0f;
-    edgepeek::canvasToScreen(pose.anchorX, pose.anchorY, app.settings.flipHorizontal, app.settings.rotationDeg,
-                              (float)baseX * cursorScale, (float)baseY * cursorScale, drawScale, true, headX, headY);
-    std::vector<edgepeek::Monitor> monitors;
-    if (GdkDisplay* display = gdk_display_get_default()) {
-        const int count = gdk_display_get_n_monitors(display);
-        for (int i = 0; i < count; ++i) {
-            GdkMonitor* monitor = gdk_display_get_monitor(display, i);
-            if (!monitor) continue;
-            GdkRectangle geo = {}, work = {};
-            gdk_monitor_get_geometry(monitor, &geo);
-            gdk_monitor_get_workarea(monitor, &work);
-            edgepeek::Monitor item;
-            item.full = { (float)geo.x * cursorScale, (float)geo.y * cursorScale,
-                          (float)geo.width * cursorScale, (float)geo.height * cursorScale };
-            item.work = { (float)work.x * cursorScale, (float)work.y * cursorScale,
-                          (float)work.width * cursorScale, (float)work.height * cursorScale };
-            monitors.push_back(item);
-        }
-    }
-    const int index = edgepeek::pickMonitor(headX, headY, monitors.data(), (int)monitors.size());
-    if (index < 0) {
-        clear();
-        return;
-    }
-    std::vector<edgepeek::ScreenRect> others;
-    for (int i = 0; i < (int)monitors.size(); ++i) {
-        if (i != index) others.push_back(monitors[(size_t)i].full);
-    }
-    edgepeek::PeekQuery query;
-    query.headX = headX;
-    query.headY = headY;
-    // The hang rotation always turns the cat's chin toward the screen edge, so the chin distance
-    // is what meets the edge on every side; the head's width only matters along the edge.
-    const bool sideHang = app.physics.edgePeekEdge == edgepeek::kEdgeLeft ||
-                          app.physics.edgePeekEdge == edgepeek::kEdgeRight;
-    query.radiusX = (sideHang ? pose.clipBottom : pose.clipRx) * drawScale;
-    query.radiusY = (sideHang ? pose.clipRx : pose.clipBottom) * drawScale;
-    query.work = monitors[(size_t)index].work;
-    query.full = monitors[(size_t)index].full;
-    query.others = others.empty() ? nullptr : others.data();
-    query.otherCount = (int)others.size();
-    query.latchedEdge = app.physics.edgePeekEdge;
-    const edgepeek::PeekResult result = edgepeek::resolve(query);
-
-    // A parked cat leans out when the cursor comes close. It is a pure visual offset: the latch
-    // keeps testing the parked position, so leaning out can never unlock the peek.
-    float reveal = 0.0f;
-    if (result.edge != 0 && !dragging) {
-        const float dist = std::hypot((float)app.input.lastCursorPos.x - result.headX,
-                                      (float)app.input.lastCursorPos.y - result.headY);
-        const float nearPx = edgepeek::kRevealNear * drawScale;
-        const float farPx = edgepeek::kRevealFar * drawScale;
-        const float raw = farPx > nearPx ? 1.0f - (dist - nearPx) / (farPx - nearPx) : 0.0f;
-        reveal = std::clamp(raw, 0.0f, 1.0f);
-    }
-    app.physics.edgePeekRevealTarget = reveal;
-    app.physics.edgePeekTarget = result.peekTarget;
-    app.physics.edgePeekHangTarget = result.hangDeg;
-    app.physics.edgePeekEdge = result.edge;
-    // The boundary is the real screen edge and the window does not move for the reveal (the drawn
-    // cat props itself up instead), so the cut line stays exactly on the edge.
-    app.physics.edgePeekBoundary = result.boundaryOffset / drawScale;
-    app.physics.edgePeekHold = !dragging && result.edge != 0;
-
-    float dx = 0.0f, dy = 0.0f;
-    edgepeek::originDelta(true, (result.headX - headX), (result.headY - headY), dx, dy);
-    const int gtkDx = (int)std::lround(dx / (float)cursorScale);
-    const int gtkDy = (int)std::lround(dy / (float)cursorScale);
-    const bool shouldMove = gtkDx != 0 || gtkDy != 0;
-    if (!shouldMove) return;
-    if (gtkX && gtkY) {
-        *gtkX += gtkDx;
-        *gtkY += gtkDy;
-    } else {
-        gtk_window_move(GTK_WINDOW(app.window), app.winX + gtkDx, app.winY + gtkDy);
-        app.winX += gtkDx;
-        app.winY += gtkDy;
-        app.settings.posX = app.winX;
-        app.settings.posY = app.winY;
-        app.settings.save();
-    }
-}
-
 static gboolean onButtonPress(GtkWidget*, GdkEventButton* evt, gpointer) {
     auto& app = *g_app;
-    if (evt->button == 1 && app.timerClockSeconds >= 0 && app.timerClockBounds && app.physics.edgePeek.value <= 0.01f
+    if (evt->button == 1 && app.timerClockSeconds >= 0 && app.timerClockBounds
         && app.winW > 0 && app.winH > 0
         && (app.settings.isEditMode || !app.settings.fullClickThrough || app.clickThroughTemporarilyUnlocked)) {
         const auto& box = *app.timerClockBounds;
@@ -3518,7 +3316,6 @@ static gboolean onMotionNotify(GtkWidget*, GdkEventMotion* evt, gpointer) {
         float localDx = dx * c - dy * s;
         float localDy = dx * s + dy * c;
         g_app->physics.setDragging(g_app->settings.enableDragAnimation, g_app->settings.flipHorizontal ? -localDx : localDx, localDy);
-        applyEdgePeek(*g_app, &nx, &ny, true);
         gtk_window_move(GTK_WINDOW(g_app->window), nx, ny);
         return TRUE;
     }
@@ -3952,7 +3749,6 @@ static gboolean onFrameTick(gpointer) {
 
     // Geometry comes from configure-event; re-sync occasionally as a safety net.
     if (now - g_app->lastGeometryRefresh > 3.0) refreshWindowGeometry(*g_app);
-    if (!g_app->isDragging) applyEdgePeek(*g_app, nullptr, nullptr, false);
     // XQueryPointer uses root pixels; the GTK window geometry uses logical units.
     const int cursorScale = g_app->input.cursorUsesX11RootPixels()
         ? gtk_widget_get_scale_factor(g_app->window) : 1;
@@ -4020,24 +3816,7 @@ static gboolean onFrameTick(gpointer) {
                                    g_app->physics.scruffDizzyIntensity.value);
     g_app->physics.skinSwap.update(curSkin, dt, g_app->settings.skinSwapAnimation);
     const bool gamepadPoseChanged = wasHoldingGamepad != g_app->physics.holdsGamepad();
-    // Include the inactive transition so leaving the edge restores the ordinary input region.
-    struct PeekShapeKey {
-        bool active; int edge, peek100, reveal100, hang100; bool flip; int rot10;
-        bool operator!=(const PeekShapeKey& o) const {
-            return active != o.active || edge != o.edge || peek100 != o.peek100
-                || reveal100 != o.reveal100 || hang100 != o.hang100 || flip != o.flip || rot10 != o.rot10;
-        }
-    };
-    const PeekShapeKey peekShapeKey{
-        g_app->physics.edgePeek.value > 0.01f, g_app->physics.edgePeekEdge,
-        (int)std::lround(g_app->physics.edgePeek.value * 100.0f),
-        (int)std::lround(g_app->physics.edgePeekReveal.value * 100.0f),
-        (int)std::lround(g_app->physics.edgePeekHang.value * 100.0f),
-        g_app->settings.flipHorizontal, (int)std::lround(g_app->settings.rotationDeg * 10.0f)
-    };
-    static PeekShapeKey lastPeekShapeKey = peekShapeKey;
-    if (gamepadPoseChanged || peekShapeKey != lastPeekShapeKey) updateInputShape(*g_app);
-    lastPeekShapeKey = peekShapeKey;
+    if (gamepadPoseChanged) updateInputShape(*g_app);
 
     // Idle dirty-check: skip gtk_widget_queue_draw when completely static to achieve 0fps idle redraw.
     struct RenderedPoseSnapshot {
@@ -4073,7 +3852,7 @@ static gboolean onFrameTick(gpointer) {
     const std::string& kbId = activeKeyboardSkin(*g_app).id;
     auto nearEq = [](float a, float b) { return std::fabs(a - b) <= 0.001f; };
 
-    const bool clockShaking = g_app->timerClockRinging && ph.edgePeek.value <= 0.01f
+    const bool clockShaking = g_app->timerClockRinging
         && timer_clock::alarmShakeActive(focusTimerNow() - g_app->timerAlarmStarted);
     const guint want = desiredFrameIntervalMs(*g_app, clockShaking);
     bool dirty = !s_lastDrawn.valid || gamepadPoseChanged || ph.holdsGamepad()

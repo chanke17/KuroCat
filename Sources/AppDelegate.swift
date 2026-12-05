@@ -122,7 +122,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var lastAnnouncedHour: Int = -1
 
     private var currentAppVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.7.2"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.7.3"
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -166,7 +166,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         // Wire dual-layer InputEngine -> CatPhysics
         let engine = InputEngine.shared
-        engine.suppressStats = { [weak self] in self?.overlayWindow.catView.physics.passwordFieldFocused ?? false }
+        engine.suppressStats = { [weak self] in
+            if IsSecureEventInputEnabled() { return true }
+            guard let self else { return false }
+            let now = CACurrentMediaTime()
+            if now - self.lastPasswordFocusCheck >= 0.05 {
+                self.updatePasswordFocus(now: now, minInterval: 0.05)
+            }
+            return self.overlayWindow.catView.physics.passwordFieldFocused
+        }
         engine.onKeyDown = { [weak self] key, nativeCode in
             DispatchQueue.main.async {
                 guard let self else { return }
@@ -684,7 +692,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let focusedElementQuery = AXUIElementCreateSystemWide()
     private var lastPasswordFocusCheck: CFTimeInterval = -.infinity
 
-    private func updatePasswordFocus(now: CFTimeInterval) {
+    private func updatePasswordFocus(now: CFTimeInterval, minInterval: CFTimeInterval = 0.15) {
         let physics = overlayWindow.catView.physics
         // Native secure fields can turn on Secure Event Input and withhold key events entirely.
         if IsSecureEventInputEnabled() {
@@ -692,7 +700,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             lastPasswordFocusCheck = -.infinity
             return
         }
-        guard now - lastPasswordFocusCheck >= 0.15 else { return }
+        guard now - lastPasswordFocusCheck >= minInterval else { return }
         lastPasswordFocusCheck = now
         var focused: CFTypeRef?
         var subrole: CFTypeRef?
@@ -730,7 +738,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let wasHoldingGamepad = physics.holdsGamepad
         updateGamepad(physics: physics, dt: dt, supportsGamepad: skin.supportsGamepad)
         let input = InputEngine.shared
-        overlayWindow.catView.syncEdgePeek(proposedOrigin: nil)
         let windowFrame = overlayWindow.frame
         let physicsFrame = overlayWindow.physicsFrameInScreen
         let previousMouseMoveTime = input.lastMouseMoveTime
@@ -1977,9 +1984,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         CatSettings.shared.lastSeenChangelogVersion = currentAppVersion
         let title = L("KuroCat v\(currentAppVersion) 更新日志", "What's New in KuroCat v\(currentAppVersion)", "Что нового в KuroCat v\(currentAppVersion)")
         let message = L(
-            "• 屏幕贴边扒边：把小猫拖到屏幕四边外沿会自动扒住边缘、只露眼睛和双前爪，鼠标靠近会悄悄探头，拖回即可解锁（设置 → 互动可关闭）。\n\n• 密码框安全输入闭眼：输入密码时小猫自动闭眼，并暂停敲键动画、键帽气泡、按键音效与今日击键统计，保护隐私。\n\n• 系统「正在播放」耳机识别：macOS 改用 Now Playing（支持浏览器与汽水音乐、无权限弹窗），不再被 GarageBand / Logic 空闲音频引擎误触发戴耳机。\n\n• 体验与稳定性修复：隐藏或屏幕休眠时自动停呼噜、优化按键变体与音频引擎重试退避。",
-            "• Edge Peek: Drag the cat past any screen edge to cling with only its eyes and paws peeking out; hover near the edge to peek further and drag back to release (configurable in Settings → Interaction).\n\n• Password-Field Eye Closure: Automatically closes the cat's eyes and pauses typing animations, keycap bubbles, key sounds, and keystroke counters while a password field is focused.\n\n• System Now Playing Headphone Detection: Uses macOS Now Playing (works with browsers & Soda Music, no extra permissions) and stops DAWs like GarageBand/Logic from triggering headphones while idle.\n\n• Reliability & Audio Fixes: Stops purr when hidden or display sleeps, rotates key-sound variants without back-to-back repeats, and adds audio engine retry backoff.",
-            "• Выглядывание из-за края экрана: перетащите кота за любой край экрана, чтобы он цеплялся лапками и выглядывал глазами; при наведении он приподнимается (можно отключить в Настройки → Взаимодействие).\n\n• Закрытие глаз в полях пароля: при вводе пароля кот закрывает глаза и приостанавливает анимацию клавиш, подсказки, звук и подсчёт нажатий.\n\n• Наушники по системному Now Playing: работает с браузерами и Soda Music без лишних разрешений и не срабатывает на простаивающие DAW вроде GarageBand / Logic.\n\n• Исправления: отключение мурлыканья при скрытии и сне экрана, разнообразие вариантов звука клавиш и повторный запуск аудиодвижка с паузой."
+            "• 紧急热修与致歉：为避免部分用户拖拽至屏幕边缘时出现卡在边缘无法拉出或闪退的情况，本次紧急移除 v1.7.2 实验性「屏幕贴边扒边只露头」功能，给大家带来不便深表歉意；从 v1.7.2 升级时若小猫曾停在屏幕外沿，启动后会自动复位至屏幕内。\n\n• 稳定性与渲染修复：修复系统媒体状态监听管道读取与 EOF 处理异常，以及比格犬皮肤在翻转/旋转下的图形状态泄漏与密码框统计时序。\n\n• 保留 v1.7.2 核心改进：密码框自动闭眼隐私保护、系统 Now Playing 耳机识别（支持浏览器与汽水音乐，排除 DAW 空闲误触发）及音效/呼噜声可靠性修复。",
+            "• Emergency Hotfix & Apology: Removed the experimental Edge Peek feature introduced in v1.7.2 that caused edge-stuck and crash issues—we sincerely apologize for the disruption. Any cat parked at an edge in v1.7.2 is automatically brought back inside the screen on launch.\n\n• Stability & Rendering Fixes: Hardened Now Playing pipe reading/EOF cleanup, fixed a Beagle skin graphics state leak under flip/rotation, and closed a password-field stats timing gap.\n\n• Kept from v1.7.2: Password-field eye closure, macOS Now Playing headphone detection (browsers & Soda Music without idle DAW false positives), and key-sound/purr reliability fixes.",
+            "• Срочное исправление и извинения: удалена экспериментальная функция выглядывания из-за края экрана (v1.7.2), вызывавшая зависания и вылеты; приносим искренние извинения за неудобства. Позиция у края экрана автоматически возвращается внутрь экрана.\n\n• Стабильность и рендеринг: усилена работа канала Now Playing и завершение потока (EOF), исправлена утечка графического состояния для скина бигля при отражении/повороте и синхронизация подсчёта нажатий в полях пароля.\n\n• Сохранено из v1.7.2: закрытие глаз в полях пароля, наушники по Now Playing (браузеры и Soda Music без ложных срабатываний DAW) и исправления звука."
         )
         presentNonModalUpdatePrompt(
             title: title,

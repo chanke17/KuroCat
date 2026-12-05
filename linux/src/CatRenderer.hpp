@@ -244,38 +244,7 @@ inline const SkinSpec& builtInSkin(CatCoatTheme coat) {
 
 class CatRenderer {
 public:
-    static edgepeek::HeadSample edgePeekSample(const CatPhysics& physics, const SkinSpec& skin) {
-        edgepeek::HeadSample s;
-        s.douniLike = skin.renderStyle == SkinRenderStyle::Douni || skin.renderStyle == SkinRenderStyle::Beagle;
-        s.scruff = std::clamp(physics.scruffDrag.value, 0.0f, 1.0f);
-        s.loaf = std::clamp(physics.douniLoafBlend.value, 0.0f, 1.0f);
-        s.headScale = skin.shape.headScale;
-        s.cheek = skin.shape.cheekFullness;
-        s.earSize = skin.shape.earSize;
-        s.headphones = physics.musicIntensity > 0.02f;
-        s.seatX = CatPhysics::SeatAnchor.x;
-        s.bodyShiftX = physics.bodyShiftX.value;
-        s.headOffsetY = physics.headOffsetY.value;
-        s.headLift = buildOf(skin).headLift;
-        return s;
-    }
-
     static CatHitZone hitTest(Pt p, const CatPhysics& physics, const SkinSpec& skin) {
-        // Match hit testing to the mask the renderer actually applied, so whatever is left visible
-        // on screen — the eye band while parked, the propped-up chest while revealed — is grabbable.
-        if (physics.edgePeek.value > 0.01f) {
-            edgepeek::HeadSample sample = edgePeekSample(physics, skin);
-            sample.scruff = 0.0f;
-            const edgepeek::CanvasPose pose = edgepeek::poseOf(sample);
-            const float reveal = std::clamp(physics.edgePeekReveal.value, 0.0f, 1.0f);
-            const edgepeek::PeekMask mask = edgepeek::peekMask(
-                pose, physics.edgePeekEdge, physics.edgePeekBoundary,
-                edgepeek::maskEllipseMix(physics.edgePeek.value, reveal),
-                std::clamp(physics.edgePeekPaws.value, 0.0f, 1.0f) * (1.0f - reveal),
-                physics.edgePeekHang.value);
-            if (mask.active && edgepeek::maskContains(mask, p.x, p.y)) return CatHitZone::Head;
-            return CatHitZone::None;
-        }
         if (skin.renderStyle == SkinRenderStyle::Douni || skin.renderStyle == SkinRenderStyle::Beagle) {
             float loaf = std::clamp(physics.douniLoafBlend.value, 0.0f, 1.0f);
             float loafS = loaf * loaf * (3.0f - 2.0f * loaf);
@@ -395,18 +364,6 @@ public:
         }
         cairo_set_antialias(cr, CAIRO_ANTIALIAS_BEST);
 
-        // The head-only mask is applied to the finished layer (see onDraw), but the upside-down pose
-        // on the top edge and the quarter turn on the sides are content rotations, so they live here.
-        bool peekHang = false;
-        if (physics.edgePeek.value > 0.01f && std::fabs(physics.edgePeekHang.value) > 0.05f) {
-            const edgepeek::CanvasPose pose = edgepeek::poseOf(edgePeekSample(physics, skin));
-            cairo_save(cr);
-            cairo_translate(cr, pose.anchorX, pose.anchorY);
-            cairo_rotate(cr, (double)physics.edgePeekHang.value * (PI / 180.0));
-            cairo_translate(cr, -pose.anchorX, -pose.anchorY);
-            peekHang = true;
-        }
-
         float scruff = std::clamp(physics.scruffDrag.value, 0.0f, 1.0f);
         float lie = std::clamp(physics.lieIntensity.value, 0.0f, 1.0f);
         float dizzy = std::clamp(physics.dizzyIntensity.value, 0.0f, 1.0f);
@@ -416,7 +373,6 @@ public:
             if (!physics.floatingKeycaps.empty()) {
                 drawFloatingKeycaps(cr, physics, settings.flipHorizontal);
             }
-            if (peekHang) cairo_restore(cr);
             cairo_restore(cr);
             if (settings.isEditMode) {
                 drawEditOverlay(cr, settings.scale, settings.rotationDeg, settings.flipHorizontal);
@@ -429,7 +385,6 @@ public:
             if (!physics.floatingKeycaps.empty()) {
                 drawFloatingKeycaps(cr, physics, settings.flipHorizontal);
             }
-            if (peekHang) cairo_restore(cr);
             cairo_restore(cr);
             if (settings.isEditMode) {
                 drawEditOverlay(cr, settings.scale, settings.rotationDeg, settings.flipHorizontal);
@@ -446,7 +401,6 @@ public:
             if (!physics.floatingKeycaps.empty()) {
                 drawFloatingKeycaps(cr, physics, settings.flipHorizontal);
             }
-            if (peekHang) cairo_restore(cr);
             cairo_restore(cr);
             if (settings.isEditMode) {
                 drawEditOverlay(cr, settings.scale, settings.rotationDeg, settings.flipHorizontal);
@@ -473,7 +427,6 @@ public:
         } else {
             drawStandardCatAndEffects(cr, physics, settings, skin, true);
         }
-        if (peekHang) cairo_restore(cr);
         cairo_restore(cr);
 
         if (settings.isEditMode) {
@@ -495,10 +448,7 @@ public:
         float preWobble = std::clamp((dizzy - 0.12f) / 0.38f, 0.0f, 1.0f) * (1.0f - dizzyFall);
 
         float seatX = CatPhysics::SeatAnchor.x + physics.bodyShiftX.value;
-        // Peeking: the cat props itself up out of the hole, but the desk props and the boundary do
-        // not move, so only the drawn cat rises and the front paws stay hooked on the ledge.
-        const float peekLift = edgePeekLift(physics);
-        float seatY = CatPhysics::SeatAnchor.y - scruff * 22.0f + lieS * 10.0f - peekLift;
+        float seatY = CatPhysics::SeatAnchor.y - scruff * 22.0f + lieS * 10.0f;
         float fallAngle = -dizzyFall * 1.46f + std::sin(physics.time * 9.5f) * 0.16f * preWobble;
         float fallShiftX = dizzyFall * 56.0f;
         float fallShiftY = dizzyFall * 20.0f;
@@ -507,7 +457,7 @@ public:
 
         Pt headCenter = {
             seatX + physics.bodyTilt.value * 36.0f + physics.headYaw.value * kurorig::HeadShiftPerYaw - lieS * 4.0f,
-            126.0f + buildOf(skin).headLift + sharedSleepHead - scruff * 22.0f + physics.headOffsetY.value + physics.headPitch.value * 4.8f + breath * 1.1f + lieS * 60.0f - peekLift
+            126.0f + buildOf(skin).headLift + sharedSleepHead - scruff * 22.0f + physics.headOffsetY.value + physics.headPitch.value * 4.8f + breath * 1.1f + lieS * 60.0f
         };
 
         const bool holdingGamepad = skin.supportsGamepad() && physics.holdsGamepad();
@@ -586,10 +536,6 @@ public:
         }
 
         drawHeadFeatures(cr, headCenter, physics, settings.eyeTheme, skin, 0.0, 0.0, settings.overrideSkinIris);
-        // The ledge grip is drawn over the head: the paws hook over the edge, in front of the chin.
-        if (edgePeekGripAmount(physics) > 0.001f) {
-            drawFrontPaws(cr, seatX, seatY, breath, physics, skin, false, true);
-        }
         if (!skin.decorations.empty()) {
             drawDecorations(cr, seatX, seatY, headCenter, physics, skin, nullptr, nullptr,
                             anchorBit(SkinAnchorPoint::Face) | anchorBit(SkinAnchorPoint::HeadTop));
@@ -4182,24 +4128,7 @@ private:
 
     // MARK: - Front Paws
 
-    /// How far the two front legs have moved from the mouse/keyboard onto the screen edge, eased
-    /// by the same spring that drives the peek. One pair of legs, one continuous pose.
-    static float edgePeekGripAmount(const CatPhysics& physics) {
-        if (physics.edgePeekEdge == 0) return 0.0f;
-        return std::clamp(physics.edgePeekPaws.value, 0.0f, 1.0f);
-    }
-
-    /// How far the drawn cat props itself up out of the hole while the cursor is close. The window
-    /// and the desk props do not move, so the paws stay on the ledge and the body never slides out.
-    static float edgePeekLift(const CatPhysics& physics) {
-        if (physics.edgePeekEdge == 0) return 0.0f;
-        return edgepeek::revealLift(physics.edgePeekReveal.value);
-    }
-
-    static void drawFrontPaws(cairo_t* cr, float seatX, float seatY, float breath, const CatPhysics& physics, const SkinSpec& skin, bool outlineOnly = false, bool overlay = false) {
-        // While gripping the ledge the paws sit on the eye line, so the head would cover them.
-        // Skip the normal pass and redraw the same legs on top of the head (overlay).
-        if (edgePeekGripAmount(physics) > 0.001f && !overlay) return;
+    static void drawFrontPaws(cairo_t* cr, float seatX, float seatY, float breath, const CatPhysics& physics, const SkinSpec& skin, bool outlineOnly = false) {
         Pt lPos = physics.leftPaw.point();
         Pt rPos = physics.rightPaw.point();
         const bool gamepad = skin.supportsGamepad() && physics.holdsGamepad();
@@ -4212,23 +4141,6 @@ private:
         }
         float lDist = std::hypot(lPos.x - CatPhysics::LeftPawRest.x, lPos.y - CatPhysics::LeftPawRest.y);
         float rDist = std::hypot(rPos.x - CatPhysics::RightPawRest.x, rPos.y - CatPhysics::RightPawRest.y);
-
-        // Peeking: the cat plants the same two front legs on the screen edge instead of swapping
-        // in another pair, so the pose morphs continuously and the hands always belong to the cat.
-        const float grip = edgePeekGripAmount(physics);
-        if (grip > 0.001f) {
-            edgepeek::HeadSample hs = edgePeekSample(physics, skin);
-            hs.scruff = 0.0f;
-            const edgepeek::CanvasPose pose = edgepeek::poseOf(hs);
-            // The ledge is always "below the chin" in the cat's own frame: the renderer hangs the
-            // whole drawing by the peek angle, so the boundary is on that side on every edge and
-            // the paws stay planted on it while the reveal lifts the body.
-            const float ledgeY = pose.anchorY + std::fabs(physics.edgePeekBoundary) - edgepeek::kPawRadius * 0.25f;
-            const Pt lLedge{ pose.anchorX - edgepeek::kPawOffset, ledgeY };
-            const Pt rLedge{ pose.anchorX + edgepeek::kPawOffset, ledgeY };
-            lPos = { lPos.x + (lLedge.x - lPos.x) * grip, lPos.y + (lLedge.y - lPos.y) * grip };
-            rPos = { rPos.x + (rLedge.x - rPos.x) * grip, rPos.y + (rLedge.y - rPos.y) * grip };
-        }
 
         const Build& b = buildOf(skin);
         float bw = skin.shape.bodyWidth;
@@ -4263,7 +4175,7 @@ private:
         float idleBotY = std::max(std::max(lIdleTop.y, rIdleTop.y) + 14.0f, (seatY + 12.0f + (armLen - 1.0f) * 16.0f) + lieS * 12.0f);
         float elbowFlare = (armLen - 1.0f) * 18.0f;
 
-        if (edgePeekGripAmount(physics) <= 0.001f && (gamepad ? physics.gamepad.leftLift < 0.055f : (lDist < 6.0f && !physics.leftPawOnMouse && !physics.leftPawTyping))) {
+        if (gamepad ? physics.gamepad.leftLift < 0.055f : (lDist < 6.0f && !physics.leftPawOnMouse && !physics.leftPawTyping)) {
             if (lieS < 0.78f) {
                 cairo_save(cr);
                 if (!outlineOnly && idleAlpha < 0.995) cairo_push_group(cr);
@@ -4277,7 +4189,7 @@ private:
             drawLimb(cr, lSh, mid, lPos, limbStartW, limbEndW, false, 0.78f, skin, true, outlineOnly);
         }
 
-        if (edgePeekGripAmount(physics) <= 0.001f && (gamepad ? physics.gamepad.rightLift < 0.055f : (rDist < 6.0f && !physics.rightPawTyping))) {
+        if (gamepad ? physics.gamepad.rightLift < 0.055f : (rDist < 6.0f && !physics.rightPawTyping)) {
             if (lieS < 0.78f) {
                 cairo_save(cr);
                 if (!outlineOnly && idleAlpha < 0.995) cairo_push_group(cr);

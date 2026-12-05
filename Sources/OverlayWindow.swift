@@ -315,7 +315,7 @@ final class CatCanvasView: NSView {
 
     func timerClockNeedsAnimationFrame() -> Bool {
         let elapsed = timerAlarmStarted.map { FocusTimer.now() - $0 } ?? -1
-        let shaking = physics.edgePeek.value <= 0.01 && CatRenderer.alarmShakeProgress(elapsed: elapsed) < 1
+        let shaking = CatRenderer.alarmShakeProgress(elapsed: elapsed) < 1
         let needsFrame = shaking || timerClockWasShaking
         timerClockWasShaking = shaking
         return needsFrame
@@ -406,7 +406,7 @@ final class CatCanvasView: NSView {
     private func drawTimerAndToast(in ctx: CGContext, settings: CatSettings, mouth: CGPoint? = nil) {
         let oldBounds = timerClockBounds
         timerClockBounds = nil
-        if let timerClockSeconds, physics.edgePeek.value <= 0.01 {
+        if let timerClockSeconds {
             let alarmLabel = timerAlarmStarted != nil ? L("点击停止", "Click to stop", "Нажмите: стоп") : nil
             let lift = physics.scruffDrag.value
             let beagleStart = KuroRig.timerClockBeagleCarryStart
@@ -471,7 +471,7 @@ final class CatCanvasView: NSView {
 
     private func hitsTimerClock(at point: CGPoint) -> Bool {
         let settings = CatSettings.shared
-        guard timerClockSeconds != nil, physics.edgePeek.value <= 0.01,
+        guard timerClockSeconds != nil,
               settings.isEditMode || !settings.fullClickThrough || NSEvent.modifierFlags.contains(.option) else { return false }
         return timerClockBounds?.contains(point) == true
     }
@@ -718,11 +718,10 @@ final class CatCanvasView: NSView {
         guard isDragging else { return }
         let prevX = win.frame.origin.x
         let prevY = win.frame.origin.y
-        let followed = CGPoint(
+        let newOrigin = CGPoint(
             x: dragStartWindowOrigin.x + (currentScreenPt.x - dragStartScreenPt.x),
             y: dragStartWindowOrigin.y + (currentScreenPt.y - dragStartScreenPt.y)
         )
-        let newOrigin = syncEdgePeek(proposedOrigin: followed) ?? followed
         let rawDx = newOrigin.x - prevX
         let rawDy = -(newOrigin.y - prevY)
         // Transform world drag velocity into cat-local orientation so trailing inertia matches world motion at any angle!
@@ -731,99 +730,6 @@ final class CatCanvasView: NSView {
         let localDy = rawDx * sin(rad) + rawDy * cos(rad)
         physics.setDragging(true, dragDx: CatSettings.shared.flipHorizontal ? -localDx : localDx, dragDy: localDy)
         win.setFrameOrigin(newOrigin)
-    }
-
-    /// Keeps the head inside the work area when it is dragged onto an outer screen edge.
-    /// Pass the drag's proposed window origin while dragging. Pass nil from the frame tick.
-    @discardableResult
-    func syncEdgePeek(proposedOrigin: CGPoint?) -> CGPoint? {
-        guard let win = window else { return proposedOrigin }
-        let settings = CatSettings.shared
-        let suppressed = !settings.edgePeek || settings.isEditMode || isRotating || activeResizeCorner >= 0
-            || settings.obsCaptureMode != 0 || physics.skinSwap != nil
-        if suppressed {
-            physics.edgePeekTarget = 0
-            physics.edgePeekHangTarget = 0
-            physics.edgePeekHold = false
-            physics.edgePeekEdge = 0
-            physics.edgePeekRevealTarget = 0
-            return proposedOrigin
-        }
-        var origin = proposedOrigin ?? win.frame.origin
-        if proposedOrigin == nil, physics.edgePeekEdge != 0,
-           hypot(origin.x - physics.edgePeekLast.x, origin.y - physics.edgePeekLast.y) <= 3 {
-            origin = physics.edgePeekBase
-        }
-        let scale = max(0.2, win.frame.width / CatPhysics.canvasSize.width)
-        let canvasTop = origin.y + win.frame.height - CatCanvasView.contentTopInset * scale
-        var sample = CatRenderer.edgePeekSample(physics: physics, skin: settings.activeSkin)
-        sample.scruff = 0
-        let pose = EdgePeek.poseOf(sample)
-        let head = EdgePeek.canvasToScreen(
-            anchorX: pose.anchorX, anchorY: pose.anchorY,
-            flip: settings.flipHorizontal, rotationDeg: settings.rotationDeg,
-            originX: origin.x, originY: -canvasTop, scale: scale, yDown: true)
-        let monitors: [EdgePeek.Monitor] = NSScreen.screens.map { screen in
-            func down(_ r: CGRect) -> EdgePeek.ScreenRect {
-                EdgePeek.ScreenRect(x: r.minX, y: -(r.maxY), w: r.width, h: r.height)
-            }
-            return EdgePeek.Monitor(full: down(screen.frame), work: down(screen.visibleFrame))
-        }
-        let idx = EdgePeek.pickMonitor(head.x, head.y, monitors)
-        if idx < 0 {
-            physics.edgePeekTarget = 0
-            physics.edgePeekHangTarget = 0
-            physics.edgePeekHold = false
-            physics.edgePeekEdge = 0
-            physics.edgePeekRevealTarget = 0
-            return proposedOrigin
-        }
-        var others: [EdgePeek.ScreenRect] = []
-        for (i, mon) in monitors.enumerated() where i != idx { others.append(mon.full) }
-        var query = EdgePeek.PeekQuery()
-        query.headX = head.x
-        query.headY = head.y
-        // The hang rotation always turns the cat's chin toward the screen edge, so the chin
-        // distance is what meets the edge on every side; the head's width only matters along it.
-        let sideHang = physics.edgePeekEdge == EdgePeek.edgeLeft || physics.edgePeekEdge == EdgePeek.edgeRight
-        query.radiusX = (sideHang ? pose.clipBottom : pose.clipRx) * scale
-        query.radiusY = (sideHang ? pose.clipRx : pose.clipBottom) * scale
-        query.work = monitors[idx].work
-        query.full = monitors[idx].full
-        query.others = others
-        query.latchedEdge = physics.edgePeekEdge
-        let result = EdgePeek.resolve(query)
-        // A parked cat leans out when the cursor comes close. It is a pure visual offset: the
-        // latch keeps testing the parked position, so leaning out can never unlock the peek.
-        var reveal: CGFloat = 0
-        if result.edge != 0, !isDragging {
-            let cursor = InputEngine.shared.lastMouseLocation
-            let dist = hypot(cursor.x - result.headX, -cursor.y - result.headY)
-            let nearPx = EdgePeek.revealNear * scale
-            let farPx = EdgePeek.revealFar * scale
-            reveal = farPx > nearPx ? min(1, max(0, 1 - (dist - nearPx) / (farPx - nearPx))) : 0
-        }
-        physics.edgePeekRevealTarget = reveal
-        physics.edgePeekTarget = result.peekTarget
-        physics.edgePeekHangTarget = result.hangDeg
-        physics.edgePeekEdge = result.edge
-        // The boundary is the real screen edge and the window does not move for the reveal (the
-        // drawn cat props itself up instead), so the cut line stays exactly on the edge.
-        physics.edgePeekBoundary = result.boundaryOffset / scale
-        physics.edgePeekHold = !isDragging && result.edge != 0
-        let delta = EdgePeek.originDelta(yDown: false,
-                                         headDx: result.headX - head.x,
-                                         headDy: result.headY - head.y)
-        let moved = CGPoint(x: origin.x + delta.x, y: origin.y + delta.y)
-        if proposedOrigin != nil { return moved }
-        physics.edgePeekBase = moved
-        physics.edgePeekLast = moved
-        if hypot(delta.x, delta.y) > 0.5 {
-            win.setFrameOrigin(moved)
-            UserDefaults.standard.set(Double(moved.x), forKey: "KuroCat.PosX")
-            UserDefaults.standard.set(Double(moved.y), forKey: "KuroCat.PosY")
-        }
-        return nil
     }
 
     override func mouseUp(with event: NSEvent) {
@@ -1128,7 +1034,17 @@ final class OverlayWindow: NSPanel {
             let saved = CGPoint(x: x, y: y)
             // Ensure saved origin is still on a connected display
             let rect = CGRect(origin: saved, size: size)
-            if NSScreen.screens.contains(where: { $0.frame.intersects(rect) }) {
+            if let screen = NSScreen.screens.first(where: { $0.frame.intersects(rect) }) {
+                if CatSettings.shared.lastSeenChangelogVersion == "1.7.2" {
+                    let vis = screen.visibleFrame
+                    let clampedX = min(max(saved.x, vis.minX), max(vis.minX, vis.maxX - size.width))
+                    let clampedY = min(max(saved.y, vis.minY), max(vis.minY, vis.maxY - size.height))
+                    if clampedX != saved.x || clampedY != saved.y {
+                        d.set(Double(clampedX), forKey: "KuroCat.PosX")
+                        d.set(Double(clampedY), forKey: "KuroCat.PosY")
+                    }
+                    return CGPoint(x: clampedX, y: clampedY)
+                }
                 return saved
             }
         }
@@ -1727,7 +1643,6 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     private var flipSwitch: KuroSwitchControl?
     private var angerSwitch: KuroSwitchControl?
     private var alwaysHuntSwitch: KuroSwitchControl?
-    private var edgePeekSwitch: KuroSwitchControl?
     private var dragAnimSwitch: KuroSwitchControl?
     private var badgesSwitch: KuroSwitchControl?
     private var mouseBadgesSwitch: KuroSwitchControl?
@@ -1800,7 +1715,6 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         purrPopup = nil; purrSlider = nil; purrValLabel = nil
         levelKeyboardSwitch = nil; fullscreenOverlaySwitch = nil; clickThroughSwitch = nil
         autoHideSwitch = nil; autoHeadphonesSwitch = nil; obsHideSwitch = nil
-        edgePeekSwitch = nil
         autoStartSwitch = nil; hourlySwitch = nil
         rotSlider = nil; rotValLabel = nil; scaleSlider = nil; scaleValLabel = nil
     }
@@ -2085,7 +1999,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
                 skinSwapSwitch = swapSw
             }
         } else if activeTab == 1 {
-            addCard(rows: 18) { card, rh in
+            addCard(rows: 17) { card, rh in
                 card.addSubview(makeLabel(tr("拎起拖拽动画", "Scruff-Drag Lift Animation", "Анимация «за шкирку» при перетаскивании"), yPos: 3, width: 360))
                 let dragSw = makeSwitch(s.enableDragAnimation, action: #selector(onToggleDragAnim), yPos: 3)
                 card.addSubview(dragSw); dragAnimSwitch = dragSw
@@ -2263,12 +2177,6 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
                 pVolVal.alignment = .right
                 pVolVal.frame = NSRect(x: 416, y: pVolRow + 11, width: 48, height: 18)
                 card.addSubview(pVolVal); purrValLabel = pVolVal
-                addRowDivider(card, yPos: pVolRow + rh)
-
-                let edgeRow = pVolRow + rh
-                card.addSubview(makeLabel(tr("拖到屏幕边缘时只露头", "Peek Only the Head at Screen Edges", "У края экрана видна только голова"), yPos: edgeRow, width: 360))
-                let edgeSw = makeSwitch(s.edgePeek, action: #selector(onToggleEdgePeek), yPos: edgeRow)
-                card.addSubview(edgeSw); edgePeekSwitch = edgeSw
             }
         } else {
             addCard(rows: 9) { card, rh in
@@ -2654,11 +2562,6 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
 
     @objc private func onToggleAlwaysHunt() {
         CatSettings.shared.alwaysHunt = (alwaysHuntSwitch?.isOn == true)
-        onSettingsChanged?()
-    }
-
-    @objc private func onToggleEdgePeek() {
-        CatSettings.shared.edgePeek = (edgePeekSwitch?.isOn == true)
         onSettingsChanged?()
     }
 

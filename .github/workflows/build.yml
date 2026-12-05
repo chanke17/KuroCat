@@ -129,8 +129,6 @@ jobs:
       - name: Test keyboard sound synthesis (shared/KeySound.hpp)
         run: c++ -std=c++17 -O2 -Wall -Wextra -I shared tests/key-sound/key_sound_test.cpp -o "$RUNNER_TEMP/key_sound_test" && "$RUNNER_TEMP/key_sound_test"
 
-      - name: Test edge peek placement (shared/EdgePeek.hpp)
-        run: c++ -std=c++17 -O2 -Wall -Wextra -I shared tests/edge-peek/edge_peek_test.cpp -o "$RUNNER_TEMP/edge_peek_test" && "$RUNNER_TEMP/edge_peek_test"
       - name: Test music-player fallback list (shared/music-players.json -> generated blocks)
         run: python3 scripts/gen-music-players.py --check && c++ -std=c++17 -O2 -Wall -Wextra -I shared tests/music-players/music_players_test.cpp -o "$RUNNER_TEMP/music_players_test" && "$RUNNER_TEMP/music_players_test"
 
