@@ -97,7 +97,60 @@ constexpr GamepadShape GamepadShapes[] = {
     {0xA0A7BD, false, 4, 1, {{4, {-47.0f, 6.4f, 1.7f, 1.7f}}}},
     {0xA0A7BD, false, 4, 1, {{4, {45.3f, 6.4f, 1.7f, 1.7f}}}},
 };
+
+constexpr float TimerClockX = 305.0f;
+constexpr float TimerClockY = 222.0f;
+constexpr float TimerClockHeight = 22.0f;
+constexpr float TimerClockAnalogueSize = 37.0f;
+constexpr float TimerClockCarryScale = 0.82f;
+constexpr float TimerClockHandleHeight = 10.0f;
+constexpr float TimerClockMouthY = 13.4f;
+constexpr float TimerClockDouniMouthY = 83.0f;
+constexpr float TimerClockBeagleMouthY = 70.0f;
+constexpr float TimerClockCarryTop = 0.16f;
+constexpr float TimerClockCarryFull = 0.76f;
+constexpr float TimerClockBeagleCarryStart = 0.4f;
+constexpr float TimerClockAlarmShakeInterval = 1.4f;
+constexpr float TimerClockAlarmShakeDuration = 0.55f;
+constexpr float TimerClockAlarmShakeX = 3.2f;
+constexpr float TimerClockAlarmShakeY = 1.3f;
+constexpr float TimerClockAlarmLabelWidth = 101.0f;
+constexpr float TimerClockAlarmLabelHeight = 15.0f;
+constexpr float TimerClockAlarmLabelGap = 3.0f;
+constexpr float TimerClockAlarmLabelFont = 10.0f;
+constexpr float TimerClockTreatWidth = 8.0f;
+constexpr float TimerClockTreatHeight = 5.0f;
+constexpr float TimerClockBreakFishStart = 4.0f;
+constexpr float TimerClockBreakFishGap = 10.5f;
+constexpr float TimerClockBreakFishBaseGap = 8.0f;
+constexpr float TimerClockBreakBadgeHeight = 12.0f;
+constexpr float TimerClockBreakBadgeFont = 8.5f;
+constexpr float TimerClockBreakKeyboardLeft = 101.0f;
+constexpr float TimerClockBreakKeyboardRight = 290.0f;
+constexpr float TimerClockBreakKeyboardTop = 236.0f;
+constexpr float TimerClockBreakKeyboardBottom = 303.0f;
+constexpr float TimerClockBreakItemsRise = 23.0f;
+constexpr float TimerClockBreakItemsRotationClearance = 33.0f;
+constexpr float TimerClockDigitWidth = 6.2f;
+constexpr float TimerClockDigitHeight = 13.0f;
+constexpr float TimerClockDigitGap = 1.3f;
+constexpr float TimerClockColonWidth = 2.0f;
+constexpr float TimerClockPadding = 4.6f;
+constexpr float TimerClockRadius = 4.0f;
+constexpr float TimerClockSegmentWidth = 1.4f;
+constexpr unsigned TimerClockDigitMasks[] = {63, 6, 91, 79, 102, 109, 125, 7, 127, 111};
 // </rig:generated>
+
+inline void timerClockCenter(bool flipped, float rotationDegrees, float& x, float& y, float rise = 0) {
+    const float centerX = CanvasWidth / 2, centerY = CanvasHeight / 2;
+    const float dx = (TimerClockX - centerX) * (flipped ? -1.0f : 1.0f);
+    const float dy = TimerClockY - rise - centerY;
+    const float angle = rotationDegrees * (3.14159265f / 180.0f);
+    const float fit = 1.0f - std::abs(std::sin(angle)) * 0.14f;
+    x = centerX + fit * (dx * std::cos(angle) - dy * std::sin(angle));
+    y = centerY + fit * (dx * std::sin(angle) + dy * std::cos(angle));
+}
+
 
 struct Vec2 { float x, y; };
 

@@ -52,7 +52,10 @@ inline std::wstring pickLang(int lang, const std::wstring& zh, const std::wstrin
     }
 }
 
+#include "../../shared/FocusTimer.hpp"
+
 struct CatSettings {
+    PomodoroSettings pomodoro;
     kuropad::Preferences gamepad;
     bool showKeyBadges = true;
     bool showMouseBadges = true;
@@ -85,6 +88,8 @@ struct CatSettings {
 
     bool showsKeyboardMarquee() const { return keyboardMarquee && obsCaptureMode != 2; }
     bool fullClickThrough = false;
+    bool timerAlarmMuted = false;
+    bool timerAnalogue = false;
     bool alwaysOnTop = true;
     bool runAsAdmin = false; // relaunch elevated so keys typed into admin-level apps/games are visible (UIPI)
     float scale = 1.0f;
@@ -131,6 +136,10 @@ struct CatSettings {
         keySoundVolume   = std::clamp(static_cast<int>(readDword(L"KeySoundVolume", 60)), 0, 100);
         purrMode         = std::clamp(static_cast<int>(readDword(L"PurrMode", 1)), 0, 2);
         purrVolume       = std::clamp(static_cast<int>(readDword(L"PurrVolume", 55)), 0, 100);
+        pomodoro.focusMinutes = static_cast<int>(std::clamp(readDword(L"PomodoroFocusMinutes", 25), DWORD(1), DWORD(PomodoroSettings::maxPhaseMinutes)));
+        pomodoro.shortBreakMinutes = static_cast<int>(std::clamp(readDword(L"PomodoroShortBreakMinutes", 5), DWORD(1), DWORD(PomodoroSettings::maxPhaseMinutes)));
+        pomodoro.longBreakMinutes = static_cast<int>(std::clamp(readDword(L"PomodoroLongBreakMinutes", 15), DWORD(1), DWORD(PomodoroSettings::maxPhaseMinutes)));
+        pomodoro.rounds = static_cast<int>(std::clamp(readDword(L"PomodoroRounds", 4), DWORD(1), DWORD(PomodoroSettings::maxRounds)));
         skinSwapAnimation = readDword(L"SkinSwapAnimation", 1) != 0;
         levelKeyboard    = readDword(L"LevelKeyboard", 1) != 0;
         KeyboardLayout::levelKeyboard() = levelKeyboard;
@@ -163,6 +172,8 @@ struct CatSettings {
         }
         petInteraction   = readDword(L"PetInteraction", 1) != 0;
         alwaysHunt       = readDword(L"AlwaysHunt", 0) != 0;
+        timerAlarmMuted = readDword(L"TimerAlarmMuted", 0) != 0;
+        timerAnalogue = readDword(L"TimerAnalogue", 0) != 0;
         fullClickThrough = readDword(L"FullClickThrough", 0) != 0;
         alwaysOnTop      = readDword(L"AlwaysOnTop", 1) != 0;
         runAsAdmin       = readDword(L"RunAsAdmin", 0) != 0;
@@ -238,6 +249,10 @@ struct CatSettings {
         writeDword(L"KeySoundVolume", static_cast<DWORD>(keySoundVolume));
         writeDword(L"PurrMode", static_cast<DWORD>(purrMode));
         writeDword(L"PurrVolume", static_cast<DWORD>(purrVolume));
+        writeDword(L"PomodoroFocusMinutes", static_cast<DWORD>(pomodoro.focusMinutes));
+        writeDword(L"PomodoroShortBreakMinutes", static_cast<DWORD>(pomodoro.shortBreakMinutes));
+        writeDword(L"PomodoroLongBreakMinutes", static_cast<DWORD>(pomodoro.longBreakMinutes));
+        writeDword(L"PomodoroRounds", static_cast<DWORD>(pomodoro.rounds));
         writeDword(L"SkinSwapAnimation", skinSwapAnimation ? 1 : 0);
         writeDword(L"LevelKeyboard", levelKeyboard ? 1 : 0);
         writeDword(L"OBSCaptureMode", (DWORD)obsCaptureMode);
@@ -259,6 +274,8 @@ struct CatSettings {
         writeDword(L"LanguageEnglish", language == UI_LANG_EN ? 1 : 0);
         writeDword(L"PetInteraction", petInteraction ? 1 : 0);
         writeDword(L"AlwaysHunt", alwaysHunt ? 1 : 0);
+        writeDword(L"TimerAlarmMuted", timerAlarmMuted ? 1 : 0);
+        writeDword(L"TimerAnalogue", timerAnalogue ? 1 : 0);
         writeDword(L"FullClickThrough", fullClickThrough ? 1 : 0);
         writeDword(L"AlwaysOnTop", alwaysOnTop ? 1 : 0);
         writeDword(L"RunAsAdmin", runAsAdmin ? 1 : 0);

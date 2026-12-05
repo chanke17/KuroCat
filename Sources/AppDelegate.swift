@@ -1,5 +1,6 @@
 import Foundation
 import AppKit
+import AVFoundation
 import CoreAudio
 import CryptoKit
 import Security
@@ -84,6 +85,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var skinManagerWindow: SkinBatchDeleteWindowController?
     private var updatePromptController: UpdatePromptWindowController?
 
+    private lazy var focusTimerMenu = FocusTimerMenu(
+        presentAlert: { [weak self] alert in self?.runModalAlert(alert) ?? .abort },
+        displayClock: { [weak self] seconds, isBreak, paused, ringing in
+            self?.overlayWindow?.catView.updateTimerClock(seconds: seconds, isBreak: isBreak, paused: paused, ringing: ringing)
+        },
+        meow: { [weak self] play in
+            KeySoundEngine.shared.setTimerAlarmActive(play)
+            if play {
+                self?.timerMeow?.currentTime = 0
+                self?.timerMeow?.play()
+            } else {
+                self?.timerMeow?.stop()
+            }
+        },
+        notify: { [weak self] message in
+            guard let self, self.isPetVisible, self.overlayWindow.isVisible,
+                  !self.hiddenByFullscreen else { return }
+            self.overlayWindow.catView.showToast(text: message)
+            self.wakeToActive(immediateRedraw: true)
+        },
+        redrawClock: { [weak self] in self?.overlayWindow?.catView.needsDisplay = true }
+    )
+
+    private lazy var timerMeow: AVAudioPlayer? = {
+        guard let url = Bundle.main.url(forResource: "TimerMeow", withExtension: "inc"),
+              let encoded = try? Data(contentsOf: url),
+              let wav = Data(base64Encoded: encoded, options: .ignoreUnknownCharacters),
+              let player = try? AVAudioPlayer(data: wav, fileTypeHint: AVFileType.wav.rawValue) else { return nil }
+        player.volume = 0.75
+        return player
+    }()
+
     // MARK: - Hourly Announcement
     private var minuteTimer: Timer?
     private var lastAnnouncedHour: Int = -1
@@ -114,6 +147,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
 
         let catView = overlayWindow.catView
+        catView.onTimerClockClick = { [weak self] count in self?.focusTimerMenu.handleClockClick(count: count) }
         catView.onRequestPermission = { [weak self] in
             self?.openInputMonitoringSettings()
         }
@@ -746,10 +780,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             || physics.scruffDizzyIntensity.value > 0.02 || physics.mousePressMiddle.value > 0.02
             || wasYawning || physics.isYawning
             || (!isAsleep && (wasBlinking || physics.isBlinking || physics.musicIntensity > 0.01))
+        let clockNeedsFrame = view.timerClockNeedsAnimationFrame()
         let isActive = now - lastDirectInput < 0.8 || !input.activeKeys.isEmpty || physics.gamepad.keys != 0
             || mouseStartedMoving || mouseNearPet
             || input.leftMouseDown || input.rightMouseDown || input.otherMouseDown
             || view.isDraggingOrResizing || hasMotion
+            || clockNeedsFrame
             || wasToastActive || view.toastActive  // hourly toast animates at full rate
 
         let desiredCadence: RenderCadence = isActive ? .active : (isAsleep ? .asleep : .idle)
@@ -821,6 +857,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let visItem = NSMenuItem(title: isPetVisible ? tr("隐藏桌宠", "Hide Pet", "Скрыть питомца") : tr("显示桌宠", "Show Pet", "Показать питомца"), action: #selector(toggleVisibility), keyEquivalent: "")
         visItem.target = self
         menu.addItem(visItem)
+
+        menu.addItem(focusTimerMenu.makeItem())
 
         // Quick Cat Skin switcher submenu
         let coatMenu = NSMenu()

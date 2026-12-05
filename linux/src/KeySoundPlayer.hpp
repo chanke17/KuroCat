@@ -6,7 +6,7 @@
 // The device is opened on the first sound and closed again after a short idle period.
 #pragma once
 
-#include "../../shared/KeySound.hpp"
+#include "../../shared/TimerMeow.hpp"
 
 #include <atomic>
 #include <chrono>
@@ -74,6 +74,15 @@ public:
         if (gain <= 1e-5f) return;
         mixer_.triggerPurrPreview(gain);
         wakeAudio();
+    }
+
+    void playTimerMeow() {
+        mixer_.setTimerMeow(keysound::timerMeowClip());
+        wakeAudio();
+    }
+
+    void stopTimerMeow() {
+        mixer_.setTimerMeow(nullptr);
     }
 
     void keyDown(bool wide) { play(true, wide); }

@@ -18,6 +18,7 @@
 #include "../../shared/CoatPatterns.hpp"
 #include "../../shared/SkinSpec.hpp"
 #include "../../shared/Rig.hpp"
+#include "../../shared/TimerClock.hpp"
 #include "../../shared/PartTextureWarp.hpp"
 #include "../../shared/GamepadTail.hpp"
 #include "../../shared/KeyboardSkinSpec.hpp"
@@ -417,7 +418,7 @@ public:
     // True while draw() re-enters itself to paint the seated pose underneath a fading scruff-lift pose.
     static bool& seatedOnlyPass() { static bool v = false; return v; }
 
-    static void draw(Gdiplus::Graphics& g, const CatPhysics& physics, const CatSettings& settings, const SkinSpec& skin, const KeyboardSkinSpec& kbSkin) {
+    static void draw(Gdiplus::Graphics& g, const CatPhysics& physics, const CatSettings& settings, const SkinSpec& skin, const KeyboardSkinSpec& kbSkin, timer_clock::Grip* clockGrip = nullptr) {
         using namespace Gdiplus;
         whiteOutlineEnabled() = settings.whiteOutline;
         Matrix baseMatrix;
@@ -455,7 +456,7 @@ public:
         float dizzy = std::clamp(physics.dizzyIntensity.value, 0.0f, 1.0f);
 
         if (skin.renderStyle == SkinRenderStyle::Beagle) {
-            drawBeagleScene(g, physics, skin, kbSkin, settings);
+            drawBeagleScene(g, physics, skin, kbSkin, settings, clockGrip);
             if (!physics.floatingKeycaps.empty()) {
                 drawFloatingKeycaps(g, physics, settings.flipHorizontal);
             }
@@ -467,7 +468,7 @@ public:
         }
 
         if (skin.renderStyle == SkinRenderStyle::Douni) {
-            drawDouniScene(g, physics, skin, kbSkin, settings.eyeTheme, settings.showsKeyboardMarquee(), settings.flipHorizontal);
+            drawDouniScene(g, physics, skin, kbSkin, settings.eyeTheme, settings.showsKeyboardMarquee(), settings.flipHorizontal, clockGrip);
             if (!physics.floatingKeycaps.empty()) {
                 drawFloatingKeycaps(g, physics, settings.flipHorizontal);
             }
@@ -483,7 +484,7 @@ public:
         if (scruff > 0.005f) {
             drawNativeScruffDragCat(g, physics, skin, settings.eyeTheme, kbSkin, settings.keyboardTheme,
                                     settings.showKeyLegends, settings.showsKeyboardMarquee(), settings.overrideSkinIris, scruff,
-                                    settings.flipHorizontal);
+                                    settings.flipHorizontal, clockGrip);
             if (!physics.floatingKeycaps.empty()) {
                 drawFloatingKeycaps(g, physics, settings.flipHorizontal);
             }
@@ -757,6 +758,82 @@ public:
         PointF dest[3] = { PointF(x, y), PointF(x + w, y), PointF(x, y + h) };
         g.DrawImage(&layer, dest, 3, 0.0f, 0.0f, (REAL)bw, (REAL)bh, UnitPixel, &ia);
         g.Restore(st);
+    }
+
+    static timer_clock::Bounds drawTimerClock(Gdiplus::Graphics& g, const CatSettings& settings, const KeyboardSkinSpec& skin,
+                                               int seconds, std::string_view text, float lift, timer_clock::Grip mouth,
+                                               bool isBreak, bool paused, double alarmElapsed) {
+        using namespace Gdiplus;
+        using namespace kurorig;
+        const bool analogue = settings.timerAnalogue;
+        const float width = analogue ? TimerClockAnalogueSize : timer_clock::widthFor(text);
+        const float height = analogue ? TimerClockAnalogueSize : TimerClockHeight;
+        const auto place = timer_clock::placement(settings.flipHorizontal, settings.rotationDeg, lift, mouth, height);
+        const auto state = g.Save();
+        g.TranslateTransform(place.x, place.y);
+        g.ScaleTransform(place.scale, place.scale);
+        const auto nativeColor = [](SkinColor c) {
+            return Color(static_cast<BYTE>(c.r * 255), static_cast<BYTE>(c.g * 255), static_cast<BYTE>(c.b * 255));
+        };
+        const auto box = [&](float x, float y, float w, float h, float radius, SkinColor color) {
+            GraphicsPath path;
+            addRoundedRect(path, x, y, w, h, radius);
+            SolidBrush brush(nativeColor(color));
+            g.FillPath(&brush, &path);
+        };
+        const auto ellipse = [&](float x, float y, float w, float h, SkinColor color) {
+            SolidBrush brush(nativeColor(color));
+            g.FillEllipse(&brush, x, y, w, h);
+        };
+        const auto line = [&](float x1, float y1, float x2, float y2, float weight, SkinColor color) {
+            Pen pen(nativeColor(color), weight);
+            pen.SetStartCap(LineCapRound);
+            pen.SetEndCap(LineCapRound);
+            g.DrawLine(&pen, x1, y1, x2, y2);
+        };
+        bool fishAtBase = false;
+        if (isBreak) {
+            const auto props = timer_clock::breakItemsPlacement(place, settings.flipHorizontal, settings.rotationDeg, lift, mouth, height);
+            fishAtBase = props.x == place.x && props.y == place.y;
+            const auto propState = g.Save();
+            g.TranslateTransform((props.x - place.x) / place.scale, (props.y - place.y) / place.scale);
+            timer_clock::drawBreakItems(height, settings.flipHorizontal, line, ellipse);
+            g.Restore(propState);
+        }
+        const auto palette = timer_clock::palette(skin, paused);
+        const bool shaking = alarmElapsed >= 0;
+        const auto shake = timer_clock::alarmShake(shaking ? alarmElapsed : -1, place.carry);
+        const bool moving = shake.x != 0 || shake.y != 0;
+        const auto caseState = moving ? g.Save() : 0;
+        if (moving) g.TranslateTransform(shake.x, shake.y);
+        timer_clock::drawCase(width, height, analogue, place.carry, palette, box, ellipse);
+        if (analogue) timer_clock::drawAnalogue(seconds, palette, line, ellipse);
+        else timer_clock::drawDigits(text, width, palette, box);
+        if (moving) g.Restore(caseState);
+
+        float labelWidth = 0;
+        bool labelAbove = false;
+        const float labelHeight = isBreak ? TimerClockBreakBadgeHeight : TimerClockAlarmLabelHeight;
+        if (shaking || isBreak) {
+            const wchar_t* label = isBreak
+                ? pickLang(settings.language, L"摸鱼时间", L"Break time", L"Перерыв")
+                : pickLang(settings.language, L"点击停止", L"Click to stop", L"Нажмите: стоп");
+            FontFamily family(L"Segoe UI");
+            Font font(&family, isBreak ? TimerClockBreakBadgeFont : TimerClockAlarmLabelFont, FontStyleBold, UnitPixel);
+            RectF textBounds;
+            g.MeasureString(label, -1, &font, PointF(0, 0), &textBounds);
+            labelWidth = std::min(TimerClockAlarmLabelWidth, textBounds.Width + (isBreak ? 10.0f : 12.0f));
+            labelAbove = isBreak && (fishAtBase || timer_clock::breakLabelAbove(place, height, labelWidth, settings.flipHorizontal, settings.rotationDeg));
+            const float y = place.labelY(height, labelHeight, labelAbove);
+            box(-labelWidth / 2, y, labelWidth, labelHeight, labelHeight / 2, palette.base);
+            SolidBrush brush(nativeColor(palette.accent));
+            StringFormat format;
+            format.SetAlignment(StringAlignmentCenter);
+            format.SetLineAlignment(StringAlignmentCenter);
+            g.DrawString(label, -1, &font, RectF(-labelWidth / 2, y, labelWidth, labelHeight), &format, &brush);
+        }
+        g.Restore(state);
+        return place.bounds(width, height, labelWidth, labelHeight, labelAbove, shaking);
     }
 
     static void drawGamepad(Gdiplus::Graphics& g, float seatX, const CatPhysics& physics, bool outline) {
@@ -4807,7 +4884,7 @@ private:
     }
 
     static void drawBeagleScene(Gdiplus::Graphics& g, const CatPhysics& physics, const SkinSpec& skin,
-                                const KeyboardSkinSpec& kbSkin, const CatSettings& settings) {
+                                const KeyboardSkinSpec& kbSkin, const CatSettings& settings, timer_clock::Grip* clockGrip = nullptr) {
         using namespace Gdiplus;
         using namespace beagle_atlas;
         EyeColorTheme eyeTheme = settings.eyeTheme;
@@ -4949,6 +5026,10 @@ private:
             drawBeagleSpritePivot(g, atlas, SP_LIFT_HIND_PAW, 122*S, 47*S, 0.5f, 0.10f, S, legSwing * 0.85f);
             drawBeagleSpritePivot(g, atlas, SP_LIFT_FRONT_PAW, -39*S, 42*S, 0.5f, 0.10f, S, legSwing);
             drawBeagleSpritePivot(g, atlas, SP_LIFT_FRONT_PAW, 40*S, 42*S, 0.5f, 0.10f, S, -legSwing * 0.92f);
+            if (clockGrip) {
+                *clockGrip = kurorig::Vec2{static_cast<float>(hx - 28*S),
+                                           static_cast<float>(hy + kurorig::TimerClockBeagleMouthY * S)};
+            }
             drawBeagleSpritePivot(g, atlas, SP_EAR_R, -70*S, -61*S, 0.5f, 0.10f, S, 0.11f + earSwing);
             drawBeagleSprite(g, atlas, SP_HEAD, 0, 0, S);
             drawFace(g, 0, 0, S, 4);
@@ -5084,7 +5165,7 @@ private:
         const KeyboardSkinSpec& kbSkin,
         EyeColorTheme eyeTheme,
         bool marquee,
-        bool flipped = false
+        bool flipped = false, timer_clock::Grip* clockGrip = nullptr
     ) {
         using namespace Gdiplus;
         float scruff = std::clamp(physics.scruffDrag.value, 0.0f, 1.0f);
@@ -5113,7 +5194,11 @@ private:
             // Smoothly lift out of her resting seat instead of snapping into place!
             GraphicsState ds = g.Save();
             g.TranslateTransform((1.0f - scruffS) * 40.0f * (1.0f - loafS), (1.0f - scruffS) * 30.0f);
-            drawVideo1DragCatInCanvas(g, physics, skin, eyeTheme, scruff);
+            drawVideo1DragCatInCanvas(g, physics, skin, eyeTheme, scruff, clockGrip);
+            if (clockGrip && *clockGrip) {
+                (**clockGrip).x += static_cast<float>((1 - scruffS) * 40 * (1 - loafS));
+                (**clockGrip).y += static_cast<float>((1 - scruffS) * 30);
+            }
             g.Restore(ds);
             return;
         }
@@ -5171,7 +5256,7 @@ private:
         const CatPhysics& physics,
         const SkinSpec& skin,
         EyeColorTheme eyeTheme,
-        float lift
+        float lift, timer_clock::Grip* clockGrip = nullptr
     ) {
         using namespace Gdiplus;
         float liftS = smoothstep(0.0f, 1.0f, lift);
@@ -5194,7 +5279,11 @@ private:
             float ty = 68.0f - liftS * 22.0f + physics.scruffSwingY.value * 8.0f + std::sin(physics.time * 3.8f) * 2.5f * (1.0f - startleTarget);
             lg.TranslateTransform(tx, ty);
             lg.ScaleTransform(scale, scale);
-            drawVideo1DragInSpace(lg, physics, skin, eyeTheme, startleTarget, swing);
+            drawVideo1DragInSpace(lg, physics, skin, eyeTheme, startleTarget, swing, clockGrip);
+            if (clockGrip && *clockGrip) {
+                (**clockGrip).x = static_cast<float>(tx + (**clockGrip).x * scale);
+                (**clockGrip).y = static_cast<float>(ty + (**clockGrip).y * scale);
+            }
             lg.Restore(st);
         });
     }
@@ -5384,7 +5473,7 @@ private:
         const SkinSpec& skin,
         EyeColorTheme eyeTheme,
         float startle,
-        float swing
+        float swing, timer_clock::Grip* clockGrip = nullptr
     ) {
         using namespace Gdiplus;
         (void)physics;
@@ -5411,6 +5500,10 @@ private:
         // Interpolated head coordinates: v1_06 (s=0) <-> v1_05 (s=1)
         float headCX = lerpF(400.0f, 380.0f, s);
         float headCY = lerpF(236.0f, 333.0f, s);
+        if (clockGrip) {
+            *clockGrip = kurorig::Vec2{static_cast<float>(headCX - 8),
+                                       static_cast<float>(headCY + lerpF(-12.0f, 0.0f, s) + kurorig::TimerClockDouniMouthY)};
+        }
         constexpr float headRX = 292.0f;
         float headRY = lerpF(148.0f, 149.0f, s);
         float headTopY = headCY - headRY;
@@ -7481,7 +7574,7 @@ private:
         bool keyboardMarquee,
         bool overrideSkinIris,
         float lift,
-        bool flipped = false
+        bool flipped = false, timer_clock::Grip* clockGrip = nullptr
     ) {
         using namespace Gdiplus;
         float liftS = smoothstep(0.0f, 1.0f, lift);
@@ -8206,6 +8299,14 @@ private:
             }
 
             // 5. Native KuroCat Face Features (normal authentic almond eyes — no round bug-eyes!)
+            if (clockGrip) {
+                const Pt projected = projectHead3D(0, kurorig::TimerClockMouthY, 28.8f,
+                    physics.headYaw.value * kurorig::YawPerUnit, physics.headPitch.value * kurorig::PitchPerUnit);
+                const Pt local = {headCenter.x + projected.x * hs, headCenter.y + projected.y * hs};
+                const auto mouth = rot(local, headCenter, physics.headTilt.value);
+                const auto grip = rot(mouth, scruffPinch, bodyPendulum);
+                *clockGrip = kurorig::Vec2{grip.x, grip.y};
+            }
             drawHeadFeatures(lg, headCenter, physics, eyeTheme, skin, 0.0f, 0.0f, overrideSkinIris);
 
             // 6. Carried Keyboard + Mouse / Graphics Tablet + Held Stylus gripped naturally in front!

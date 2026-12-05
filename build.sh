@@ -12,6 +12,7 @@ echo "==> Building ${APP_NAME}.app..."
 mkdir -p "$MACOS_DIR" "$RES_DIR"
 
 cp "$ROOT/Resources/Info.plist" "$CONTENTS/Info.plist"
+cp "$ROOT/shared/TimerMeow.inc" "$RES_DIR/TimerMeow.inc"
 # Localized Info.plist strings (permission prompt text) for zh-Hans / en / ru.
 for lproj in "$ROOT"/Resources/*.lproj; do
     [ -d "$lproj" ] && cp -R "$lproj" "$RES_DIR/"
@@ -99,6 +100,8 @@ SWIFT_SOURCES=(
     "$ROOT/Sources/CoatPatterns.swift"
     "$ROOT/Sources/OverlayWindow.swift"
     "$ROOT/Sources/NowPlayingMonitor.swift"
+    "$ROOT/Sources/FocusTimer.swift"
+    "$ROOT/Sources/FocusTimerMenu.swift"
     "$ROOT/Sources/AppDelegate.swift"
     "$ROOT/Sources/main.swift"
 )

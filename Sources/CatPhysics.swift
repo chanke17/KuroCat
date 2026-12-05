@@ -252,6 +252,12 @@ final class CatSettings {
     var petInteraction: Bool {
         didSet { UserDefaults.standard.set(petInteraction, forKey: "KuroCat.PetInteraction") }
     }
+    var timerAlarmMuted: Bool {
+        didSet { UserDefaults.standard.set(timerAlarmMuted, forKey: "KuroCat.TimerAlarmMuted") }
+    }
+    var timerAnalogue: Bool {
+        didSet { UserDefaults.standard.set(timerAnalogue, forKey: "KuroCat.TimerAnalogue") }
+    }
     var fullClickThrough: Bool {
         didSet { UserDefaults.standard.set(fullClickThrough, forKey: "KuroCat.FullClickThrough") }
     }
@@ -356,6 +362,8 @@ final class CatSettings {
         language = d.string(forKey: "KuroCat.Language") ?? "zh"
         petInteraction = d.object(forKey: "KuroCat.PetInteraction") as? Bool ?? true
         alwaysHunt = d.bool(forKey: "KuroCat.AlwaysHunt")
+        timerAlarmMuted = d.bool(forKey: "KuroCat.TimerAlarmMuted")
+        timerAnalogue = d.bool(forKey: "KuroCat.TimerAnalogue")
         fullClickThrough = d.object(forKey: "KuroCat.FullClickThrough") as? Bool ?? false
         fullScreenOverlay = d.object(forKey: "KuroCat.FullScreenOverlay") as? Bool ?? true
         hourlyAnnouncement = d.object(forKey: "KuroCat.HourlyAnnouncement") as? Bool ?? true
@@ -2986,5 +2994,47 @@ enum KuroRig {
         (0xA0A7BD, false, 4, [[-47.0, 6.4, 1.7, 1.7]]),
         (0xA0A7BD, false, 4, [[45.3, 6.4, 1.7, 1.7]]),
     ]
+
+    static let timerClockX: CGFloat = 305.0
+    static let timerClockY: CGFloat = 222.0
+    static let timerClockHeight: CGFloat = 22.0
+    static let timerClockAnalogueSize: CGFloat = 37.0
+    static let timerClockCarryScale: CGFloat = 0.82
+    static let timerClockHandleHeight: CGFloat = 10.0
+    static let timerClockMouthY: CGFloat = 13.4
+    static let timerClockDouniMouthY: CGFloat = 83.0
+    static let timerClockBeagleMouthY: CGFloat = 70.0
+    static let timerClockCarryTop: CGFloat = 0.16
+    static let timerClockCarryFull: CGFloat = 0.76
+    static let timerClockBeagleCarryStart: CGFloat = 0.4
+    static let timerClockAlarmShakeInterval: CGFloat = 1.4
+    static let timerClockAlarmShakeDuration: CGFloat = 0.55
+    static let timerClockAlarmShakeX: CGFloat = 3.2
+    static let timerClockAlarmShakeY: CGFloat = 1.3
+    static let timerClockAlarmLabelWidth: CGFloat = 101.0
+    static let timerClockAlarmLabelHeight: CGFloat = 15.0
+    static let timerClockAlarmLabelGap: CGFloat = 3.0
+    static let timerClockAlarmLabelFont: CGFloat = 10.0
+    static let timerClockTreatWidth: CGFloat = 8.0
+    static let timerClockTreatHeight: CGFloat = 5.0
+    static let timerClockBreakFishStart: CGFloat = 4.0
+    static let timerClockBreakFishGap: CGFloat = 10.5
+    static let timerClockBreakFishBaseGap: CGFloat = 8.0
+    static let timerClockBreakBadgeHeight: CGFloat = 12.0
+    static let timerClockBreakBadgeFont: CGFloat = 8.5
+    static let timerClockBreakKeyboardLeft: CGFloat = 101.0
+    static let timerClockBreakKeyboardRight: CGFloat = 290.0
+    static let timerClockBreakKeyboardTop: CGFloat = 236.0
+    static let timerClockBreakKeyboardBottom: CGFloat = 303.0
+    static let timerClockBreakItemsRise: CGFloat = 23.0
+    static let timerClockBreakItemsRotationClearance: CGFloat = 33.0
+    static let timerClockDigitWidth: CGFloat = 6.2
+    static let timerClockDigitHeight: CGFloat = 13.0
+    static let timerClockDigitGap: CGFloat = 1.3
+    static let timerClockColonWidth: CGFloat = 2.0
+    static let timerClockPadding: CGFloat = 4.6
+    static let timerClockRadius: CGFloat = 4.0
+    static let timerClockSegmentWidth: CGFloat = 1.4
+    static let timerClockDigitMasks = [63, 6, 91, 79, 102, 109, 125, 7, 127, 111]
 }
 // </rig:generated>

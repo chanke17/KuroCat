@@ -85,23 +85,41 @@ def num(v):
     return s[:-2] + '.0' if s.endswith('.0') else s
 
 
-def cpp_block(consts, gamepad):
+def timer_clock(clock, swift):
+    lines = ['']
+    for key, value in clock.items():
+        if key in ('_doc', 'digitMasks'):
+            continue
+        stem = key[0].upper() + key[1:]
+        if swift:
+            lines.append(f'    static let timerClock{stem}: CGFloat = {num(value)}')
+        else:
+            lines.append(f'constexpr float TimerClock{stem} = {num(value)}f;')
+    masks = ', '.join(str(mask) for mask in clock['digitMasks'])
+    if swift:
+        lines.append(f'    static let timerClockDigitMasks = [{masks}]')
+    else:
+        lines.append(f'constexpr unsigned TimerClockDigitMasks[] = {{{masks}}};')
+    return lines
+
+
+def cpp_block(consts, gamepad, clock):
     lines = [f'// {BEGIN} {NOTE}']
     for k, v in consts:
         lines.append(f'constexpr float {k[0].upper() + k[1:]} = {num(v)}f;')
-    lines += cpp_gamepad(gamepad) + [f'// {END}']
+    lines += cpp_gamepad(gamepad) + timer_clock(clock, swift=False) + [f'// {END}']
     return '\n'.join(lines)
 
 
-def swift_block(consts, gamepad):
+def swift_block(consts, gamepad, clock):
     lines = [f'// {BEGIN} {NOTE}', 'enum KuroRig {']
     for k, v in consts:
         lines.append(f'    static let {k}: CGFloat = {num(v)}')
-    lines += swift_gamepad(gamepad) + ['}', f'// {END}']
+    lines += swift_gamepad(gamepad) + timer_clock(clock, swift=True) + ['}', f'// {END}']
     return '\n'.join(lines)
 
 
-def js_block(consts, _gamepad, indent='  '):
+def js_block(consts, _gamepad, _clock, indent='  '):
     body = ', '.join(f'{k}: {num(v)}' for k, v in consts)
     return '\n'.join([f'{indent}// {BEGIN} {NOTE}', f'{indent}const RIG = Object.freeze({{ {body} }});', f'{indent}// {END}'])
 
@@ -153,11 +171,11 @@ def main():
             raise SystemExit(f'{workshop}/renderer.js not found')
         workshop = None
     consts = load()
-    gamepad = json.loads((ROOT / 'shared/rig.json').read_text(encoding='utf-8'))['gamepad']
+    desktop = json.loads((ROOT / 'shared/rig.json').read_text(encoding='utf-8'))
     stale = []
     for path, make, insert in targets(workshop):
         text = path.read_text(encoding='utf-8')
-        new = apply(text, make(consts, gamepad), insert)
+        new = apply(text, make(consts, desktop['gamepad'], desktop['timerClock']), insert)
         if new != text:
             stale.append(path)
             if not args.check:
