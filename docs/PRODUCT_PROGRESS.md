@@ -3,7 +3,7 @@
 > **所有 AI Agent 与开发者在修改代码、回退提交或发版前，必须先完整阅读本文档！**  
 > 每次完成功能改动、Bug 修复或版本发布后，必须同步更新本文档对应条目。
 
-最后更新：2026-12-04（当前最新线上版本：`v1.7.3`）
+最后更新：2026-12-07（当前最新线上版本：`v1.7.3`）
 
 ---
 
@@ -55,6 +55,7 @@
 | **P0** | 🟢 已纳入 v1.7.2 | **Linux/Wayland 全屏检测崩溃（#111）**：`isOtherWindowFullscreen()` 两次 `XGetWindowProperty` 调用加上 `gdk_x11_display_error_trap_push/pop` 并释放失败时的属性缓存，避免 XWayland 瞬态窗口触发 `BadWindow` SIGTRAP。 | Linux | 待原环境复测 |
 | **P1** | 🟢 已纳入 v1.7.2 | **Wayland 桌面光标冻结与 Windows 布局重键（#110 / #112）**：Linux `XQueryPointer` 无子窗口（`child == 0`）时仍采纳变化的根坐标；Windows `pollAsyncFallback` 按前台线程 `HKL` 解析主键区 VK，避免 Colemak 等自定义布局出现重复键与持键提前释放。 | Linux / Windows | 已添加键盘回归，待原环境复测 |
 | **P1** | 🟢 已纳入 v1.7.2（待实机复测） | **跨不同 DPI 外接显示器拖拽时窗口弹回原屏（#94 / #97）**：Windows 拖拽跨越不同 DPI 显示器时，`WM_DPICHANGED` 不再调用 `applyWindowScaleAndPosition` 读取尚未保存的旧 `settings.posX/posY`；仅在 `obsCaptureMode == 2`（原生边框绿幕窗口）下按当前画布位置重算外框。 | Windows | PR [#104](https://github.com/chanke17/KuroCat/pull/104) |
+| **P1** | 🟡 修复已提交待审 | **Windows 跨屏拖动时猫窗停止跟手**：若拖动按键仍按住，收到 `WM_CANCELMODE` / `WM_CAPTURECHANGED` 时重新取得鼠标捕获；按键松开时仍结束拖动并保存位置。 | Windows | 本次 PR |
 | **P2** | 🟡 已纳入 v1.7.2（待实机验证） | **密码框闭眼**：系统识别出密码框获得焦点时闭眼，并暂停按键动画、键帽提示、按键音效与今日击键/KPM 统计。 | macOS / Windows / Linux | PR [#107](https://github.com/chanke17/KuroCat/pull/107)；使用 Secure Event Input / 辅助功能、UI Automation 或 AT-SPI 焦点元数据（Linux 增加取消令牌与旧版注册签名回退）。 |
 | **P1** | 🟢 已纳入 v1.7.2（Windows / Linux 待实机验证） | **打开 GarageBand / Logic 即戴耳机；v1.7.1 起浏览器播放不再戴耳机**：根因是「输出流已打开」≠「正在播放」（DAW 空闲也常开音频引擎），v1.7.1 又用白名单把浏览器排除。现三端统一改为以系统「正在播放」为主信号：macOS 读取 Now Playing（内置 `third_party/mediaremote-adapter`，补充子进程生命周期管理）、Windows 读取 SMTC 并要求会话峰值 > 0、Linux 接受任意 MPRIS `Playing` 播放器；白名单（含汽水音乐 `com.soda.music`）降为兜底并收敛到 `shared/music-players.json` 单一来源。 | macOS / Windows / Linux | PR [#95](https://github.com/chanke17/KuroCat/pull/95) + PR [#106](https://github.com/chanke17/KuroCat/pull/106)；设计见 [music-detection-design.md](music-detection-design.md)；后续：DAW 前台时的「作曲」状态（新功能，未开始） |
 | **P2** | ✅ **已完成** | **README 与官网赞赏入口**：三语 README 加入赞赏码，官网中英文导航复用赞赏弹窗，图片宽度 260px。 | 文档 / 官网 | 使用作者提供的微信赞赏码 |
@@ -95,6 +96,10 @@
 ---
 
 ## 三、历史版本更新与 Bug 修复全量记录
+
+### 待合并修复
+
+- **Windows 跨屏拖动捕获恢复**：跨显示器拖动期间若系统暂时切走鼠标捕获，只要发起拖动的鼠标键仍按下就重新取得捕获，避免猫窗停在屏幕接缝；松开鼠标键仍按原流程结束拖动并保存坐标。
 
 ### `v1.7.3`（2026-12-04）
 

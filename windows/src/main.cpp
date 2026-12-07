@@ -6666,6 +6666,14 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
         case WM_CAPTURECHANGED:
             if (app && hwnd == app->hwnd) {
                 app->rButtonDown = false;
+                if (app->isDragging) {
+                    const int dragButton = app->dragMouseButton == 2 ? VK_RBUTTON : VK_LBUTTON;
+                    if ((GetAsyncKeyState(dragButton) & 0x8000) != 0) {
+                        // Crossing a monitor boundary can drop capture while the drag is still held.
+                        SetCapture(hwnd);
+                        return 0;
+                    }
+                }
                 app->dragMouseButton = 0;
                 if (app->isDragging) {
                     app->isDragging = false;
