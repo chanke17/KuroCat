@@ -3,7 +3,7 @@
 > **所有 AI Agent 与开发者在修改代码、回退提交或发版前，必须先完整阅读本文档！**  
 > 每次完成功能改动、Bug 修复或版本发布后，必须同步更新本文档对应条目。
 
-最后更新：2026-12-04（当前最新线上版本：`v1.7.3`）
+最后更新：2026-12-07（当前最新线上版本：`v1.7.3`）
 
 ---
 
@@ -52,6 +52,7 @@
 
 | 优先级 | 状态 | 问题描述与明确要求 | 涉及端 | 备注 |
 |---|---|---|---|---|
+| **P2** | 🟢 已实现（Windows 11 实测通过；macOS / Linux 待实机复测） | **敏感输入捂眼**：密码框与短信/邮箱验证码框获得焦点时，双前爪抬至眼前捂眼，爪形为线示（切线圆顶 + 趾缝线，臂缘单次连续描边），闭眼用开心弯线从爪后露出；抬爪/放下走弹簧过渡、放下后无闪眼无缝恢复，拎起期间保持弯线闭眼、放下后爪动画抬升归位。同时静默全部鼠标反应（视线/头部跟随、桌面小鼠标、狩猎眩晕累积）与点击反应（键帽气泡、按键压下、瞳孔、耳朵），既有键盘屏蔽（动画/音效/统计）不变。验证码按 accessible 标签关键词匹配，图形验证码（captcha/recaptcha 等）排除；关键词表统一于 `shared/SensitiveFields.hpp`（macOS 为 `Sources/SensitiveFields.swift`，需保持同步），三端检测器各自实现：UI Automation（Edit/Document 角色门控）、AX（TextField/TextArea）、AT-SPI（text/entry）。 | macOS / Windows / Linux | 配套测试 `tests/sensitive-fields/`；手柄模式保持弯线闭眼不抬爪，小豆泥/大比格保持原闭眼行为 |
 | **P0** | 🟢 已纳入 v1.7.2 | **Linux/Wayland 全屏检测崩溃（#111）**：`isOtherWindowFullscreen()` 两次 `XGetWindowProperty` 调用加上 `gdk_x11_display_error_trap_push/pop` 并释放失败时的属性缓存，避免 XWayland 瞬态窗口触发 `BadWindow` SIGTRAP。 | Linux | 待原环境复测 |
 | **P1** | 🟢 已纳入 v1.7.2 | **Wayland 桌面光标冻结与 Windows 布局重键（#110 / #112）**：Linux `XQueryPointer` 无子窗口（`child == 0`）时仍采纳变化的根坐标；Windows `pollAsyncFallback` 按前台线程 `HKL` 解析主键区 VK，避免 Colemak 等自定义布局出现重复键与持键提前释放。 | Linux / Windows | 已添加键盘回归，待原环境复测 |
 | **P1** | 🟢 已纳入 v1.7.2（待实机复测） | **跨不同 DPI 外接显示器拖拽时窗口弹回原屏（#94 / #97）**：Windows 拖拽跨越不同 DPI 显示器时，`WM_DPICHANGED` 不再调用 `applyWindowScaleAndPosition` 读取尚未保存的旧 `settings.posX/posY`；仅在 `obsCaptureMode == 2`（原生边框绿幕窗口）下按当前画布位置重算外框。 | Windows | PR [#104](https://github.com/chanke17/KuroCat/pull/104) |

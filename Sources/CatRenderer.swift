@@ -866,6 +866,10 @@ enum CatRenderer {
             ctx.translateBy(x: -seatX, y: -seatY)
         }
 
+        // Sensitive-input paw cover: paws park over the eyes, drawn ABOVE the face
+        // instead of the usual front-paw layer beneath it.
+        let pawCover = max(0, min(1, physics.pawCover.value))
+        let coverPose = pawCover > 0.02 && !holdingGamepad
         let showWhiteOutline = whiteOutline
         // Pass 1: optional unified sticker-style outer white outline for ALL cat skins
         if showWhiteOutline {
@@ -890,7 +894,9 @@ enum CatRenderer {
                 if physics.hindFootActive.value > 0.03 {
                     drawHindFoot(in: ctx, seatX: seatX, seatY: seatY, physics: physics, skin: skin, outlineOnly: true)
                 }
-                drawFrontPaws(in: ctx, seatX: seatX, seatY: seatY, breath: breath, physics: physics, skin: skin, outlineOnly: true)
+                if !coverPose {
+                    drawFrontPaws(in: ctx, seatX: seatX, seatY: seatY, breath: breath, physics: physics, skin: skin, outlineOnly: true)
+                }
             } else {
                 drawFrontPaws(in: ctx, seatX: seatX, seatY: seatY, breath: breath, physics: physics, skin: skin, outlineOnly: true)
             }
@@ -945,8 +951,10 @@ enum CatRenderer {
             if physics.hindFootActive.value > 0.03 {
                 drawHindFoot(in: ctx, seatX: seatX, seatY: seatY, physics: physics, skin: skin)
             }
-            drawFrontPaws(in: ctx, seatX: seatX, seatY: seatY, breath: breath, physics: physics, skin: skin)
-            if physics.isTabletActive && physics.leftPawOnMouse && scruff <= 0.25 && dizzy <= 0.35 && lie <= 0.45 {
+            if !coverPose {
+                drawFrontPaws(in: ctx, seatX: seatX, seatY: seatY, breath: breath, physics: physics, skin: skin)
+            }
+            if !coverPose && physics.isTabletActive && physics.leftPawOnMouse && scruff <= 0.25 && dizzy <= 0.35 && lie <= 0.45 {
                 drawHeldStylus(in: ctx, physics: physics, theme: keyboardTheme, eyeTheme: eyeTheme)
             }
         }
@@ -963,6 +971,13 @@ enum CatRenderer {
         // 8b. Face & head-top stickers cleanly above eyes, ears & features
         if !skin.decorations.isEmpty {
             drawDecorations(in: ctx, seatX: seatX, seatY: seatY, head: localHeadCenter, physics: physics, skin: skin, anchors: [.face, .headTop])
+        }
+
+        // 8b2. Sensitive-input paw cover: both front paws drawn over the face, eyes shut
+        // beneath them (the ordinary front-paw pass above is skipped while coverPose).
+        if coverPose {
+            drawCoverPaws(in: ctx, seatX: seatX, seatY: seatY, headCenter: localHeadCenter,
+                          breath: breath, physics: physics, skin: skin, cover: pawCover)
         }
 
         // 8c. Auto-worn 2.5D headphones & floating music notes when listening to music/media
@@ -3597,7 +3612,7 @@ enum CatRenderer {
         ctx.fillEllipse(in: CGRect(x: -1.9, y: 10.1, width: 3.8, height: 2.8))
 
         let dazedDizzy = max(0, min(1, max(physics.dizzyIntensity.value, physics.scruffDizzyIntensity.value)))
-        if dazedDizzy > 0.28 && !physics.passwordFieldFocused {
+        if dazedDizzy > 0.28 && !physics.sensitiveFieldFocused {
             for x in [-11.8, 11.8] as [CGFloat] {
                 ctx.saveGState()
                 ctx.translateBy(x: x, y: 1.0)
@@ -4955,7 +4970,7 @@ enum CatRenderer {
 
         // Mode 0: Dizzy spinning spiral eyes (@ @) — appear AFTER initial golden stars warning (>0.28)!
         let dizzy = max(0, min(1, max(physics.dizzyIntensity.value, physics.scruffDizzyIntensity.value)))
-        if dizzy > 0.28 && !physics.passwordFieldFocused {
+        if dizzy > 0.28 && !physics.sensitiveFieldFocused {
             ctx.setFillColor(NSColor(calibratedRed: 0.98, green: 0.98, blue: 0.96, alpha: 0.95).cgColor)
             ctx.fillEllipse(in: CGRect(x: -11.5, y: -11.0, width: 23.0, height: 22.0))
             ctx.setStrokeColor(NSColor(calibratedRed: 0.14, green: 0.14, blue: 0.18, alpha: 0.95).cgColor)
@@ -5369,6 +5384,106 @@ enum CatRenderer {
         }
     }
 
+    // Sensitive-input paw cover: both front paws park over the eyes while a password or
+    // one-time-code field has focus. Drawn above the face (drawStandardCatAndEffects
+    // step 8b2) instead of the usual front-paw layer. The physics springs carry the
+    // raise/drop; as pawCover settles the paw ends snap onto the per-skin eye anchors
+    // so the final pose is pixel-exact for every build.
+    private static func drawCoverPaws(
+        in ctx: CGContext,
+        seatX: CGFloat,
+        seatY: CGFloat,
+        headCenter: CGPoint,
+        breath: CGFloat,
+        physics: CatPhysics,
+        skin: SkinSpec,
+        cover: CGFloat
+    ) {
+        let bd = build(skin)
+        let bw = skin.shape.bodyWidth
+        let headLift: CGFloat = bd.headLift
+        let lie = max(0, min(1, physics.lieIntensity.value))
+        let lieS = lie * lie * (3.0 - 2.0 * lie)
+        let armSp = skin.shape.armSpacing
+        let armRY = skin.shape.armRootY
+        let shX: CGFloat = bd.shoulderX * bw * armSp
+
+        // Shoulder geometry mirrors drawFrontPaws exactly (keep the two in sync).
+        let approved = !skin.colorpoint && skin.palette.belly != nil && skin.palette.belly == skin.palette.legs && !skin.idleLegsTinted && !skin.marks.isEmpty
+        let shoulderDepth: CGFloat = max(16.0, (approved ? 43.0 : 49.0) - armRY)
+        let tiltChinDrop: CGFloat = abs(sin(physics.headTilt.value)) * 20.0 * skin.shape.cheekFullness * skin.shape.headScale + max(0, skin.shape.headScale - 1.0) * 32.0
+        let faceClearance: CGFloat = (approved ? 52.0 : 51.0) + tiltChinDrop
+        let headBottom: CGFloat = 126 + headLift + lieS * 60.0 + physics.headOffsetY.value + physics.headPitch.value * 4.8 + breath * 1.1 + faceClearance
+        func shoulder(_ x: CGFloat) -> CGPoint {
+            let sy = physics.bodySquash.value * (1.0 - lieS * KuroRig.lieSquash)
+            let sx = (1.0 + (1.0 - physics.bodySquash.value) * KuroRig.squashWiden) * (1.0 + lieS * KuroRig.lieWiden)
+            let c = cos(physics.bodyTilt.value), s = sin(physics.bodyTilt.value)
+            return CGPoint(x: seatX + x*sx*c + shoulderDepth*sy*s,
+                           y: max(seatY + x*sx*s - shoulderDepth*sy*c, headBottom - max(0, -armRY) * 0.6))
+        }
+        let leftShoulder = shoulder(-shX)
+        let rightShoulder = shoulder(shX)
+
+        // Exact eye anchors: same composite transform drawHeadFeatures applies
+        // (translate headCenter, rotate headTilt, scale headScale) around projectHead3D.
+        // The paw tips park 5 px BELOW the eye centres, close to the shut eyes, whose
+        // upper half still peeks over the paws instead of disappearing completely.
+        let yawRad = physics.headYaw.value * KuroRig.yawPerUnit
+        let pitchRad = physics.headPitch.value * KuroRig.pitchPerUnit
+        let hs = skin.shape.headScale != 1.0 ? skin.shape.headScale : 1.0
+        let ct = cos(physics.headTilt.value), st = sin(physics.headTilt.value)
+        func eyeAnchor(isLeft: Bool) -> CGPoint {
+            let local = projectHead3D(x: isLeft ? -17.2 : 17.2, y: -2.0, z: 27.5, yawRad: yawRad, pitchRad: pitchRad).pt
+            let scaled = CGPoint(x: local.x * hs, y: local.y * hs)
+            return CGPoint(x: headCenter.x + scaled.x * ct - scaled.y * st,
+                           y: headCenter.y + scaled.x * st + scaled.y * ct + 5.0)
+        }
+        let leftEye = eyeAnchor(isLeft: true)
+        let rightEye = eyeAnchor(isLeft: false)
+
+        // As cover settles AND the springs actually arrive near the anchors, hand the
+        // paw end from the spring position to the exact anchor. The arrival factor keeps
+        // a post-drag drop from teleporting dangling paws onto the eyes: far away the
+        // spring draws where it is, closing in eases onto the anchor.
+        let snapBase = smoothstep(0.55, 0.95, cover)
+        func snapFor(_ springPos: CGPoint, _ anchor: CGPoint) -> CGFloat {
+            let dist = hypot(anchor.x - springPos.x, anchor.y - springPos.y)
+            let arrive = 1.0 - max(0.0, min(1.0, (dist - 12.0) / 60.0))
+            return snapBase * arrive
+        }
+        let lPos = physics.leftPaw.point
+        let rPos = physics.rightPaw.point
+        let snapL = snapFor(lPos, leftEye)
+        let snapR = snapFor(rPos, rightEye)
+        let lEnd = CGPoint(x: lPos.x + (leftEye.x - lPos.x) * snapL, y: lPos.y + (leftEye.y - lPos.y) * snapL)
+        let rEnd = CGPoint(x: rPos.x + (rightEye.x - rPos.x) * snapR, y: rPos.y + (rightEye.y - rPos.y) * snapR)
+
+        // Elbows bow outward past the shoulders for the hands-over-face look.
+        let lMid = CGPoint(x: (leftShoulder.x + lEnd.x) * 0.5 - 13.0, y: (leftShoulder.y + lEnd.y) * 0.5 - 2.0)
+        let rMid = CGPoint(x: (rightShoulder.x + rEnd.x) * 0.5 + 13.0, y: (rightShoulder.y + rEnd.y) * 0.5 - 2.0)
+
+        // edgeOutline keeps the raised arms readable against the same-colour face and
+        // body; linePawOnly replaces the filled paw pad with contour + toe seam lines.
+        if CatSettings.shared.whiteOutline {
+            drawLimb(in: ctx, start: leftShoulder, control: lMid, end: lEnd,
+                     startWidth: bd.limbStartW, endWidth: bd.limbEndW,
+                     outlineOnLeftSide: false, outlineAlpha: 0.78, skin: skin,
+                     frontPaw: true, outlineOnly: true, edgeOutline: 0, linePawOnly: true)
+            drawLimb(in: ctx, start: rightShoulder, control: rMid, end: rEnd,
+                     startWidth: bd.limbStartW, endWidth: bd.limbEndW,
+                     outlineOnLeftSide: true, outlineAlpha: 0.78, skin: skin,
+                     frontPaw: true, outlineOnly: true, edgeOutline: 0, linePawOnly: true)
+        }
+        drawLimb(in: ctx, start: leftShoulder, control: lMid, end: lEnd,
+                 startWidth: bd.limbStartW, endWidth: bd.limbEndW,
+                 outlineOnLeftSide: false, outlineAlpha: 0.78, skin: skin,
+                 frontPaw: true, outlineOnly: false, edgeOutline: 0.88, linePawOnly: true)
+        drawLimb(in: ctx, start: rightShoulder, control: rMid, end: rEnd,
+                 startWidth: bd.limbStartW, endWidth: bd.limbEndW,
+                 outlineOnLeftSide: true, outlineAlpha: 0.78, skin: skin,
+                 frontPaw: true, outlineOnly: false, edgeOutline: 0.88, linePawOnly: true)
+    }
+
     /// Signature tucked sitting front legs (black with mint lines OR colour-point cream-to-chocolate socks!)
     private static func drawIdleFrontLeg(in ctx: CGContext, top: CGPoint, bottom: CGPoint, isLeft: Bool, skin: SkinSpec, outlineOnly: Bool = false) {
         if skin.renderStyle == .dazed {
@@ -5554,7 +5669,9 @@ enum CatRenderer {
         outlineAlpha: CGFloat,
         skin: SkinSpec,
         frontPaw: Bool = false,
-        outlineOnly: Bool = false
+        outlineOnly: Bool = false,
+        edgeOutline: CGFloat = 0,
+        linePawOnly: Bool = false
     ) {
         let pal = skin.palette
         let steps = 14
@@ -5574,9 +5691,26 @@ enum CatRenderer {
         }
 
         let limbPath = CGMutablePath()
-        limbPath.move(to: leftEdge[0])
-        for pt in leftEdge.dropFirst() { limbPath.addLine(to: pt) }
-        for pt in rightEdge.reversed() { limbPath.addLine(to: pt) }
+        var tipTangent = CGPoint.zero
+        if linePawOnly {
+            // Rounded tip cap for the line-suggested paw: run up the left edge, dome
+            // over the end with a tangent-matched cubic (leaves and arrives parallel
+            // to the arm edges, so the outline flows as one continuous curve).
+            limbPath.move(to: leftEdge[0])
+            for pt in leftEdge.dropFirst() { limbPath.addLine(to: pt) }
+            let tipTan = quadTangent(start, control, end, t: 1)
+            let tipLen = max(0.001, hypot(tipTan.x, tipTan.y))
+            tipTangent = CGPoint(x: tipTan.x / tipLen, y: tipTan.y / tipLen)
+            let cs = endWidth * 0.55
+            limbPath.addCurve(to: rightEdge[steps],
+                              control1: CGPoint(x: leftEdge[steps].x + tipTangent.x * cs, y: leftEdge[steps].y + tipTangent.y * cs),
+                              control2: CGPoint(x: rightEdge[steps].x + tipTangent.x * cs, y: rightEdge[steps].y + tipTangent.y * cs))
+            for pt in rightEdge.reversed().dropFirst() { limbPath.addLine(to: pt) }
+        } else {
+            limbPath.move(to: leftEdge[0])
+            for pt in leftEdge.dropFirst() { limbPath.addLine(to: pt) }
+            for pt in rightEdge.reversed() { limbPath.addLine(to: pt) }
+        }
         let tangent = quadTangent(start, control, end, t: 0)
         let length = max(0.001, hypot(tangent.x, tangent.y))
         limbPath.addQuadCurve(to: leftEdge[0], control: CGPoint(
@@ -5605,7 +5739,7 @@ enum CatRenderer {
                 for idx in 1..<rightEdge.count { ctx.addLine(to: rightEdge[idx]) }
                 ctx.strokePath()
             }
-            ctx.strokeEllipse(in: skin.renderStyle == .dazed ? pawRect.insetBy(dx: -pawR * 0.28, dy: -pawR * 0.46) : pawRect)
+            if !linePawOnly { ctx.strokeEllipse(in: skin.renderStyle == .dazed ? pawRect.insetBy(dx: -pawR * 0.28, dy: -pawR * 0.46) : pawRect) }
             ctx.restoreGState()
             return
         }
@@ -5659,12 +5793,12 @@ enum CatRenderer {
                 ctx.setFillColor(NSColor.white.cgColor)
                 ctx.addPath(limbPath)
                 ctx.fillPath()
-                ctx.fillEllipse(in: pawRect)
+                if !linePawOnly { ctx.fillEllipse(in: pawRect) }
                 ctx.setBlendMode(.sourceIn)
                 drawClampedPartGradient(in: ctx, limbGrad, start: start, end: end, srgb: srgb)
                 ctx.endTransparencyLayer()
                 ctx.restoreGState()
-                if limbPawCol != limbGrad.to {
+                if !linePawOnly, limbPawCol != limbGrad.to {
                     drawSmoothPawOverlay(limbPawCol)
                 }
             } else {
@@ -5682,7 +5816,9 @@ enum CatRenderer {
                 }
                 ctx.restoreGState()
 
-                if limbPawCol == point {
+                if linePawOnly {
+                    // line-only paw: no filled pad, the contour lines below suggest it
+                } else if limbPawCol == point {
                     // Solid rich espresso-chocolate rounded paw tip (no winding-rule overlap artifacts!)
                     ctx.setFillColor(sc(limbPawCol, skin).cgColor)
                     ctx.fillEllipse(in: pawRect)
@@ -5696,7 +5832,7 @@ enum CatRenderer {
             if let lt = limbTex {
                 let u = CGMutablePath()
                 u.addPath(limbPath)
-                u.addEllipse(in: pawRect)
+                if !linePawOnly { u.addEllipse(in: pawRect) }
                 ctx.saveGState()
                 ctx.addPath(u)
                 ctx.clip()
@@ -5752,7 +5888,9 @@ enum CatRenderer {
                 for mark in skin.marks where mark.space == limbSpace { drawMark(in: ctx, mark, srgb: srgb, map: map) }
                 ctx.restoreGState()
             }
-            if let lt = limbTex {
+            if linePawOnly {
+                // line-only paw: no filled pad, the contour lines below suggest it
+            } else if let lt = limbTex {
                 ctx.setFillColor(sc(limbPawCol, skin).cgColor)
                 ctx.fillEllipse(in: pawRect)
                 let u = CGMutablePath()
@@ -5796,6 +5934,53 @@ enum CatRenderer {
                 ctx.addLine(to: highlightEdge[idx])
             }
             ctx.strokePath()
+        }
+        // Optional separation outline for poses where the limb crosses same-colour body
+        // parts (the sensitive-input paw cover lifts the arms in front of the face):
+        // strokes the limb contour with the skin's line colour. linePawOnly strokes ONE
+        // continuous contour - up the left edge, over the tangent-matched dome, down
+        // the right edge - so the arm line and the paw dome are a single stroke with
+        // no double-blended round caps where separate segments would meet, then adds
+        // two toe seams below the dome instead of the filled pad.
+        if edgeOutline > 0.01, lineColor.a >= 0.01 {
+            ctx.setStrokeColor(sc(lineColor, edgeOutline, skin).cgColor)
+            ctx.setLineWidth(1.25)
+            ctx.setLineCap(.round)
+            ctx.setLineJoin(.round)
+            if linePawOnly {
+                let tipL = leftEdge[steps]
+                let tipR = rightEdge[steps]
+                let cs = endWidth * 0.55
+                let contour = CGMutablePath()
+                contour.move(to: leftEdge[2])
+                for idx in 3..<leftEdge.count { contour.addLine(to: leftEdge[idx]) }
+                contour.addCurve(to: tipR,
+                                control1: CGPoint(x: tipL.x + tipTangent.x * cs, y: tipL.y + tipTangent.y * cs),
+                                control2: CGPoint(x: tipR.x + tipTangent.x * cs, y: tipR.y + tipTangent.y * cs))
+                for idx in stride(from: steps - 1, through: 2, by: -1) { contour.addLine(to: rightEdge[idx]) }
+                ctx.addPath(contour)
+                ctx.strokePath()
+                // Two toe seams below the dome.
+                let n = CGPoint(x: -tipTangent.y, y: tipTangent.x)
+                let slit = endWidth * 0.30
+                for f in [CGFloat(0.34), CGFloat(0.66)] {
+                    let fx = tipL.x + (tipR.x - tipL.x) * f
+                    let fy = tipL.y + (tipR.y - tipL.y) * f
+                    let side: CGFloat = f < 0.5 ? 1.0 : -1.0
+                    ctx.move(to: CGPoint(x: fx, y: fy))
+                    ctx.addLine(to: CGPoint(x: fx - tipTangent.x * slit + n.x * side * slit * 0.30,
+                                            y: fy - tipTangent.y * slit + n.y * side * slit * 0.30))
+                    ctx.strokePath()
+                }
+            } else {
+                let sepEdge = outlineOnLeftSide ? rightEdge : leftEdge
+                if sepEdge.count > 3 {
+                    ctx.move(to: sepEdge[2])
+                    for idx in 3..<(sepEdge.count - 2) { ctx.addLine(to: sepEdge[idx]) }
+                    ctx.strokePath()
+                }
+                ctx.strokeEllipse(in: pawRect)
+            }
         }
         ctx.restoreGState()
     }
@@ -6239,7 +6424,7 @@ enum CatRenderer {
                 drawBeagleSprite(in: ctx, "bubble", cx: hx - 1 * sc, cy: hy + 51 * sc, sc: bubSc)
                 return
             }
-            if physics.passwordFieldFocused || (blinking && mode != "angry" && mode != "lift") {
+            if physics.sensitiveFieldFocused || (blinking && mode != "angry" && mode != "lift") {
                 drawBeagleSprite(in: ctx, "eyeClosed", cx: hx - 54 * sc, cy: hy + 16 * sc, sc: sc)
                 drawBeagleSprite(in: ctx, "eyeClosed", cx: hx + 26 * sc, cy: hy + 26 * sc, sc: sc, flipX: true)
                 drawBeagleSprite(in: ctx, "nose", cx: hx - 28 * sc, cy: hy + 50 * sc, sc: sc)
@@ -7877,8 +8062,8 @@ enum CatRenderer {
             let gazeX = (poseOverride != nil) ? 0 : physics.eyeGaze.x.value
             let gazeY = (poseOverride != nil) ? 0 : physics.eyeGaze.y.value
             let baseBlink = (poseOverride != nil) ? 0 : physics.blinkProgress
-            let blink = physics.passwordFieldFocused ? 1 : max(baseBlink, smoothstep(0.04, 0.44, morph))
-            let v2EyeDizzy = physics.passwordFieldFocused ? 0 : max(dizzy, max(0, min(1, physics.scruffDizzyIntensity.value)))
+            let blink = physics.sensitiveFieldFocused ? 1 : max(baseBlink, smoothstep(0.04, 0.44, morph))
+            let v2EyeDizzy = physics.sensitiveFieldFocused ? 0 : max(dizzy, max(0, min(1, physics.scruffDizzyIntensity.value)))
             drawV2BobaEye(
                 in: ctx,
                 center: CGPoint(x: 518, y: 262),

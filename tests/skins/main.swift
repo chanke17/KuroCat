@@ -28,7 +28,7 @@ func frame(_ coat: CatCoatTheme,_ eye:EyeColorTheme,_ state:Int,_ legacy:Bool = 
  switch state {
  case 1: p.headYaw.value = -1; p.headPitch.value = -0.65; p.headTilt.value = -0.13
  case 2: p.headYaw.value = 1; p.headPitch.value = 0.65; p.headTilt.value = 0.13
- case 12: p.passwordFieldFocused = true
+ case 12: p.sensitiveFieldFocused = true; p.pawCover.value = 1
  case 11:
   p.headYaw.value=CGFloat(pose % 3 - 1);p.headPitch.value=CGFloat(pose / 3 - 1)
  case 10:
@@ -88,15 +88,17 @@ let typing = ScriptedFrameInput(now: 100, activeKeys: [.a, .l], orderedKeys: [.a
                                 lastMouseMoveTime: 90, lastMouseClickTime: 90, lastKeyActivityTime: 100)
 let testFrame = CGRect(origin: .zero, size: CatPhysics.canvasSize)
 focusedPhysics.keyGlow[.a] = 1
-focusedPhysics.passwordFieldFocused = true
+focusedPhysics.sensitiveFieldFocused = true
+focusedPhysics.pawCover.value = 1
 focusedPhysics.step(dt: 1.0 / 60, windowFrameInScreen: testFrame, scripted: typing)
 precondition(focusedPhysics.effectiveEyeClosure == 1 && focusedPhysics.keyGlow.isEmpty)
-precondition(!focusedPhysics.leftPawTyping && !focusedPhysics.rightPawTyping, "Protected keys animated the paws")
-focusedPhysics.passwordFieldFocused = false
-focusedPhysics.step(dt: 1.0 / 60, windowFrameInScreen: testFrame, scripted: typing)
+// The cover pose parks the paws over the eyes (target y ~127) instead of animating the keys (~250).
+precondition(focusedPhysics.leftPaw.target.y < 160 && focusedPhysics.rightPaw.target.y < 160, "Protected keys animated the paws")
+focusedPhysics.sensitiveFieldFocused = false
+for _ in 0..<12 { focusedPhysics.step(dt: 1.0 / 60, windowFrameInScreen: testFrame, scripted: typing) }
 precondition(focusedPhysics.effectiveEyeClosure < 1 && (focusedPhysics.leftPawTyping || focusedPhysics.rightPawTyping),
-             "Typing animation should resume when the password field loses focus")
-print("PASS: password focus closes the eyes and suppresses key visuals until focus changes")
+             "Typing animation should resume when the sensitive field loses focus")
+print("PASS: sensitive-field focus closes the eyes and suppresses key visuals until focus changes")
 
 var n=0
 let aboveKeyboard = 720 * 460 * 4

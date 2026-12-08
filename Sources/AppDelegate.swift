@@ -139,13 +139,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if now - self.lastPasswordFocusCheck >= 0.05 {
                 self.updatePasswordFocus(now: now, minInterval: 0.05)
             }
-            return self.overlayWindow.catView.physics.passwordFieldFocused
+            return self.overlayWindow.catView.physics.sensitiveFieldFocused
         }
         engine.onKeyDown = { [weak self] key, nativeCode in
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.updatePasswordFocus(now: CACurrentMediaTime())
-                guard !self.overlayWindow.catView.physics.passwordFieldFocused else {
+                guard !self.overlayWindow.catView.physics.sensitiveFieldFocused else {
                     self.wakeToActive()
                     return
                 }
@@ -159,7 +159,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.updatePasswordFocus(now: CACurrentMediaTime())
-                guard !self.overlayWindow.catView.physics.passwordFieldFocused else { return }
+                guard !self.overlayWindow.catView.physics.sensitiveFieldFocused else { return }
                 KeySoundEngine.shared.keyUp(wide: KeySoundEngine.isWide(key))
             }
         }
@@ -662,7 +662,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let physics = overlayWindow.catView.physics
         // Native secure fields can turn on Secure Event Input and withhold key events entirely.
         if IsSecureEventInputEnabled() {
-            physics.passwordFieldFocused = true
+            physics.sensitiveFieldFocused = true
             lastPasswordFocusCheck = -.infinity
             return
         }
@@ -670,14 +670,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         lastPasswordFocusCheck = now
         var focused: CFTypeRef?
         var subrole: CFTypeRef?
+        var roleAttr: CFTypeRef?
+        var descriptionAttr: CFTypeRef?
+        var titleAttr: CFTypeRef?
+        var placeholderAttr: CFTypeRef?
+        var helpAttr: CFTypeRef?
         if AXIsProcessTrusted(),
            AXUIElementCopyAttributeValue(focusedElementQuery, kAXFocusedUIElementAttribute as CFString, &focused) == .success,
            let focused, CFGetTypeID(focused) == AXUIElementGetTypeID() {
             let element = unsafeDowncast(focused, to: AXUIElement.self)
             AXUIElementSetMessagingTimeout(element, 0.04)
             AXUIElementCopyAttributeValue(element, kAXSubroleAttribute as CFString, &subrole)
+            // One-time-code fields carry no native flag: match the accessible label text
+            // (aria-label / label / placeholder / help) of a real text field; buttons such
+            // as "获取验证码" / "Get code" never get this far because only AXTextField /
+            // AXTextArea roles are read.
+            AXUIElementCopyAttributeValue(element, kAXRoleAttribute as CFString, &roleAttr)
+            if let roleName = roleAttr as? String, roleName == "AXTextField" || roleName == "AXTextArea" {
+                AXUIElementCopyAttributeValue(element, kAXDescriptionAttribute as CFString, &descriptionAttr)
+                AXUIElementCopyAttributeValue(element, kAXTitleAttribute as CFString, &titleAttr)
+                AXUIElementCopyAttributeValue(element, kAXPlaceholderValueAttribute as CFString, &placeholderAttr)
+                AXUIElementCopyAttributeValue(element, kAXHelpAttribute as CFString, &helpAttr)
+            }
         }
-        physics.passwordFieldFocused = (subrole as? String) == (kAXSecureTextFieldSubrole as String)
+        let isPassword = (subrole as? String) == (kAXSecureTextFieldSubrole as String)
+        let isCodeField = SensitiveFields.isVerificationCodeLabel(
+            (descriptionAttr as? String) ?? "",
+            (titleAttr as? String) ?? "",
+            (placeholderAttr as? String) ?? "",
+            (helpAttr as? String) ?? ""
+        )
+        physics.sensitiveFieldFocused = isPassword || isCodeField
     }
 
     private func renderTick() {

@@ -316,6 +316,8 @@ public:
     static constexpr Pt HindFootRest    = { 214.0f, 234.0f };
     static constexpr Pt MouseBaseCenter = { 78.0f, 258.0f };
 
+    // Sensitive-input paw cover: 0 = paws free, 1 = both front paws parked over the eyes.
+    Spring1D pawCover{0.0f};
     Spring2D leftPaw{LeftPawRest};
     Spring2D rightPaw{RightPawRest};
     Spring2D hindFoot{HindFootRest};
@@ -462,25 +464,50 @@ public:
     bool isScruffDragging() const { return isScruffDragging_; }
     float breathingOffset() const { return std::sin(time * 2.1f) * 1.6f; }
 
-    bool passwordFieldFocused = false;
+    bool sensitiveFieldFocused = false;
 
-    void setPasswordFieldFocused(bool focused) {
-        if (focused && !passwordFieldFocused) {
+    void setSensitiveFieldFocused(bool focused) {
+        if (focused && !sensitiveFieldFocused) {
             floatingKeycaps.clear();
             keyGlow.clear();
             kbSparkTimer = 0.0f;
+            sleepiness = 0.0f; // wake up so the paws rise to cover the eyes
         }
-        passwordFieldFocused = focused;
+        sensitiveFieldFocused = focused;
+    }
+
+    // Eyes close as the paws arrive (cover ~0.35..0.75) and reopen slightly before the
+    // paws finish lowering - a peek through the departing paws.
+    float sensitiveEyeClosure() const {
+        float cover = std::clamp(pawCover.value, 0.0f, 1.0f);
+        float t = std::clamp((cover - 0.35f) / 0.40f, 0.0f, 1.0f);
+        return t * t * (3.0f - 2.0f * t);
     }
 
     float effectiveEyeClosure() const {
-        if (passwordFieldFocused) return 1.0f;
         float petClose = std::max(petHeadIntensity, petBodyIntensity * 0.62f);
         float sleepClose = std::max(sleepiness * 0.92f, yawnAmount * 0.96f);
-        return std::min(1.0f, std::max(blinkProgress_, std::max(petClose, sleepClose)));
+        // Poses where the paws cannot cover the eyes (holding a gamepad, being scruffed)
+        // keep the old instant full closure instead of the paw ramp.
+        float coverClose = 0.0f;
+        if (sensitiveFieldFocused) {
+            if (holdsGamepad() || isScruffDragging_ || scruffDrag.value > 0.24f) {
+                coverClose = 1.0f;
+            } else {
+                coverClose = sensitiveEyeClosure();
+            }
+        }
+        return std::min(1.0f, std::max(std::max(blinkProgress_, coverClose), std::max(petClose, sleepClose)));
     }
 
-    bool isHappyClosedEyes() const { return passwordFieldFocused || petHeadIntensity > 0.45f; }
+    bool isHappyClosedEyes() const {
+        if (petHeadIntensity > 0.45f) return true;
+        if (sensitiveFieldFocused) {
+            if (sensitiveEyeClosure() > 0.70f) return true;
+            if (isScruffDragging_ || scruffDrag.value > 0.005f) return true;
+        }
+        return false;
+    }
     bool isBlissfulSquint() const { return petBodyIntensity > 0.35f && !isHappyClosedEyes(); }
 
     void triggerKeyDown(PhysicalKey key, const CatSettings& settings,
@@ -576,6 +603,10 @@ public:
 
     void triggerMouseClick(int button, bool isDown, const CatSettings& settings,
                            SkinRenderStyle renderStyle = SkinRenderStyle::Standard) {
+        // While a password / one-time-code field has focus the cat is covering its eyes:
+        // press reactions (paw bounce, badges, pupil, ear twitch) are suppressed, but the
+        // matching releases still run so a press started earlier cannot stick down.
+        if (isDown && sensitiveFieldFocused) return;
         sleepiness = 0.0f;
         if (isDown) {
             double now = nowSeconds();
@@ -739,9 +770,9 @@ public:
 
         double now = nowSeconds();
         static const std::unordered_set<PhysicalKey> noKeys;
-        const auto& activeKeys = passwordFieldFocused ? noKeys : engine.activeKeys;
+        const auto& activeKeys = sensitiveFieldFocused ? noKeys : engine.activeKeys;
         static const std::vector<PhysicalKey> noOrderedKeys;
-        const auto& orderedKeys = passwordFieldFocused ? noOrderedKeys : engine.pressedOrder;
+        const auto& orderedKeys = sensitiveFieldFocused ? noOrderedKeys : engine.pressedOrder;
 
         if (now - lastPetTime_ > 0.28) {
             petHeadIntensity = std::max(0.0f, petHeadIntensity - dt * 1.4f);
@@ -815,7 +846,7 @@ public:
             huntIntensity.target = 1.0f;
             fastMouseDuration_ = 0.0f;
             dizzyTimer_ = 0.0f;
-        } else if (!isScruffDragging_ && dizzyTimer_ <= 0.0f && mouseSpeed > 1500.0f && petHeadIntensity < 0.25f && petBodyIntensity < 0.25f) {
+        } else if (!isScruffDragging_ && !sensitiveFieldFocused && dizzyTimer_ <= 0.0f && mouseSpeed > 1500.0f && petHeadIntensity < 0.25f && petBodyIntensity < 0.25f) {
             float boost = std::min(1.0f, (mouseSpeed - 1500.0f) / 1800.0f);
             huntIntensity.target = std::min(1.0f, huntIntensity.target + (0.40f + boost * 1.25f) * dt);
             sleepiness = 0.0f;
@@ -825,7 +856,7 @@ public:
         huntIntensity.step(dt, 85.0f, 16.0f);
         float hunt = std::clamp(huntIntensity.value, 0.0f, 1.0f);
 
-        if (!settings.alwaysHunt && !isScruffDragging_ && dizzyTimer_ <= 0.0f && hunt > 0.42f) {
+        if (!settings.alwaysHunt && !isScruffDragging_ && !sensitiveFieldFocused && dizzyTimer_ <= 0.0f && hunt > 0.42f) {
             fastMouseDuration_ += dt;
             if (fastMouseDuration_ >= 10.0f) {
                 dizzyTimer_ = 6.0f;
@@ -1008,10 +1039,15 @@ public:
         float flipSign = settings.flipHorizontal ? -1.0f : 1.0f;
         float rotVelDx = hasRot ? (engine.mouseVelocity.x * std::cos(-rotRad) - engine.mouseVelocity.y * std::sin(-rotRad)) : engine.mouseVelocity.x;
         float rotVelDy = hasRot ? (engine.mouseVelocity.x * std::sin(-rotRad) + engine.mouseVelocity.y * std::cos(-rotRad)) : engine.mouseVelocity.y;
-        mouseOffset.setTarget({
-            std::clamp(rotVelDx * 0.0045f * flipSign, -5.5f, 5.5f),
-            std::clamp(rotVelDy * 0.0045f, -4.5f, 4.5f)
-        });
+        // Subtle mini-mouse movement frozen while the cat covers its eyes
+        if (sensitiveFieldFocused) {
+            mouseOffset.setTarget({ 0.0f, 0.0f });
+        } else {
+            mouseOffset.setTarget({
+                std::clamp(rotVelDx * 0.0045f * flipSign, -5.5f, 5.5f),
+                std::clamp(rotVelDy * 0.0045f, -4.5f, 4.5f)
+            });
+        }
         mouseOffset.step(dt, 120.0f, 16.0f);
         mousePressLeft.step(dt, 400.0f, 24.0f);
         mousePressRight.step(dt, 400.0f, 24.0f);
@@ -1020,7 +1056,7 @@ public:
         Pt liveMouse = { MouseBaseCenter.x + mouseOffset.point().x, MouseBaseCenter.y + mouseOffset.point().y };
 
         isTabletActive = (settings.tabletMode == 1) || (settings.tabletMode == 0 && engine.isTabletConnected());
-        if (isTabletActive) {
+        if (isTabletActive && !sensitiveFieldFocused) {
             static float scrW = 1920.0f, scrH = 1080.0f;
             static bool scrInit = false;
             if (!scrInit) {
@@ -1144,6 +1180,20 @@ public:
             leftPawTyping = false;
             rightPawTyping = false;
             leftPawOnMouse = false;
+        } else if (sensitiveFieldFocused && !holdsGamepad()) {
+            // Password / one-time-code input: park both paws over the eyes. Targets track
+            // the approximate head position; the renderer snaps the last pixels onto the
+            // per-skin eye anchors as pawCover settles. Rest just below the eye line so
+            // the shut eyes stay partly visible above the paw tips.
+            Pt eyeBase = { SeatAnchor.x + bodyShiftX.value, 124.0f + headOffsetY.value };
+            float breathe = std::sin(time * 2.1f) * 1.1f;
+            leftPaw.setTarget({ eyeBase.x - 15.0f, eyeBase.y + 3.0f + breathe });
+            rightPaw.setTarget({ eyeBase.x + 15.0f, eyeBase.y + 3.0f + breathe });
+            hindFoot.setTarget(HindFootRest);
+            hindFootActive.target = 0.0f;
+            leftPawTyping = true;
+            rightPawTyping = true;
+            leftPawOnMouse = false;
         } else if (douniActive) {
             float sx = SeatAnchor.x + bodyShiftX.value;
             float lRaise = std::clamp(douniLeftRaise.value, 0.0f, 1.18f);
@@ -1243,8 +1293,23 @@ public:
         tailCurl.step(dt, 135.0f, 10.5f);
         tailAgility.step(dt, 40.0f, 10.0f);
 
-        leftPaw.step(dt, 360.0f, 24.0f);
-        rightPaw.step(dt, 360.0f, 24.0f);
+        // Paw-cover blend: engaged while a sensitive field has focus and the cat is
+        // upright - once it lies down to sleep the paws stay at rest and the eyes close
+        // through the ordinary sleep path (waking re-runs the rise). A scruff pickup
+        // does NOT zero it: keeping the value high through the drag means that when the
+        // cat is set back down the eyes go straight back into the happy closed curves
+        // instead of flashing open while the value re-climbs.
+        pawCover.target = (sensitiveFieldFocused && lie <= 0.45f) ? 1.0f : 0.0f;
+        pawCover.step(dt, 190.0f, 17.0f);
+        // Softer step while rising to the face for a deliberate lift; normal snappy
+        // step when the paws return to the keyboard.
+        if (sensitiveFieldFocused) {
+            leftPaw.step(dt, 250.0f, 20.0f);
+            rightPaw.step(dt, 250.0f, 20.0f);
+        } else {
+            leftPaw.step(dt, 360.0f, 24.0f);
+            rightPaw.step(dt, 360.0f, 24.0f);
+        }
         hindFoot.step(dt, 320.0f, 22.0f);
         hindFootActive.step(dt, 260.0f, 22.0f);
 
@@ -1312,6 +1377,12 @@ public:
             float kdx = std::clamp((lastTypedPoint_.x - eyeOrigin.x) / 95.0f, -0.85f, 0.85f);
             lookX = cursorNX * 0.72f + kdx * 0.28f;
             lookY = cursorNY * 0.72f + 0.25f;
+        }
+        // Covering eyes means not watching: freeze gaze and head tracking while the
+        // paws are up so the head settles to neutral beneath them.
+        if (sensitiveFieldFocused && !holdsGamepad()) {
+            lookX = 0.0f;
+            lookY = 0.04f;
         }
 
         float wantMusic = (isMusicPlaying && settings.autoHeadphonesOnMusic) ? 1.0f : 0.0f;

@@ -831,28 +831,60 @@ final class CatPhysics {
     var kbSparkTimer: CGFloat = 0
     var kbSparkKey: PhysicalKey? = nil
 
-    var passwordFieldFocused = false {
+    /// Sensitive-input paw cover: 0 = paws free, 1 = both front paws parked over the eyes.
+    var pawCover = Spring1D(0)
+
+    var sensitiveFieldFocused = false {
         didSet {
-            if passwordFieldFocused && !oldValue {
+            if sensitiveFieldFocused && !oldValue {
                 floatingKeycaps.removeAll()
                 keyGlow.removeAll()
                 kbSparkTimer = 0
+                sleepiness = 0 // wake up so the paws rise to cover the eyes
             }
         }
+    }
+
+    /// Eyes close as the paws arrive (cover ~0.35..0.75) and reopen slightly before the
+    /// paws finish lowering — a peek through the departing paws.
+    var sensitiveEyeClosure: CGFloat {
+        let cover = min(1, max(0, pawCover.value))
+        let t = max(0, min(1, (cover - 0.35) / 0.40))
+        return t * t * (3.0 - 2.0 * t)
     }
 
     // Computed eye closure (0 = wide open, 0.55 = half squint, 1 = fully closed)
     var effectiveEyeClosure: CGFloat {
         let petClose = max(petHeadIntensity * 1.0, petBodyIntensity * 0.62)
         let sleepClose = max(sleepiness * 0.92, yawnAmount * 0.96)
-        return passwordFieldFocused ? 1 : min(1.0, max(blinkProgress, max(petClose, sleepClose)))
+        // Poses where the paws cannot cover the eyes (holding a gamepad, being scruffed)
+        // keep the old instant full closure instead of the paw ramp.
+        let coverClose: CGFloat
+        if sensitiveFieldFocused {
+            if holdsGamepad || isScruffDragging || scruffDrag.value > 0.24 {
+                coverClose = 1
+            } else {
+                coverClose = sensitiveEyeClosure
+            }
+        } else {
+            coverClose = 0
+        }
+        return min(1.0, max(max(blinkProgress, coverClose), max(petClose, sleepClose)))
     }
 
     var breathingOffset: CGFloat { sin(time * 2.1) * 1.6 }
 
-    /// True when eyes should draw the signature glowing lime horizontal closed-eye lines
+    /// True when eyes should draw the signature glowing lime horizontal closed-eye lines.
+    /// While covering, the eyes peeking above the paws use these classic closed curves
+    /// once the lids are essentially shut; a scruff pickup keeps them too — otherwise the
+    /// paws leave the face while pawCover decays and the full-closure eye path blanks out.
     var isHappyClosedEyes: Bool {
-        passwordFieldFocused || petHeadIntensity > 0.45
+        if petHeadIntensity > 0.45 { return true }
+        if sensitiveFieldFocused {
+            if sensitiveEyeClosure > 0.70 { return true }
+            if isScruffDragging || scruffDrag.value > 0.005 { return true }
+        }
+        return false
     }
 
     var isBlissfulSquint: Bool {
@@ -959,6 +991,10 @@ final class CatPhysics {
     }
 
     func triggerMouseClick(button: Int, isDown: Bool) {
+        // While a password / one-time-code field has focus the cat is covering its eyes:
+        // press reactions (paw bounce, badges, pupil, ear twitch) are suppressed, but the
+        // matching releases still run so a press started earlier cannot stick down.
+        if isDown && sensitiveFieldFocused { return }
         sleepiness = 0
         if isDown {
             let now = CACurrentMediaTime()
@@ -1179,8 +1215,8 @@ final class CatPhysics {
         let kpm = CGFloat(engine.currentKPM)
         let activeSkin = CatSettings.shared.activeSkin
         updateSkinSwap(activeSkin, dt: dt)
-        let activeKeys = passwordFieldFocused ? [] : (scripted?.activeKeys ?? engine.activeKeys)
-        let orderedKeys = passwordFieldFocused ? [] : (scripted?.orderedKeys ?? engine.pressedOrder)
+        let activeKeys = sensitiveFieldFocused ? [] : (scripted?.activeKeys ?? engine.activeKeys)
+        let orderedKeys = sensitiveFieldFocused ? [] : (scripted?.orderedKeys ?? engine.pressedOrder)
         let curMouseVel = scripted?.mouseVelocity ?? engine.mouseVelocity
         let curMouseLoc = scripted?.mouseScreenPos ?? engine.lastMouseLocation
         let curLeftMouse = scripted?.leftMouseDown ?? engine.leftMouseDown
@@ -1271,7 +1307,7 @@ final class CatPhysics {
             huntIntensity.target = 1
             fastMouseDuration = 0
             dizzyTimer = 0
-        } else if !isScruffDragging && dizzyTimer <= 0 && mouseSpeed > 1500 && petHeadIntensity < 0.25 && petBodyIntensity < 0.25 {
+        } else if !isScruffDragging && !sensitiveFieldFocused && dizzyTimer <= 0 && mouseSpeed > 1500 && petHeadIntensity < 0.25 && petBodyIntensity < 0.25 {
             // Only rapid mouse shaking/flicking triggers hunting dilation (ignore casual movement)
             let boost = min(1.0, (mouseSpeed - 1500) / 1800.0)
             huntIntensity.target = min(1.0, huntIntensity.target + (0.40 + boost * 1.25) * dt)
@@ -1283,7 +1319,7 @@ final class CatPhysics {
         huntIntensity.step(dt: dt, stiffness: 85, damping: 16)
         let hunt = max(0, min(1, huntIntensity.value))
 
-        if !alwaysHunt && !isScruffDragging && dizzyTimer <= 0 && hunt > 0.42 {
+        if !alwaysHunt && !isScruffDragging && !sensitiveFieldFocused && dizzyTimer <= 0 && hunt > 0.42 {
             fastMouseDuration += dt
             if fastMouseDuration >= 10.0 {
                 dizzyTimer = 6.0
@@ -1477,7 +1513,12 @@ final class CatPhysics {
         let rotVelDy = hasRot ? (curMouseVel.dx * sin(-rotRad) + velDownY * cos(-rotRad)) : velDownY
         let targetMouseDx = max(-5.5, min(5.5, rotVelDx * 0.0045 * flipSign))
         let targetMouseDy = max(-4.5, min(4.5, rotVelDy * 0.0045))
-        mouseOffset.target = CGPoint(x: targetMouseDx, y: targetMouseDy)
+        // Subtle mini-mouse movement frozen while the cat covers its eyes
+        if sensitiveFieldFocused {
+            mouseOffset.target = .zero
+        } else {
+            mouseOffset.target = CGPoint(x: targetMouseDx, y: targetMouseDy)
+        }
         mouseOffset.step(dt: dt, stiffness: 120, damping: 16)
         mousePressLeft.step(dt: dt, stiffness: 400, damping: 24)
         mousePressRight.step(dt: dt, stiffness: 400, damping: 24)
@@ -1491,7 +1532,7 @@ final class CatPhysics {
         // Graphics Tablet & Stylus mode (auto-switches when tablet/pen connected!)
         let tMode = CatSettings.shared.tabletMode
         isTabletActive = (tMode == 1) || (tMode == 0 && engine.isTabletConnected)
-        if isTabletActive {
+        if isTabletActive && !sensitiveFieldFocused {
             let screenFrame = engine.screenFrame(containing: curMouseLoc)
             let nx = max(0, min(1, (curMouseLoc.x - screenFrame.minX) / max(1, screenFrame.width)))
             let mappedNx = flipped ? (1.0 - nx) : nx
@@ -1601,6 +1642,18 @@ final class CatPhysics {
             leftPaw.target = CatPhysics.leftPawRest
             leftPawTyping = false
             leftPawOnMouse = false
+        } else if sensitiveFieldFocused && !holdsGamepad {
+            // Password / one-time-code input: park both paws over the eyes. Targets
+            // track the approximate head position; the renderer snaps the last
+            // pixels onto the per-skin eye anchors as pawCover settles. Rest just
+            // below the eye line so the shut eyes stay partly visible above the
+            // paw tips.
+            let eyeBaseX = CatPhysics.seatAnchor.x + bodyShiftX.value
+            let eyeBaseY = 124.0 + headOffsetY.value
+            let breathe = sin(time * 2.1) * 1.1
+            leftPaw.target = CGPoint(x: eyeBaseX - 15.0, y: eyeBaseY + 3.0 + breathe)
+            leftPawTyping = true
+            leftPawOnMouse = false
         } else if douniActive {
             let raise = max(0, min(1.18, douniLeftRaise.value))
             let sx = CatPhysics.seatAnchor.x + bodyShiftX.value
@@ -1649,6 +1702,12 @@ final class CatPhysics {
         } else if dizzy > 0.35 {
             rightPaw.target = CatPhysics.rightPawRest
             rightPawTyping = false
+        } else if sensitiveFieldFocused && !holdsGamepad {
+            let eyeBaseX = CatPhysics.seatAnchor.x + bodyShiftX.value
+            let eyeBaseY = 124.0 + headOffsetY.value
+            let breathe = sin(time * 2.1) * 1.1
+            rightPaw.target = CGPoint(x: eyeBaseX + 15.0, y: eyeBaseY + 3.0 + breathe)
+            rightPawTyping = true
         } else if douniActive {
             let raise = max(0, min(1.18, douniRightRaise.value))
             let sx = CatPhysics.seatAnchor.x + bodyShiftX.value
@@ -1711,8 +1770,23 @@ final class CatPhysics {
         tailCurl.step(dt: dt, stiffness: 135, damping: 10.5)
         tailAgility.step(dt: dt, stiffness: 40, damping: 10)
 
-        leftPaw.step(dt: dt, stiffness: 360, damping: 24)
-        rightPaw.step(dt: dt, stiffness: 360, damping: 24)
+        // Paw-cover blend: engaged while a sensitive field has focus and the cat is
+        // upright; once it lies down to sleep the paws stay at rest and the eyes close
+        // through the ordinary sleep path (waking re-runs the rise). A scruff pickup
+        // does NOT zero it: keeping the value high through the drag means that when
+        // the cat is set back down the eyes go straight back into the happy closed
+        // curves instead of flashing open while the value re-climbs.
+        pawCover.target = (sensitiveFieldFocused && lie <= 0.45) ? 1.0 : 0.0
+        pawCover.step(dt: dt, stiffness: 190, damping: 17)
+        // Softer step while rising to the face for a deliberate lift; normal snappy
+        // step when the paws return to the keyboard.
+        if sensitiveFieldFocused {
+            leftPaw.step(dt: dt, stiffness: 250, damping: 20)
+            rightPaw.step(dt: dt, stiffness: 250, damping: 20)
+        } else {
+            leftPaw.step(dt: dt, stiffness: 360, damping: 24)
+            rightPaw.step(dt: dt, stiffness: 360, damping: 24)
+        }
         hindFoot.step(dt: dt, stiffness: 320, damping: 22)
         hindFootActive.step(dt: dt, stiffness: 260, damping: 22)
 
@@ -1816,6 +1890,12 @@ final class CatPhysics {
         let musicNod = abs(sin(musicPhase)) * 0.14 * musicRhythm
         let musicSway = sin(musicPhase * 0.5) * 0.068 * musicRhythm
 
+        // Covering eyes means not watching: freeze gaze and head tracking while the
+        // paws are up so the head settles to neutral beneath them.
+        if sensitiveFieldFocused && !holdsGamepad {
+            lookTargetX = 0
+            lookTargetY = 0.04
+        }
         if holdsGamepad {
             lookTargetX = gamepad.x * 0.34
             lookTargetY = 0.23 + gamepad.y * 0.21

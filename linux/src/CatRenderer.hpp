@@ -460,6 +460,10 @@ public:
         };
 
         const bool holdingGamepad = skin.supportsGamepad() && physics.holdsGamepad();
+        // Sensitive-input paw cover: paws park over the eyes, drawn ABOVE the face
+        // instead of the usual front-paw layer beneath it.
+        float pawCover = std::clamp(physics.pawCover.value, 0.0f, 1.0f);
+        const bool coverPose = pawCover > 0.02f && !holdingGamepad;
         cairo_save(cr);
         if (dizzy > 0.01f) {
             cairo_translate(cr, seatX + fallShiftX, seatY + fallShiftY);
@@ -490,7 +494,9 @@ public:
                 if (physics.hindFootActive.value > 0.03f) {
                     drawHindFoot(cr, seatX, seatY, physics, skin, true);
                 }
-                drawFrontPaws(cr, seatX, seatY, breath, physics, skin, true);
+                if (!coverPose) {
+                    drawFrontPaws(cr, seatX, seatY, breath, physics, skin, true);
+                }
             }
         }
         if (skin.renderStyle == SkinRenderStyle::Dazed) {
@@ -523,9 +529,11 @@ public:
                 drawHindFoot(cr, seatX, seatY, physics, skin);
             }
 
-            drawFrontPaws(cr, seatX, seatY, breath, physics, skin);
+            if (!coverPose) {
+                drawFrontPaws(cr, seatX, seatY, breath, physics, skin);
+            }
 
-            if (physics.isTabletActive && physics.leftPawOnMouse && scruff <= 0.25f && dizzy <= 0.35f && lie <= 0.45f) {
+            if (!coverPose && physics.isTabletActive && physics.leftPawOnMouse && scruff <= 0.25f && dizzy <= 0.35f && lie <= 0.45f) {
                 drawHeldStylus(cr, physics, settings.keyboardTheme, settings.eyeTheme);
             }
         }
@@ -538,6 +546,12 @@ public:
         if (!skin.decorations.empty()) {
             drawDecorations(cr, seatX, seatY, headCenter, physics, skin, nullptr, nullptr,
                             anchorBit(SkinAnchorPoint::Face) | anchorBit(SkinAnchorPoint::HeadTop));
+        }
+
+        // 8b2. Sensitive-input paw cover: both front paws drawn over the face, eyes shut
+        // beneath them (the ordinary front-paw pass above is skipped while coverPose).
+        if (coverPose) {
+            drawCoverPaws(cr, seatX, seatY, headCenter, breath, physics, skin, pawCover);
         }
 
         if (physics.musicIntensity > 0.01f) {
@@ -2275,7 +2289,7 @@ private:
         fillEllipse(cr, 0.0, 11.5, 1.9, 1.4);
 
         double dazedDizzy = std::clamp((double)std::max(physics.dizzyIntensity.value, physics.scruffDizzyIntensity.value), 0.0, 1.0);
-        if (dazedDizzy > 0.28 && !physics.passwordFieldFocused) {
+        if (dazedDizzy > 0.28 && !physics.sensitiveFieldFocused) {
             for (int side = 0; side < 2; ++side) {
                 double x = (side == 0) ? -11.8 : 11.8;
                 cairo_set_source_rgba(cr, 0.98, 0.98, 0.96, 0.95);
@@ -3490,7 +3504,7 @@ private:
 
         // Mode 0: Dizzy spinning spiral eyes (@ @) — appear AFTER initial golden stars warning (>0.28)
         float dizzy = std::clamp(std::max(physics.dizzyIntensity.value, physics.scruffDizzyIntensity.value), 0.0f, 1.0f);
-        if (dizzy > 0.28f && !physics.passwordFieldFocused) {
+        if (dizzy > 0.28f && !physics.sensitiveFieldFocused) {
             cairo_set_source_rgba(cr, 0.98, 0.98, 0.96, 0.95);
             cairo_new_path(cr);
             fillEllipse(cr, 0.0, 0.0, 11.5, 11.0);
@@ -4121,6 +4135,87 @@ private:
         }
     }
 
+    // Sensitive-input paw cover: both front paws park over the eyes while a password or
+    // one-time-code field has focus. Drawn above the face (drawStandardCatAndEffects
+    // step 8b2) instead of the usual front-paw layer. The physics springs carry the
+    // raise/drop; as pawCover settles the paw ends snap onto the per-skin eye anchors
+    // so the final pose is pixel-exact for every build.
+    static void drawCoverPaws(cairo_t* cr, float seatX, float seatY, Pt headCenter, float breath,
+                              const CatPhysics& physics, const SkinSpec& skin, float cover) {
+        const Build& bd = buildOf(skin);
+        float bw = skin.shape.bodyWidth;
+        float headLift = bd.headLift;
+        float lie = std::clamp(physics.lieIntensity.value, 0.0f, 1.0f);
+        float lieS = lie * lie * (3.0f - 2.0f * lie);
+        float armSp = skin.shape.armSpacing;
+        float armRY = skin.shape.armRootY;
+        float shX = bd.shoulderX * bw * armSp;
+        float limbStartW = bd.limbStartW;
+        float limbEndW = bd.limbEndW;
+
+        // Shoulder geometry mirrors drawFrontPaws exactly (keep the two in sync).
+        const bool approved = !skin.palette.points.set && skin.palette.belly.set && skin.palette.belly.sameAs(skin.palette.legs) && !skin.idleLegsTinted && !skin.marks.empty();
+        float shoulderDepth = std::max(16.0f, (approved ? 43.0f : 49.0f) - armRY);
+        float tiltChinDrop = std::fabs(std::sin(physics.headTilt.value)) * 20.0f * skin.shape.cheekFullness * skin.shape.headScale
+                           + std::max(0.0f, skin.shape.headScale - 1.0f) * 32.0f;
+        float faceClearance = (approved ? 52.0f : 51.0f) + tiltChinDrop;
+        float headBottom = 126.0f + headLift + lieS * 60.0f + physics.headOffsetY.value + physics.headPitch.value * 4.8f
+                         + breath * 1.1f + faceClearance;
+        auto shoulder = [&](float x) -> Pt {
+            float sy = physics.bodySquash.value * (1.0f - lieS * 0.42f), sx = (1 + (1 - physics.bodySquash.value) * 0.55f) * (1.0f + lieS * 0.03f);
+            float c = std::cos(physics.bodyTilt.value), s = std::sin(physics.bodyTilt.value);
+            return Pt{ seatX + x * sx * c + shoulderDepth * sy * s, std::max(seatY + x * sx * s - shoulderDepth * sy * c, headBottom - std::max(0.0f, -armRY) * 0.6f) };
+        };
+        Pt leftShoulder = shoulder(-shX), rightShoulder = shoulder(shX);
+
+        // Exact eye anchors: same composite transform drawHeadFeatures applies
+        // (translate headCenter, rotate headTilt, scale headScale) around projectHead3D.
+        // The paw tips park 5 px BELOW the eye centres, close to the shut eyes, whose
+        // upper half still peeks over the paws instead of disappearing completely.
+        float yawRad = physics.headYaw.value * kurorig::YawPerUnit;
+        float pitchRad = physics.headPitch.value * kurorig::PitchPerUnit;
+        float hs = skin.shape.headScale != 1.0f ? skin.shape.headScale : 1.0f;
+        float ct = std::cos(physics.headTilt.value), st = std::sin(physics.headTilt.value);
+        auto eyeAnchor = [&](bool isLeft) -> Pt {
+            Pt local = projectHead3D(isLeft ? -17.2f : 17.2f, -2.0f, 27.5f, yawRad, pitchRad);
+            Pt scaled{ local.x * hs, local.y * hs };
+            return Pt{ headCenter.x + scaled.x * ct - scaled.y * st,
+                       headCenter.y + scaled.x * st + scaled.y * ct + 5.0f };
+        };
+        Pt leftEye = eyeAnchor(true);
+        Pt rightEye = eyeAnchor(false);
+
+        // As cover settles AND the springs actually arrive near the anchors, hand the
+        // paw end from the spring position to the exact anchor. The arrival factor keeps
+        // a post-drag drop from teleporting dangling paws onto the eyes: far away the
+        // spring draws where it is, closing in eases onto the anchor.
+        float snapBase = (float)smoothstepD(0.55, 0.95, (double)cover);
+        auto snapFor = [&](const Pt& springPos, const Pt& anchor) -> float {
+            float dist = std::hypot(anchor.x - springPos.x, anchor.y - springPos.y);
+            float arrive = 1.0f - std::clamp((dist - 12.0f) / 60.0f, 0.0f, 1.0f);
+            return snapBase * arrive;
+        };
+        Pt lPos = physics.leftPaw.point();
+        Pt rPos = physics.rightPaw.point();
+        float snapL = snapFor(lPos, leftEye);
+        float snapR = snapFor(rPos, rightEye);
+        Pt lEnd = Pt{ lPos.x + (leftEye.x - lPos.x) * snapL, lPos.y + (leftEye.y - lPos.y) * snapL };
+        Pt rEnd = Pt{ rPos.x + (rightEye.x - rPos.x) * snapR, rPos.y + (rightEye.y - rPos.y) * snapR };
+
+        // Elbows bow outward past the shoulders for the hands-over-face look.
+        Pt lMid = Pt{ (leftShoulder.x + lEnd.x) * 0.5f - 13.0f, (leftShoulder.y + lEnd.y) * 0.5f - 2.0f };
+        Pt rMid = Pt{ (rightShoulder.x + rEnd.x) * 0.5f + 13.0f, (rightShoulder.y + rEnd.y) * 0.5f - 2.0f };
+
+        // edgeOutline keeps the raised arms readable against the same-colour face and
+        // body; linePawOnly replaces the filled paw pad with contour + toe seam lines.
+        if (whiteOutlineEnabled()) {
+            drawLimb(cr, leftShoulder, lMid, lEnd, limbStartW, limbEndW, false, 0.78f, skin, true, true, 0.0f, true);
+            drawLimb(cr, rightShoulder, rMid, rEnd, limbStartW, limbEndW, true, 0.78f, skin, true, true, 0.0f, true);
+        }
+        drawLimb(cr, leftShoulder, lMid, lEnd, limbStartW, limbEndW, false, 0.78f, skin, true, false, 0.88f, true);
+        drawLimb(cr, rightShoulder, rMid, rEnd, limbStartW, limbEndW, true, 0.78f, skin, true, false, 0.88f, true);
+    }
+
     static void drawIdleFrontLeg(cairo_t* cr, Pt top, Pt bottom, bool isLeft, const SkinSpec& skin, bool outlineOnly = false) {
         if (skin.renderStyle == SkinRenderStyle::Dazed) {
             float sign = isLeft ? -1.0f : 1.0f;
@@ -4258,7 +4353,7 @@ private:
         cairo_stroke(cr);
     }
 
-    static void drawLimb(cairo_t* cr, Pt start, Pt ctrl, Pt end, float startW, float endW, bool outlineOnLeft, float outlineAlpha, const SkinSpec& skin, bool frontPaw = false, bool outlineOnly = false) {
+    static void drawLimb(cairo_t* cr, Pt start, Pt ctrl, Pt end, float startW, float endW, bool outlineOnLeft, float outlineAlpha, const SkinSpec& skin, bool frontPaw = false, bool outlineOnly = false, float edgeOutline = 0.0f, bool linePawOnly = false) {
         const SkinPalette& pal = skin.palette;
         constexpr int steps = 14;
         std::vector<Pt> leftEdge, rightEdge;
@@ -4275,11 +4370,27 @@ private:
             rightEdge.push_back({ p.x - nx * hw, p.y - ny * hw });
         }
 
+        Pt tipTangent{0.0f, 0.0f};
         auto traceLimb = [&]() {
             cairo_new_path(cr);
             cairo_move_to(cr, leftEdge[0].x, leftEdge[0].y);
             for (int i = 1; i <= steps; ++i) cairo_line_to(cr, leftEdge[i].x, leftEdge[i].y);
-            for (int i = steps; i >= 0; --i) cairo_line_to(cr, rightEdge[i].x, rightEdge[i].y);
+            if (linePawOnly) {
+                // Rounded tip cap for the line-suggested paw: dome over the end with a
+                // tangent-matched cubic (leaves and arrives parallel to the arm edges,
+                // so the outline flows as one continuous curve), then back down.
+                Pt tipTan = quadTangent(start, ctrl, end, 1.0f);
+                float tipLen = std::max(0.001f, std::hypot(tipTan.x, tipTan.y));
+                tipTangent = { tipTan.x / tipLen, tipTan.y / tipLen };
+                float cs = endW * 0.55f;
+                cairo_curve_to(cr,
+                    leftEdge[steps].x + tipTangent.x * cs, leftEdge[steps].y + tipTangent.y * cs,
+                    rightEdge[steps].x + tipTangent.x * cs, rightEdge[steps].y + tipTangent.y * cs,
+                    rightEdge[steps].x, rightEdge[steps].y);
+                for (int i = steps - 1; i >= 0; --i) cairo_line_to(cr, rightEdge[i].x, rightEdge[i].y);
+            } else {
+                for (int i = steps; i >= 0; --i) cairo_line_to(cr, rightEdge[i].x, rightEdge[i].y);
+            }
             Pt tangent=quadTangent(start,ctrl,end,0);
             float length=std::max(0.001f,std::hypot(tangent.x,tangent.y));
             quadCurveTo(cr,rightEdge[0].x,rightEdge[0].y,
@@ -4304,12 +4415,14 @@ private:
             for (int i = 1; i <= steps; ++i) cairo_line_to(cr, rightEdge[i].x, rightEdge[i].y);
             cairo_stroke(cr);
             cairo_new_path(cr);
-            if (skin.renderStyle == SkinRenderStyle::Dazed) {
-                fillEllipse(cr, end.x, end.y, pawR * 1.28, pawR * (0.85 + 0.46));
-            } else {
-                fillEllipse(cr, end.x, end.y, pawR, pawR * 0.85);
+            if (!linePawOnly) {
+                if (skin.renderStyle == SkinRenderStyle::Dazed) {
+                    fillEllipse(cr, end.x, end.y, pawR * 1.28, pawR * (0.85 + 0.46));
+                } else {
+                    fillEllipse(cr, end.x, end.y, pawR, pawR * 0.85);
+                }
+                cairo_stroke(cr);
             }
-            cairo_stroke(cr);
             return;
         }
         if (skin.renderStyle == SkinRenderStyle::Dazed) {
@@ -4391,7 +4504,17 @@ private:
                 for (const SkinMark& mk : skin.marks) if (mk.space == limbSpace) drawMark(cr, mk, map);
                 cairo_restore(cr);
             }
-            if (limbTex) {
+            if (linePawOnly) {
+                // line-only paw: no filled pad; the arm texture still maps the arm path.
+                if (limbTex) {
+                    cairo_save(cr);
+                    cairo_new_path(cr);
+                    traceLimb();
+                    cairo_clip(cr);
+                    drawLimbPartTexture(cr, *limbTex, start, ctrl, end, startW, endW, sideSign);
+                    cairo_restore(cr);
+                }
+            } else if (limbTex) {
                 setCol(cr, limbPaw);
                 cairo_new_path(cr);
                 fillEllipse(cr, end.x, end.y, pawR, pawR * 0.85);
@@ -4410,7 +4533,7 @@ private:
                 cairo_set_operator(cr, CAIRO_OPERATOR_OVER);
                 cairo_paint(cr);
                 cairo_restore(cr);
-            } else if (pgIt != skin.partGradients.end()) {
+            } else if (!linePawOnly && pgIt != skin.partGradients.end()) {
                 setCol(cr, pgIt->second.to);
                 cairo_new_path(cr);
                 fillEllipse(cr, end.x, end.y, pawR, pawR * 0.85);
@@ -4439,12 +4562,14 @@ private:
                 traceLimb();
                 fillClampedPartGradient(cr, pgIt->second, start.x, start.y, end.x, end.y);
                 cairo_restore(cr);
-                setCol(cr, pgIt->second.to);
-                cairo_new_path(cr);
-                fillEllipse(cr, end.x, end.y, pawR, pawR * 0.85);
-                cairo_fill(cr);
-                if (!limbPawCol.sameAs(pgIt->second.to)) {
-                    drawSmoothPawOverlay(limbPawCol);
+                if (!linePawOnly) {
+                    setCol(cr, pgIt->second.to);
+                    cairo_new_path(cr);
+                    fillEllipse(cr, end.x, end.y, pawR, pawR * 0.85);
+                    cairo_fill(cr);
+                    if (!limbPawCol.sameAs(pgIt->second.to)) {
+                        drawSmoothPawOverlay(limbPawCol);
+                    }
                 }
             } else {
                 cairo_save(cr);
@@ -4459,7 +4584,9 @@ private:
                 cairo_pattern_destroy(grad);
                 cairo_restore(cr);
 
-                if (limbPawCol.sameAs(pal.points)) {
+                if (linePawOnly) {
+                    // line-only paw: no filled pad, the contour lines below suggest it
+                } else if (limbPawCol.sameAs(pal.points)) {
                     setCol(cr, limbPawCol);
                     cairo_new_path(cr);
                     fillEllipse(cr, end.x, end.y, pawR, pawR * 0.85);
@@ -4479,9 +4606,11 @@ private:
                 traceLimb();
                 cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, 1.0);
                 cairo_fill(cr);
-                cairo_new_path(cr);
-                fillEllipse(cr, end.x, end.y, pawR, pawR * 0.85);
-                cairo_fill(cr);
+                if (!linePawOnly) {
+                    cairo_new_path(cr);
+                    fillEllipse(cr, end.x, end.y, pawR, pawR * 0.85);
+                    cairo_fill(cr);
+                }
                 cairo_set_operator(cr, CAIRO_OPERATOR_IN);
                 drawLimbPartTexture(cr, *limbTex, start, ctrl, end, startW, endW, isLeftArm ? 1.0f : -1.0f);
                 cairo_pop_group_to_source(cr);
@@ -4512,6 +4641,53 @@ private:
             cairo_move_to(cr, hiEdge[sIdx].x, hiEdge[sIdx].y);
             for (int i = sIdx + 1; i <= eIdx; ++i) cairo_line_to(cr, hiEdge[i].x, hiEdge[i].y);
             cairo_stroke(cr);
+        }
+        // Optional separation outline for poses where the limb crosses same-colour body
+        // parts (the sensitive-input paw cover lifts the arms in front of the face):
+        // strokes the limb contour with the skin's line colour. linePawOnly strokes ONE
+        // continuous contour - up the left edge, over the tangent-matched dome, down the
+        // right edge - so the arm line and the paw dome are a single stroke with no
+        // double-blended round caps where separate segments would meet, then adds two
+        // toe seams below the dome instead of the filled pad.
+        if (edgeOutline > 0.01f && lineCol.a >= 0.01f) {
+            setCol(cr, lineCol, edgeOutline);
+            cairo_set_line_width(cr, 1.25);
+            cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
+            cairo_set_line_join(cr, CAIRO_LINE_JOIN_ROUND);
+            if (linePawOnly) {
+                cairo_new_path(cr);
+                cairo_move_to(cr, leftEdge[2].x, leftEdge[2].y);
+                for (int i = 3; i <= steps; ++i) cairo_line_to(cr, leftEdge[i].x, leftEdge[i].y);
+                float cs = endW * 0.55f;
+                cairo_curve_to(cr,
+                    leftEdge[steps].x + tipTangent.x * cs, leftEdge[steps].y + tipTangent.y * cs,
+                    rightEdge[steps].x + tipTangent.x * cs, rightEdge[steps].y + tipTangent.y * cs,
+                    rightEdge[steps].x, rightEdge[steps].y);
+                for (int i = steps - 1; i >= 2; --i) cairo_line_to(cr, rightEdge[i].x, rightEdge[i].y);
+                cairo_stroke(cr);
+                // Two toe seams below the dome.
+                float nx = -tipTangent.y, ny = tipTangent.x;
+                float slit = endW * 0.30f;
+                for (float f : { 0.34f, 0.66f }) {
+                    float fx = leftEdge[steps].x + (rightEdge[steps].x - leftEdge[steps].x) * f;
+                    float fy = leftEdge[steps].y + (rightEdge[steps].y - leftEdge[steps].y) * f;
+                    float side = (f < 0.5f) ? 1.0f : -1.0f;
+                    cairo_new_path(cr);
+                    cairo_move_to(cr, fx, fy);
+                    cairo_line_to(cr, fx - tipTangent.x * slit + nx * side * slit * 0.30f,
+                                   fy - tipTangent.y * slit + ny * side * slit * 0.30f);
+                    cairo_stroke(cr);
+                }
+            } else {
+                const auto& sepEdge = outlineOnLeft ? rightEdge : leftEdge;
+                cairo_new_path(cr);
+                cairo_move_to(cr, sepEdge[2].x, sepEdge[2].y);
+                for (int i = 3; i < steps - 1; ++i) cairo_line_to(cr, sepEdge[i].x, sepEdge[i].y);
+                cairo_stroke(cr);
+                cairo_new_path(cr);
+                fillEllipse(cr, end.x, end.y, pawR, pawR * 0.85);
+                cairo_stroke(cr);
+            }
         }
     }
 
@@ -4867,7 +5043,7 @@ private:
                 drawBeagleSprite(cr, atlas, SP_BUBBLE, hx - 1*sc, hy + 51*sc, bubSc);
                 return;
             }
-            if (physics.passwordFieldFocused || (blinking && mode != 2 && mode != 4)) {
+            if (physics.sensitiveFieldFocused || (blinking && mode != 2 && mode != 4)) {
                 drawBeagleSprite(cr, atlas, SP_EYE_CLOSED, hx - 54*sc, hy + 16*sc, sc);
                 drawBeagleSprite(cr, atlas, SP_EYE_CLOSED, hx + 26*sc, hy + 26*sc, sc, 0.0, true);
                 drawBeagleSprite(cr, atlas, SP_NOSE, hx - 28*sc, hy + 50*sc, sc);
@@ -5759,8 +5935,8 @@ public:
             double gazeX = poseOverride ? 0.0 : (double)physics.eyeGaze.x.value;
             double gazeY = poseOverride ? 0.0 : (double)physics.eyeGaze.y.value;
             double baseBlink = poseOverride ? 0.0 : (double)physics.blinkProgress();
-            double blink = physics.passwordFieldFocused ? 1.0f : std::max(baseBlink, smoothstepD(0.04, 0.44, morph));
-            double v2Dizzy = physics.passwordFieldFocused ? 0.0 :
+            double blink = physics.sensitiveFieldFocused ? 1.0f : std::max(baseBlink, smoothstepD(0.04, 0.44, morph));
+            double v2Dizzy = physics.sensitiveFieldFocused ? 0.0 :
                 (poseOverride ? dizzy : std::max(dizzy, std::clamp((double)physics.scruffDizzyIntensity.value, 0.0, 1.0)));
             drawV2BobaEye(cr, { 518.0, 262.0 }, 47.5, true,  gazeX, gazeY, blink, hunt, v2Dizzy, (double)physics.dizzyPhase, anger, cream, ink, catLW);
             drawV2BobaEye(cr, { 652.0, 274.0 }, 46.5, false, gazeX, gazeY, blink, hunt, v2Dizzy, (double)physics.dizzyPhase, anger, cream, ink, catLW);

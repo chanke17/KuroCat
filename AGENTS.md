@@ -15,6 +15,7 @@
    - `bash scripts/check-eye-closure.sh`
    - `c++ -std=c++17 -O2 -I shared tests/skin-format/parse_test.cpp -o /tmp/parse_test && /tmp/parse_test`
    - `c++ -std=c++17 -O2 -I shared tests/update-verify/update_verify_test.cpp -o /tmp/update_verify_test && /tmp/update_verify_test`（改动自动更新逻辑时）
+   - `c++ -std=c++17 -O2 -I shared tests/sensitive-fields/sensitive_fields_test.cpp -o /tmp/sensitive_fields_test && /tmp/sensitive_fields_test`（改动敏感输入检测或 `shared/SensitiveFields.hpp` 关键词表时）
    - `python3 scripts/gen-music-players.py --check && c++ -std=c++17 -O2 -I shared tests/music-players/music_players_test.cpp -o /tmp/music_players_test && /tmp/music_players_test`（改动 `shared/music-players.json` 或耳机/音乐检测时）
    - `./build.sh`（macOS，需要 `cmake` 编译内置的 `third_party/mediaremote-adapter`）
 5. **改后必更新文档**：每次完成 Bug 修复、功能变更或发版后，必须同步更新 `docs/PRODUCT_PROGRESS.md` 中的待办状态与版本履历。

@@ -548,6 +548,10 @@ public:
             126.0f + buildOf(skin).headLift + sharedSleepHead + physics.headOffsetY.value + physics.headPitch.value * 4.8f + breath * 1.1f - scruff * 22.0f + lieS * 60.0f
         };
         const bool holdingGamepad = skin.supportsGamepad() && physics.holdsGamepad();
+        // Sensitive-input paw cover: paws park over the eyes, drawn ABOVE the face instead
+        // of the usual front-paw layer beneath it.
+        float pawCover = std::clamp(physics.pawCover.value, 0.0f, 1.0f);
+        const bool coverPose = pawCover > 0.02f && !holdingGamepad;
 
         GraphicsState fallState = g.Save();
         if (dizzy > 0.01f) {
@@ -576,7 +580,7 @@ public:
             drawUnifiedSilhouette(g, seatX, seatY, headCenter, breath, physics, skin, true);
             if (holdingGamepad) {
                 drawFrontPaws(g, seatX, seatY, breath, physics, skin, true);
-            } else {
+            } else if (!coverPose) {
                 if (physics.hindFootActive.value > 0.03f) {
                     drawHindFoot(g, seatX, seatY, physics, skin, true);
                 }
@@ -616,7 +620,9 @@ public:
                 drawHindFoot(g, seatX, seatY, physics, skin);
             }
 
-            drawFrontPaws(g, seatX, seatY, breath, physics, skin);
+            if (!coverPose) {
+                drawFrontPaws(g, seatX, seatY, breath, physics, skin);
+            }
 
             if (physics.isTabletActive && physics.leftPawOnMouse && scruff <= 0.25f && dizzy <= 0.35f && lie <= 0.45f) {
                 drawHeldStylus(g, physics, settings.keyboardTheme, settings.eyeTheme);
@@ -635,6 +641,12 @@ public:
         if (!skin.decorations.empty()) {
             drawDecorations(g, seatX, seatY, headCenter, physics, skin, nullptr, nullptr,
                             anchorBit(SkinAnchorPoint::Face) | anchorBit(SkinAnchorPoint::HeadTop));
+        }
+
+        // 8b2. Sensitive-input paw cover: both front paws drawn over the face, eyes shut
+        // beneath them (the ordinary front-paw pass above is skipped while coverPose).
+        if (coverPose) {
+            drawCoverPaws(g, seatX, seatY, headCenter, breath, physics, skin, pawCover);
         }
 
         // 8c. Auto-worn 2.5D headphones & floating music notes when listening to music/media
@@ -3193,7 +3205,7 @@ private:
         g.FillEllipse(&nose, -1.9f, 10.1f, 3.8f, 2.8f);
 
         float dazedDizzy = std::clamp(std::max(physics.dizzyIntensity.value, physics.scruffDizzyIntensity.value), 0.0f, 1.0f);
-        if (dazedDizzy > 0.28f && !physics.passwordFieldFocused) {
+        if (dazedDizzy > 0.28f && !physics.sensitiveFieldFocused) {
             for (int side = 0; side < 2; ++side) {
                 float x = (side == 0) ? -11.8f : 11.8f;
                 SolidBrush bg(Color(242, 250, 250, 245));
@@ -3373,7 +3385,7 @@ private:
 
         // Mode 0: Dizzy spinning spiral eyes (@ @) after 10s of rapid mouse shaking or scruff shaking
         float dizzy = std::clamp(std::max(physics.dizzyIntensity.value, physics.scruffDizzyIntensity.value), 0.0f, 1.0f);
-        if (dizzy > 0.28f && !physics.passwordFieldFocused) {
+        if (dizzy > 0.28f && !physics.sensitiveFieldFocused) {
             SolidBrush bg(Color(242, 250, 250, 245));
             g.FillEllipse(&bg, -11.5f, -11.0f, 23.0f, 22.0f);
             Pen sp(Color(242, 36, 36, 46), 1.85f);
@@ -4030,6 +4042,87 @@ private:
         }
     }
 
+    // Sensitive-input paw cover: both front paws park over the eyes while a password or
+    // one-time-code field has focus. Drawn above the face (drawStandardCatAndEffects step
+    // 8b2) instead of the usual front-paw layer. The physics springs carry the raise/drop;
+    // as pawCover settles the paw ends snap onto the per-skin eye anchors so the final
+    // pose is pixel-exact for every build.
+    static void drawCoverPaws(Gdiplus::Graphics& g, float seatX, float seatY, Pt headCenter, float breath,
+                              const CatPhysics& physics, const SkinSpec& skin, float cover) {
+        const Build& bd = buildOf(skin);
+        float bw = skin.shape.bodyWidth;
+        float headLift = bd.headLift;
+        float lie = std::clamp(physics.lieIntensity.value, 0.0f, 1.0f);
+        float lieS = lie * lie * (3.0f - 2.0f * lie);
+        float armSp = skin.shape.armSpacing;
+        float armRY = skin.shape.armRootY;
+        float shX = bd.shoulderX * bw * armSp;
+        float limbStartW = bd.limbStartW;
+        float limbEndW = bd.limbEndW;
+
+        // Shoulder geometry mirrors drawFrontPaws exactly (keep the two in sync).
+        const bool approved = !skin.palette.points.set && skin.palette.belly.set && skin.palette.belly.sameAs(skin.palette.legs) && !skin.idleLegsTinted && !skin.marks.empty();
+        float shoulderDepth = std::max(16.0f, (approved ? 43.0f : 49.0f) - armRY);
+        float tiltChinDrop = std::fabs(std::sin(physics.headTilt.value)) * 20.0f * skin.shape.cheekFullness * skin.shape.headScale
+                           + std::max(0.0f, skin.shape.headScale - 1.0f) * 32.0f;
+        float faceClearance = (approved ? 52.0f : 51.0f) + tiltChinDrop;
+        float headBottom = 126.0f + headLift + lieS * 60.0f + physics.headOffsetY.value + physics.headPitch.value * 4.8f
+                         + breath * 1.1f + faceClearance;
+        auto shoulder = [&](float x) -> Pt {
+            float sy = physics.bodySquash.value * (1.0f - lieS * 0.42f), sx = (1 + (1 - physics.bodySquash.value) * 0.55f) * (1.0f + lieS * 0.03f);
+            float c = std::cos(physics.bodyTilt.value), s = std::sin(physics.bodyTilt.value);
+            return { seatX + x * sx * c + shoulderDepth * sy * s, std::max(seatY + x * sx * s - shoulderDepth * sy * c, headBottom - std::max(0.0f, -armRY) * 0.6f) };
+        };
+        Pt leftShoulder = shoulder(-shX), rightShoulder = shoulder(shX);
+
+        // Exact eye anchors: same composite transform drawHeadFeatures applies
+        // (translate headCenter, rotate headTilt, scale headScale) around projectHead3D.
+        // The paw tips park 5 px BELOW the eye centres, close to the shut eyes, whose
+        // upper half still peeks over the paws instead of disappearing completely.
+        float yawRad = physics.headYaw.value * kurorig::YawPerUnit;
+        float pitchRad = physics.headPitch.value * kurorig::PitchPerUnit;
+        float hs = skin.shape.headScale != 1.0f ? skin.shape.headScale : 1.0f;
+        float ct = std::cos(physics.headTilt.value), st = std::sin(physics.headTilt.value);
+        auto eyeAnchor = [&](bool isLeft) -> Pt {
+            Pt local = projectHead3D(isLeft ? -17.2f : 17.2f, -2.0f, 27.5f, yawRad, pitchRad);
+            Pt scaled{ local.x * hs, local.y * hs };
+            return { headCenter.x + scaled.x * ct - scaled.y * st,
+                     headCenter.y + scaled.x * st + scaled.y * ct + 5.0f };
+        };
+        Pt leftEye = eyeAnchor(true);
+        Pt rightEye = eyeAnchor(false);
+
+        // As cover settles AND the springs actually arrive near the anchors, hand the
+        // paw end from the spring position to the exact per-skin anchor. The arrival
+        // factor keeps a post-drag drop from teleporting dangling paws onto the eyes:
+        // far away the spring draws where it is, closing in eases onto the anchor.
+        float snapBase = smoothstep(0.55f, 0.95f, cover);
+        auto snapFor = [&](const Pt& springPos, const Pt& anchor) {
+            float dist = std::hypot(anchor.x - springPos.x, anchor.y - springPos.y);
+            float arrive = 1.0f - std::clamp((dist - 12.0f) / 60.0f, 0.0f, 1.0f);
+            return snapBase * arrive;
+        };
+        Pt lPos = physics.leftPaw.point();
+        Pt rPos = physics.rightPaw.point();
+        float snapL = snapFor(lPos, leftEye);
+        float snapR = snapFor(rPos, rightEye);
+        Pt lEnd = { lPos.x + (leftEye.x - lPos.x) * snapL, lPos.y + (leftEye.y - lPos.y) * snapL };
+        Pt rEnd = { rPos.x + (rightEye.x - rPos.x) * snapR, rPos.y + (rightEye.y - rPos.y) * snapR };
+
+        // Elbows bow outward past the shoulders for the hands-over-face look.
+        Pt lMid = { (leftShoulder.x + lEnd.x) * 0.5f - 13.0f, (leftShoulder.y + lEnd.y) * 0.5f - 2.0f };
+        Pt rMid = { (rightShoulder.x + rEnd.x) * 0.5f + 13.0f, (rightShoulder.y + rEnd.y) * 0.5f - 2.0f };
+
+        // edgeOutline keeps the raised arms readable against the same-colour face and
+        // body; linePawOnly replaces the filled paw pad with contour + toe seam lines.
+        if (whiteOutlineEnabled()) {
+            drawLimb(g, leftShoulder, lMid, lEnd, limbStartW, limbEndW, false, 0.78f, skin, true, true, 0.0f, true);
+            drawLimb(g, rightShoulder, rMid, rEnd, limbStartW, limbEndW, true, 0.78f, skin, true, true, 0.0f, true);
+        }
+        drawLimb(g, leftShoulder, lMid, lEnd, limbStartW, limbEndW, false, 0.78f, skin, true, false, 0.88f, true);
+        drawLimb(g, rightShoulder, rMid, rEnd, limbStartW, limbEndW, true, 0.78f, skin, true, false, 0.88f, true);
+    }
+
     static void drawIdleFrontLeg(Gdiplus::Graphics& g, Pt top, Pt bottom, bool isLeft, const SkinSpec& skin, bool outlineOnly = false) {
         using namespace Gdiplus;
         const SkinPalette& pal = skin.palette;
@@ -4205,7 +4298,8 @@ private:
     }
 
     static void drawLimb(Gdiplus::Graphics& g, Pt start, Pt ctrl, Pt end, float startW, float endW, bool outlineOnLeft,
-        float outlineAlpha, const SkinSpec& skin, bool frontPaw = false, bool outlineOnly = false) {
+        float outlineAlpha, const SkinSpec& skin, bool frontPaw = false, bool outlineOnly = false, float edgeOutline = 0.0f,
+        bool linePawOnly = false) {
         using namespace Gdiplus;
         const SkinPalette& pal = skin.palette;
         constexpr int steps = 14;
@@ -4224,11 +4318,32 @@ private:
             rightEdge.push_back(PointF(p.x - nx * hw, p.y - ny * hw));
         }
 
-        std::vector<PointF> poly = leftEdge;
-        for (int i = steps; i >= 0; --i) poly.push_back(rightEdge[i]);
-
         GraphicsPath limbPath;
-        limbPath.AddLines(poly.data(), (INT)poly.size());
+        Pt tipTangent{0.0f, 0.0f};
+        if (linePawOnly) {
+            // Rounded tip cap for the line-suggested paw: run up the left edge, dome over
+            // the end with a tangent-matched cubic (leaves and arrives parallel to the
+            // arm edges, so the outline flows as one continuous curve), then back down.
+            limbPath.AddLines(leftEdge.data(), (INT)leftEdge.size());
+            Pt tipTan = quadTangent(start, ctrl, end, 1.0f);
+            float tipLen = std::max(0.001f, std::hypot(tipTan.x, tipTan.y));
+            tipTangent = { tipTan.x / tipLen, tipTan.y / tipLen };
+            const float cs = endW * 0.55f;
+            PointF p0 = leftEdge[steps];
+            PointF p3 = rightEdge[steps];
+            limbPath.AddBezier(p0,
+                               PointF(p0.X + tipTangent.x * cs, p0.Y + tipTangent.y * cs),
+                               PointF(p3.X + tipTangent.x * cs, p3.Y + tipTangent.y * cs),
+                               p3);
+            std::vector<PointF> rightRev;
+            rightRev.reserve(steps + 1);
+            for (int i = steps; i >= 0; --i) rightRev.push_back(rightEdge[i]);
+            limbPath.AddLines(rightRev.data(), (INT)rightRev.size());
+        } else {
+            std::vector<PointF> poly = leftEdge;
+            for (int i = steps; i >= 0; --i) poly.push_back(rightEdge[i]);
+            limbPath.AddLines(poly.data(), (INT)poly.size());
+        }
         Pt tangent=quadTangent(start,ctrl,end,0);
         float length=std::max(0.001f,std::hypot(tangent.x,tangent.y));
         Pt cap = {start.x - tangent.x / length * startW * 0.5f, start.y - tangent.y / length * startW * 0.5f};
@@ -4249,7 +4364,7 @@ private:
                 g.DrawLines(&outPen, leftEdge.data(), (INT)leftEdge.size());
                 g.DrawLines(&outPen, rightEdge.data(), (INT)rightEdge.size());
             }
-            g.DrawEllipse(&outPen, rimPawRect);
+            if (!linePawOnly) g.DrawEllipse(&outPen, rimPawRect);
             return;
         }
 
@@ -4281,7 +4396,7 @@ private:
             g.Restore(pcs);
         };
 
-        if (isTabby(skin)) {
+        if (isTabby(skin) && !linePawOnly) {
             tabby::drawLimb(g, limbPath, pawRect, start, ctrl, end, startW, endW);
         } else if (!skin.colorpoint()) {
             bool isLeftArm = frontPaw && !outlineOnLeft;
@@ -4322,7 +4437,7 @@ private:
                 for (const SkinMark& mk : skin.marks) if (mk.space == limbSpace) drawMark(g, mk, map);
                 g.Restore(cs);
             }
-            if (limbTex) {
+            if (limbTex && !linePawOnly) {
                 SolidBrush pawB(col(limbPaw));
                 g.FillEllipse(&pawB, pawRect);
                 GraphicsPath unionClip;
@@ -4332,12 +4447,19 @@ private:
                 g.SetClip(&unionClip, CombineModeIntersect);
                 drawLimbPartTexture(g, *limbTex, start, ctrl, end, startW, endW, sideSign);
                 g.Restore(lcs);
-            } else if (pgIt != skin.partGradients.end()) {
+            } else if (limbTex) {
+                GraphicsState lcs = g.Save();
+                g.SetClip(&limbPath, CombineModeIntersect);
+                drawLimbPartTexture(g, *limbTex, start, ctrl, end, startW, endW, sideSign);
+                g.Restore(lcs);
+            } else if (!linePawOnly && pgIt != skin.partGradients.end()) {
                 SolidBrush tipB(col(pgIt->second.to));
                 g.FillEllipse(&tipB, pawRect);
                 if (!limbPaw.sameAs(pgIt->second.to)) {
                     drawSmoothPawOverlay(limbPaw);
                 }
+            } else if (linePawOnly) {
+                // line-only paw: no filled pad, the contour lines below suggest it
             } else if (limbPaw.sameAs(limbBase)) {
                 g.FillEllipse(&b, pawRect);
             } else {
@@ -4352,9 +4474,11 @@ private:
                 GraphicsPath pawPath;
                 pawPath.AddEllipse(pawRect);
                 fillPartGradient(g, &limbPath, PointF(start.x, start.y), PointF(end.x, end.y), pgIt->second);
-                fillPartGradient(g, &pawPath, PointF(start.x, start.y), PointF(end.x, end.y), pgIt->second);
-                if (!limbPawCol.sameAs(pgIt->second.to)) {
-                    drawSmoothPawOverlay(limbPawCol);
+                if (!linePawOnly) {
+                    fillPartGradient(g, &pawPath, PointF(start.x, start.y), PointF(end.x, end.y), pgIt->second);
+                    if (!limbPawCol.sameAs(pgIt->second.to)) {
+                        drawSmoothPawOverlay(limbPawCol);
+                    }
                 }
             } else {
                 // Pad gradient endpoints beyond limb geometry + use WrapModeTileFlipXY so GDI+
@@ -4392,7 +4516,9 @@ private:
                 grad.SetInterpolationColors(cols, pos, 6);
                 g.FillPath(&grad, &limbPath);
 
-                if (limbPawCol.sameAs(pal.points)) {
+                if (linePawOnly) {
+                    // line-only paw: no filled pad, the contour lines below suggest it
+                } else if (limbPawCol.sameAs(pal.points)) {
                     SolidBrush pawBrush(col(limbPawCol));
                     g.FillEllipse(&pawBrush, pawRect);
                 } else {
@@ -4428,6 +4554,51 @@ private:
             Pen hp(sc, 1.35f);
             hp.SetStartCap(LineCapRound); hp.SetEndCap(LineCapRound); hp.SetLineJoin(LineJoinRound);
             g.DrawLines(&hp, hiEdge.data() + startIdx, endIdx - startIdx + 1);
+        }
+
+        // Optional separation outline for poses where the limb crosses same-colour body
+        // parts (the sensitive-input paw cover lifts the arms in front of the face):
+        // strokes the limb contour with the skin's line colour. linePawOnly strokes ONE
+        // continuous contour — up the left edge, over the tangent-matched dome, down the
+        // right edge — so the arm line and paw dome are a single stroke with no
+        // double-blended round caps where separate segments would meet, then adds two
+        // toe seams below the dome instead of the filled pad.
+        if (edgeOutline > 0.01f && lineCol.a >= 0.01f) {
+            Pen sep(colMul(lineCol, edgeOutline), 1.25f);
+            sep.SetStartCap(LineCapRound); sep.SetEndCap(LineCapRound); sep.SetLineJoin(LineJoinRound);
+            if (linePawOnly) {
+                const PointF tipL = leftEdge[steps];
+                const PointF tipR = rightEdge[steps];
+                const float cs = endW * 0.55f;
+                GraphicsPath contour;
+                contour.AddLines(leftEdge.data() + 2, (INT)leftEdge.size() - 2);
+                contour.AddBezier(tipL,
+                                  PointF(tipL.X + tipTangent.x * cs, tipL.Y + tipTangent.y * cs),
+                                  PointF(tipR.X + tipTangent.x * cs, tipR.Y + tipTangent.y * cs),
+                                  tipR);
+                std::vector<PointF> rightRev;
+                rightRev.reserve(steps - 1);
+                for (int i = steps; i >= 2; --i) rightRev.push_back(rightEdge[i]);
+                contour.AddLines(rightRev.data(), (INT)rightRev.size());
+                g.DrawPath(&sep, &contour);
+                Pt T = tipTangent;
+                Pt n = { -T.y, T.x };
+                const float slit = endW * 0.30f;
+                for (float f : { 0.34f, 0.66f }) {
+                    float fx = tipL.X + (tipR.X - tipL.X) * f;
+                    float fy = tipL.Y + (tipR.Y - tipL.Y) * f;
+                    float side = (f < 0.5f) ? 1.0f : -1.0f;
+                    g.DrawLine(&sep, PointF(fx, fy),
+                        PointF(fx - T.x * slit + n.x * side * slit * 0.30f,
+                               fy - T.y * slit + n.y * side * slit * 0.30f));
+                }
+            } else {
+                const auto& sepEdge = outlineOnLeft ? rightEdge : leftEdge;
+                if (sepEdge.size() > 3) {
+                    g.DrawLines(&sep, sepEdge.data() + 2, (INT)sepEdge.size() - 3);
+                }
+                g.DrawEllipse(&sep, pawRect);
+            }
         }
     }
 
@@ -4896,7 +5067,7 @@ private:
                 drawBeagleSprite(dg, atlas, SP_BUBBLE, hx - 1*sc, hy + 51*sc, bubSc);
                 return;
             }
-            if (physics.passwordFieldFocused || (blinking && mode != 2 && mode != 4)) {
+            if (physics.sensitiveFieldFocused || (blinking && mode != 2 && mode != 4)) {
                 drawBeagleSprite(dg, atlas, SP_EYE_CLOSED, hx - 54*sc, hy + 16*sc, sc);
                 drawBeagleSprite(dg, atlas, SP_EYE_CLOSED, hx + 26*sc, hy + 26*sc, sc, 0, true);
                 drawBeagleSprite(dg, atlas, SP_NOSE, hx - 28*sc, hy + 50*sc, sc);
@@ -6319,8 +6490,8 @@ private:
                 float gazeX = poseOverride ? 0.0f : physics.eyeGaze.x.value;
                 float gazeY = poseOverride ? 0.0f : physics.eyeGaze.y.value;
                 float baseBlink = poseOverride ? 0.0f : physics.blinkProgress();
-                float blink = physics.passwordFieldFocused ? 1.0f : std::max(baseBlink, smoothstep(0.04f, 0.44f, morph));
-                float v2Dizzy = physics.passwordFieldFocused ? 0.0f : std::max(dizzy, std::clamp(physics.scruffDizzyIntensity.value, 0.0f, 1.0f));
+                float blink = physics.sensitiveFieldFocused ? 1.0f : std::max(baseBlink, smoothstep(0.04f, 0.44f, morph));
+                float v2Dizzy = physics.sensitiveFieldFocused ? 0.0f : std::max(dizzy, std::clamp(physics.scruffDizzyIntensity.value, 0.0f, 1.0f));
                 drawV2BobaEye(lg, { 518.0f, 262.0f }, 47.5f, true, gazeX, gazeY, blink,
                               hunt, v2Dizzy, physics.dizzyPhase, anger, cream, ink, catLW);
                 drawV2BobaEye(lg, { 652.0f, 274.0f }, 46.5f, false, gazeX, gazeY, blink,

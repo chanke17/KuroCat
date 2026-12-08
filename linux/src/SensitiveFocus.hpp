@@ -1,11 +1,18 @@
 #pragma once
 
 #include <gio/gio.h>
+#include <cstring>
 #include <memory>
 #include <string>
 
-// Listen for AT-SPI focus changes. The only property we query is the accessible role.
-class PasswordFocus {
+#include "../../shared/SensitiveFields.hpp"
+
+// Listen for AT-SPI focus changes. Password fields are detected by the accessible role;
+// one-time-code fields (SMS / e-mail login codes) carry no native flag, so once a real
+// text-entry role is confirmed, the accessible Name / Description label text is matched
+// against the shared sensitive-fields keywords. Only text/entry roles are ever queried,
+// so buttons such as "获取验证码" / "Get code" never match.
+class SensitiveFocus {
 public:
     void start() {
         GDBusConnection* session = g_bus_get_sync(G_BUS_TYPE_SESSION, nullptr, nullptr);
@@ -34,7 +41,7 @@ public:
         registerEvent("window:deactivate");
     }
 
-    ~PasswordFocus() {
+    ~SensitiveFocus() {
         *alive_ = false;
         g_cancellable_cancel(cancel_);
         g_object_unref(cancel_);
@@ -46,14 +53,15 @@ public:
         g_object_unref(bus_);
     }
 
-    bool isPassword() const { return password_ && bus_ && !g_dbus_connection_is_closed(bus_); }
-    bool suppressKeyVisuals() const { return (pending_ || password_) && bus_ && !g_dbus_connection_is_closed(bus_); }
+    bool isSensitive() const { return (password_ || code_) && bus_ && !g_dbus_connection_is_closed(bus_); }
+    bool suppressKeyVisuals() const { return (pending_ || password_ || code_) && bus_ && !g_dbus_connection_is_closed(bus_); }
 
 private:
-    struct RoleRequest {
-        PasswordFocus* monitor;
+    struct FocusRequest {
+        SensitiveFocus* monitor;
         unsigned generation;
         std::shared_ptr<bool> alive;
+        std::string name; // accessible Name, carried while Description is still loading
     };
     GCancellable* cancel_ = g_cancellable_new();
     std::shared_ptr<bool> alive_ = std::make_shared<bool>(true);
@@ -63,6 +71,7 @@ private:
     std::string path_;
     unsigned generation_ = 0;
     bool password_ = false;
+    bool code_ = false;
     bool pending_ = false;
 
     void registerEvent(const char* event) {
@@ -79,12 +88,12 @@ private:
         ++generation_;
         sender_.clear();
         path_.clear();
-        pending_ = password_ = false;
+        pending_ = code_ = password_ = false;
     }
 
     static void onOwnerChanged(GDBusConnection*, const char*, const char*, const char*, const char*,
                                GVariant* args, gpointer data) {
-        auto& self = *static_cast<PasswordFocus*>(data);
+        auto& self = *static_cast<SensitiveFocus*>(data);
         if (self.sender_.empty() || !args || !g_variant_is_of_type(args, G_VARIANT_TYPE("(sss)"))) return;
         const char *name = nullptr, *oldOwner = nullptr, *newOwner = nullptr;
         g_variant_get(args, "(&s&s&s)", &name, &oldOwner, &newOwner);
@@ -93,12 +102,13 @@ private:
 
     static void onEvent(GDBusConnection* bus, const char* sender, const char* path, const char*,
                         const char* signal, GVariant* args, gpointer data) {
-        auto& self = *static_cast<PasswordFocus*>(data);
+        auto& self = *static_cast<SensitiveFocus*>(data);
         if (!sender || !path || !signal || !args) return;
         if (g_str_equal(signal, "Deactivate")) {
             if (self.sender_ == sender) self.clear();
             return;
         }
+
         if (!g_variant_is_container(args) || g_variant_n_children(args) < 2) return;
         GVariant* child = g_variant_get_child_value(args, 1);
         if (!child) return;
@@ -114,14 +124,16 @@ private:
         self.sender_ = sender;
         self.path_ = path;
         self.pending_ = true;
+        self.password_ = false;
+        self.code_ = false;
         const unsigned generation = ++self.generation_;
         g_dbus_connection_call(bus, sender, path, "org.a11y.atspi.Accessible", "GetRole", nullptr,
             G_VARIANT_TYPE("(u)"), G_DBUS_CALL_FLAGS_NONE, 300, self.cancel_, onRole,
-            new RoleRequest{&self, generation, self.alive_});
+            new FocusRequest{&self, generation, self.alive_, std::string()});
     }
 
     static void onRole(GObject* connection, GAsyncResult* result, gpointer data) {
-        std::unique_ptr<RoleRequest> request(static_cast<RoleRequest*>(data));
+        std::unique_ptr<FocusRequest> request(static_cast<FocusRequest*>(data));
         GVariant* reply = g_dbus_connection_call_finish(G_DBUS_CONNECTION(connection), result, nullptr);
         guint32 role = 0;
         if (reply) {
@@ -132,7 +144,86 @@ private:
         auto& self = *request->monitor;
         if (request->generation != self.generation_) return;
         constexpr guint32 passwordTextRole = 40; // ATSPI_ROLE_PASSWORD_TEXT
-        self.password_ = role == passwordTextRole;
+        if (role == passwordTextRole) {
+            self.password_ = true;
+            self.code_ = false;
+            self.pending_ = false;
+            return;
+        }
+        // Not a password field: text/entry roles additionally get their label text
+        // keyword-matched for one-time-code fields (SMS / e-mail login codes).
+        g_dbus_connection_call(self.bus_, self.sender_.c_str(), self.path_.c_str(),
+            "org.a11y.atspi.Accessible", "GetRoleName", nullptr, G_VARIANT_TYPE("(s)"),
+            G_DBUS_CALL_FLAGS_NONE, 300, self.cancel_, onRoleName,
+            new FocusRequest{&self, request->generation, self.alive_, std::string()});
+    }
+
+    static void onRoleName(GObject* connection, GAsyncResult* result, gpointer data) {
+        std::unique_ptr<FocusRequest> request(static_cast<FocusRequest*>(data));
+        GVariant* reply = g_dbus_connection_call_finish(G_DBUS_CONNECTION(connection), result, nullptr);
+        const char* roleName = nullptr;
+        if (reply) {
+            g_variant_get(reply, "(&s)", &roleName);
+        }
+        std::string role = roleName ? roleName : "";
+        if (reply) g_variant_unref(reply);
+        if (!*request->alive) return;
+        auto& self = *request->monitor;
+        if (request->generation != self.generation_) return;
+        if (role == "text" || role == "entry") {
+            g_dbus_connection_call(self.bus_, self.sender_.c_str(), self.path_.c_str(),
+                "org.freedesktop.DBus.Properties", "Get",
+                g_variant_new("(ss)", "org.a11y.atspi.Accessible", "Name"), G_VARIANT_TYPE("(v)"),
+                G_DBUS_CALL_FLAGS_NONE, 300, self.cancel_, onName,
+                new FocusRequest{&self, request->generation, self.alive_, std::string()});
+            return;
+        }
+        self.password_ = false;
+        self.code_ = false;
         self.pending_ = false;
+    }
+
+    static void onName(GObject* connection, GAsyncResult* result, gpointer data) {
+        std::unique_ptr<FocusRequest> request(static_cast<FocusRequest*>(data));
+        GVariant* reply = g_dbus_connection_call_finish(G_DBUS_CONNECTION(connection), result, nullptr);
+        const char* nameText = nullptr;
+        if (reply && g_variant_is_of_type(reply, G_VARIANT_TYPE("(v)"))) {
+            GVariant* inner = g_variant_get_child_value(reply, 0);
+            if (inner && g_variant_is_of_type(inner, G_VARIANT_TYPE_STRING)) {
+                g_variant_get(inner, "(&s)", &nameText);
+            }
+            if (inner) g_variant_unref(inner);
+        }
+        if (!*request->alive) return;
+        auto& self = *request->monitor;
+        if (request->generation != self.generation_) return;
+        std::string name = nameText ? nameText : "";
+        if (reply) g_variant_unref(reply);
+        g_dbus_connection_call(self.bus_, self.sender_.c_str(), self.path_.c_str(),
+            "org.freedesktop.DBus.Properties", "Get",
+            g_variant_new("(ss)", "org.a11y.atspi.Accessible", "Description"), G_VARIANT_TYPE("(v)"),
+            G_DBUS_CALL_FLAGS_NONE, 300, self.cancel_, onDescription,
+            new FocusRequest{&self, request->generation, self.alive_, name});
+    }
+
+    static void onDescription(GObject* connection, GAsyncResult* result, gpointer data) {
+        std::unique_ptr<FocusRequest> request(static_cast<FocusRequest*>(data));
+        GVariant* reply = g_dbus_connection_call_finish(G_DBUS_CONNECTION(connection), result, nullptr);
+        const char* descText = nullptr;
+        if (reply && g_variant_is_of_type(reply, G_VARIANT_TYPE("(v)"))) {
+            GVariant* inner = g_variant_get_child_value(reply, 0);
+            if (inner && g_variant_is_of_type(inner, G_VARIANT_TYPE_STRING)) {
+                g_variant_get(inner, "(&s)", &descText);
+            }
+            if (inner) g_variant_unref(inner);
+        }
+        if (!*request->alive) return;
+        auto& self = *request->monitor;
+        if (request->generation != self.generation_) return;
+        const char* desc = descText ? descText : "";
+        self.code_ = sensitive::isVerificationCodeLabel(request->name.c_str(), nullptr, nullptr, desc);
+        self.password_ = false;
+        self.pending_ = false;
+        if (reply) g_variant_unref(reply);
     }
 };
