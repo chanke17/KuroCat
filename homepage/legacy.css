@@ -40,6 +40,7 @@ html {
   scroll-behavior: smooth;
   scroll-padding-top: calc(var(--nav-h) + 12px);
   scrollbar-color: #c7c7cc transparent;
+  overflow-x: clip;
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
@@ -569,9 +570,17 @@ section.native, section.skins, section.open, section.download, section.faq, sect
 }
 
 @media (max-width: 900px) {
-  :root { --nav-h: 48px; }
+  :root { --nav-h: 52px; }
+  .nav {
+    -webkit-backdrop-filter: saturate(160%) blur(12px);
+    backdrop-filter: saturate(160%) blur(12px);
+  }
   .nav-links, .nav-lang { display: none; }
-  .nav-menu { display: block; }
+  .nav-menu { display: block; width: 44px; height: 44px; margin-right: -8px; }
+  .nav-menu span { left: 13px; width: 18px; }
+  .nav-menu span:first-child { top: 18px; }
+  .nav-menu span:last-child { top: 25px; }
+  .nav .btn-s { height: 36px; padding: 0 14px; font-size: 13.5px; }
   .nav-gh { display: none; }
   .nav-drawer {
     display: grid; position: absolute; left: 0; right: 0; top: var(--nav-h);
@@ -671,6 +680,7 @@ section.native, section.skins, section.open, section.download, section.faq, sect
 .guide-code {
   font-family: var(--mono); font-size: 0.88em; padding: 2px 6px; border-radius: 6px;
   background: rgba(0, 0, 0, 0.055); color: var(--ink);
+  overflow-wrap: anywhere; word-break: break-word;
 }
 .guide-note {
   margin-top: auto; padding: 12px 14px; border-radius: 12px;
@@ -687,7 +697,26 @@ section.native, section.skins, section.open, section.download, section.faq, sect
 .guide-cta-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .btn-outline-light { background: rgba(255, 255, 255, 0.14); color: #fff; }
 .btn-outline-light:hover { background: rgba(255, 255, 255, 0.22); }
-@media (max-width: 900px) { .guide-grid { grid-template-columns: 1fr; } }
+@media (max-width: 900px) {
+  .guide-grid { grid-template-columns: minmax(0, 1fr); }
+  .guide-toc a { min-height: 40px; padding: 8px 14px; }
+  .foot { padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px)); }
+  .foot-bottom { line-height: 1.8; gap: 12px; }
+}
+@media (max-width: 560px) {
+  .guide-hero { padding: 36px 0 32px; }
+  .guide-title { font-size: clamp(28px, 7.8vw, 38px); }
+  .guide-sec { padding: 48px 0; }
+  .guide-sec .sec-h { font-size: clamp(26px, 7.2vw, 34px); }
+  .guide-card { padding: 20px 18px; border-radius: 18px; }
+  .guide-card h3 { font-size: 19px; }
+  .guide-card ol, .guide-card ul { padding-left: 1.15em; font-size: 15px; }
+  .guide-cta { padding: 24px 20px; border-radius: 22px; }
+  .guide-cta-actions { width: 100%; }
+  .guide-cta-actions .btn { flex: 1 1 auto; min-width: 0; white-space: normal; text-align: center; height: auto; min-height: 44px; padding: 10px 18px; }
+  .notfound-actions { width: 100%; }
+  .notfound-actions .btn { width: 100%; height: auto; min-height: 44px; padding: 10px 18px; white-space: normal; }
+}
 
 .notfound { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 24px var(--gutter); background: var(--bg); }
 .notfound-card {

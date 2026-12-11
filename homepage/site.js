@@ -183,21 +183,31 @@
   /* ---------- Drag handle: turns the cat's head ---------- */
   var handle = $('#handle');
   if (handle) {
-    var hx = null;
+    var hx = null, hy = null, hPointerId = null, hAxis = null;
     var yaw = 0;
     handle.addEventListener('pointerdown', function (e) {
       hx = e.clientX;
-      handle.setPointerCapture(e.pointerId);
+      hy = e.clientY;
+      hPointerId = e.pointerId;
+      hAxis = e.pointerType === 'touch' ? null : 'x';
+      if (e.pointerType !== 'touch') handle.setPointerCapture(e.pointerId);
     });
     handle.addEventListener('pointermove', function (e) {
-      if (hx === null) return;
+      if (hx === null || e.pointerId !== hPointerId) return;
+      if (hAxis === null) {
+        var adx = Math.abs(e.clientX - hx);
+        var ady = Math.abs(e.clientY - hy);
+        if (adx < 6 && ady < 6) return;
+        if (ady > adx) { hx = null; hy = null; hPointerId = null; return; }
+        hAxis = 'x';
+      }
       yaw = clamp(yaw + (e.clientX - hx) * 0.008, -1, 1);
       hx = e.clientX;
       var p = pet();
       if (p) p.look(yaw, 0.05);
       e.stopPropagation();
     });
-    var endDrag = function () { hx = null; };
+    var endDrag = function () { hx = null; hy = null; hPointerId = null; hAxis = null; };
     handle.addEventListener('pointerup', endDrag);
     handle.addEventListener('pointercancel', endDrag);
     handle.addEventListener('keydown', function (e) {
@@ -334,12 +344,12 @@
       { x: .72, y: .54, h: .60, r: 0 }     // OBS, on the green screen
     ],
     small: [
-      { x: .58, y: .43, h: .30, r: 0 },
-      { x: .52, y: .73, h: .34, r: 3 },
-      { x: .48, y: .73, h: .33, r: -3 },
-      { x: .52, y: .74, h: .34, r: 4 },
-      { x: .50, y: .75, h: .33, r: -2 },
-      { x: .50, y: .76, h: .30, r: 0 }
+      { x: .56, y: .42, h: .28, r: 0 },
+      { x: .50, y: .68, h: .31, r: 2.5 },
+      { x: .50, y: .68, h: .30, r: -2.5 },
+      { x: .50, y: .69, h: .31, r: 3 },
+      { x: .50, y: .70, h: .30, r: -2 },
+      { x: .50, y: .64, h: .27, r: 0 }
     ]
   };
   var STEPS = ['idle', 'type', 'hunt', 'pet', 'modes', 'obs'];
@@ -348,22 +358,35 @@
   var scenes = $$('.scene');
   var BOX_W = 900, BOX_H = 800;
   var tops = [];
-  function measure() {
+  var lastMeasureW = window.innerWidth;
+  // Lock viewport height on mobile unless width/orientation changes so browser address-bar
+  // show/hide never causes the fixed cat to jump or rescale mid-scroll.
+  var stableVw = window.innerWidth;
+  var stableVh = window.innerHeight;
+  function measure(force) {
+    var w = window.innerWidth;
+    var h = window.innerHeight;
+    if (!force && smallMQ.matches && Math.abs(w - lastMeasureW) <= 1) return;
+    lastMeasureW = w;
+    stableVw = w;
+    stableVh = h;
     tops = scenes.map(function (s) { return s.getBoundingClientRect().top + window.scrollY; });
   }
-  measure();
-  window.addEventListener('resize', measure);
-  window.addEventListener('load', measure);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+  measure(true);
+  window.addEventListener('resize', function () { measure(false); });
+  window.addEventListener('orientationchange', function () { setTimeout(function () { measure(true); }, 180); });
+  window.addEventListener('load', function () { measure(true); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { measure(true); });
 
   function targetPose() {
     var poses = smallMQ.matches ? POSES.small : POSES.big;
     var y = window.scrollY;
+    var vh = Math.max(1, stableVh);
     var n = tops.length;
     var i = 0;
     while (i < n - 2 && y >= tops[i + 1]) i++;
     var u = clamp((y - tops[i]) / Math.max(1, tops[i + 1] - tops[i]), 0, 1);
-    var k = reduceMotion ? (u > .5 ? 1 : 0) : easeInOutCubic(clamp((u - .04) / .68, 0, 1));
+    var k = reduceMotion ? (u > .5 ? 1 : 0) : easeInOutCubic(clamp((u - .06) / .66, 0, 1));
     var a = poses[i], b = poses[i + 1];
     var pose = {
       x: a.x + (b.x - a.x) * k,
@@ -371,17 +394,18 @@
       h: a.h + (b.h - a.h) * k,
       r: a.r + (b.r - a.r) * k
     };
-    if (y > tops[n - 1]) pose.y -= (y - tops[n - 1]) / window.innerHeight;
+    // Keep the exit scroll past the last story scene directly locked 1:1 to scrollY (no rubbery lag).
+    var exitY = y > tops[n - 1] ? (y - tops[n - 1]) / vh : 0;
     var stepIndex = k > .5 ? i + 1 : i;
-    if (y > tops[n - 1] + window.innerHeight * .6) stepIndex = -1;
-    return { pose: pose, step: stepIndex };
+    if (y > tops[n - 1] + vh * .55) stepIndex = -1;
+    return { pose: pose, exitY: exitY, step: stepIndex };
   }
 
   var shown = null;
   var introStart = 0;          // when the cat starts rising (0 = not yet)
   var lastT = performance.now();
   function applyPose(p) {
-    var vw = window.innerWidth, vh = window.innerHeight;
+    var vw = stableVw, vh = stableVh;
     var s = (p.h * vh) / BOX_H;
     var tx = p.x * vw - BOX_W / 2;
     var ty = p.y * vh - BOX_H / 2;
@@ -391,7 +415,9 @@
   }
 
   /* ---------- Ribbon marquee ---------- */
+  var ribbonEl = $('.ribbon');
   var ribbonText = $('#ribbonText');
+  var ribbonOn = true;
   var phraseLen = 0;
   var ribbonOffset = 0;
   function measureRibbon() {
@@ -399,6 +425,10 @@
   }
   if (ribbonText) {
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(measureRibbon); else measureRibbon();
+    if (ribbonEl && 'IntersectionObserver' in window) {
+      ribbonOn = false;
+      new IntersectionObserver(function (entries) { ribbonOn = entries[0].isIntersecting; }).observe(ribbonEl);
+    }
   }
 
   /* ---------- Skin wall: columns stream in alternating directions ---------- */
@@ -448,8 +478,8 @@
         if (a) a.setAttribute('tabindex', '-1');
         col.el.appendChild(clone);
       });
-      col.el.addEventListener('pointerenter', function () { col.paused = true; });
-      col.el.addEventListener('pointerleave', function () { col.paused = false; });
+      col.el.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') col.paused = true; });
+      col.el.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') col.paused = false; });
       col.offset = Math.random() * 400;
     });
     measureWall();
@@ -459,9 +489,10 @@
   }
   function stepWall(dt) {
     var focused = wallView.contains(document.activeElement);
+    var boost = smallMQ.matches ? 0 : scrollBoost;
     wallCols.forEach(function (col) {
       if (!col.half) return;
-      var v = col.paused || focused ? 0 : col.speed * (1 + scrollBoost);
+      var v = col.paused || focused ? 0 : col.speed * (1 + boost);
       col.offset = (col.offset + v * dt) % col.half;
       if (col.offset < 0) col.offset += col.half;
       col.el.style.transform = 'translate3d(0,' + (-col.offset).toFixed(1) + 'px,0)';
@@ -471,8 +502,12 @@
     buildWall();
     window.addEventListener('load', measureWall);
     var lastCols = colCount();
+    var lastWallW = window.innerWidth;
     window.addEventListener('resize', function () {
       if (reduceMotion) return;
+      var w = window.innerWidth;
+      if (smallMQ.matches && Math.abs(w - lastWallW) <= 1) return;
+      lastWallW = w;
       var n = colCount();
       if (n !== lastCols) { lastCols = n; buildWall(); } else measureWall();
     });
@@ -489,7 +524,7 @@
       entries.forEach(function (en) {
         if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
       });
-    }, { threshold: .45 });
+    }, { threshold: smallMQ.matches ? .12 : .28, rootMargin: '0px 0px -6% 0px' });
     $$('.story').forEach(function (el) { io.observe(el); });
   }
 
@@ -526,32 +561,35 @@
   function frame(now) {
     var dt = Math.min(.05, (now - lastT) / 1000);
     lastT = now;
-    var t = targetPose();
+    if (!document.hidden) {
+      var t = targetPose();
 
-    if (!shown) shown = { x: t.pose.x, y: t.pose.y, h: t.pose.h, r: t.pose.r };
-    var damp = reduceMotion ? 1 : 1 - Math.exp(-dt * 7.5);
-    shown.x += (t.pose.x - shown.x) * damp;
-    shown.y += (t.pose.y - shown.y) * damp;
-    shown.h += (t.pose.h - shown.h) * damp;
-    shown.r += (t.pose.r - shown.r) * damp;
+      if (!shown) shown = { x: t.pose.x, y: t.pose.y, h: t.pose.h, r: t.pose.r };
+      var dampRate = smallMQ.matches ? 14 : 7.5;
+      var damp = reduceMotion ? 1 : 1 - Math.exp(-dt * dampRate);
+      shown.x += (t.pose.x - shown.x) * damp;
+      shown.y += (t.pose.y - shown.y) * damp;
+      shown.h += (t.pose.h - shown.h) * damp;
+      shown.r += (t.pose.r - shown.r) * damp;
 
-    var out = shown;
-    if (!reduceMotion) {
-      var rise = introStart ? clamp((now - introStart) / 750, 0, 1) : 0;
-      if (rise < 1) out = { x: shown.x, y: shown.y + .95 * (1 - easeOutCubic(rise)), h: shown.h, r: shown.r };
+      var out = { x: shown.x, y: shown.y - t.exitY, h: shown.h, r: shown.r };
+      if (!reduceMotion) {
+        var rise = introStart ? clamp((now - introStart) / 750, 0, 1) : 0;
+        if (rise < 1) out.y += .95 * (1 - easeOutCubic(rise));
+      }
+      if (place) applyPose(out);
+      setStep(t.step < 0 ? null : STEPS[t.step]);
+
+      var y = window.scrollY;
+      scrollBoost += (Math.min(4.5, Math.abs(y - lastScrollY) / Math.max(dt, .001) / 400) - scrollBoost) * (1 - Math.exp(-dt * 4));
+      lastScrollY = y;
+
+      if (ribbonOn && ribbonText && phraseLen && !reduceMotion) {
+        ribbonOffset = (ribbonOffset - 70 * dt) % phraseLen;
+        ribbonText.setAttribute('startOffset', ribbonOffset.toFixed(1));
+      }
+      if (wallOn && wallCols.length) stepWall(dt);
     }
-    if (place) applyPose(out);
-    setStep(t.step < 0 ? null : STEPS[t.step]);
-
-    var y = window.scrollY;
-    scrollBoost += (Math.min(6, Math.abs(y - lastScrollY) / Math.max(dt, .001) / 400) - scrollBoost) * (1 - Math.exp(-dt * 4));
-    lastScrollY = y;
-
-    if (ribbonText && phraseLen && !reduceMotion) {
-      ribbonOffset = (ribbonOffset - 70 * dt) % phraseLen;
-      ribbonText.setAttribute('startOffset', ribbonOffset.toFixed(1));
-    }
-    if (wallOn && wallCols.length) stepWall(dt);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

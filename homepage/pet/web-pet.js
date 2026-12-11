@@ -20,10 +20,13 @@
   var ctx = canvas.getContext('2d');
   var LOGICAL_W = 360;
   var LOGICAL_H = 320;
-  // The homepage blows the cat up to most of the viewport, so draw above 2x on dense screens.
-  var RES = Math.min(4, Math.max(2, Math.ceil((window.devicePixelRatio || 1) * 1.5)));
+  // Desktop blows the cat up to most of the viewport (~600px+); phones display it at ~260-320px,
+  // so 2x (720x640) keeps mobile retina-sharp while cutting canvas pixel fill by 75% on 3x screens.
+  var isSmallViewport = !!(window.matchMedia && window.matchMedia('(max-width: 819px), (max-aspect-ratio: 4/5)').matches);
+  var RES = isSmallViewport ? 2 : Math.min(4, Math.max(2, Math.ceil((window.devicePixelRatio || 1) * 1.5)));
   canvas.width = LOGICAL_W * RES;
   canvas.height = LOGICAL_H * RES;
+  var catLayer = document.getElementById('catLayer');
 
   var skinEntries = [];
   var activeSkinIndex = 0;
@@ -232,6 +235,8 @@
 
   // Global mouse tracking (true desktop pet behavior across the whole webpage!)
   window.addEventListener('pointermove', function (e) {
+    // Never force layout reads or hijack touch-scroll gestures on mobile touchscreens.
+    if (e.pointerType === 'touch' && !live.draggingCat) return;
     var now = performance.now();
     var rect = canvas.getBoundingClientRect();
     if (rect.width > 0 && rect.height > 0) {
@@ -313,12 +318,20 @@
   }, { passive: true });
 
   // Pointer down / click on the live cat canvas
+  var touchTap = null;
   canvas.addEventListener('pointerdown', function (e) {
     if (!activeSkin) return;
     var now = performance.now();
     live.lastActivity = now;
     var pos = clientToCanvasPos(e.clientX, e.clientY);
     var hit = Renderer.hitTestCat(pos, activeSkin, state);
+
+    // On touchscreens, never capture the pointer or hijack vertical scrolling for scruff-drag;
+    // instead turn a clean tap into petting or key tapping on pointerup.
+    if (e.pointerType === 'touch') {
+      touchTap = { pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, startT: now, hit: hit, pos: pos };
+      return;
+    }
 
     if (hit === 'head' || hit === 'body') {
       canvas.setPointerCapture(e.pointerId);
@@ -354,6 +367,37 @@
   });
 
   function endDrag(e) {
+    if (touchTap && e.pointerId === touchTap.pointerId) {
+      var tap = touchTap;
+      touchTap = null;
+      if (e.type === 'pointerup' && activeSkin) {
+        var moved = Math.hypot(e.clientX - tap.startX, e.clientY - tap.startY);
+        var elapsed = performance.now() - tap.startT;
+        if (moved < 12 && elapsed < 400) {
+          var now = performance.now();
+          live.lastActivity = now;
+          if (tap.hit === 'head') {
+            live.petHead = 1.0;
+          } else if (tap.hit === 'body') {
+            live.petBody = 0.9;
+          } else if (tap.pos.x < 110 && tap.pos.y > 215) {
+            if (forcedPose !== 'idle') setForcedPose('idle');
+            live.lastMouseClickTime = now;
+            Renderer.triggerMouseClick(state, activeSkin, false);
+            totalKeys += 1;
+            updateKeyCounter();
+          } else if (tap.pos.y > 205) {
+            if (forcedPose !== 'idle') setForcedPose('idle');
+            var cap = Renderer.findNearestKeycap(tap.pos, activeSkin);
+            live.lastKeyTime = now;
+            Renderer.triggerKeyTap(state, activeSkin, cap);
+            totalKeys += 1;
+            updateKeyCounter();
+          }
+        }
+      }
+      return;
+    }
     if (!live.draggingCat || e.pointerId !== live.draggingCat.pointerId) return;
     var wasEngaged = live.draggingCat.engaged;
     var hit = live.draggingCat.hit;
@@ -412,7 +456,8 @@
     var dt = Math.min(0.05, Math.max(0.001, (nowMs - lastFrameMs) / 1000));
     lastFrameMs = nowMs;
 
-    if (activeSkin && (canvasOnScreen || isUndocked)) {
+    var layerVisible = !catLayer || !catLayer.classList.contains('is-gone');
+    if (activeSkin && !document.hidden && (isUndocked || (canvasOnScreen && layerVisible))) {
       state.time += dt;
       var isPointerDragging = !!(live.draggingCat && live.draggingCat.engaged);
       var isDraggingNow = isPointerDragging || forcedPose === 'drag';
