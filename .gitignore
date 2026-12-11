@@ -14,3 +14,6 @@ preview_siamese.png
 
 # Python bytecode (scripts/gen-icons.py, assets/readme/source)
 __pycache__/
+
+# Local domestic static deployment tarballs (built by scripts/homepage/pack-domestic.sh)
+dist/

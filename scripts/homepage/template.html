@@ -22,14 +22,15 @@
   <meta property="og:title" content="{{og_title}}" />
   <meta property="og:description" content="{{meta_desc}}" />
   <meta property="og:url" content="{{canonical}}" />
-  <meta property="og:image" content="https://kurocat.cc/assets/og-cover.png" />
+  <meta property="og:image" content="{{og_image}}" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta property="og:image:alt" content="{{og_image_alt}}" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="{{og_title}}" />
   <meta name="twitter:description" content="{{meta_desc}}" />
-  <meta name="twitter:image" content="https://kurocat.cc/assets/og-cover.png" />
+  <meta name="twitter:image" content="{{og_image}}" />
+  <meta name="twitter:image:alt" content="{{og_image_alt}}" />
 
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
@@ -37,8 +38,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/assets/favicon-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png" />
 
-  <link rel="preload" href="{{base}}assets/fonts/sour-gummy-900-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="{{base}}assets/fonts/zcool-kuaile-subset.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="{{base}}assets/fonts/sour-gummy-900-latin.woff2" as="font" type="font/woff2" crossorigin />{{@font_preload_extra}}
   <link rel="stylesheet" href="{{base}}site.css?v={{build}}" />
   <script>
     document.documentElement.classList.add('js');
@@ -92,7 +92,7 @@
     <section class="scene hero stagefade" id="top" aria-label="{{hero_aria}}">
       <header class="nav" id="nav" data-ui>
         <a class="brand" href="#top" aria-label="{{brand_aria}}">
-          <svg class="brand-mark" aria-hidden="true"><use href="#i-cat" /></svg>
+          <img class="brand-mark" src="/assets/favicon.svg" alt="" width="40" height="40" />
           <span>KuroCat</span>
         </a>
         <nav class="nav-pills" aria-label="{{nav_aria}}">
@@ -109,7 +109,7 @@
         </div>
       </header>
 
-      <h1 class="hero-h" data-ui><span class="sr">KuroCat · </span><span class="hero-h-a">{{hero_h_a}}</span><span class="hero-h-b">{{hero_h_b}}</span></h1>
+      <h1 class="hero-h" data-ui><span class="sr">KuroCat · </span><span class="hero-h-a">{{hero_h_a}}</span> <span class="hero-h-b">{{hero_h_b}}</span></h1>
 
       <button class="keycap kc1" type="button" data-tap tabindex="-1" aria-hidden="true">Fn</button>
       <button class="keycap kc2" type="button" data-tap tabindex="-1" aria-hidden="true">F1</button>
@@ -345,7 +345,7 @@
           <h3>{{foot_c3}}</h3>
           <ul>
             <li><a href="/obs-guide/">{{foot_obs}}</a></li>
-            <li><a href="https://github.com/chanke17/KuroCat/blob/main/docs/skin-format.md" target="_blank" rel="noopener">{{foot_fmt}}</a></li>
+            <li><a href="{{fmt_href}}" target="_blank" rel="noopener">{{foot_fmt}}</a></li>
             <li><a href="https://github.com/chanke17/KuroCat/tree/main/mcp" target="_blank" rel="noopener">MCP Server</a></li>
             <li><a href="/llms.txt">llms.txt</a></li>
           </ul>
@@ -362,7 +362,11 @@
         </div>
       </div>
       <div class="foot-bottom">
-        <span>© 2026 KuroCat · MIT License · Built by chanke17 &amp; contributors</span>
+        <div class="foot-legal">
+          <span>© 2026 KuroCat · MIT License · Built by chanke17 &amp; contributors</span>
+          <span class="foot-sep" aria-hidden="true">·</span>
+          <a class="foot-icp" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">京ICP备2025127017号-4</a>
+        </div>
         <a href="{{lang_href}}" hreflang="{{lang_alt}}" lang="{{lang_alt}}">{{lang_label_long}}</a>
       </div>
     </div>

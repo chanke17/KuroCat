@@ -1,16 +1,16 @@
 {
-  "version": "1.6.3",
-  "tag": "v1.6.3",
-  "date": "2026-11-30",
+  "version": "1.7.3",
+  "tag": "v1.7.3",
+  "date": "2026-12-04",
   "mirror": "https://kurocat-download.app.workbuddy.host/?sharecode=JVAABIVZ7L",
   "mirrorFile": "https://kurocat-download.app.workbuddy.host/downloads/{file}?sharecode=JVAABIVZ7L",
-  "github": "https://github.com/chanke17/KuroCat/releases/download/v1.6.3/{file}",
+  "github": "https://github.com/chanke17/KuroCat/releases/download/v1.7.3/{file}",
   "assets": {
-    "mac":        { "file": "KuroCat-macOS-universal.zip", "bytes": 1376477, "sha256": "24b77c0816159e4cf650dae2eeccc81a68566f804481bdb1dc50abae46153dfb" },
-    "win":        { "file": "KuroCat-Windows-x64.exe",     "bytes": 1295360, "sha256": "27a2e5dd8deaf4e8e531769a3c9c276171f7149d4963e92b2a5f29eac7424615" },
-    "linDebAmd":  { "file": "KuroCat-Linux-amd64.deb",     "bytes": 362648,  "sha256": "196b89e8dd612ae9af7fb7e4ac365dc8e185a58f22416b1b9ef8bbca1fa68c27" },
-    "linTarAmd":  { "file": "KuroCat-Linux-x86_64.tar.gz", "bytes": 444092,  "sha256": "7946849196a65d0712fcb91b596fbf63f3281280ac87dc94ff7283823de356ee" },
-    "linDebArm":  { "file": "KuroCat-Linux-arm64.deb",     "bytes": 315224,  "sha256": "d04d855274abc3bc5d017a337ffd716a4011f0b358f85e5e7197be26947230c1" },
-    "linTarArm":  { "file": "KuroCat-Linux-arm64.tar.gz",  "bytes": 408047,  "sha256": "c711a9f07e030311ae01504eda26d00cda9ae7bbd5c3c1ebd949adebb8bddcca" }
+    "mac":        { "file": "KuroCat-macOS-universal.zip", "bytes": 1868927, "sha256": "5ab0e31c1ddcbbda437948dd82be38dfb30f605fa7d56d9986f616a9b9ff6adc" },
+    "win":        { "file": "KuroCat-Windows-x64.exe",     "bytes": 1429504, "sha256": "816d38111e7e472b48cbe852b600ef4eb3037d1852e37e4d44e3e3af5fe6540d" },
+    "linDebAmd":  { "file": "KuroCat-Linux-amd64.deb",     "bytes": 384044,  "sha256": "8e09640250e1ab715ca5c2ce1ec50c5e550f71a9fbdec2e264a14a340984770f" },
+    "linTarAmd":  { "file": "KuroCat-Linux-x86_64.tar.gz", "bytes": 471260,  "sha256": "f4d2f8505da17cfc006fb750cf9da1ac97317cb93a802f73eda45abf3ccf91f4" },
+    "linDebArm":  { "file": "KuroCat-Linux-arm64.deb",     "bytes": 334124,  "sha256": "c6b9f918124a31ab53956aea12b9aa48b8be2f7c1c518c336c7ff7ad2f1844ea" },
+    "linTarArm":  { "file": "KuroCat-Linux-arm64.tar.gz",  "bytes": 433795,  "sha256": "dec6a5cc0daa16a37d4a33cd34cd2d61c9b3d38314a47d9051711554c8f93507" }
   }
 }
