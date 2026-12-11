@@ -134,7 +134,11 @@
   var cached = store('kuro-gh');
   if (cached) paintRepo(cached);
   if ((!cached || !cached.t || Date.now() - cached.t > 36e5) && window.fetch) {
-    fetch('https://api.github.com/repos/chanke17/KuroCat', { headers: { Accept: 'application/vnd.github+json' } })
+    var ghCtrl = typeof AbortController === 'function' ? new AbortController() : null;
+    var ghTimer = ghCtrl ? setTimeout(function () { ghCtrl.abort(); }, 3500) : 0;
+    var ghOpts = { headers: { Accept: 'application/vnd.github+json' } };
+    if (ghCtrl) ghOpts.signal = ghCtrl.signal;
+    fetch('https://api.github.com/repos/chanke17/KuroCat', ghOpts)
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) {
         if (!j || typeof j.stargazers_count !== 'number') return;
@@ -142,7 +146,8 @@
         store('kuro-gh', data);
         paintRepo(data);
       })
-      .catch(function () { /* the badge stays hidden */ });
+      .catch(function () { /* the badge stays hidden */ })
+      .then(function () { if (ghTimer) clearTimeout(ghTimer); });
   }
 
   /* ---------- Skins: thumbs are handled by web-pet; arrows and the name follow ---------- */

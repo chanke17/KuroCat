@@ -6,7 +6,7 @@
   font-family: "Sour Gummy";
   font-style: normal;
   font-weight: 900;
-  font-display: block;
+  font-display: swap;
   src: url("assets/fonts/sour-gummy-900-latin.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+21B5, U+FEFF, U+FFFD;
 }
@@ -14,7 +14,7 @@
   font-family: "Sour Gummy";
   font-style: normal;
   font-weight: 900;
-  font-display: block;
+  font-display: swap;
   src: url("assets/fonts/sour-gummy-900-latin-ext.woff2") format("woff2");
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
@@ -23,7 +23,7 @@
   font-family: "KuroKuaiLe";
   font-style: normal;
   font-weight: 100 900;          /* one heavy cut; claim every weight so the browser never fakes bold */
-  font-display: block;
+  font-display: swap;
   src: url("assets/fonts/zcool-kuaile-subset.woff2") format("woff2");
   unicode-range: U+2E80-FFFF;
 }
@@ -601,7 +601,10 @@ h1, h2, h3, p { margin: 0; }
 .foot-grid { margin-top: 48px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px; }
 .foot h3 { font-family: var(--disp); font-weight: 900; font-size: 20px; color: var(--stage); margin-bottom: 14px; }
 .foot ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.foot-bottom { margin-top: 56px; padding-top: 24px; border-top: 1px solid #3A3B36; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; color: #A9AA9C; font-size: 13px; }
+.foot-bottom { margin-top: 56px; padding-top: 24px; border-top: 1px solid #3A3B36; display: flex; justify-content: space-between; align-items: center; gap: 12px 16px; flex-wrap: wrap; color: #A9AA9C; font-size: 13px; }
+.foot-legal { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.foot a.foot-icp { color: #A9AA9C; }
+.foot a.foot-icp:hover { color: var(--stage); }
 
 /* ---------- Toast & dialog ---------- */
 .toast {

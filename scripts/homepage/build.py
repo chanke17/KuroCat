@@ -81,7 +81,7 @@ WORKSHOP_PLAZA = "https://workshop.kurocat.cc/#plaza"
 # Every string the page sets in the display face: headlines, pills, buttons, card titles of the
 # download panel and the footer headings. Body copy stays on the system stack.
 DISPLAY_KEYS = ("hero_h_a", "hero_h_b", "free", "ribbon", "s1_t", "s2_t", "s3_t", "s4_t", "s5_t",
-                "skins_h", "dl_h", "faq_h", "close_h", "nav_skins", "nav_workshop", "hero_try", "hero_dl",
+                "skins_h", "dl_h", "faq_h", "close_h", "nav_skins", "nav_workshop", "nav_reward", "hero_try", "hero_dl",
                 "s5_link", "skins_ws", "skins_plaza", "dl_cn", "lin_tar", "close_dl", "mac_t", "win_t",
                 "lin_t", "modes_h", "mode_gamepad", "mode_tablet", "mode_music", "foot_c1", "foot_c2", "foot_c3", "foot_c4", "rw_t")
 
@@ -150,6 +150,15 @@ def jsonld(lang, d, v):
             "publisher": {"@id": "https://kurocat.cc/#creator"},
         },
         {
+            "@type": "WebPage", "@id": f"{d['canonical']}#webpage", "url": d["canonical"],
+            "name": d["meta_title"], "description": d["meta_desc"],
+            "inLanguage": d["html_lang"],
+            "isPartOf": {"@id": "https://kurocat.cc/#website"},
+            "about": {"@id": "https://kurocat.cc/#software"},
+            "primaryImageOfPage": {"@type": "ImageObject", "url": d["og_image"], "width": 1200, "height": 630},
+            "dateModified": v["date"],
+        },
+        {
             "@type": "SoftwareApplication", "@id": "https://kurocat.cc/#software", "name": "KuroCat",
             "alternateName": ["Kuro Cat", "KuroCat 桌面萌猫", "KuroCat Desktop Cat Pet"],
             "applicationCategory": "UtilitiesApplication",
@@ -165,7 +174,7 @@ def jsonld(lang, d, v):
             "installUrl": "https://github.com/chanke17/KuroCat/releases/latest",
             "codeRepository": "https://github.com/chanke17/KuroCat",
             "sameAs": ["https://github.com/chanke17/KuroCat", "https://workshop.kurocat.cc/"],
-            "image": "https://kurocat.cc/assets/og-cover.png",
+            "image": d["og_image"],
             "screenshot": [
                 "https://kurocat.cc/assets/preview_siamese.jpg",
                 "https://kurocat.cc/assets/preview_black.jpg",
@@ -202,6 +211,10 @@ def render(lang):
                 continue
             values[k] = values[k].replace("，", "，<wbr>")
     values["@faq_html"] = faq_html(d["faq"])
+    values["@font_preload_extra"] = (
+        f'\n  <link rel="preload" href="{d["base"]}assets/fonts/zcool-kuaile-subset.woff2" as="font" type="font/woff2" crossorigin />'
+        if lang == "zh" else ""
+    )
     skins = skins_manifest()
     values["@wall_html"] = wall_html(lang, d, skins)
     values["wall_sub"] = d["wall_sub"].replace("{n}", str(len(skins)))

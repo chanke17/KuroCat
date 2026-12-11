@@ -30,6 +30,7 @@
   <meta name="twitter:title" content="KuroCat Official | Free Open-Source Desktop Cat Pet (All Platforms)" />
   <meta name="twitter:description" content="KuroCat is a free, open-source native desktop cat: it taps keys as you type and widens its eyes when you shake the mouse. Built in Swift, Win32 C++ and GTK3 (1265 KB single exe on Windows) for macOS, Windows, Linux and UOS, with OBS transparent and green-screen capture, an online Skin Workshop, and zero keystroke logging or upload." />
   <meta name="twitter:image" content="https://kurocat.cc/assets/og-cover-en.png" />
+  <meta name="twitter:image:alt" content="KuroCat: a black cat in headphones sits at a keyboard pressing Fn and F1 — a tiny native desktop cat that types, mouses and games along with you" />
 
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
@@ -38,8 +39,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png" />
 
   <link rel="preload" href="../assets/fonts/sour-gummy-900-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="../assets/fonts/zcool-kuaile-subset.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="../site.css?v=support-20261201" />
+  <link rel="stylesheet" href="../site.css?v=eb332fb0b7" />
   <script>
     document.documentElement.classList.add('js');
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -47,7 +47,7 @@
       setTimeout(function () { document.documentElement.classList.remove('intro'); }, 4000);
     }
     window.KUROCAT_ASSET_BASE = "../";
-    window.KUROCAT_BUILD = "096c2a3026";
+    window.KUROCAT_BUILD = "eb332fb0b7";
   </script>
   <script type="application/ld+json">
 {
@@ -81,6 +81,27 @@
       "publisher": {
         "@id": "https://kurocat.cc/#creator"
       }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://kurocat.cc/en/#webpage",
+      "url": "https://kurocat.cc/en/",
+      "name": "KuroCat Official | Free Open-Source Desktop Cat Pet (All Platforms)",
+      "description": "KuroCat is a free, open-source native desktop cat: it taps keys as you type and widens its eyes when you shake the mouse. Built in Swift, Win32 C++ and GTK3 (1265 KB single exe on Windows) for macOS, Windows, Linux and UOS, with OBS transparent and green-screen capture, an online Skin Workshop, and zero keystroke logging or upload.",
+      "inLanguage": "en",
+      "isPartOf": {
+        "@id": "https://kurocat.cc/#website"
+      },
+      "about": {
+        "@id": "https://kurocat.cc/#software"
+      },
+      "primaryImageOfPage": {
+        "@type": "ImageObject",
+        "url": "https://kurocat.cc/assets/og-cover-en.png",
+        "width": 1200,
+        "height": 630
+      },
+      "dateModified": "2026-11-30"
     },
     {
       "@type": "SoftwareApplication",
@@ -265,7 +286,7 @@
         </div>
       </header>
 
-      <h1 class="hero-h" data-ui><span class="sr">KuroCat · </span><span class="hero-h-a">Not just</span><span class="hero-h-b">a desktop pet.</span></h1>
+      <h1 class="hero-h" data-ui><span class="sr">KuroCat · </span><span class="hero-h-a">Not just</span> <span class="hero-h-b">a desktop pet.</span></h1>
 
       <button class="keycap kc1" type="button" data-tap tabindex="-1" aria-hidden="true">Fn</button>
       <button class="keycap kc2" type="button" data-tap tabindex="-1" aria-hidden="true">F1</button>
@@ -622,7 +643,7 @@
           <h3>Docs</h3>
           <ul>
             <li><a href="/obs-guide/">OBS streaming guide</a></li>
-            <li><a href="https://github.com/chanke17/KuroCat/blob/main/docs/skin-format.md" target="_blank" rel="noopener">.kurocat format spec</a></li>
+            <li><a href="https://github.com/chanke17/KuroCat/blob/main/docs/skin-format.en.md" target="_blank" rel="noopener">.kurocat format spec</a></li>
             <li><a href="https://github.com/chanke17/KuroCat/tree/main/mcp" target="_blank" rel="noopener">MCP Server</a></li>
             <li><a href="/llms.txt">llms.txt</a></li>
           </ul>
@@ -639,7 +660,11 @@
         </div>
       </div>
       <div class="foot-bottom">
-        <span>© 2026 KuroCat · MIT License · Built by chanke17 &amp; contributors</span>
+        <div class="foot-legal">
+          <span>© 2026 KuroCat · MIT License · Built by chanke17 &amp; contributors</span>
+          <span aria-hidden="true">·</span>
+          <a class="foot-icp" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">京ICP备2025127017号-4</a>
+        </div>
         <a href="/" hreflang="zh-CN" lang="zh-CN">简体中文</a>
       </div>
     </div>
@@ -658,9 +683,9 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>window.KURO_I18N = {"dl_for": "Download for {os}", "os_mac": "macOS", "os_win": "Windows", "os_linux": "Linux", "copied": "SHA-256 copied", "copy_fail": "Copy failed, please select it manually", "float_on": "Let it follow you", "float_off": "Bring it back", "cap_desk": "Type, shake the mouse, or press and drag the cat", "cap_type": "Hold 3 keys for a back foot, 4 for the tail", "cap_hunt": "Shake the mouse fast to trigger hunting eyes", "cap_pet": "Stroke its head with the cursor, or press and drag", "cap_sleep": "zZ… frame rate drops once it is asleep", "cap_obs": "Green-screen mode: key out #00FF00 in your streaming app", "typed_try": "meow meow, hello there", "your_os": "Your system", "kb_mods": {"mac": ["control", "option", "cmd"], "other": ["Ctrl", "Alt", "Win"]}, "mode_gamepad_d": "Xbox, PlayStation and Switch layouts; every press pops up a badge", "mode_tablet_d": "A tablet pen switches it to a pen grip automatically", "mode_music_d": "Headphones go on by themselves while music plays, notes drift to the beat"};</script>
-  <script src="../pet/spec.js?v=support-20261201"></script>
-  <script src="../pet/renderer.js?v=support-20261201"></script>
-  <script src="../pet/web-pet.js?v=support-20261201"></script>
-  <script src="../site.js?v=support-20261201" defer></script>
+  <script src="../pet/spec.js?v=eb332fb0b7"></script>
+  <script src="../pet/renderer.js?v=eb332fb0b7"></script>
+  <script src="../pet/web-pet.js?v=eb332fb0b7"></script>
+  <script src="../site.js?v=eb332fb0b7" defer></script>
 </body>
 </html>
