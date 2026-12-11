@@ -87,9 +87,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var minuteTimer: Timer?
     private var lastAnnouncedHour: Int = -1
 
-    private var currentAppVersion: String {
+    static var currentVersion: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.7.3"
     }
+
+    private var currentAppVersion: String { Self.currentVersion }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -1466,7 +1468,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: - Imported skins (换装间)
 
-    private static let skinWorkshopURLString = "https://chanke17.github.io/KuroCat-Workshop/"
+    private static let skinWorkshopURLString = "https://workshop.kurocat.cc/"
     private static let websiteURLString = "https://kurocat.cc"
 
     func application(_ application: NSApplication, open urls: [URL]) {

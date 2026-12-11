@@ -1694,7 +1694,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         let cardW: CGFloat = winW - padX * 2
 
         let root = FlippedView(frame: NSRect(x: 0, y: 0, width: winW, height: winH))
-        let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.6.0"
+        let ver = AppDelegate.currentVersion
 
         // MARK: Minimal Typographic Header (no logo, no bulky banner card)
         let titleLbl = NSTextField(labelWithString: tr("KuroCat 设置", "KuroCat Settings", "Настройки KuroCat"))

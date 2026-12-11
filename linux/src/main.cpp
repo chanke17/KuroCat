@@ -2124,6 +2124,13 @@ static void showSettingsWindow() {
         }), nullptr);
         gtk_box_pack_start(GTK_BOX(sDirActions), chooseDirBtn, FALSE, FALSE, 0);
 
+        GtkWidget* openDirBtn = gtk_button_new_with_label(tr("打开", "Open", "Открыть"));
+        g_signal_connect(openDirBtn, "clicked", G_CALLBACK(+[](GtkButton*, gpointer) {
+            SkinLibrary::ensureDir();
+            openUrlInBrowser(SkinLibrary::dir());
+        }), nullptr);
+        gtk_box_pack_start(GTK_BOX(sDirActions), openDirBtn, FALSE, FALSE, 0);
+
         app.setResetSkinsDirBtn = gtk_button_new_with_label(tr("恢复默认", "Reset", "Сбросить"));
         g_signal_connect(app.setResetSkinsDirBtn, "clicked", G_CALLBACK(+[](GtkButton*, gpointer) {
             applySkinsDirectory(*g_app, "");
@@ -2581,20 +2588,12 @@ static void showSettingsWindow() {
             }
         }), nullptr);
         gtk_grid_attach(GTK_GRID(g), app.setLangCombo, 1, r, 1, 1);
-        GtkWidget* dirsBox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
-        GtkWidget* sDirBtn = gtk_button_new_with_label(tr("皮肤目录", "Skins", "Скины"));
-        g_signal_connect(sDirBtn, "clicked", G_CALLBACK(+[](GtkButton*, gpointer) {
-            SkinLibrary::ensureDir();
-            openUrlInBrowser(SkinLibrary::dir());
-        }), nullptr);
         GtkWidget* kDirBtn = gtk_button_new_with_label(tr("键盘目录", "Keyboards", "Клавиатуры"));
         g_signal_connect(kDirBtn, "clicked", G_CALLBACK(+[](GtkButton*, gpointer) {
             KeyboardSkinLibrary::ensureDir();
             openUrlInBrowser(KeyboardSkinLibrary::directory());
         }), nullptr);
-        gtk_box_pack_start(GTK_BOX(dirsBox), sDirBtn, TRUE, TRUE, 0);
-        gtk_box_pack_start(GTK_BOX(dirsBox), kDirBtn, TRUE, TRUE, 0);
-        gtk_grid_attach(GTK_GRID(g), dirsBox, 2, r++, 1, 1);
+        gtk_grid_attach(GTK_GRID(g), kDirBtn, 2, r++, 1, 1);
     }
 
     // Clean Bottom Action Bar (matches macOS & Windows 1:1, no emoji)
@@ -2747,19 +2746,13 @@ static void showPopupMenu(LinuxApp& app, GdkEventButton* evt) {
         g_signal_connect(importItem, "activate", G_CALLBACK(+[](GtkMenuItem*, gpointer) { showDressingRoom(); }), nullptr);
         gtk_menu_shell_append(GTK_MENU_SHELL(sub), importItem);
 
-        GtkWidget* subWorkshopItem = gtk_menu_item_new_with_label(tr("打开皮肤工坊…", "Open Skin Workshop…", "Открыть мастерскую скинов…"));
-        g_signal_connect(subWorkshopItem, "activate", G_CALLBACK(+[](GtkMenuItem*, gpointer) {
-            openUrlInBrowser("https://chanke17.github.io/KuroCat-Workshop/");
-        }), nullptr);
-        gtk_menu_shell_append(GTK_MENU_SHELL(sub), subWorkshopItem);
-
         GtkWidget* parent = gtk_menu_item_new_with_label(tr("猫咪皮肤 🐱", "Cat Skin 🐱", "Скин кота 🐱"));
         gtk_menu_item_set_submenu(GTK_MENU_ITEM(parent), sub);
         gtk_menu_shell_append(GTK_MENU_SHELL(menu), parent);
     }
 
     addAction(tr("🎨 皮肤工坊（制作皮肤）…", "🎨 Skin Workshop (Create Skins)…", "🎨 Мастерская скинов (создать свой)…"), G_CALLBACK(+[](GtkMenuItem*, gpointer) {
-        openUrlInBrowser("https://chanke17.github.io/KuroCat-Workshop/");
+        openUrlInBrowser("https://workshop.kurocat.cc/");
     }));
 
     addAction(tr("🌐 软件官网 (kurocat.cc)", "🌐 Website (kurocat.cc)", "🌐 Сайт (kurocat.cc)"), G_CALLBACK(+[](GtkMenuItem*, gpointer) {
