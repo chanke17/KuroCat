@@ -65,7 +65,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var lastFullscreenCheckTime: CFTimeInterval = 0
     private var hiddenByFullscreen = false
     private var screensAsleep = false
-    private var lastDemoKeyTime: CFTimeInterval = 0
     private var isPetVisible = true
     private var availableUpdateVersion: String?
     private var availableUpdateURL: URL?
@@ -88,9 +87,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var minuteTimer: Timer?
     private var lastAnnouncedHour: Int = -1
 
-    private var currentAppVersion: String {
+    static var currentVersion: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.7.3"
     }
+
+    private var currentAppVersion: String { Self.currentVersion }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -722,7 +723,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         view.updateHoverAndClickThrough()
         view.tickToast(dt: dt)
 
-        let lastDirectInput = max(input.lastKeyActivityTime, input.lastMouseClickTime, lastDemoKeyTime)
+        let lastDirectInput = max(input.lastKeyActivityTime, input.lastMouseClickTime)
         let mouseMoving = now - input.lastMouseMoveTime < 0.12
         let mouseStartedMoving = mouseMoving && now - previousMouseMoveTime >= 0.12
         let mouseNearPet = mouseMoving && windowFrame.insetBy(dx: -24, dy: -24).contains(input.lastMouseLocation)
@@ -1267,26 +1268,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         updateStatusItemToolTip()
     }
 
-    @objc private func selectTabletMode(_ sender: NSMenuItem) {
-        if let mode = sender.representedObject as? Int {
-            CatSettings.shared.tabletMode = mode
-            wakeToActive(immediateRedraw: true)
-        }
-    }
-
-    @objc private func toggleClickThrough() {
-        CatSettings.shared.fullClickThrough.toggle()
-    }
-
-    @objc private func toggleFullScreenOverlay() {
-        CatSettings.shared.fullScreenOverlay.toggle()
-        overlayWindow.applyWindowLevelAndBehavior()
-        dressingRoom?.syncWindowLevel()
-        settingsWindow?.syncWindowLevel()
-        updatePromptController?.syncWindowLevel()
-        syncWindowTopmost()
-    }
-
     // MARK: - Topmost Watchdog (Space / App Activation)
 
     private func startWindowWatchdog() {
@@ -1406,73 +1387,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    @objc private func toggleAutoStart() {
-        _ = setAutoStartEnabled(!isAutoStartEnabled())
-    }
-
-    @objc private func toggleKeyBadges() {
-        CatSettings.shared.showKeyBadges.toggle()
-        wakeToActive(immediateRedraw: true)
-    }
-
-    @objc private func toggleMouseBadges() {
-        CatSettings.shared.showMouseBadges.toggle()
-        wakeToActive(immediateRedraw: true)
-    }
-
-    @objc private func toggleKeyLegends() {
-        CatSettings.shared.showKeyLegends.toggle()
-        wakeToActive(immediateRedraw: true)
-    }
-
-    @objc private func toggleFootEgg() {
-        CatSettings.shared.footEasterEgg.toggle()
-        wakeToActive(immediateRedraw: true)
-    }
-
-    @objc private func toggleTailEgg() {
-        CatSettings.shared.tailEasterEgg.toggle()
-        wakeToActive(immediateRedraw: true)
-    }
-
-    @objc private func toggleKeyboardMarquee() {
-        CatSettings.shared.keyboardMarquee.toggle()
-        wakeToActive(immediateRedraw: true)
-    }
-
     @objc private func toggleLevelKeyboard() {
         CatSettings.shared.levelKeyboard.toggle()
         wakeToActive(immediateRedraw: true)
         settingsWindow?.refresh()
-    }
-
-    @objc private func togglePetInteraction() {
-        CatSettings.shared.petInteraction.toggle()
-    }
-
-    @objc private func selectOBSCaptureMode(_ sender: NSMenuItem) {
-        guard let num = sender.representedObject as? NSNumber else { return }
-        CatSettings.shared.obsCaptureMode = num.intValue
-        if num.intValue == 0 {
-            CatSettings.shared.obsHideDesktop = false
-        }
-        overlayWindow.applyOBSMode()
-        wakeToActive(immediateRedraw: true)
-    }
-
-    @objc private func toggleOBSHideDesktop() {
-        CatSettings.shared.obsHideDesktop.toggle()
-        overlayWindow.applyOBSMode()
-        wakeToActive(immediateRedraw: true)
-    }
-
-    @objc private func toggleAutoHideFullscreen() {
-        CatSettings.shared.autoHideFullscreen.toggle()
-        if !CatSettings.shared.autoHideFullscreen && hiddenByFullscreen {
-            hiddenByFullscreen = false
-            overlayWindow.alphaValue = 1.0
-            wakeToActive(immediateRedraw: true)
-        }
     }
 
     private static func isOtherAppFullscreen() -> Bool {
@@ -1525,19 +1443,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             && window.maxX >= display.maxX - tolerance && window.maxY >= display.maxY - tolerance
     }
 
-    @objc private func selectLanguage(_ sender: NSMenuItem) {
-        guard let code = sender.representedObject as? String else { return }
-        CatSettings.shared.language = code
-        updateStatusItemToolTip()
-        wakeToActive(immediateRedraw: true)
-    }
-
-    @objc private func selectScale(_ sender: NSMenuItem) {
-        guard let num = sender.representedObject as? NSNumber else { return }
-        overlayWindow.applyScale(CGFloat(num.doubleValue))
-        wakeToActive()
-    }
-
     @objc private func selectCoatTheme(_ sender: NSMenuItem) {
         guard let raw = sender.representedObject as? String,
               let coat = CatCoatTheme(rawValue: raw) else { return }
@@ -1563,8 +1468,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: - Imported skins (换装间)
 
-    private static let skinWorkshopURLString = "https://chanke17.github.io/KuroCat-Workshop/"
-    private static let keyboardPlazaURLString = "https://chanke17.github.io/KuroCat-Workshop/#keyboards"
+    private static let skinWorkshopURLString = "https://workshop.kurocat.cc/"
     private static let websiteURLString = "https://kurocat.cc"
 
     func application(_ application: NSApplication, open urls: [URL]) {
@@ -1776,32 +1680,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return !result.removed.isEmpty
     }
 
-    @objc private func selectKeyboardTheme(_ sender: NSMenuItem) {
-        guard let raw = sender.representedObject as? String,
-              let theme = KeyboardTheme(rawValue: raw) else { return }
-        CatSettings.shared.customKeyboard = ""
-        CatSettings.shared.keyboardTheme = theme
-        wakeToActive(immediateRedraw: true)
-    }
-
-    @objc private func selectCustomKeyboard(_ sender: NSMenuItem) {
-        guard let id = sender.representedObject as? String else { return }
-        CatSettings.shared.customKeyboard = id
-        wakeToActive(immediateRedraw: true)
-    }
-
-    @objc private func openKeyboardPlaza() {
-        if let url = URL(string: Self.keyboardPlazaURLString) {
-            NSWorkspace.shared.open(url)
-        }
-    }
-
-    @objc private func openKeyboardsFolder() {
-        let dir = KeyboardSkinLibrary.directory
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        NSWorkspace.shared.open(dir)
-    }
-
     @objc private func promptImportKeyboardSkin() {
         let panel = NSOpenPanel()
         panel.title = L("选择键盘皮肤文件 (.kurokb / .json)", "Choose Keyboard Skin (.kurokb / .json)", "Выберите скин клавиатуры (.kurokb / .json)")
@@ -1841,62 +1719,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             alert.addButton(withTitle: L("知道了", "OK", "Понятно"))
             runModalAlert(alert)
         }
-    }
-
-    @objc private func deleteCustomKeyboard(_ sender: NSMenuItem) {
-        guard let id = sender.representedObject as? String, let kb = KeyboardSkinLibrary.shared.skin(id: id) else { return }
-        let alert = NSAlert()
-        alert.messageText = L("删除键盘皮肤「\(kb.name)」？", "Delete keyboard skin “\(kb.name)”?", "Удалить скин клавиатуры «\(kb.name)»?")
-        alert.informativeText = L("会从键盘皮肤文件夹里删除这个文件，删除后需要重新导入。", "The file will be removed from your keyboard skins folder. You'll need to import it again to use it.", "Файл будет удалён из папки скинов клавиатуры. Чтобы снова его использовать, придётся импортировать заново.")
-        alert.addButton(withTitle: L("删除", "Delete", "Удалить"))
-        alert.addButton(withTitle: L("取消", "Cancel", "Отмена"))
-        guard runModalAlert(alert) == .alertFirstButtonReturn else { return }
-        if !KeyboardSkinLibrary.shared.remove(id: id) {
-            let failed = NSAlert()
-            let path = KeyboardSkinLibrary.directory.appendingPathComponent("\(id).kurokb").path
-            failed.messageText = L("删除失败", "Delete Failed", "Не удалось удалить")
-            failed.informativeText = L("无法删除 \(path)", "Couldn't delete \(path)", "Не удалось удалить \(path)")
-            runModalAlert(failed)
-            return
-        }
-        if CatSettings.shared.customKeyboard == id { CatSettings.shared.customKeyboard = "" }
-        wakeToActive(immediateRedraw: true)
-        settingsWindow?.refresh()
-    }
-
-    @objc private func selectEyeTheme(_ sender: NSMenuItem) {
-        guard let raw = sender.representedObject as? String,
-              let theme = EyeColorTheme(rawValue: raw) else { return }
-        CatSettings.shared.overrideSkinIris = true
-        CatSettings.shared.eyeTheme = theme
-        dressingRoom?.refresh()
-        settingsWindow?.refresh()
-        wakeToActive(immediateRedraw: true)
-    }
-
-    @objc private func resetPosition() {
-        overlayWindow.resetPosition()
-    }
-
-    @objc private func runDemoBurst() {
-        let keys: [PhysicalKey] = [.w, .a, .s, .d, .f, .j, .o, .e, .space, .leftShift]
-        wakeToActive()
-        for (idx, k) in keys.enumerated() {
-            DispatchQueue.main.asyncAfter(deadline: .now() + Double(idx) * 0.13) { [weak self] in
-                guard let self else { return }
-                let now = CACurrentMediaTime()
-                self.lastDemoKeyTime = now
-                self.overlayWindow.catView.physics.triggerKeyDown(k, at: now)
-                self.wakeToActive()
-            }
-        }
-    }
-
-    @objc private func testHourlyToast() {
-        let cal = Calendar.current
-        let now = Date()
-        let hour = cal.component(.hour, from: now)
-        showHourlyToast(hour: hour)
     }
 
     @objc private func relaunchApp() {

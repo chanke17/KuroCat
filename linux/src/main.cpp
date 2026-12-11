@@ -164,10 +164,6 @@ struct LinuxApp {
     GtkGesture* zoomGesture = nullptr;
     double lastTickTime = 0.0;
 
-    bool demoActive = false;
-    double demoStartTime = 0.0;
-    int demoStepIdx = 0;
-
     std::string availableUpdateVersion;
     std::string availableUpdateUrl;
     std::string availableUpdateSha256; // GitHub-published SHA-256 of UPDATE_ASSET_NAME; empty = notify only
@@ -2128,6 +2124,13 @@ static void showSettingsWindow() {
         }), nullptr);
         gtk_box_pack_start(GTK_BOX(sDirActions), chooseDirBtn, FALSE, FALSE, 0);
 
+        GtkWidget* openDirBtn = gtk_button_new_with_label(tr("打开", "Open", "Открыть"));
+        g_signal_connect(openDirBtn, "clicked", G_CALLBACK(+[](GtkButton*, gpointer) {
+            SkinLibrary::ensureDir();
+            openUrlInBrowser(SkinLibrary::dir());
+        }), nullptr);
+        gtk_box_pack_start(GTK_BOX(sDirActions), openDirBtn, FALSE, FALSE, 0);
+
         app.setResetSkinsDirBtn = gtk_button_new_with_label(tr("恢复默认", "Reset", "Сбросить"));
         g_signal_connect(app.setResetSkinsDirBtn, "clicked", G_CALLBACK(+[](GtkButton*, gpointer) {
             applySkinsDirectory(*g_app, "");
@@ -2585,20 +2588,12 @@ static void showSettingsWindow() {
             }
         }), nullptr);
         gtk_grid_attach(GTK_GRID(g), app.setLangCombo, 1, r, 1, 1);
-        GtkWidget* dirsBox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
-        GtkWidget* sDirBtn = gtk_button_new_with_label(tr("皮肤目录", "Skins", "Скины"));
-        g_signal_connect(sDirBtn, "clicked", G_CALLBACK(+[](GtkButton*, gpointer) {
-            SkinLibrary::ensureDir();
-            openUrlInBrowser(SkinLibrary::dir());
-        }), nullptr);
         GtkWidget* kDirBtn = gtk_button_new_with_label(tr("键盘目录", "Keyboards", "Клавиатуры"));
         g_signal_connect(kDirBtn, "clicked", G_CALLBACK(+[](GtkButton*, gpointer) {
             KeyboardSkinLibrary::ensureDir();
             openUrlInBrowser(KeyboardSkinLibrary::directory());
         }), nullptr);
-        gtk_box_pack_start(GTK_BOX(dirsBox), sDirBtn, TRUE, TRUE, 0);
-        gtk_box_pack_start(GTK_BOX(dirsBox), kDirBtn, TRUE, TRUE, 0);
-        gtk_grid_attach(GTK_GRID(g), dirsBox, 2, r++, 1, 1);
+        gtk_grid_attach(GTK_GRID(g), kDirBtn, 2, r++, 1, 1);
     }
 
     // Clean Bottom Action Bar (matches macOS & Windows 1:1, no emoji)
@@ -2751,19 +2746,13 @@ static void showPopupMenu(LinuxApp& app, GdkEventButton* evt) {
         g_signal_connect(importItem, "activate", G_CALLBACK(+[](GtkMenuItem*, gpointer) { showDressingRoom(); }), nullptr);
         gtk_menu_shell_append(GTK_MENU_SHELL(sub), importItem);
 
-        GtkWidget* subWorkshopItem = gtk_menu_item_new_with_label(tr("打开皮肤工坊…", "Open Skin Workshop…", "Открыть мастерскую скинов…"));
-        g_signal_connect(subWorkshopItem, "activate", G_CALLBACK(+[](GtkMenuItem*, gpointer) {
-            openUrlInBrowser("https://chanke17.github.io/KuroCat-Workshop/");
-        }), nullptr);
-        gtk_menu_shell_append(GTK_MENU_SHELL(sub), subWorkshopItem);
-
         GtkWidget* parent = gtk_menu_item_new_with_label(tr("猫咪皮肤 🐱", "Cat Skin 🐱", "Скин кота 🐱"));
         gtk_menu_item_set_submenu(GTK_MENU_ITEM(parent), sub);
         gtk_menu_shell_append(GTK_MENU_SHELL(menu), parent);
     }
 
     addAction(tr("🎨 皮肤工坊（制作皮肤）…", "🎨 Skin Workshop (Create Skins)…", "🎨 Мастерская скинов (создать свой)…"), G_CALLBACK(+[](GtkMenuItem*, gpointer) {
-        openUrlInBrowser("https://chanke17.github.io/KuroCat-Workshop/");
+        openUrlInBrowser("https://workshop.kurocat.cc/");
     }));
 
     addAction(tr("🌐 软件官网 (kurocat.cc)", "🌐 Website (kurocat.cc)", "🌐 Сайт (kurocat.cc)"), G_CALLBACK(+[](GtkMenuItem*, gpointer) {
@@ -3073,7 +3062,7 @@ static guint desiredFrameIntervalMs(const LinuxApp& app) {
     if (!app.isVisible || app.hiddenByFullscreen) return 250;
     if (app.settings.highFrameRate) return 16;
     double now = nowSeconds();
-    bool busy = app.isDragging || app.demoActive || !app.input.activeKeys.empty()
+    bool busy = app.isDragging || !app.input.activeKeys.empty()
         || app.input.leftMouseDown || app.input.rightMouseDown || app.input.otherMouseDown
         || (now - app.input.lastAnyInputTime()) < 2.5
         || !app.physics.floatingKeycaps.empty() || !app.physics.tabletTrail.empty()
@@ -3421,20 +3410,6 @@ static gboolean onFrameTick(gpointer) {
         }
     }
 
-    if (g_app->demoActive) {
-        static const PhysicalKey demoKeys[] = {
-            PhysicalKey::W, PhysicalKey::A, PhysicalKey::S, PhysicalKey::D,
-            PhysicalKey::F, PhysicalKey::J, PhysicalKey::O, PhysicalKey::E,
-            PhysicalKey::Space, PhysicalKey::LeftShift
-        };
-        int targetIdx = (int)((now - g_app->demoStartTime) / 0.13);
-        while (g_app->demoStepIdx <= targetIdx && g_app->demoStepIdx < 10) {
-            g_app->physics.triggerKeyDown(demoKeys[g_app->demoStepIdx], g_app->settings, activeSkin(*g_app).typingStyle, &g_app->input);
-            g_app->demoStepIdx++;
-        }
-        if (g_app->demoStepIdx >= 10) g_app->demoActive = false;
-    }
-
     // Geometry comes from configure-event; re-sync occasionally as a safety net.
     if (now - g_app->lastGeometryRefresh > 3.0) refreshWindowGeometry(*g_app);
     // XQueryPointer uses root pixels; the GTK window geometry uses logical units.
@@ -3543,7 +3518,7 @@ static gboolean onFrameTick(gpointer) {
     bool dirty = !s_lastDrawn.valid || gamepadPoseChanged || ph.holdsGamepad()
         || ph.isSkinSwapping() || s_lastDrawn.skinSwapping != ph.isSkinSwapping()
         || want < 50
-        || g_app->isDragging || g_app->isRotating || g_app->activeResizeCorner >= 0 || g_app->demoActive
+        || g_app->isDragging || g_app->isRotating || g_app->activeResizeCorner >= 0
         || s_lastDrawn.winW != winW || s_lastDrawn.winH != winH
         || s_lastDrawn.skinId != curSkin.id || s_lastDrawn.kbSkinId != kbId
         || !nearEq(s_lastDrawn.scale, st.scale) || !nearEq(s_lastDrawn.rotationDeg, st.rotationDeg)

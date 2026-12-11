@@ -5087,7 +5087,7 @@ private:
             // Smoothly lift out of her resting seat instead of snapping into place!
             cairo_save(cr);
             cairo_translate(cr, (1.0 - scruffS) * 40.0 * (1.0 - loafS), (1.0 - scruffS) * 30.0);
-            drawVideo1DragCatInCanvas(cr, physics, skin, eyeTheme, scruff);
+            drawVideo1DragCatInCanvas(cr, physics, skin, scruff);
             cairo_restore(cr);
             return;
         }
@@ -5136,7 +5136,7 @@ private:
     }
 
     static void drawVideo1DragCatInCanvas(cairo_t* cr, const CatPhysics& physics, const SkinSpec& skin,
-                                          EyeColorTheme eyeTheme, double lift) {
+                                          double lift) {
         double liftS = smoothstepD(0.0, 1.0, lift);
         double startleTarget = 0.0;
         if (physics.isScruffDragging()) {
@@ -5158,7 +5158,7 @@ private:
         double ty = 68.0 - liftS * 22.0 + physics.scruffSwingY.value * 8.0 + std::sin((double)physics.time * 3.8) * 2.5 * (1.0 - startleTarget);
         cairo_translate(cr, tx, ty);
         cairo_scale(cr, scale, scale);
-        drawVideo1DragInSpace(cr, physics, skin, eyeTheme, startleTarget, swing);
+        drawVideo1DragInSpace(cr, physics, skin, startleTarget, swing);
         if (alpha < 0.995) {
             cairo_pop_group_to_source(cr);
             cairo_paint_with_alpha(cr, alpha);
@@ -5357,28 +5357,18 @@ public:
         }
     }
 
-    // MARK: - V1Space (1000 x 750) Universal Video 1 Lifted / Startled Drag Pose
+    // MARK: - V1Space (1000 x 750) Douni Video 1 Lifted / Startled Drag Pose
 
-    static void drawVideo1DragInSpace(cairo_t* cr, const CatPhysics& physics, const SkinSpec& skin, EyeColorTheme eyeTheme,
+    static void drawVideo1DragInSpace(cairo_t* cr, const CatPhysics& physics, const SkinSpec& skin,
                                       double startle, double swing) {
         double s = std::clamp(startle, 0.0, 1.0);
-        bool isDouni = (skin.renderStyle == SkinRenderStyle::Douni);
-        bool isBlackRim = isClassicBlackRim(skin);
 
-        RGBA bodyColor = isDouni ? douniCreamColor : toRGBA(skin.palette.body);
-        RGBA earOuterColor = isDouni ? douniTaupeColor : toRGBA(skin.palette.earOuter);
-        bool hasEarInner = !isDouni && skin.palette.earInner.set;
-        RGBA earInnerColor = hasEarInner ? toRGBA(skin.palette.earInner) : RGBA{0, 0, 0, 0};
-        RGBA pointColor = isDouni ? douniTaupeColor : toRGBA(skin.palette.points.set ? skin.palette.points : skin.palette.earOuter);
-        RGBA legColor = isDouni ? douniTaupeColor : toRGBA(skin.palette.paws);
-        RGBA tailColor = isDouni ? douniTaupeColor : toRGBA(skin.palette.tail);
-        RGBA inkColor = isDouni
-            ? (skin.palette.outline.set ? toRGBA(skin.palette.outline) : douniInkColor)
-            : (isBlackRim ? RGBA{ 0.04, 0.04, 0.04, 1.0 }
-               : (skin.colorpoint() ? RGBA{ 0.27, 0.21, 0.17, 1.0 }
-                  : (skin.palette.outline.set ? toRGBA(skin.palette.outline) : RGBA{ 0.16, 0.14, 0.12, 1.0 })));
-        RGBA toeInkColor = isBlackRim ? RGBA{ 0.85, 0.85, 0.85, 0.34 } : inkColor;
-        double lw = isDouni ? 13.5 : (isBlackRim ? 7.5 : 10.2);
+        RGBA bodyColor = douniCreamColor;
+        RGBA pointColor = douniTaupeColor;
+        RGBA legColor = douniTaupeColor;
+        RGBA tailColor = douniTaupeColor;
+        RGBA inkColor = skin.palette.outline.set ? toRGBA(skin.palette.outline) : douniInkColor;
+        double lw = 13.5;
         double whiteRimW = lw + 11.0;
 
         double headCX = lerpD(400.0, 380.0, s);
@@ -5393,7 +5383,7 @@ public:
         cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
         cairo_set_line_join(cr, CAIRO_LINE_JOIN_ROUND);
 
-        // Pass 0 (ALL skins): crisp sticker-style outer white silhouette rim
+        // Pass 0: crisp sticker-style outer white silhouette rim
         if (whiteOutlineEnabled()) {
             setCol(cr, blackOutline);
             cairo_set_line_width(cr, whiteRimW);
@@ -5414,13 +5404,11 @@ public:
             traceV1DragTailPath(cr, s, swing, true);
             setCol(cr, tailColor);
             cairo_fill(cr);
-            if (isDouni || skin.colorpoint()) {
-                cairo_save(cr);
-                traceV1DragTailPath(cr, s, swing, true);
-                cairo_clip(cr);
-                drawVerticalFurGradient(cr, 225.0, 325.0, bodyColor, tailColor);
-                cairo_restore(cr);
-            }
+            cairo_save(cr);
+            traceV1DragTailPath(cr, s, swing, true);
+            cairo_clip(cr);
+            drawVerticalFurGradient(cr, 225.0, 325.0, bodyColor, tailColor);
+            cairo_restore(cr);
             traceV1DragTailPath(cr, s, swing, false);
             setCol(cr, inkColor);
             cairo_set_line_width(cr, lw);
@@ -5442,19 +5430,12 @@ public:
         }
         drawV1Limb(cr, [&](bool closed) { traceV1DragBackLeftLegPath(cr, s, swing, closed); },
                    bodyColor, legColor, lerpD(404.0, 515.0, s), lerpD(440.0, 560.0, s),
-                   isDouni || skin.colorpoint(), inkColor, toeInkColor, lw, blToes);
+                   true, inkColor, inkColor, lw, blToes);
 
         // 3. Arched back & torso dome
         traceV1DragBackPath(cr, s);
         setCol(cr, bodyColor);
         cairo_fill(cr);
-        if (!isDouni) {
-            cairo_save(cr);
-            traceV1DragBackPath(cr, s);
-            cairo_clip(cr);
-            drawV1SkinBackMarkings(cr, skin, s);
-            cairo_restore(cr);
-        }
         traceV1DragBackPath(cr, s);
         setCol(cr, inkColor);
         cairo_set_line_width(cr, lw);
@@ -5470,7 +5451,7 @@ public:
         };
         drawV1Limb(cr, [&](bool closed) { traceV1DragBackRightLegPath(cr, s, swing, closed); },
                    bodyColor, legColor, lerpD(330.0, 468.0, s), lerpD(405.0, 540.0, s),
-                   isDouni || skin.colorpoint(), inkColor, toeInkColor, lw, brToes);
+                   true, inkColor, inkColor, lw, brToes);
 
         // 5. Front-left & Front-right dangling legs
         PtD flPivot = { lerpD(276.0, 198.0, s), lerpD(352.0, 430.0, s) };
@@ -5482,7 +5463,7 @@ public:
         };
         drawV1Limb(cr, [&](bool closed) { traceV1DragFrontLeftLegPath(cr, s, swing, closed); },
                    bodyColor, legColor, lerpD(354.0, 432.0, s), lerpD(420.0, 498.0, s),
-                   isDouni || skin.colorpoint(), inkColor, toeInkColor, lw, flToes);
+                   true, inkColor, inkColor, lw, flToes);
 
         PtD frPivot = { lerpD(514.0, 586.0, s), lerpD(362.0, 442.0, s) };
         std::vector<std::pair<PtD, PtD>> frToes = {
@@ -5493,35 +5474,17 @@ public:
         };
         drawV1Limb(cr, [&](bool closed) { traceV1DragFrontRightLegPath(cr, s, swing, closed); },
                    bodyColor, legColor, lerpD(366.0, 448.0, s), lerpD(436.0, 516.0, s),
-                   isDouni || skin.colorpoint(), inkColor, toeInkColor, lw, frToes);
+                   true, inkColor, inkColor, lw, frToes);
 
         // 6–7. Unified Seamless Head + Ears Silhouette
-        if (isDouni) {
-            drawV1UnifiedHeadAndEars(
-                cr, headCX, headCY, headRX, headRY, earTipY, earShiftX,
-                bodyColor, pointColor, inkColor, lw,
-                { headCX - 8.0, headCY + lerpD(-12.0, 0.0, s) }, 88.0, 78.0, 0.0
-            );
-        } else {
-            drawV1DouniEar(cr, true, headTopY + 8.0, earTipY, earShiftX, earOuterColor, inkColor, lw, false, hasEarInner, earInnerColor);
-            drawV1DouniEar(cr, false, headTopY + 8.0, earTipY, earShiftX, earOuterColor, inkColor, lw, false, hasEarInner, earInnerColor);
-            traceDouniMochiOvalPath(cr, headCX, headCY, headRX, headRY, 0.64, 0.60);
-            setCol(cr, bodyColor);
-            cairo_fill(cr);
-            cairo_save(cr);
-            traceDouniMochiOvalPath(cr, headCX, headCY, headRX, headRY, 0.64, 0.60);
-            cairo_clip(cr);
-            drawV1SkinHeadMarkings(cr, skin, headCX, headCY, headRX, headRY);
-            cairo_restore(cr);
-            traceDouniMochiOvalPath(cr, headCX, headCY, headRX, headRY, 0.64, 0.60);
-            setCol(cr, inkColor);
-            cairo_set_line_width(cr, lw);
-            cairo_stroke(cr);
-        }
+        drawV1UnifiedHeadAndEars(
+            cr, headCX, headCY, headRX, headRY, earTipY, earShiftX,
+            bodyColor, pointColor, inkColor, lw,
+            { headCX - 8.0, headCY + lerpD(-12.0, 0.0, s) }, 88.0, 78.0, 0.0
+        );
 
         // 8. Huge Watery Anime Boba Eyes (v1_06 full wide open <-> v1_05 flat half-lidded!)
-        RGBA baseIris = skin.palette.iris.set ? toRGBA(skin.palette.iris) : eyePrimary(eyeTheme);
-        RGBA irisColor = isDouni ? douniIceIris : blend(baseIris, { 1.0, 1.0, 1.0, 1.0 }, 0.28);
+        RGBA irisColor = douniIceIris;
         PtD leftEyeCenter  = { lerpD(273.0, 268.0, s), lerpD(223.0, 324.0, s) };
         PtD rightEyeCenter = { lerpD(510.0, 501.0, s), lerpD(222.0, 324.0, s) };
         double eyeRX = lerpD(87.0, 89.0, s);
@@ -5555,23 +5518,12 @@ public:
                 cairo_restore(cr);
             }
         } else {
-            drawV1WateryEye(cr, leftEyeCenter, eyeRX, eyeRY, true, irisColor, inkColor, lw, s, isBlackRim);
-            drawV1WateryEye(cr, rightEyeCenter, eyeRX + 2.0, eyeRY, false, irisColor, inkColor, lw, s, isBlackRim);
-        }
-
-        // Optional cute tiny nose on patterned non-Douni cats
-        if (!isDouni && !isBlackRim && !skin.colorpoint()) {
-            RGBA noseC = skin.palette.nose.set ? toRGBA(skin.palette.nose) : RGBA{ 0.90, 0.56, 0.58, 0.92 };
-            setCol(cr, noseC);
-            double ny = headCY + lerpD(44.0, 52.0, s);
-            cairo_new_path(cr);
-            fillEllipse(cr, headCX, ny, 14.0, 9.0);
-            cairo_fill(cr);
+            drawV1WateryEye(cr, leftEyeCenter, eyeRX, eyeRY, true, irisColor, inkColor, lw, s, false);
+            drawV1WateryEye(cr, rightEyeCenter, eyeRX + 2.0, eyeRY, false, irisColor, inkColor, lw, s, false);
         }
 
         // 9. Whiskers on upper-left (just like v1_05 & v1_06!)
-        if (isBlackRim) cairo_set_source_rgba(cr, 0.92, 0.92, 0.92, 0.90);
-        else setCol(cr, inkColor);
+        setCol(cr, inkColor);
         cairo_set_line_width(cr, lw * 0.92);
         cairo_new_path(cr);
         if (s < 0.5) {
@@ -6884,23 +6836,6 @@ private:
         drawV1EarTufts(cr, false, headTopY + 12.0, shiftX, ink, lw);
     }
 
-    static void traceV1EarOpenPath(cairo_t* cr, bool isLeft, double baseY, double tipY, double shiftX) {
-        cairo_new_path(cr);
-        if (isLeft) {
-            cairo_move_to(cr, 171.0 + shiftX, baseY + 14.0);
-            cairo_curve_to(cr, 204.0 + shiftX, lerpD(baseY, tipY, 0.56),
-                           242.0 + shiftX, tipY, 278.0 + shiftX, tipY);
-            cairo_curve_to(cr, 318.0 + shiftX, tipY,
-                           338.0 + shiftX, lerpD(baseY, tipY, 0.48), 342.0 + shiftX, baseY + 4.0);
-        } else {
-            cairo_move_to(cr, 398.0 + shiftX, baseY + 4.0);
-            cairo_curve_to(cr, 402.0 + shiftX, lerpD(baseY, tipY, 0.48),
-                           420.0 + shiftX, tipY, 455.0 + shiftX, tipY);
-            cairo_curve_to(cr, 496.0 + shiftX, tipY,
-                           536.0 + shiftX, lerpD(baseY, tipY, 0.56), 568.0 + shiftX, baseY + 14.0);
-        }
-    }
-
     static void drawV1EarTufts(cairo_t* cr, bool isLeft, double baseY, double shiftX, RGBA ink, double lw) {
         cairo_save(cr);
         setCol(cr, ink);
@@ -6918,39 +6853,6 @@ private:
         }
         cairo_stroke(cr);
         cairo_restore(cr);
-    }
-
-    static void drawV1DouniEar(cairo_t* cr, bool isLeft, double baseY, double tipY, double shiftX,
-                               RGBA fill, RGBA ink, double lw, bool drawTufts, bool hasInner, RGBA innerFill) {
-        traceV1EarOpenPath(cr, isLeft, baseY, tipY, shiftX);
-        cairo_close_path(cr);
-        setCol(cr, fill);
-        cairo_fill(cr);
-        if (hasInner) {
-            cairo_save(cr);
-            traceV1EarOpenPath(cr, isLeft, baseY, tipY, shiftX);
-            cairo_close_path(cr);
-            cairo_clip(cr);
-            cairo_new_path(cr);
-            if (isLeft) {
-                cairo_move_to(cr, 212.0 + shiftX, baseY + 6.0);
-                quadCurveTo(cr, 212.0 + shiftX, baseY + 6.0, 234.0 + shiftX, lerpD(baseY, tipY, 0.45), 274.0 + shiftX, tipY + 42.0);
-                quadCurveTo(cr, 274.0 + shiftX, tipY + 42.0, 312.0 + shiftX, lerpD(baseY, tipY, 0.40), 320.0 + shiftX, baseY + 6.0);
-            } else {
-                cairo_move_to(cr, 420.0 + shiftX, baseY + 6.0);
-                quadCurveTo(cr, 420.0 + shiftX, baseY + 6.0, 428.0 + shiftX, lerpD(baseY, tipY, 0.40), 458.0 + shiftX, tipY + 42.0);
-                quadCurveTo(cr, 458.0 + shiftX, tipY + 42.0, 504.0 + shiftX, lerpD(baseY, tipY, 0.45), 528.0 + shiftX, baseY + 6.0);
-            }
-            cairo_close_path(cr);
-            setCol(cr, innerFill);
-            cairo_fill(cr);
-            cairo_restore(cr);
-        }
-        traceV1EarOpenPath(cr, isLeft, baseY, tipY, shiftX);
-        setCol(cr, ink);
-        cairo_set_line_width(cr, lw);
-        cairo_stroke(cr);
-        if (drawTufts) drawV1EarTufts(cr, isLeft, baseY, shiftX, ink, lw);
     }
 
     static void drawSoftTaupePatch(cairo_t* cr, PtD center, double rx, double ry, RGBA color, double solidStop = 0.72) {
@@ -7193,88 +7095,6 @@ private:
             cairo_line_to(cr, center.x + halfSpan, lidY);
             cairo_stroke(cr);
             cairo_restore(cr);
-        }
-    }
-
-    static void drawV1SkinHeadMarkings(cairo_t* cr, const SkinSpec& skin, double headCX, double headCY, double headRX, double headRY) {
-        if (skin.colorpoint()) {
-            RGBA seal = toRGBA(skin.palette.points.set ? skin.palette.points : skin.palette.earOuter);
-            drawSoftTaupePatch(cr, { headCX, headCY + 4.0 }, headRX * 0.56, headRY * 0.64, seal);
-            return;
-        }
-        double sx = headRX / 44.0;
-        double sy = headRY / 33.0;
-        for (const SkinRegion& region : skin.regions) {
-            if ((region.space != SkinSpace::Head && region.space != SkinSpace::Skull) || region.flat.size() < 3) continue;
-            cairo_new_path(cr);
-            for (size_t i = 0; i < region.flat.size(); ++i) {
-                double mx = headCX + (double)region.flat[i].x * sx;
-                double my = headCY + (double)region.flat[i].y * sy;
-                if (i == 0) cairo_move_to(cr, mx, my); else cairo_line_to(cr, mx, my);
-            }
-            cairo_close_path(cr);
-            setCol(cr, region.fill);
-            cairo_fill(cr);
-        }
-        for (const SkinMark& mark : skin.marks) {
-            if ((mark.space != SkinSpace::Head && mark.space != SkinSpace::Skull) || mark.points.size() < 2) continue;
-            cairo_new_path(cr);
-            for (size_t i = 0; i < mark.points.size(); ++i) {
-                double mx = headCX + (double)mark.points[i].x * sx;
-                double my = headCY + (double)mark.points[i].y * sy;
-                if (i == 0) cairo_move_to(cr, mx, my); else cairo_line_to(cr, mx, my);
-            }
-            if (mark.stroke) {
-                setCol(cr, mark.color);
-                cairo_set_line_width(cr, std::max(4.0, (double)mark.width * sy));
-                cairo_stroke(cr);
-            } else {
-                cairo_close_path(cr);
-                setCol(cr, mark.color);
-                cairo_fill(cr);
-            }
-        }
-    }
-
-    static void drawV1SkinBackMarkings(cairo_t* cr, const SkinSpec& skin, double s) {
-        double bx = lerpD(560.0, 590.0, s);
-        double by = lerpD(220.0, 330.0, s);
-        double sx = 3.6, sy = 2.6;
-        for (const SkinRegion& region : skin.regions) {
-            if (region.space != SkinSpace::Body || region.flat.size() < 3) continue;
-            cairo_new_path(cr);
-            for (size_t i = 0; i < region.flat.size(); ++i) {
-                double mx = bx + (double)region.flat[i].x * sx;
-                double my = by + ((double)region.flat[i].y + 42.0) * sy;
-                if (i == 0) cairo_move_to(cr, mx, my); else cairo_line_to(cr, mx, my);
-            }
-            cairo_close_path(cr);
-            setCol(cr, region.fill);
-            cairo_fill(cr);
-        }
-        for (const SkinMark& mark : skin.marks) {
-            if (mark.space != SkinSpace::Body || mark.points.size() < 2) continue;
-            cairo_new_path(cr);
-            for (size_t i = 0; i < mark.points.size(); ++i) {
-                double mx = bx + (double)mark.points[i].x * sx;
-                double my = by + ((double)mark.points[i].y + 42.0) * sy;
-                if (i == 0) cairo_move_to(cr, mx, my); else cairo_line_to(cr, mx, my);
-            }
-            if (mark.stroke) {
-                setCol(cr, mark.color);
-                cairo_set_line_width(cr, std::max(5.0, (double)mark.width * sy));
-                cairo_stroke(cr);
-            } else {
-                cairo_close_path(cr);
-                setCol(cr, mark.color);
-                cairo_fill(cr);
-            }
-        }
-        if (skin.palette.belly.set) {
-            setCol(cr, skin.palette.belly, 0.92);
-            cairo_new_path(cr);
-            fillEllipse(cr, bx - 170.0 + 145.0, by + lerpD(110.0, 130.0, s) + 55.0, 145.0, 55.0);
-            cairo_fill(cr);
         }
     }
 

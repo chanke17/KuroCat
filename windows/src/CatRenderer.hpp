@@ -5113,7 +5113,7 @@ private:
             // Smoothly lift out of her resting seat instead of snapping into place!
             GraphicsState ds = g.Save();
             g.TranslateTransform((1.0f - scruffS) * 40.0f * (1.0f - loafS), (1.0f - scruffS) * 30.0f);
-            drawVideo1DragCatInCanvas(g, physics, skin, eyeTheme, scruff);
+            drawVideo1DragCatInCanvas(g, physics, skin, scruff);
             g.Restore(ds);
             return;
         }
@@ -5165,12 +5165,11 @@ private:
         });
     }
 
-    /// Maps Universal Video 1 Drag (1000x750) cleanly into 360x320 canvas.
+    /// Maps Douni Video 1 Drag (1000x750) cleanly into 360x320 canvas.
     static void drawVideo1DragCatInCanvas(
         Gdiplus::Graphics& g,
         const CatPhysics& physics,
         const SkinSpec& skin,
-        EyeColorTheme eyeTheme,
         float lift
     ) {
         using namespace Gdiplus;
@@ -5194,7 +5193,7 @@ private:
             float ty = 68.0f - liftS * 22.0f + physics.scruffSwingY.value * 8.0f + std::sin(physics.time * 3.8f) * 2.5f * (1.0f - startleTarget);
             lg.TranslateTransform(tx, ty);
             lg.ScaleTransform(scale, scale);
-            drawVideo1DragInSpace(lg, physics, skin, eyeTheme, startleTarget, swing);
+            drawVideo1DragInSpace(lg, physics, skin, startleTarget, swing);
             lg.Restore(st);
         });
     }
@@ -5382,30 +5381,18 @@ private:
         Gdiplus::Graphics& g,
         const CatPhysics& physics,
         const SkinSpec& skin,
-        EyeColorTheme eyeTheme,
         float startle,
         float swing
     ) {
         using namespace Gdiplus;
-        (void)physics;
         float s = std::clamp(startle, 0.0f, 1.0f);
-        bool isDouni = (skin.renderStyle == SkinRenderStyle::Douni);
-        bool isBlackRim = isClassicBlackRim(skin);
 
-        Color bodyColor = isDouni ? douniCreamColor() : col(skin.palette.body);
-        Color earOuterColor = isDouni ? douniTaupeColor() : col(skin.palette.earOuter);
-        bool hasEarInner = !isDouni && skin.palette.earInner.set;
-        Color earInnerColor = hasEarInner ? col(skin.palette.earInner) : Color(0, 0, 0, 0);
-        Color pointColor = isDouni ? douniTaupeColor() : (skin.palette.points.set ? col(skin.palette.points) : col(skin.palette.earOuter));
-        Color legColor = isDouni ? douniTaupeColor() : col(skin.palette.paws);
-        Color tailColor = isDouni ? douniTaupeColor() : col(skin.palette.tail);
-        Color inkColor = isDouni
-            ? (skin.palette.outline.set ? col(skin.palette.outline) : douniInkColor())
-            : (isBlackRim ? Color(255, 10, 10, 10)
-               : (skin.colorpoint() ? Color(255, 69, 54, 43)
-                  : (skin.palette.outline.set ? col(skin.palette.outline) : Color(255, 41, 36, 31))));
-        Color toeInkColor = isBlackRim ? Color(87, 217, 217, 217) : inkColor;
-        float lw = isDouni ? 13.5f : (isBlackRim ? 7.5f : 10.2f);
+        Color bodyColor = douniCreamColor();
+        Color pointColor = douniTaupeColor();
+        Color legColor = douniTaupeColor();
+        Color tailColor = douniTaupeColor();
+        Color inkColor = skin.palette.outline.set ? col(skin.palette.outline) : douniInkColor();
+        float lw = 13.5f;
         float whiteRimW = lw + 11.0f;
 
         // Interpolated head coordinates: v1_06 (s=0) <-> v1_05 (s=1)
@@ -5432,7 +5419,7 @@ private:
         GraphicsPath frontRightFill, frontRightStroke;
         buildV1DragFrontRightLegPaths(frontRightFill, frontRightStroke, s, swing);
 
-        // Pass 0 (ALL skins): crisp sticker-style outer white silhouette rim (open paths prevent internal white dashes!)
+        // Pass 0: crisp sticker-style outer white silhouette rim (open paths prevent internal white dashes!)
         if (whiteOutlineEnabled()) {
             Pen rimPen(blackOutline(), whiteRimW);
             setRound(rimPen);
@@ -5449,14 +5436,9 @@ private:
         if (s < 0.85f) {
             float tailAlpha = 1.0f - smoothstep(0.45f, 0.85f, s);
             if (tailAlpha > 0.01f) {
-                if (isDouni || skin.colorpoint()) {
-                    Color cols[2] = { scaleAlpha(bodyColor, tailAlpha), scaleAlpha(tailColor, tailAlpha) };
-                    REAL locs[2] = { 0.0f, 1.0f };
-                    fillClampedLinearGradient(g, &tailFill, nullptr, PointF(0.0f, 225.0f), PointF(0.0f, 325.0f), cols, locs, 2);
-                } else {
-                    SolidBrush tb(scaleAlpha(tailColor, tailAlpha));
-                    g.FillPath(&tb, &tailFill);
-                }
+                Color cols[2] = { scaleAlpha(bodyColor, tailAlpha), scaleAlpha(tailColor, tailAlpha) };
+                REAL locs[2] = { 0.0f, 1.0f };
+                fillClampedLinearGradient(g, &tailFill, nullptr, PointF(0.0f, 225.0f), PointF(0.0f, 325.0f), cols, locs, 2);
                 Pen tPen(scaleAlpha(inkColor, tailAlpha), lw);
                 setRound(tPen);
                 g.DrawPath(&tPen, &tailStroke);
@@ -5473,18 +5455,12 @@ private:
         }
         drawV1Limb(g, backLeftFill, backLeftStroke, bodyColor, legColor,
                    lerpF(404.0f, 515.0f, s), lerpF(440.0f, 560.0f, s),
-                   isDouni || skin.colorpoint(), inkColor, toeInkColor, lw, blToes);
+                   true, inkColor, inkColor, lw, blToes);
 
         // 3. Arched back & torso dome
         {
             SolidBrush bb(bodyColor);
             g.FillPath(&bb, &backPath);
-            if (!isDouni) {
-                GraphicsState bs = g.Save();
-                g.SetClip(&backPath, CombineModeIntersect);
-                drawV1SkinBackMarkings(g, skin, s);
-                g.Restore(bs);
-            }
             Pen bp(inkColor, lw);
             setRound(bp);
             g.DrawPath(&bp, &backPath);
@@ -5502,7 +5478,7 @@ private:
             };
             drawV1Limb(g, backRightFill, backRightStroke, bodyColor, legColor,
                        lerpF(330.0f, 468.0f, s), lerpF(405.0f, 540.0f, s),
-                       isDouni || skin.colorpoint(), inkColor, toeInkColor, lw, brToes);
+                       true, inkColor, inkColor, lw, brToes);
         }
 
         // 5. Front-left & Front-right dangling legs (open top seam merges cleanly into chest!)
@@ -5517,7 +5493,7 @@ private:
             };
             drawV1Limb(g, frontLeftFill, frontLeftStroke, bodyColor, legColor,
                        lerpF(354.0f, 432.0f, s), lerpF(420.0f, 498.0f, s),
-                       isDouni || skin.colorpoint(), inkColor, toeInkColor, lw, flToes);
+                       true, inkColor, inkColor, lw, flToes);
         }
         {
             Pt frPivot = { lerpF(514.0f, 586.0f, s), lerpF(362.0f, 442.0f, s) };
@@ -5530,34 +5506,18 @@ private:
             };
             drawV1Limb(g, frontRightFill, frontRightStroke, bodyColor, legColor,
                        lerpF(366.0f, 448.0f, s), lerpF(436.0f, 516.0f, s),
-                       isDouni || skin.colorpoint(), inkColor, toeInkColor, lw, frToes);
+                       true, inkColor, inkColor, lw, frToes);
         }
 
         // 6-7. Unified Seamless Head + Ears Silhouette
-        if (isDouni) {
-            drawV1UnifiedHeadAndEars(
-                g, headCX, headCY, headRX, headRY, earTipY, earShiftX,
-                bodyColor, pointColor, inkColor, lw,
-                { headCX - 8.0f, headCY + lerpF(-12.0f, 0.0f, s) }, 88.0f, 78.0f, 0.0f
-            );
-        } else {
-            drawV1DouniEar(g, true, headTopY + 8.0f, earTipY, earShiftX, earOuterColor, inkColor, lw, false, hasEarInner, earInnerColor);
-            drawV1DouniEar(g, false, headTopY + 8.0f, earTipY, earShiftX, earOuterColor, inkColor, lw, false, hasEarInner, earInnerColor);
-            SolidBrush hb(bodyColor);
-            g.FillPath(&hb, &headPath);
-            GraphicsState hs = g.Save();
-            g.SetClip(&headPath, CombineModeIntersect);
-            drawV1SkinHeadMarkings(g, skin, headCX, headCY, headRX, headRY);
-            g.Restore(hs);
-            Pen hp(inkColor, lw);
-            setRound(hp);
-            g.DrawPath(&hp, &headPath);
-        }
+        drawV1UnifiedHeadAndEars(
+            g, headCX, headCY, headRX, headRY, earTipY, earShiftX,
+            bodyColor, pointColor, inkColor, lw,
+            { headCX - 8.0f, headCY + lerpF(-12.0f, 0.0f, s) }, 88.0f, 78.0f, 0.0f
+        );
 
         // 8. Huge Watery Anime Boba Eyes (v1_06 full wide open <-> v1_05 flat half-lidded!)
-        Color irisColor = isDouni
-            ? douniIceIris()
-            : blendColor(skin.palette.iris.set ? col(skin.palette.iris) : eyePrimary(eyeTheme), Color(255, 255, 255, 255), 0.28f);
+        Color irisColor = douniIceIris();
         Pt leftEyeCenter  = { lerpF(273.0f, 268.0f, s), lerpF(223.0f, 324.0f, s) };
         Pt rightEyeCenter = { lerpF(510.0f, 501.0f, s), lerpF(222.0f, 324.0f, s) };
         float eyeRX = lerpF(87.0f, 89.0f, s);
@@ -5585,21 +5545,13 @@ private:
                 g.DrawLines(&sp, pts, 45);
             }
         } else {
-            drawV1WateryEye(g, leftEyeCenter, eyeRX, eyeRY, true, irisColor, inkColor, lw, s, isBlackRim);
-            drawV1WateryEye(g, rightEyeCenter, eyeRX + 2.0f, eyeRY, false, irisColor, inkColor, lw, s, isBlackRim);
-        }
-
-        // Optional cute tiny nose on patterned non-Douni cats
-        if (!isDouni && !isBlackRim && !skin.colorpoint()) {
-            Color noseC = skin.palette.nose.set ? col(skin.palette.nose) : Color(235, 230, 143, 148);
-            SolidBrush nb(noseC);
-            float ny = headCY + lerpF(44.0f, 52.0f, s);
-            g.FillEllipse(&nb, headCX - 14.0f, ny - 9.0f, 28.0f, 18.0f);
+            drawV1WateryEye(g, leftEyeCenter, eyeRX, eyeRY, true, irisColor, inkColor, lw, s, false);
+            drawV1WateryEye(g, rightEyeCenter, eyeRX + 2.0f, eyeRY, false, irisColor, inkColor, lw, s, false);
         }
 
         // 9. Whiskers on upper-left (just like v1_05 & v1_06!)
         {
-            Pen wPen(isBlackRim ? Color(230, 235, 235, 235) : inkColor, lw * 0.92f);
+            Pen wPen(inkColor, lw * 0.92f);
             setRound(wPen);
             if (s < 0.5f) {
                 g.DrawLine(&wPen, 84.0f,  18.0f, 132.0f,  92.0f);
@@ -5727,29 +5679,6 @@ private:
         drawV1EarTufts(g, false, headTopY + 12.0f, shiftX, ink, lw);
     }
 
-    static void addV1EarOpenPath(Gdiplus::GraphicsPath& p, bool isLeft, float baseY, float tipY, float shiftX) {
-        using namespace Gdiplus;
-        if (isLeft) {
-            p.AddBezier(PointF(171.0f + shiftX, baseY + 14.0f),
-                        PointF(204.0f + shiftX, lerpF(baseY, tipY, 0.56f)),
-                        PointF(242.0f + shiftX, tipY),
-                        PointF(278.0f + shiftX, tipY));
-            p.AddBezier(PointF(278.0f + shiftX, tipY),
-                        PointF(318.0f + shiftX, tipY),
-                        PointF(338.0f + shiftX, lerpF(baseY, tipY, 0.48f)),
-                        PointF(342.0f + shiftX, baseY + 4.0f));
-        } else {
-            p.AddBezier(PointF(398.0f + shiftX, baseY + 4.0f),
-                        PointF(402.0f + shiftX, lerpF(baseY, tipY, 0.48f)),
-                        PointF(420.0f + shiftX, tipY),
-                        PointF(455.0f + shiftX, tipY));
-            p.AddBezier(PointF(455.0f + shiftX, tipY),
-                        PointF(496.0f + shiftX, tipY),
-                        PointF(536.0f + shiftX, lerpF(baseY, tipY, 0.56f)),
-                        PointF(568.0f + shiftX, baseY + 14.0f));
-        }
-    }
-
     static void drawV1EarTufts(Gdiplus::Graphics& g, bool isLeft, float baseY, float shiftX, Gdiplus::Color ink, float lw) {
         using namespace Gdiplus;
         Pen pen(ink, lw * 0.85f);
@@ -5762,43 +5691,6 @@ private:
             g.DrawLine(&pen, 434.0f + shiftX, baseY - 6.0f, 441.0f + shiftX, baseY - 66.0f);
             g.DrawLine(&pen, 460.0f + shiftX, baseY - 7.0f, 469.0f + shiftX, baseY - 48.0f);
             g.DrawLine(&pen, 486.0f + shiftX, baseY - 6.0f, 500.0f + shiftX, baseY - 34.0f);
-        }
-    }
-
-    static void drawV1DouniEar(
-        Gdiplus::Graphics& g, bool isLeft, float baseY, float tipY, float shiftX,
-        Gdiplus::Color fill, Gdiplus::Color ink, float lw, bool drawTufts,
-        bool hasInnerFill, Gdiplus::Color innerFill
-    ) {
-        using namespace Gdiplus;
-        GraphicsPath closedPath, openPath;
-        addV1EarOpenPath(openPath, isLeft, baseY, tipY, shiftX);
-        addV1EarOpenPath(closedPath, isLeft, baseY, tipY, shiftX);
-        closedPath.CloseFigure();
-
-        SolidBrush fb(fill);
-        g.FillPath(&fb, &closedPath);
-        if (hasInnerFill) {
-            GraphicsState cs = g.Save();
-            g.SetClip(&closedPath, CombineModeIntersect);
-            GraphicsPath ip;
-            if (isLeft) {
-                addQuadBezier(ip, { 212.0f + shiftX, baseY + 6.0f }, { 234.0f + shiftX, lerpF(baseY, tipY, 0.45f) }, { 274.0f + shiftX, tipY + 42.0f });
-                addQuadBezier(ip, { 274.0f + shiftX, tipY + 42.0f }, { 312.0f + shiftX, lerpF(baseY, tipY, 0.40f) }, { 320.0f + shiftX, baseY + 6.0f });
-            } else {
-                addQuadBezier(ip, { 420.0f + shiftX, baseY + 6.0f }, { 428.0f + shiftX, lerpF(baseY, tipY, 0.40f) }, { 458.0f + shiftX, tipY + 42.0f });
-                addQuadBezier(ip, { 458.0f + shiftX, tipY + 42.0f }, { 504.0f + shiftX, lerpF(baseY, tipY, 0.45f) }, { 528.0f + shiftX, baseY + 6.0f });
-            }
-            ip.CloseFigure();
-            SolidBrush ib(innerFill);
-            g.FillPath(&ib, &ip);
-            g.Restore(cs);
-        }
-        Pen pen(ink, lw);
-        setRound(pen);
-        g.DrawPath(&pen, &openPath);
-        if (drawTufts) {
-            drawV1EarTufts(g, isLeft, baseY, shiftX, ink, lw);
         }
     }
 
@@ -6036,76 +5928,6 @@ private:
             Pen lidPen(isBlackRim ? Color(235, 230, 230, 230) : ink, lw * 0.96f);
             setRound(lidPen);
             g.DrawLine(&lidPen, center.x - halfSpan, lidY, center.x + halfSpan, lidY);
-        }
-    }
-
-    static void drawV1SkinHeadMarkings(
-        Gdiplus::Graphics& g, const SkinSpec& skin,
-        float headCX, float headCY, float headRX, float headRY
-    ) {
-        using namespace Gdiplus;
-        if (skin.colorpoint()) {
-            Color seal = skin.palette.points.set ? col(skin.palette.points) : col(skin.palette.earOuter);
-            drawSoftTaupePatch(g, { headCX, headCY + 4.0f }, headRX * 0.56f, headRY * 0.64f, seal);
-            return;
-        }
-        float sx = headRX / 44.0f;
-        float sy = headRY / 33.0f;
-        auto mapHead = [&](SkinPoint pt) -> PointF {
-            return PointF(headCX + pt.x * sx, headCY + pt.y * sy);
-        };
-        for (const SkinRegion& region : skin.regions) {
-            if ((region.space == SkinSpace::Head || region.space == SkinSpace::Skull) && region.flat.size() >= 3) {
-                drawRegion(g, region, mapHead);
-            }
-        }
-        for (const SkinMark& mark : skin.marks) {
-            if ((mark.space == SkinSpace::Head || mark.space == SkinSpace::Skull) && mark.points.size() >= 2) {
-                if (mark.stroke) {
-                    std::vector<PointF> pts = mapPoints(mark.points, mapHead);
-                    GraphicsPath p;
-                    p.AddLines(pts.data(), (INT)pts.size());
-                    Pen pen(col(mark.color), std::max(4.0f, mark.width * sy));
-                    setRound(pen);
-                    g.DrawPath(&pen, &p);
-                } else {
-                    drawMark(g, mark, mapHead);
-                }
-            }
-        }
-    }
-
-    static void drawV1SkinBackMarkings(Gdiplus::Graphics& g, const SkinSpec& skin, float s) {
-        using namespace Gdiplus;
-        float bx = lerpF(560.0f, 590.0f, s);
-        float by = lerpF(220.0f, 330.0f, s);
-        constexpr float sx = 3.6f;
-        constexpr float sy = 2.6f;
-        auto mapBack = [&](SkinPoint pt) -> PointF {
-            return PointF(bx + pt.x * sx, by + (pt.y + 42.0f) * sy);
-        };
-        for (const SkinRegion& region : skin.regions) {
-            if (region.space == SkinSpace::Body && region.flat.size() >= 3) {
-                drawRegion(g, region, mapBack);
-            }
-        }
-        for (const SkinMark& mark : skin.marks) {
-            if (mark.space == SkinSpace::Body && mark.points.size() >= 2) {
-                if (mark.stroke) {
-                    std::vector<PointF> pts = mapPoints(mark.points, mapBack);
-                    GraphicsPath p;
-                    p.AddLines(pts.data(), (INT)pts.size());
-                    Pen pen(col(mark.color), std::max(5.0f, mark.width * sy));
-                    setRound(pen);
-                    g.DrawPath(&pen, &p);
-                } else {
-                    drawMark(g, mark, mapBack);
-                }
-            }
-        }
-        if (skin.palette.belly.set) {
-            SolidBrush bb(withAlpha(skin.palette.belly, 235));
-            g.FillEllipse(&bb, bx - 170.0f, by + lerpF(110.0f, 130.0f, s), 290.0f, 110.0f);
         }
     }
 
