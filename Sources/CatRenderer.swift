@@ -6492,7 +6492,7 @@ enum CatRenderer {
             // Smoothly lift out of her resting seat instead of snapping into place!
             ctx.saveGState()
             ctx.translateBy(x: (1.0 - scruffS) * 40.0 * (1.0 - loafS), y: (1.0 - scruffS) * 30.0)
-            drawVideo1DragCatInCanvas(in: ctx, physics: physics, skin: skin, eyeTheme: eyeTheme, lift: scruff)
+            drawVideo1DragCatInCanvas(in: ctx, physics: physics, skin: skin, lift: scruff)
             ctx.restoreGState()
             return
         }
@@ -6549,12 +6549,11 @@ enum CatRenderer {
         ctx.restoreGState()
     }
 
-    /// Maps Universal Video 1 Drag (1000x750) cleanly into 360x320 canvas for ALL cat skins.
+    /// Maps Douni Video 1 Drag (1000x750) cleanly into 360x320 canvas.
     private static func drawVideo1DragCatInCanvas(
         in ctx: CGContext,
         physics: CatPhysics,
         skin: SkinSpec,
-        eyeTheme: EyeColorTheme,
         lift: CGFloat
     ) {
         let liftS = smoothstep(0.0, 1.0, lift)
@@ -6579,7 +6578,7 @@ enum CatRenderer {
         let ty: CGFloat = 68.0 - liftS * 22.0 + physics.scruffSwingY.value * 8.0 + sin(physics.time * 3.8) * 2.5 * (1.0 - startleTarget)
         ctx.translateBy(x: tx, y: ty)
         ctx.scaleBy(x: scale, y: scale)
-        drawVideo1DragInSpace(in: ctx, physics: physics, skin: skin, eyeTheme: eyeTheme, startle: startleTarget, swing: swing)
+        drawVideo1DragInSpace(in: ctx, physics: physics, skin: skin, startle: startleTarget, swing: swing)
         ctx.restoreGState()
     }
 
@@ -6829,27 +6828,16 @@ enum CatRenderer {
         in ctx: CGContext,
         physics: CatPhysics,
         skin: SkinSpec,
-        eyeTheme: EyeColorTheme,
         startle: CGFloat,
         swing: CGFloat
     ) {
         let s = max(0, min(1, startle))
-        let isDouni = (skin.renderStyle == .douni)
-        let isBlackRim = isClassicBlackRim(skin)
-
-        let bodyColor = isDouni ? douniCreamColor : skin.palette.body.ns
-        let earOuterColor = isDouni ? douniTaupeColor : skin.palette.earOuter.ns
-        let earInnerColor: NSColor? = isDouni ? nil : skin.palette.earInner?.ns
-        let pointColor = isDouni ? douniTaupeColor : (skin.palette.points ?? skin.palette.earOuter).ns
-        let legColor: NSColor = isDouni ? douniTaupeColor : skin.palette.paws.ns
-        let tailColor: NSColor = isDouni ? douniTaupeColor : skin.palette.tail.ns
-        let inkColor: NSColor = isDouni
-            ? (skin.palette.outline?.ns ?? douniInkColor)
-            : (isBlackRim ? NSColor(calibratedWhite: 0.04, alpha: 1.0)
-               : (skin.colorpoint ? NSColor(calibratedRed: 0.27, green: 0.21, blue: 0.17, alpha: 1.0)
-                  : (skin.palette.outline?.ns ?? NSColor(calibratedRed: 0.16, green: 0.14, blue: 0.12, alpha: 1.0))))
-        let toeInkColor: NSColor = isBlackRim ? NSColor(calibratedWhite: 0.85, alpha: 0.34) : inkColor
-        let lw: CGFloat = isDouni ? 13.5 : (isBlackRim ? 7.5 : 10.2)
+        let bodyColor = douniCreamColor
+        let pointColor = douniTaupeColor
+        let legColor = douniTaupeColor
+        let tailColor = douniTaupeColor
+        let inkColor: NSColor = skin.palette.outline?.ns ?? douniInkColor
+        let lw: CGFloat = 13.5
         let whiteRimW: CGFloat = lw + 11.0
 
         // Interpolated head coordinates: v1_06 (s=0) <-> v1_05 (s=1)
@@ -6861,7 +6849,6 @@ enum CatRenderer {
         let earShiftX = headCX - 380   // v1_06: +20, v1_05: 0
         let earTipY = headTopY - 164   // Full unclipped tall ears! (matches v1_05 exact ear height 164!)
 
-        // Build key paths once so Classic Black can cleanly stroke a unified outer white rim first
         let headPath = v1UnifiedHeadWithEarsPath(headCX: headCX, headCY: headCY, headRX: headRX, headRY: headRY, earTipY: earTipY, shiftX: earShiftX)
         let backPath = v1DragBackPath(startle: s)
         let (tailFill, tailStroke) = v1DragTailPaths(startle: s, swing: swing)
@@ -6874,7 +6861,7 @@ enum CatRenderer {
         ctx.setLineCap(.round)
         ctx.setLineJoin(.round)
 
-        // Pass 0 (ALL skins, when whiteOutline is enabled): crisp sticker-style outer white silhouette rim
+        // Pass 0 (when whiteOutline is enabled): crisp sticker-style outer white silhouette rim
         if CatSettings.shared.whiteOutline {
             ctx.setStrokeColor(blackOutlineColor.cgColor)
             ctx.setLineWidth(whiteRimW)
@@ -6893,13 +6880,11 @@ enum CatRenderer {
             ctx.setFillColor(tailColor.cgColor)
             ctx.addPath(tailFill)
             ctx.fillPath()
-            if isDouni || skin.colorpoint {
-                ctx.saveGState()
-                ctx.addPath(tailFill)
-                ctx.clip()
-                drawVerticalFurGradient(in: ctx, topY: 225, botY: 325, topColor: bodyColor, botColor: tailColor)
-                ctx.restoreGState()
-            }
+            ctx.saveGState()
+            ctx.addPath(tailFill)
+            ctx.clip()
+            drawVerticalFurGradient(in: ctx, topY: 225, botY: 325, topColor: bodyColor, botColor: tailColor)
+            ctx.restoreGState()
             ctx.setStrokeColor(inkColor.cgColor)
             ctx.setLineWidth(lw)
             ctx.addPath(tailStroke)
@@ -6914,20 +6899,13 @@ enum CatRenderer {
             : []
         drawV1Limb(in: ctx, fillPath: backLeftFill, strokePath: backLeftStroke, topColor: bodyColor, pawColor: legColor,
                    gradientTopY: lerp(404, 515, s), gradientBotY: lerp(440, 560, s),
-                   useGradient: isDouni || skin.colorpoint, ink: inkColor, toeInk: toeInkColor, lw: lw,
+                   useGradient: true, ink: inkColor, toeInk: inkColor, lw: lw,
                    toes: blToes)
 
         // 3. Arched back & torso dome
         ctx.setFillColor(bodyColor.cgColor)
         ctx.addPath(backPath)
         ctx.fillPath()
-        if !isDouni {
-            ctx.saveGState()
-            ctx.addPath(backPath)
-            ctx.clip()
-            drawV1SkinBackMarkings(in: ctx, skin: skin, startle: s)
-            ctx.restoreGState()
-        }
         ctx.setStrokeColor(inkColor.cgColor)
         ctx.setLineWidth(lw)
         ctx.addPath(backPath)
@@ -6943,7 +6921,7 @@ enum CatRenderer {
         }()
         drawV1Limb(in: ctx, fillPath: backRightFill, strokePath: backRightStroke, topColor: bodyColor, pawColor: legColor,
                    gradientTopY: lerp(330, 468, s), gradientBotY: lerp(405, 540, s),
-                   useGradient: isDouni || skin.colorpoint, ink: inkColor, toeInk: toeInkColor, lw: lw, toes: brToes)
+                   useGradient: true, ink: inkColor, toeInk: inkColor, lw: lw, toes: brToes)
 
         // 5. Front-left & Front-right dangling legs (open top seam merges cleanly into chest!)
         let flPivot = CGPoint(x: lerp(276, 198, s), y: lerp(352, 430, s))
@@ -6955,7 +6933,7 @@ enum CatRenderer {
         ]
         drawV1Limb(in: ctx, fillPath: frontLeftFill, strokePath: frontLeftStroke, topColor: bodyColor, pawColor: legColor,
                    gradientTopY: lerp(354, 432, s), gradientBotY: lerp(420, 498, s),
-                   useGradient: isDouni || skin.colorpoint, ink: inkColor, toeInk: toeInkColor, lw: lw, toes: flToes)
+                   useGradient: true, ink: inkColor, toeInk: inkColor, lw: lw, toes: flToes)
 
         let frPivot = CGPoint(x: lerp(514, 586, s), y: lerp(362, 442, s))
         let frToes: [(CGPoint, CGPoint)] = [
@@ -6966,69 +6944,40 @@ enum CatRenderer {
         ]
         drawV1Limb(in: ctx, fillPath: frontRightFill, strokePath: frontRightStroke, topColor: bodyColor, pawColor: legColor,
                    gradientTopY: lerp(366, 448, s), gradientBotY: lerp(436, 516, s),
-                   useGradient: isDouni || skin.colorpoint, ink: inkColor, toeInk: toeInkColor, lw: lw, toes: frToes)
+                   useGradient: true, ink: inkColor, toeInk: inkColor, lw: lw, toes: frToes)
 
-        // 6–7. Unified Seamless Head + Ears Silhouette (for Douni: ONE continuous unbroken head+ears outline!)
-        if isDouni {
-            drawV1UnifiedHeadAndEars(
-                in: ctx,
-                headCX: headCX,
-                headCY: headCY,
-                headRX: headRX,
-                headRY: headRY,
-                earTipY: earTipY,
-                shiftX: earShiftX,
-                cream: bodyColor,
-                taupe: pointColor,
-                ink: inkColor,
-                lw: lw,
-                muzzleCenter: CGPoint(x: headCX - 8, y: headCY + lerp(-12, 0, s)),
-                muzzleRX: 88,
-                muzzleRY: 78,
-                petBlushAlpha: 0
-            )
-        } else {
-            drawV1DouniEar(in: ctx, isLeft: true, baseY: headTopY + 8, tipY: earTipY, shiftX: earShiftX,
-                           fill: earOuterColor, ink: inkColor, lw: lw, drawTufts: false, innerFill: earInnerColor)
-            drawV1DouniEar(in: ctx, isLeft: false, baseY: headTopY + 8, tipY: earTipY, shiftX: earShiftX,
-                           fill: earOuterColor, ink: inkColor, lw: lw, drawTufts: false, innerFill: earInnerColor)
-            ctx.setFillColor(bodyColor.cgColor)
-            ctx.addPath(headPath)
-            ctx.fillPath()
-            ctx.saveGState()
-            ctx.addPath(headPath)
-            ctx.clip()
-            drawV1SkinHeadMarkings(in: ctx, skin: skin, headCX: headCX, headCY: headCY, headRX: headRX, headRY: headRY)
-            ctx.restoreGState()
-            ctx.setStrokeColor(inkColor.cgColor)
-            ctx.setLineWidth(lw)
-            ctx.addPath(headPath)
-            ctx.strokePath()
-        }
+        // 6–7. Unified Seamless Head + Ears Silhouette (ONE continuous unbroken head+ears outline!)
+        drawV1UnifiedHeadAndEars(
+            in: ctx,
+            headCX: headCX,
+            headCY: headCY,
+            headRX: headRX,
+            headRY: headRY,
+            earTipY: earTipY,
+            shiftX: earShiftX,
+            cream: bodyColor,
+            taupe: pointColor,
+            ink: inkColor,
+            lw: lw,
+            muzzleCenter: CGPoint(x: headCX - 8, y: headCY + lerp(-12, 0, s)),
+            muzzleRX: 88,
+            muzzleRY: 78,
+            petBlushAlpha: 0
+        )
 
         // 8. Huge Watery Anime Boba Eyes (v1_06 full wide open <-> v1_05 flat half-lidded!)
-        let irisColor: NSColor = isDouni
-            ? douniIceIris
-            : blendColor(skin.palette.iris?.ns ?? eyeTheme.primaryColor, .white, t: 0.28)
+        let irisColor = douniIceIris
         let leftEyeCenter  = CGPoint(x: lerp(273, 268, s), y: lerp(223, 324, s))
         let rightEyeCenter = CGPoint(x: lerp(510, 501, s), y: lerp(222, 324, s))
         let eyeRX: CGFloat = lerp(87, 89, s)
         let eyeRY: CGFloat = lerp(91, 84, s)
         drawV1WateryEye(in: ctx, center: leftEyeCenter, rx: eyeRX, ry: eyeRY, isLeft: true,
-                        iris: irisColor, ink: inkColor, lw: lw, startle: s, isBlackRim: isBlackRim)
+                        iris: irisColor, ink: inkColor, lw: lw, startle: s, isBlackRim: false)
         drawV1WateryEye(in: ctx, center: rightEyeCenter, rx: eyeRX + 2, ry: eyeRY, isLeft: false,
-                        iris: irisColor, ink: inkColor, lw: lw, startle: s, isBlackRim: isBlackRim)
-
-        // Optional cute tiny nose/mouth on patterned non-Douni cats (e.g. OrangeWhite / Calico / Shorthair)
-        if !isDouni && !isBlackRim && !skin.colorpoint {
-            let noseC = (skin.palette.nose?.ns ?? NSColor(calibratedRed: 0.90, green: 0.56, blue: 0.58, alpha: 0.92))
-            ctx.setFillColor(noseC.cgColor)
-            let ny = headCY + lerp(44, 52, s)
-            ctx.fillEllipse(in: CGRect(x: headCX - 14, y: ny - 9, width: 28, height: 18))
-        }
+                        iris: irisColor, ink: inkColor, lw: lw, startle: s, isBlackRim: false)
 
         // 9. Whiskers on upper-left (just like v1_05 & v1_06!)
-        ctx.setStrokeColor(isBlackRim ? NSColor(calibratedWhite: 0.92, alpha: 0.90).cgColor : inkColor.cgColor)
+        ctx.setStrokeColor(inkColor.cgColor)
         ctx.setLineWidth(lw * 0.92)
         if s < 0.5 {
             ctx.move(to: CGPoint(x: 84, y: 18)); ctx.addLine(to: CGPoint(x: 132, y: 92))
@@ -7181,45 +7130,6 @@ enum CatRenderer {
         drawV1EarTufts(in: ctx, isLeft: false, baseY: headTopY + 12, shiftX: shiftX, ink: ink, lw: lw)
     }
 
-    private static func v1EarOpenCGPath(isLeft: Bool, baseY: CGFloat, tipY: CGFloat, shiftX: CGFloat) -> CGPath {
-        let p = CGMutablePath()
-        if isLeft {
-            p.move(to: CGPoint(x: 171 + shiftX, y: baseY + 14))
-            p.addCurve(to: CGPoint(x: 278 + shiftX, y: tipY),
-                       control1: CGPoint(x: 204 + shiftX, y: lerp(baseY, tipY, 0.56)),
-                       control2: CGPoint(x: 242 + shiftX, y: tipY))
-            p.addCurve(to: CGPoint(x: 342 + shiftX, y: baseY + 4),
-                       control1: CGPoint(x: 318 + shiftX, y: tipY),
-                       control2: CGPoint(x: 338 + shiftX, y: lerp(baseY, tipY, 0.48)))
-        } else {
-            p.move(to: CGPoint(x: 398 + shiftX, y: baseY + 4))
-            p.addCurve(to: CGPoint(x: 455 + shiftX, y: tipY),
-                       control1: CGPoint(x: 402 + shiftX, y: lerp(baseY, tipY, 0.48)),
-                       control2: CGPoint(x: 420 + shiftX, y: tipY))
-            p.addCurve(to: CGPoint(x: 568 + shiftX, y: baseY + 14),
-                       control1: CGPoint(x: 496 + shiftX, y: tipY),
-                       control2: CGPoint(x: 536 + shiftX, y: lerp(baseY, tipY, 0.56)))
-        }
-        return p
-    }
-
-    private static func v1EarCGPath(isLeft: Bool, baseY: CGFloat, tipY: CGFloat, shiftX: CGFloat) -> CGPath {
-        let m = v1EarOpenCGPath(isLeft: isLeft, baseY: baseY, tipY: tipY, shiftX: shiftX).mutableCopy()!
-        m.closeSubpath()
-        return m
-    }
-
-    /// Soft vertical gradient covering ONLY the head-crown ink line right under each ear so taupe merges naturally into cream.
-    private static func drawV1EarBaseBlend(in ctx: CGContext, isLeft: Bool, baseY: CGFloat, shiftX: CGFloat, cream: NSColor, earFill: NSColor) {
-        let rect = isLeft
-            ? CGRect(x: 182 + shiftX, y: baseY - 14, width: 154, height: 28)
-            : CGRect(x: 403 + shiftX, y: baseY - 14, width: 155, height: 28)
-        ctx.saveGState()
-        ctx.clip(to: rect)
-        drawVerticalFurGradient(in: ctx, topY: baseY - 14, botY: baseY + 12, topColor: earFill, botColor: cream)
-        ctx.restoreGState()
-    }
-
     private static func drawV1EarTufts(in ctx: CGContext, isLeft: Bool, baseY: CGFloat, shiftX: CGFloat, ink: NSColor, lw: CGFloat) {
         ctx.saveGState()
         ctx.setStrokeColor(ink.cgColor)
@@ -7236,53 +7146,6 @@ enum CatRenderer {
         }
         ctx.strokePath()
         ctx.restoreGState()
-    }
-
-    private static func drawV1DouniEar(
-        in ctx: CGContext,
-        isLeft: Bool,
-        baseY: CGFloat,
-        tipY: CGFloat,
-        shiftX: CGFloat,
-        fill: NSColor,
-        ink: NSColor,
-        lw: CGFloat,
-        drawTufts: Bool,
-        innerFill: NSColor?
-    ) {
-        let path = v1EarCGPath(isLeft: isLeft, baseY: baseY, tipY: tipY, shiftX: shiftX)
-        ctx.setFillColor(fill.cgColor)
-        ctx.addPath(path)
-        ctx.fillPath()
-        if let inner = innerFill {
-            ctx.saveGState()
-            ctx.addPath(path)
-            ctx.clip()
-            let ip = CGMutablePath()
-            if isLeft {
-                ip.move(to: CGPoint(x: 212 + shiftX, y: baseY + 6))
-                ip.addQuadCurve(to: CGPoint(x: 274 + shiftX, y: tipY + 42), control: CGPoint(x: 234 + shiftX, y: lerp(baseY, tipY, 0.45)))
-                ip.addQuadCurve(to: CGPoint(x: 320 + shiftX, y: baseY + 6), control: CGPoint(x: 312 + shiftX, y: lerp(baseY, tipY, 0.40)))
-            } else {
-                ip.move(to: CGPoint(x: 420 + shiftX, y: baseY + 6))
-                ip.addQuadCurve(to: CGPoint(x: 458 + shiftX, y: tipY + 42), control: CGPoint(x: 428 + shiftX, y: lerp(baseY, tipY, 0.40)))
-                ip.addQuadCurve(to: CGPoint(x: 528 + shiftX, y: baseY + 6), control: CGPoint(x: 504 + shiftX, y: lerp(baseY, tipY, 0.45)))
-            }
-            ip.closeSubpath()
-            ctx.setFillColor(inner.cgColor)
-            ctx.addPath(ip)
-            ctx.fillPath()
-            ctx.restoreGState()
-        }
-        // Stroke only outer + inner sides (open at bottom so ear merges smoothly into skull!)
-        let openPath = v1EarOpenCGPath(isLeft: isLeft, baseY: baseY, tipY: tipY, shiftX: shiftX)
-        ctx.setStrokeColor(ink.cgColor)
-        ctx.setLineWidth(lw)
-        ctx.addPath(openPath)
-        ctx.strokePath()
-        if drawTufts {
-            drawV1EarTufts(in: ctx, isLeft: isLeft, baseY: baseY, shiftX: shiftX, ink: ink, lw: lw)
-        }
     }
 
     private static func drawSoftTaupePatch(in ctx: CGContext, center: CGPoint, rx: CGFloat, ry: CGFloat, color: NSColor, solidStop: CGFloat = 0.72) {
@@ -7520,95 +7383,6 @@ enum CatRenderer {
             ctx.addLine(to: CGPoint(x: center.x + halfSpan, y: lidY))
             ctx.strokePath()
             ctx.restoreGState()
-        }
-    }
-
-    /// Projects non-Douni skins' coat patches, Siamese masks, tuxedo bibs, and stripes onto the V1 oval head.
-    private static func drawV1SkinHeadMarkings(
-        in ctx: CGContext,
-        skin: SkinSpec,
-        headCX: CGFloat,
-        headCY: CGFloat,
-        headRX: CGFloat,
-        headRY: CGFloat
-    ) {
-        if skin.colorpoint {
-            let seal = sc(skin.palette.points ?? skin.palette.earOuter, skin)
-            drawSoftTaupePatch(in: ctx, center: CGPoint(x: headCX, y: headCY + 4), rx: headRX * 0.56, ry: headRY * 0.64, color: seal)
-            return
-        }
-        // Project head/skull bezier regions cleanly into V1 oval head coordinates (part space: roughly x in [-46..46], y in [-34..34])
-        let sx = headRX / 44.0
-        let sy = headRY / 33.0
-        for region in skin.regions where (region.space == .head || region.space == .skull) && region.flat.count >= 3 {
-            let p = CGMutablePath()
-            for (idx, pt) in region.flat.enumerated() {
-                let mapped = CGPoint(x: headCX + pt.x * sx, y: headCY + pt.y * sy)
-                if idx == 0 { p.move(to: mapped) } else { p.addLine(to: mapped) }
-            }
-            p.closeSubpath()
-            ctx.setFillColor(sc(region.fill, skin).cgColor)
-            ctx.addPath(p)
-            ctx.fillPath()
-        }
-        // Head markings (orange cap / calico patches / tabby stripes / white muzzle)
-        for mark in skin.marks where (mark.space == .head || mark.space == .skull) && mark.points.count >= 2 {
-            let p = CGMutablePath()
-            for (idx, pt) in mark.points.enumerated() {
-                let mapped = CGPoint(x: headCX + pt.x * sx, y: headCY + pt.y * sy)
-                if idx == 0 { p.move(to: mapped) } else { p.addLine(to: mapped) }
-            }
-            if mark.stroke {
-                ctx.setStrokeColor(sc(mark.color, skin).cgColor)
-                ctx.setLineWidth(max(4.0, mark.width * sy))
-                ctx.addPath(p)
-                ctx.strokePath()
-            } else {
-                p.closeSubpath()
-                ctx.setFillColor(sc(mark.color, skin).cgColor)
-                ctx.addPath(p)
-                ctx.fillPath()
-            }
-        }
-    }
-
-    private static func drawV1SkinBackMarkings(in ctx: CGContext, skin: SkinSpec, startle s: CGFloat) {
-        let bx: CGFloat = lerp(560, 590, s)
-        let by: CGFloat = lerp(220, 330, s)
-        let sx: CGFloat = 3.6
-        let sy: CGFloat = 2.6
-        for region in skin.regions where region.space == .body && region.flat.count >= 3 {
-            let p = CGMutablePath()
-            for (idx, pt) in region.flat.enumerated() {
-                let mapped = CGPoint(x: bx + pt.x * sx, y: by + (pt.y + 42) * sy)
-                if idx == 0 { p.move(to: mapped) } else { p.addLine(to: mapped) }
-            }
-            p.closeSubpath()
-            ctx.setFillColor(sc(region.fill, skin).cgColor)
-            ctx.addPath(p)
-            ctx.fillPath()
-        }
-        for mark in skin.marks where mark.space == .body && mark.points.count >= 2 {
-            let p = CGMutablePath()
-            for (idx, pt) in mark.points.enumerated() {
-                let mapped = CGPoint(x: bx + pt.x * sx, y: by + (pt.y + 42) * sy)
-                if idx == 0 { p.move(to: mapped) } else { p.addLine(to: mapped) }
-            }
-            if mark.stroke {
-                ctx.setStrokeColor(sc(mark.color, skin).cgColor)
-                ctx.setLineWidth(max(5.0, mark.width * sy))
-                ctx.addPath(p)
-                ctx.strokePath()
-            } else {
-                p.closeSubpath()
-                ctx.setFillColor(sc(mark.color, skin).cgColor)
-                ctx.addPath(p)
-                ctx.fillPath()
-            }
-        }
-        if let belly = skin.palette.belly {
-            ctx.setFillColor(sc(belly, 0.92, skin).cgColor)
-            ctx.fillEllipse(in: CGRect(x: bx - 170, y: by + lerp(110, 130, s), width: 290, height: 110))
         }
     }
 

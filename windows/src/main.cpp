@@ -117,71 +117,29 @@ UINT g_msgTaskbarCreated = 0;
 
 enum MenuCmd : UINT {
     CMD_TOGGLE_VISIBLE = 1001,
-    CMD_TOGGLE_CLICKTHROUGH,
-    CMD_TOGGLE_TOPMOST,
-    CMD_TOGGLE_AUTOHIDE_FS,
-    CMD_TOGGLE_AUTOSTART,
-    CMD_TOGGLE_BADGES,
-    CMD_TOGGLE_MOUSE_BADGES,
-    CMD_TOGGLE_KEY_LEGENDS,
-    CMD_TOGGLE_FOOT,
-    CMD_TOGGLE_TAIL,
-    CMD_TOGGLE_MARQUEE,
     CMD_TOGGLE_LEVEL_KEYBOARD,
-    CMD_TOGGLE_PET,
     CMD_OBS_OFF,
     CMD_OBS_TRANSPARENT,
     CMD_OBS_GREENSCREEN,
     CMD_TOGGLE_OBS_HIDE,
-    CMD_TOGGLE_EDIT,
-    CMD_LANG_ZH,
-    CMD_LANG_EN,
     CMD_COAT_BLACK,
     CMD_COAT_SIAMESE,
     CMD_COAT_SHORTHAIR,
     CMD_COAT_ORANGE_WHITE,
     CMD_COAT_DAZED,
-    CMD_KB_MILK,
-    CMD_KB_HACKER,
-    CMD_KB_RETRO,
-    CMD_EYE_LIME,
-    CMD_EYE_BLUE,
-    CMD_EYE_AMBER,
-    CMD_EYE_CYAN,
-    CMD_EYE_SOFT_AMBER,
-    CMD_EYE_REFERENCE_HAZEL,
-    CMD_SCALE_65,
-    CMD_SCALE_85,
-    CMD_SCALE_100,
-    CMD_SCALE_125,
-    CMD_SCALE_150,
-    CMD_DEMO_BURST,
-    CMD_RESET_POS,
+    CMD_COAT_TABBY,
     CMD_OPEN_CHANGELOG,
     CMD_CHECK_UPDATE,
     CMD_OPEN_UPDATE,
     CMD_RELAUNCH_ADMIN,
-    CMD_TOGGLE_RUN_AS_ADMIN,
     CMD_QUIT,
-    CMD_COAT_TABBY,
-    CMD_EYE_OLIVE_GOLD,
-    CMD_TABLET_AUTO,
-    CMD_TABLET_ON,
-    CMD_TABLET_OFF,
     CMD_IMPORT_SKIN,
     CMD_OPEN_WORKSHOP,
     CMD_OPEN_WEBSITE,
-    CMD_OPEN_SKINS_DIR,
-    CMD_IMPORT_KB,
-    CMD_OPEN_KB_PLAZA,
-    CMD_OPEN_KB_DIR,
     CMD_OPEN_SETTINGS,
     CMD_BATCH_DELETE_SKINS,
-    CMD_LANG_RU,
     CMD_SKIN_SELECT_BASE = 4000,  // + index into AppState::skins.skins
     CMD_SKIN_DELETE_BASE = 5000,
-    CMD_KB_SELECT_BASE = 6000,    // + index into AppState::kbLibrary.skins
-    CMD_KB_DELETE_BASE = 7000,
     CMD_SKIN_RENAME_BASE = 8000,
     CMD_SKIN_RANGE = 900
 };
@@ -340,9 +298,6 @@ struct AppState {
     int bufH = 0;
 
     double lastTickTime = 0.0;
-    bool demoActive = false;
-    double demoStartTime = 0.0;
-    int demoStepIdx = 0;
 
     std::wstring availableUpdateVersion;
     std::wstring availableUpdateUrl;
@@ -2602,27 +2557,6 @@ void confirmBatchDeleteSkins(AppState& app) {
     }
     refreshDressingRoom(app);
     refreshSettingsWindow(app);
-}
-
-void confirmDeleteKeyboardSkin(AppState& app, const std::string& id) {
-    const KeyboardSkinSpec* kb = app.kbLibrary.find(id);
-    if (!kb) return;
-    const int lang = app.settings.language;
-    const std::wstring name = utf8ToWide(kb->name);
-    std::wstring q = pickLang(lang,
-        L"\u5220\u9664\u952E\u76D8\u76AE\u80A4\u300C" + name + L"\u300D\uFF1F\n\n\u4F1A\u4ECE\u952E\u76D8\u76AE\u80A4\u6587\u4EF6\u5939\u91CC\u5220\u9664\u8FD9\u4E2A\u6587\u4EF6\uFF0C\u5220\u9664\u540E\u9700\u8981\u91CD\u65B0\u5BFC\u5165\u3002",
-        L"Delete keyboard skin \"" + name + L"\"?\n\nThe file will be removed from your keyboard skins folder. You'll need to import it again to use it.",
-        L"Удалить скин клавиатуры «" + name + L"»?\n\nФайл будет удалён из папки скинов клавиатуры. Чтобы снова его использовать, придётся импортировать заново.");
-    if (MessageBoxW(app.menuOwnerHwnd, q.c_str(), L"KuroCat", MB_YESNO | MB_ICONQUESTION | MB_TOPMOST | MB_SETFOREGROUND | MB_DEFBUTTON2) != IDYES) return;
-    std::string removing = id;
-    if (!app.kbLibrary.remove(removing)) {
-        const std::wstring path = KeyboardSkinLibrary::directory() + L"\\" + utf8ToWide(removing) + L".kurokb";
-        MessageBoxW(app.menuOwnerHwnd, pickLang(lang, L"\u65E0\u6CD5\u5220\u9664 " + path, L"Couldn't delete " + path, L"Не удалось удалить " + path).c_str(),
-                    pickLang(lang, L"\u5220\u9664\u5931\u8D25", L"Delete Failed", L"Не удалось удалить"), MB_OK | MB_ICONWARNING | MB_TOPMOST);
-        return;
-    }
-    if (app.settings.customKeyboard == removing) { app.settings.customKeyboard.clear(); app.settings.saveToRegistry(); }
-    refreshDressingRoom(app);
 }
 
 // MARK: - Settings window controls drawn in the product's design language
@@ -5590,67 +5524,11 @@ void showContextMenu(AppState& app, POINT screenPt) {
         case CMD_TOGGLE_VISIBLE:
             setPetVisible(app, !app.isVisible, true);
             break;
-        case CMD_TOGGLE_CLICKTHROUGH:
-            app.settings.fullClickThrough = !app.settings.fullClickThrough;
-            app.settings.saveToRegistry();
-            if (app.settings.fullClickThrough) {
-                showTrayBalloon(app,
-                    pickLang(app.settings.language, L"KuroCat \u5DF2\u5F00\u542F\u5B8C\u5168\u9F20\u6807\u7A7F\u900F", L"KuroCat full click-through is on", L"KuroCat: клики полностью проходят сквозь кота"),
-                    pickLang(app.settings.language, L"\u53D6\u6D88\u65B9\u5F0F\uFF1A\u6309 Ctrl+Alt+Shift+P\uFF0C\u6216\u6309\u4F4F Alt \u952E\u53F3\u952E\u5C0F\u732B\uFF0C\u6216\u70B9\u53F3\u4E0B\u89D2\u6258\u76D8\u5C0F\u732B\u56FE\u6807\uFF0C\u6216\u518D\u6B21\u53CC\u51FB KuroCat.exe", L"Turn it off: press Ctrl+Alt+Shift+P, hold Alt and right-click the cat, click the tray icon, or double-click KuroCat.exe again", L"Как выключить: нажмите Ctrl+Alt+Shift+P, зажмите Alt и щёлкните ПКМ по коту, нажмите на значок в трее или снова запустите KuroCat.exe"));
-            }
-            break;
-        case CMD_TOGGLE_TOPMOST:
-            app.settings.alwaysOnTop = !app.settings.alwaysOnTop;
-            applyWindowScaleAndPosition(app, false);
-            break;
-        case CMD_TOGGLE_AUTOHIDE_FS:
-            app.settings.autoHideFullscreen = !app.settings.autoHideFullscreen;
-            app.settings.saveToRegistry();
-            if (!app.settings.autoHideFullscreen && app.hiddenByFullscreen) {
-                app.hiddenByFullscreen = false;
-                if (app.isVisible) {
-                    ShowWindow(app.hwnd, SW_SHOWNOACTIVATE);
-                    assertTopmost(app);
-                }
-            }
-            app.nextHousekeepingTime = 0.0;
-            break;
-        case CMD_TOGGLE_AUTOSTART:
-            setAutoStartEnabled(!isAutoStartEnabled());
-            break;
-        case CMD_TOGGLE_BADGES:
-            app.settings.showKeyBadges = !app.settings.showKeyBadges;
-            app.settings.saveToRegistry();
-            break;
-        case CMD_TOGGLE_MOUSE_BADGES:
-            app.settings.showMouseBadges = !app.settings.showMouseBadges;
-            app.settings.saveToRegistry();
-            break;
-        case CMD_TOGGLE_KEY_LEGENDS:
-            app.settings.showKeyLegends = !app.settings.showKeyLegends;
-            app.settings.saveToRegistry();
-            break;
-        case CMD_TOGGLE_FOOT:
-            app.settings.footEasterEgg = !app.settings.footEasterEgg;
-            app.settings.saveToRegistry();
-            break;
-        case CMD_TOGGLE_TAIL:
-            app.settings.tailEasterEgg = !app.settings.tailEasterEgg;
-            app.settings.saveToRegistry();
-            break;
-        case CMD_TOGGLE_MARQUEE:
-            app.settings.keyboardMarquee = !app.settings.keyboardMarquee;
-            app.settings.saveToRegistry();
-            break;
         case CMD_TOGGLE_LEVEL_KEYBOARD:
             app.settings.levelKeyboard = !app.settings.levelKeyboard;
             KeyboardLayout::levelKeyboard() = app.settings.levelKeyboard;
             app.settings.saveToRegistry();
             settings_ui::rebuildCombosAndSync(app);
-            break;
-        case CMD_TOGGLE_PET:
-            app.settings.petInteraction = !app.settings.petInteraction;
-            app.settings.saveToRegistry();
             break;
         case CMD_OBS_OFF:
             app.settings.obsCaptureMode = 0;
@@ -5673,29 +5551,6 @@ void showContextMenu(AppState& app, POINT screenPt) {
             app.settings.saveToRegistry();
             applyOBSMode(app);
             break;
-        case CMD_TOGGLE_EDIT:
-            app.settings.isEditMode = !app.settings.isEditMode;
-            break;
-        case CMD_LANG_ZH:
-        case CMD_LANG_EN:
-        case CMD_LANG_RU:
-            app.settings.language = (cmd == CMD_LANG_EN) ? UI_LANG_EN : (cmd == CMD_LANG_RU) ? UI_LANG_RU : UI_LANG_ZH;
-            kuro_i18n::currentLanguage() = app.settings.language;
-            app.settings.saveToRegistry();
-            updateTrayTip(app);
-            break;
-        case CMD_TABLET_AUTO:
-            app.settings.tabletMode = 0;
-            app.settings.saveToRegistry();
-            break;
-        case CMD_TABLET_ON:
-            app.settings.tabletMode = 1;
-            app.settings.saveToRegistry();
-            break;
-        case CMD_TABLET_OFF:
-            app.settings.tabletMode = 2;
-            app.settings.saveToRegistry();
-            break;
         case CMD_IMPORT_SKIN:
             showDressingRoom(app);
             break;
@@ -5704,20 +5559,6 @@ void showContextMenu(AppState& app, POINT screenPt) {
             break;
         case CMD_OPEN_WEBSITE:
             ShellExecuteW(nullptr, L"open", L"https://kurocat.cc", nullptr, nullptr, SW_SHOWNORMAL);
-            break;
-        case CMD_OPEN_SKINS_DIR:
-            SkinLibrary::ensureDir();
-            ShellExecuteW(nullptr, L"open", SkinLibrary::dir().c_str(), nullptr, nullptr, SW_SHOWNORMAL);
-            break;
-        case CMD_IMPORT_KB:
-            chooseKeyboardSkinFile(app);
-            break;
-        case CMD_OPEN_KB_PLAZA:
-            ShellExecuteW(nullptr, L"open", L"https://chanke17.github.io/KuroCat-Workshop/#keyboards", nullptr, nullptr, SW_SHOWNORMAL);
-            break;
-        case CMD_OPEN_KB_DIR:
-            KeyboardSkinLibrary::ensureDir();
-            ShellExecuteW(nullptr, L"open", KeyboardSkinLibrary::directory().c_str(), nullptr, nullptr, SW_SHOWNORMAL);
             break;
         case CMD_COAT_BLACK:
             app.settings.overrideSkinIris = false;
@@ -5755,43 +5596,6 @@ void showContextMenu(AppState& app, POINT screenPt) {
             app.settings.eyeTheme = EyeColorTheme::SoftAmber;
             app.settings.saveToRegistry();
             break;
-        case CMD_EYE_SOFT_AMBER: app.settings.overrideSkinIris = true; app.settings.eyeTheme = EyeColorTheme::SoftAmber; app.settings.saveToRegistry(); break;
-        case CMD_EYE_REFERENCE_HAZEL: app.settings.overrideSkinIris = true; app.settings.eyeTheme = EyeColorTheme::ReferenceHazel; app.settings.saveToRegistry(); break;
-        case CMD_EYE_OLIVE_GOLD: app.settings.overrideSkinIris = true; app.settings.eyeTheme = EyeColorTheme::OliveGold; app.settings.saveToRegistry(); break;
-        case CMD_KB_MILK:
-            app.settings.customKeyboard.clear();
-            app.settings.keyboardTheme = KeyboardTheme::ClassicMilk;
-            app.settings.saveToRegistry();
-            break;
-        case CMD_KB_HACKER:
-            app.settings.customKeyboard.clear();
-            app.settings.keyboardTheme = KeyboardTheme::MidnightHacker;
-            app.settings.saveToRegistry();
-            break;
-        case CMD_KB_RETRO:
-            app.settings.customKeyboard.clear();
-            app.settings.keyboardTheme = KeyboardTheme::RetroCream;
-            app.settings.saveToRegistry();
-            break;
-        case CMD_EYE_LIME:  app.settings.overrideSkinIris = true; app.settings.eyeTheme = EyeColorTheme::NeonChartreuse; app.settings.saveToRegistry(); break;
-        case CMD_EYE_BLUE:  app.settings.overrideSkinIris = true; app.settings.eyeTheme = EyeColorTheme::SiameseBlue; app.settings.saveToRegistry(); break;
-        case CMD_EYE_AMBER: app.settings.overrideSkinIris = true; app.settings.eyeTheme = EyeColorTheme::WarmAmber; app.settings.saveToRegistry(); break;
-        case CMD_EYE_CYAN:  app.settings.overrideSkinIris = true; app.settings.eyeTheme = EyeColorTheme::IceCyan; app.settings.saveToRegistry(); break;
-        case CMD_SCALE_65:  app.settings.scale = 0.65f; applyWindowScaleAndPosition(app, true); break;
-        case CMD_SCALE_85:  app.settings.scale = 0.85f; applyWindowScaleAndPosition(app, true); break;
-        case CMD_SCALE_100: app.settings.scale = 1.00f; applyWindowScaleAndPosition(app, true); break;
-        case CMD_SCALE_125: app.settings.scale = 1.25f; applyWindowScaleAndPosition(app, true); break;
-        case CMD_SCALE_150: app.settings.scale = 1.50f; applyWindowScaleAndPosition(app, true); break;
-        case CMD_DEMO_BURST:
-            app.demoActive = true;
-            app.demoStartTime = nowSeconds();
-            app.demoStepIdx = 0;
-            break;
-        case CMD_RESET_POS:
-            app.settings.posX = -99999;
-            app.settings.posY = -99999;
-            applyWindowScaleAndPosition(app, false);
-            break;
         case CMD_OPEN_CHANGELOG:
             showChangelogWindow(app);
             break;
@@ -5807,13 +5611,6 @@ void showContextMenu(AppState& app, POINT screenPt) {
         case CMD_RELAUNCH_ADMIN:
             // The elevated copy starts with --takeover and waits for this one to exit.
             if (relaunchSelfElevated(L"--takeover --no-elevate")) quitApp(app);
-            break;
-        case CMD_TOGGLE_RUN_AS_ADMIN:
-            app.settings.runAsAdmin = !app.settings.runAsAdmin;
-            app.settings.saveToRegistry();
-            if (app.settings.runAsAdmin && !app.isElevated && relaunchSelfElevated(L"--takeover --no-elevate")) {
-                quitApp(app);
-            }
             break;
         case CMD_OPEN_SETTINGS:
             showSettingsWindow(app);
@@ -5833,11 +5630,6 @@ void showContextMenu(AppState& app, POINT screenPt) {
                 confirmDeleteSkin(app, app.skins.skins[cmd - CMD_SKIN_DELETE_BASE].id);
             } else if (cmd >= CMD_SKIN_RENAME_BASE && cmd < CMD_SKIN_RENAME_BASE + CMD_SKIN_RANGE && cmd - CMD_SKIN_RENAME_BASE < app.skins.skins.size()) {
                 promptRenameSkin(app, app.skins.skins[cmd - CMD_SKIN_RENAME_BASE].id);
-            } else if (cmd >= CMD_KB_SELECT_BASE && cmd < CMD_KB_SELECT_BASE + CMD_SKIN_RANGE && cmd - CMD_KB_SELECT_BASE < app.kbLibrary.skins.size()) {
-                app.settings.customKeyboard = app.kbLibrary.skins[cmd - CMD_KB_SELECT_BASE].id;
-                app.settings.saveToRegistry();
-            } else if (cmd >= CMD_KB_DELETE_BASE && cmd < CMD_KB_DELETE_BASE + CMD_SKIN_RANGE && cmd - CMD_KB_DELETE_BASE < app.kbLibrary.skins.size()) {
-                confirmDeleteKeyboardSkin(app, app.kbLibrary.skins[cmd - CMD_KB_DELETE_BASE].id);
             }
             break;
     }
@@ -6010,21 +5802,6 @@ void tickAndRender(AppState& app) {
     float dt = (float)(now - app.lastTickTime);
     app.lastTickTime = now;
     if (dt <= 0.0f || dt > 0.2f) dt = 1.0f / 60.0f;
-
-    // Optional menu demo typing burst
-    if (app.demoActive) {
-        static const PhysicalKey demoKeys[] = {
-            PhysicalKey::W, PhysicalKey::A, PhysicalKey::S, PhysicalKey::D,
-            PhysicalKey::F, PhysicalKey::J, PhysicalKey::O, PhysicalKey::E,
-            PhysicalKey::Space, PhysicalKey::LeftShift
-        };
-        int targetIdx = (int)((now - app.demoStartTime) / 0.13);
-        while (app.demoStepIdx <= targetIdx && app.demoStepIdx < 10) {
-            app.physics.triggerKeyDown(demoKeys[app.demoStepIdx], app.settings, activeSkin(app).typingStyle == SkinTypingStyle::Douni, &app.input.activeKeys);
-            app.demoStepIdx++;
-        }
-        if (app.demoStepIdx >= 10) app.demoActive = false;
-    }
 
     RECT wr = {};
     wr = catCanvasRect(app.hwnd);
@@ -6232,7 +6009,7 @@ double desiredFrameInterval(const AppState& app, double now) {
     if (!app.isVisible || app.hiddenByFullscreen) return 0.25; // 4 Hz when hidden
     bool active = app.physics.gamepad.keys != 0 || !app.input.activeKeys.empty() ||
                   app.input.leftMouseDown || app.input.rightMouseDown || app.input.otherMouseDown ||
-                  app.demoActive || app.isDragging || app.activeResizeCorner >= 0 ||
+                  app.isDragging || app.activeResizeCorner >= 0 ||
                   app.isRotating || app.pendingMenuAfterAlt ||
                   (now - app.input.lastKeyActivityTime < 1.5) ||
                   (now - app.input.lastMouseMoveTime < 1.5) ||

@@ -164,10 +164,6 @@ struct LinuxApp {
     GtkGesture* zoomGesture = nullptr;
     double lastTickTime = 0.0;
 
-    bool demoActive = false;
-    double demoStartTime = 0.0;
-    int demoStepIdx = 0;
-
     std::string availableUpdateVersion;
     std::string availableUpdateUrl;
     std::string availableUpdateSha256; // GitHub-published SHA-256 of UPDATE_ASSET_NAME; empty = notify only
@@ -3073,7 +3069,7 @@ static guint desiredFrameIntervalMs(const LinuxApp& app) {
     if (!app.isVisible || app.hiddenByFullscreen) return 250;
     if (app.settings.highFrameRate) return 16;
     double now = nowSeconds();
-    bool busy = app.isDragging || app.demoActive || !app.input.activeKeys.empty()
+    bool busy = app.isDragging || !app.input.activeKeys.empty()
         || app.input.leftMouseDown || app.input.rightMouseDown || app.input.otherMouseDown
         || (now - app.input.lastAnyInputTime()) < 2.5
         || !app.physics.floatingKeycaps.empty() || !app.physics.tabletTrail.empty()
@@ -3421,20 +3417,6 @@ static gboolean onFrameTick(gpointer) {
         }
     }
 
-    if (g_app->demoActive) {
-        static const PhysicalKey demoKeys[] = {
-            PhysicalKey::W, PhysicalKey::A, PhysicalKey::S, PhysicalKey::D,
-            PhysicalKey::F, PhysicalKey::J, PhysicalKey::O, PhysicalKey::E,
-            PhysicalKey::Space, PhysicalKey::LeftShift
-        };
-        int targetIdx = (int)((now - g_app->demoStartTime) / 0.13);
-        while (g_app->demoStepIdx <= targetIdx && g_app->demoStepIdx < 10) {
-            g_app->physics.triggerKeyDown(demoKeys[g_app->demoStepIdx], g_app->settings, activeSkin(*g_app).typingStyle, &g_app->input);
-            g_app->demoStepIdx++;
-        }
-        if (g_app->demoStepIdx >= 10) g_app->demoActive = false;
-    }
-
     // Geometry comes from configure-event; re-sync occasionally as a safety net.
     if (now - g_app->lastGeometryRefresh > 3.0) refreshWindowGeometry(*g_app);
     // XQueryPointer uses root pixels; the GTK window geometry uses logical units.
@@ -3543,7 +3525,7 @@ static gboolean onFrameTick(gpointer) {
     bool dirty = !s_lastDrawn.valid || gamepadPoseChanged || ph.holdsGamepad()
         || ph.isSkinSwapping() || s_lastDrawn.skinSwapping != ph.isSkinSwapping()
         || want < 50
-        || g_app->isDragging || g_app->isRotating || g_app->activeResizeCorner >= 0 || g_app->demoActive
+        || g_app->isDragging || g_app->isRotating || g_app->activeResizeCorner >= 0
         || s_lastDrawn.winW != winW || s_lastDrawn.winH != winH
         || s_lastDrawn.skinId != curSkin.id || s_lastDrawn.kbSkinId != kbId
         || !nearEq(s_lastDrawn.scale, st.scale) || !nearEq(s_lastDrawn.rotationDeg, st.rotationDeg)
