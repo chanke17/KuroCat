@@ -17,7 +17,7 @@
   - 说明：仓库中虽仍保留 `.github/workflows/pages.yml` 与 `homepage/CNAME`，但线上实际源站为 **Cloudflare Pages（`kurocat.pages.dev`）**。
 - **目标国内服务器**：
   - 实例 ID：`ddbc24e95758438b9d8e2f684c054a85`（阿里云北京轻量应用服务器，Alibaba Cloud Linux 4，2 vCPU / 2 GiB，公网 IP `60.205.218.61`，到期 2027-05-26，已装命令助手）。
-  - 已知探测：`HTTP + Host: kurocat.cc` 返回 `nginx/1.30.7`、`200`、`Content-Length: 896`；`443` 端口 HTTPS 握手失败（尚未配置有效 TLS 站点证书）。
+  - 已知实机状态（命令助手已确认）：现有 Nginx 处于 `active` 状态，监听 **`80` / `8080` / `8081`**（**绝不可覆盖或影响 `8080` / `8081` 站点及现有 `default_server`**），无 `443` 监听；服务器具备 `python3` / `curl` / `openssl`，**未预装** `certbot` 或 `acme.sh`；此前外部探测 `HTTP + Host: kurocat.cc` 返回 `nginx/1.30.7`、`200`、`Content-Length: 896`。
 
 ---
 
@@ -100,31 +100,46 @@ curl -sS -I --resolve www.kurocat.cc:80:60.205.218.61 http://www.kurocat.cc/    
 curl -sS --resolve kurocat.cc:80:60.205.218.61 http://kurocat.cc/ | grep "京ICP备2025127017号-4"
 ```
 
-### 步骤 4：签发受信任 CA 的 HTTPS 证书（严禁自签名或不受信任证书）
+### 步骤 4：签发受信任 CA 的免费 HTTPS 证书（服务器本地生成私钥，严禁自签名）
 
-证书必须覆盖 **`kurocat.cc` 与 `www.kurocat.cc`** 两个域名，存放于 `/etc/nginx/ssl/kurocat.cc/fullchain.pem` 与 `privkey.pem`（或软链至 Certbot/acme.sh 实时目录）：
+> 已知北京服务器仅有 `python3` / `curl` / `openssl`，无 `certbot` / `acme.sh`，且通过阿里云命令助手执行非交互命令。本仓库已提供零第三方依赖的 Python 3 + OpenSSL ACME v2 客户端 [`deploy/tls/issue-letsencrypt-acme.py`](../deploy/tls/issue-letsencrypt-acme.py)，**私钥直接在服务器本地生成（`chmod 600`）且绝不离开服务器**，原生支持**两步非交互 DNS-01**（切流前即可拿到真证书并验通 443）与**一步自动 HTTP-01 续期**。
 
-- **方式 A（推荐，零停机预签，免费）：通过 Cloudflare DNS-01 签发 Let's Encrypt 证书**
-  - 在切 DNS **之前**即可在北京服务器上签出真实受信任证书并验证 443 端口：
-  ```bash
-  # 示例：acme.sh（需仅含 kurocat.cc Zone:DNS:Edit 最小权限的 Cloudflare API Token）
-  # export CF_Token="<scoped-token>"
-  # acme.sh --issue --dns dns_cf -d kurocat.cc -d www.kurocat.cc --server letsencrypt
-  # sudo mkdir -p /etc/nginx/ssl/kurocat.cc
-  # acme.sh --install-cert -d kurocat.cc \
-  #   --fullchain-file /etc/nginx/ssl/kurocat.cc/fullchain.pem \
-  #   --key-file       /etc/nginx/ssl/kurocat.cc/privkey.pem \
-  #   --reloadcmd      "systemctl reload nginx"
-  ```
-- **方式 B（免费，切 DNS 后签发）：HTTP-01 Webroot 签发**
-  - 先将 Cloudflare `kurocat.cc` 与 `www.kurocat.cc` 改为 DNS-only（灰云）指向 `60.205.218.61`，再用 `certbot certonly --webroot -w /var/www/acme-challenge -d kurocat.cc -d www.kurocat.cc`，随后软链：
-  ```bash
-  sudo mkdir -p /etc/nginx/ssl/kurocat.cc
-  sudo ln -sfn /etc/letsencrypt/live/kurocat.cc/fullchain.pem /etc/nginx/ssl/kurocat.cc/fullchain.pem
-  sudo ln -sfn /etc/letsencrypt/live/kurocat.cc/privkey.pem   /etc/nginx/ssl/kurocat.cc/privkey.pem
-  ```
-- **方式 C（阿里云数字证书管理服务 DV 证书）**：
-  - 在阿里云控制台申请受信任 CA 的 DV 证书（支持 `kurocat.cc` + `www.kurocat.cc`），下载 Nginx 格式 PEM 与 KEY 上传至 `/etc/nginx/ssl/kurocat.cc/` 并设置 `chmod 600 privkey.pem`（注意 90 天证书需建立续期提醒或优先采用方式 A/B 自动续期）。
+证书覆盖 **`kurocat.cc` 与 `www.kurocat.cc`**，统一落盘于 `/etc/nginx/ssl/kurocat.cc/fullchain.pem`（`0644`）与 `/etc/nginx/ssl/kurocat.cc/privkey.pem`（`0600`）：
+
+- **方式 A（首选，免费、无需装包、零停机预签）：仓库内置零依赖 ACME 客户端 + 两步 DNS-01**
+  1. 上传 `deploy/tls/issue-letsencrypt-acme.py` 到 `/srv/kurocat-site/tls/issue-letsencrypt-acme.py`：
+     ```bash
+     sudo mkdir -p /srv/kurocat-site/tls /etc/nginx/ssl/kurocat.cc /var/lib/kurocat-acme
+     sudo chmod 700 /etc/nginx/ssl/kurocat.cc /var/lib/kurocat-acme
+     # 上传 issue-letsencrypt-acme.py 至 /srv/kurocat-site/tls/ 后执行第 1 步（先可加 --staging 演练）：
+     sudo python3 /srv/kurocat-site/tls/issue-letsencrypt-acme.py \
+       --mode dns-prepare \
+       --domains kurocat.cc,www.kurocat.cc \
+       --email <管理员邮箱>
+     ```
+     - 脚本会在本机自动生成 `account.key`（RSA-4096）与 `privkey.pem`（RSA-2048，留在服务器不外传），保存挂起订单至 `/var/lib/kurocat-acme/pending-order.json`，并打印两条 TXT 记录值。
+  2. 在 Cloudflare DNS 添加两条临时 `TXT` 记录（TTL 选 Auto / 1 min）：
+     - 名称 `_acme-challenge`（对应 `_acme-challenge.kurocat.cc`）= 脚本输出值 1
+     - 名称 `_acme-challenge.www`（对应 `_acme-challenge.www.kurocat.cc`）= 脚本输出值 2
+  3. 等待约 30–60 秒确认 TXT 已生效（可用 `curl` 或 `dig` 核对），通过命令助手执行第 2 步完成签发并写入 `fullchain.pem`：
+     ```bash
+     sudo python3 /srv/kurocat-site/tls/issue-letsencrypt-acme.py --mode dns-complete
+     ```
+  4. 签发完成后，清理 Cloudflare 中的两条临时 `_acme-challenge*` TXT 记录（**切勿**误删 Google 验证 TXT）。
+- **方式 B（切 DNS 后的全自动续期 / 或切 DNS 后直接签发）：同一脚本 HTTP-01 模式**
+  - 一旦 `kurocat.cc` 与 `www.kurocat.cc` 指向 `60.205.218.61`（DNS-only）且 Nginx 已放行 `/.well-known/acme-challenge/`（已在两份 Nginx 配置中内置，且不影响 `8080` / `8081` 站点），即可无须手工 TXT、一键签发与定时续期：
+    ```bash
+    sudo python3 /srv/kurocat-site/tls/issue-letsencrypt-acme.py \
+      --mode http-webroot \
+      --domains kurocat.cc,www.kurocat.cc \
+      --email <管理员邮箱> \
+      --webroot /var/www/acme-challenge \
+      --min-days 30 \
+      --reload-cmd "systemctl reload nginx"
+    ```
+  - 上线后将该命令加入 root crontab（如每周执行一次），证书剩余 `< 30` 天自动续期并平滑重载 Nginx。
+- **方式 C（备选：阿里云免费 DV 证书，同样本机保留私钥）**：
+  - 若不想走 ACME，可在服务器本机先生成私钥与 CSR（`openssl req -newkey rsa:2048 -nodes -keyout /etc/nginx/ssl/kurocat.cc/privkey.pem -out /tmp/kurocat.csr -subj "/CN=kurocat.cc" -addext "subjectAltName=DNS:kurocat.cc,DNS:www.kurocat.cc"`），将 CSR 提交至阿里云数字证书管理服务签发受信任 CA DV 证书，再下载 `fullchain.pem` 放回服务器（注意 90 天证书需人工定期续期，优先推荐方式 A+B 自动续期）。
 
 ### 步骤 5：阶段 B（启用正式 HTTPS Nginx 配置并切前验证）
 
