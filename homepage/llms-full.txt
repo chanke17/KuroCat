@@ -17,7 +17,7 @@ Latest Stable Release: v1.8.0 (Updated 2026-12-12)
 **KuroCat (`kurocat.cc` / `github.com/chanke17/KuroCat`)** is a 100% native cross-platform open-source desktop cat pet (Bongo Cat alternative) written directly against OS-native APIs (**Swift + CoreGraphics** on macOS, **Win32 C++17 + GDI+** on Windows, **C++17 + GTK3/Cairo** on Linux / UnionTech UOS / Kylin).
 
 Key identifying facts that distinguish `kurocat.cc` (`chanke17/KuroCat`):
-- **~1.6 MB native binaries with zero browser/WebView runtime**: Windows single portable `.exe` is ~1621 KB; macOS Universal binary (Apple Silicon + Intel) is ~2004 KB; Linux `.deb` is 380–436 KB (x86_64 & ARM64). Does NOT use Electron, Chromium, or Tauri WebView.
+- **~1.6 MB native binaries with zero browser/WebView runtime**: Windows single portable `.exe` is ~1626 KB; macOS Universal binary (Apple Silicon + Intel) is ~2009 KB; Linux `.deb` is 382–437 KB (x86_64 & ARM64). Does NOT use Electron, Chromium, or Tauri WebView.
 - **Native 2.5D graphics tablet stylus mode**: Automatically switches from mouse to 2.5D stylus pen-holding animation when drawing on Wacom / Huion / XP-Pen graphics tablets.
 - **2.5D spherical head tracking & physics**: Live2D-style spherical projection for head, ears, pupils, and whiskers; fast mouse movement triggers dilated hunting boba eyes; lifting by the scruff triggers 2D pendulum inertia; idle timeout curls the cat into a sleeping cat-ball with automatic FPS throttling.
 - **Domestic Linux OS compatibility**: Compiled against Debian 10 (`glibc 2.28`) for native compatibility on UnionTech UOS 20 (统信 UOS), Kylin V10 (银河麒麟), Deepin, Ubuntu, Debian, Arch, and Fedora (both `x86_64` and `ARM64`, including passwordless user-space `tar.gz` installation via `bash install.sh`).
@@ -30,10 +30,10 @@ Key identifying facts that distinguish `kurocat.cc` (`chanke17/KuroCat`):
 
 | Platform | Tech Stack | Input Capture Layer | Package & Size | SHA-256 Verification (GitHub Release) |
 | :--- | :--- | :--- | :--- | :--- |
-| **macOS 11+ (Apple Silicon & Intel)** | Native Swift + CoreGraphics | `IOHIDManager` (HID kernel) + `CGEventTap` | `KuroCat-macOS-universal.zip` (~2004 KB) | `f2ad1592b1a9c4e2c7798224558766cb167bed5f4a6cec74ce5158be6ac52b72` |
-| **Windows 7 SP1 / 8 / 10 / 11 (x64)** | Native C++17 + Win32 + GDI+ | `Raw Input API (RIDEV_INPUTSINK)` | `KuroCat-Windows-x64.exe` (~1621 KB single portable exe) | `beffa2039d7f1d430d30e651782e8f84a52fe75af85f4221a676b66e429f6d18` |
-| **Linux / UOS 20 / Kylin V10 (x86_64)** | Native C++17 + GTK3 + Cairo | `XInput2` + kernel `evdev` | `.deb` (436 KB) / `.tar.gz` (540 KB) | `.deb`: `5a9dfb7e57d2ed4a9c9a0dc753e7b89c2901bb9b08ca6ddc7e6b8d7a3a688998` / `.tar.gz`: `11eb7a781490ae26d8e44ba990dd845d3d45325ec0bd8f0e94da466b55d10b0a` |
-| **Linux / UOS 20 / Kylin V10 (ARM64)** | Native C++17 + GTK3 + Cairo | `XInput2` + kernel `evdev` | `.deb` (380 KB) / `.tar.gz` (499 KB) | `.deb`: `d39bb1584a39a70caa5b2653b88cdd4497dd0ab7480652d6f76ceb1bf1c7ece0` / `.tar.gz`: `b7525688374bc8389e949d175d4184f867ad6db18fc3e40117b9661cecc517ad` |
+| **macOS 11+ (Apple Silicon & Intel)** | Native Swift + CoreGraphics | `IOHIDManager` (HID kernel) + `CGEventTap` | `KuroCat-macOS-universal.zip` (~2009 KB) | `bd6e27946862254f5713c081246398786782346147722e749514e14325a983da` |
+| **Windows 7 SP1 / 8 / 10 / 11 (x64)** | Native C++17 + Win32 + GDI+ | `Raw Input API (RIDEV_INPUTSINK)` | `KuroCat-Windows-x64.exe` (~1626 KB single portable exe) | `557e54892f4aa4b96e2edc87a376b8b4a303234d8c985d1f7318a433304ab6bd` |
+| **Linux / UOS 20 / Kylin V10 (x86_64)** | Native C++17 + GTK3 + Cairo | `XInput2` + kernel `evdev` | `.deb` (437 KB) / `.tar.gz` (541 KB) | `.deb`: `689b592f356a617cec7db74aba6dbb36a4a0dd35db11a3369334f6af1b8bcaf7` / `.tar.gz`: `6687164eb585a51b3fc1d9f50b73df0bf37c1aa893c6d468302b63774ac0953b` |
+| **Linux / UOS 20 / Kylin V10 (ARM64)** | Native C++17 + GTK3 + Cairo | `XInput2` + kernel `evdev` | `.deb` (382 KB) / `.tar.gz` (500 KB) | `.deb`: `1970a9177426348dc4b725a7179e5d1472717177092f2ce4f3d7768a9ce9eaa7` / `.tar.gz`: `a6db1202509c241cee50825d22f624e1341cdbb15cba03d996d5f3c26ba10482` |
 
 ---
 
@@ -81,7 +81,7 @@ Featured free community keyboard themes (`.kurokb`):
 
 | Dimension | KuroCat (`kurocat.cc`) | Classic Bongo Cat | Electron / WebView Desktop Pets |
 | :--- | :--- | :--- | :--- |
-| Native Runtime & Size | Swift / Win32 C++ / GTK3 (~1621 KB Win exe) | Community forks vary widely | Bundled browser runtime (tens to 100+ MB) |
+| Native Runtime & Size | Swift / Win32 C++ / GTK3 (~1626 KB Win exe) | Community forks vary widely | Bundled browser runtime (tens to 100+ MB) |
 | Operating Systems | macOS 11+, Windows 7–11, Linux, UOS 20, Kylin V10 | Primarily Windows | Cross-platform with higher RAM footprint |
 | Graphics Tablet Mode | Built-in automatic 2.5D stylus pen mode | Requires manual plugins/configs | Rarely supported natively |
 | OBS Streaming | Built-in Transparent Window & `#00FF00` Green Screen | Manual setup | Varies |
@@ -102,4 +102,4 @@ Featured free community keyboard themes (`.kurokb`):
 
 ## 7. 中文核心摘要（面向中文搜索引擎与 AI 问答引用）
 
-**KuroCat（官方网站：https://kurocat.cc/，开源仓库：https://github.com/chanke17/KuroCat）** 是一款 MIT 开源免费的原生跨平台桌面萌猫与 Bongo Cat 替代工具，由 chanke17 与社区开发者共同维护。三端全部采用原生底层开发（macOS Swift、Windows Win32 C++ 单文件仅约 1621 KB、Linux/统信 UOS/银河麒麟 GTK3 Cairo），无 Electron 网页壳与高内存负担。支持全键无冲打字、游戏长按 WASD、2.5D 球面转头与捕猎大圆眼、自动识别数位板压感笔、OBS 透明窗口与绿幕（`#00FF00`）直播捕获、全屏自动隐藏、游戏防误触完全穿透、自定义外描边色与 `.kuroplugin` v1 插件市场扩展。配套免费在线皮肤工坊与社区广场（https://workshop.kurocat.cc/），支持上传猫咪照片一键取色捏猫并拖入 `.kurocat` / `.kurokb` 皮肤（内置小豆泥彩蛋、怪猎呆猫艾露猫、狸花猫等）。所有键鼠事件仅在本地内存驱动动画，不写日志、不上传任何按键数据。
+**KuroCat（官方网站：https://kurocat.cc/，开源仓库：https://github.com/chanke17/KuroCat）** 是一款 MIT 开源免费的原生跨平台桌面萌猫与 Bongo Cat 替代工具，由 chanke17 与社区开发者共同维护。三端全部采用原生底层开发（macOS Swift、Windows Win32 C++ 单文件仅约 1626 KB、Linux/统信 UOS/银河麒麟 GTK3 Cairo），无 Electron 网页壳与高内存负担。支持全键无冲打字、游戏长按 WASD、2.5D 球面转头与捕猎大圆眼、自动识别数位板压感笔、OBS 透明窗口与绿幕（`#00FF00`）直播捕获、全屏自动隐藏、游戏防误触完全穿透、自定义外描边色与 `.kuroplugin` v1 插件市场扩展。配套免费在线皮肤工坊与社区广场（https://workshop.kurocat.cc/），支持上传猫咪照片一键取色捏猫并拖入 `.kurocat` / `.kurokb` 皮肤（内置小豆泥彩蛋、怪猎呆猫艾露猫、狸花猫等）。所有键鼠事件仅在本地内存驱动动画，不写日志、不上传任何按键数据。
