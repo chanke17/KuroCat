@@ -4,12 +4,14 @@
 #include <vector>
 #include <deque>
 #include <mutex>
+#include <condition_variable>
 #include <optional>
 #include <thread>
 #include <atomic>
 #include <functional>
 #include <algorithm>
 #include <chrono>
+#include <cerrno>
 #include <cstring>
 #include <cstdlib>
 #include "../../shared/UiLanguage.hpp"
@@ -68,21 +70,70 @@ public:
 
     void start() {
         running_ = true;
+        evdevScanDone_.store(false);
+        {
+            std::lock_guard<std::mutex> lk(evdevWakeMu_);
+            evdevReopenRequested_.store(evdevReopenGen_);
+        }
         xi2Thread_ = std::thread([this]() { runXI2Loop(); });
         evdevThread_ = std::thread([this]() { runEvdevLoop(); });
     }
 
     void stop() {
         running_ = false;
+        {
+            std::lock_guard<std::mutex> lk(evdevWakeMu_);
+        }
+        evdevWakeCv_.notify_all();
         if (xi2Thread_.joinable()) xi2Thread_.join();
         if (evdevThread_.joinable()) evdevThread_.join();
+    }
+
+    int evdevOpenFailures() const { return evdevOpenFailures_.load(); }
+    int evdevLastErrno() const { return evdevLastErrno_.load(); }
+    bool isWaylandSession() const { return waylandSession_; }
+    bool hasCompletedInitialEvdevScan() const { return evdevScanDone_.load(); }
+    bool needsPermissionHint() const {
+        return waylandSession_ && !isEvdevActive.load() && evdevOpenFailures_.load() > 0;
+    }
+
+    /// Closes existing evdev descriptors and re-enumerates /dev/input/event* on evdevThread_,
+    /// so permissions/ACLs granted after launch take effect without restarting KuroCat.
+    bool reopenEvdev() {
+        if (!running_.load()) return false;
+        uint64_t targetGen = 0;
+        {
+            std::lock_guard<std::mutex> lk(evdevWakeMu_);
+            targetGen = ++evdevReopenGen_;
+            evdevReopenRequested_.store(targetGen);
+        }
+        evdevWakeCv_.notify_all();
+        std::unique_lock<std::mutex> lk(evdevWakeMu_);
+        evdevWakeCv_.wait_for(lk, std::chrono::milliseconds(500), [&]() {
+            return !running_.load() || evdevHandledGen_ >= targetGen;
+        });
+        return isEvdevActive.load();
     }
 
     std::string statusText() const {
         if (isEvdevActive && isXI2Active) return kuro_i18n::tr("🟢 硬件全状态监听中 (evdev + XInput2)", "🟢 Hardware input active (evdev + XInput2)", "🟢 Аппаратный ввод активен (evdev + XInput2)");
         if (isEvdevActive) return kuro_i18n::tr("🟢 内核硬件监听中 (evdev Wayland/X11)", "🟢 Kernel input active (evdev Wayland/X11)", "🟢 Ввод через ядро активен (evdev Wayland/X11)");
-        if (isXI2Active) return kuro_i18n::tr("🟢 全局原始监听中 (XInput2 打字/游戏)", "🟢 Global raw input active (XInput2 typing/games)", "🟢 Глобальный raw-ввод активен (XInput2: набор и игры)");
-        return kuro_i18n::tr("⚠️ Wayland 需加入 input 组以全局监听", "⚠️ On Wayland, join the input group for global monitoring", "⚠️ В Wayland добавьте пользователя в группу input для глобального отслеживания");
+        if (isXI2Active) {
+            if (waylandSession_) {
+                return kuro_i18n::tr(
+                    "🟡 仅 XWayland 应用内生效（缺少 evdev 权限）",
+                    "🟡 XWayland apps only (missing evdev permission)",
+                    "🟡 Только приложения XWayland (нет прав evdev)");
+            }
+            return kuro_i18n::tr("🟢 全局原始监听中 (XInput2 打字/游戏)", "🟢 Global raw input active (XInput2 typing/games)", "🟢 Глобальный raw-ввод активен (XInput2: набор и игры)");
+        }
+        if (waylandSession_) {
+            return kuro_i18n::tr(
+                "⚠️ 缺少输入设备权限（Wayland 无法全局监听）",
+                "⚠️ Missing input device permission (no global input on Wayland)",
+                "⚠️ Нет прав на устройства ввода (нет глобального ввода в Wayland)");
+        }
+        return kuro_i18n::tr("⚠️ 需配置输入权限以全局监听", "⚠️ Input permission required for global monitoring", "⚠️ Требуются права ввода для глобального отслеживания");
     }
 
     bool hasExactCursorPosition() const { return !waylandSession_ || cursorPositionExact_; }
@@ -374,6 +425,14 @@ private:
     };
 
     std::atomic<bool> running_{false};
+    std::atomic<int> evdevOpenFailures_{0};
+    std::atomic<int> evdevLastErrno_{0};
+    std::atomic<bool> evdevScanDone_{false};
+    std::mutex evdevWakeMu_;
+    std::condition_variable evdevWakeCv_;
+    uint64_t evdevReopenGen_ = 0;
+    uint64_t evdevHandledGen_ = 0;
+    std::atomic<uint64_t> evdevReopenRequested_{0};
     std::thread xi2Thread_;
     std::thread evdevThread_;
 
@@ -646,92 +705,140 @@ private:
     }
 
     void runEvdevLoop() {
-        std::vector<int> fds;
-        DIR* dir = opendir("/dev/input");
-        if (dir) {
-            struct dirent* ent = nullptr;
-            while ((ent = readdir(dir)) != nullptr) {
-                if (std::strncmp(ent->d_name, "event", 5) != 0) continue;
-                std::string path = std::string("/dev/input/") + ent->d_name;
-                int fd = open(path.c_str(), O_RDONLY | O_NONBLOCK);
-                if (fd >= 0) {
-                    if (hasEvKeyBit(fd)) fds.push_back(fd);
-                    else close(fd);
-                }
-            }
-            closedir(dir);
-        }
+        auto closeFds = [](std::vector<int>& fds) {
+            for (int fd : fds) close(fd);
+            fds.clear();
+        };
 
-        if (fds.empty()) return;
-        isEvdevActive = true;
-
-        std::vector<struct pollfd> pfds(fds.size());
-        for (size_t i = 0; i < fds.size(); ++i) pfds[i] = { fds[i], POLLIN, 0 };
-
-        double lastEvdevSync = -10.0;
         while (running_) {
-            int ret = poll(pfds.data(), pfds.size(), 25);
-            double nowT = nowSeconds();
-            if (nowT - lastEvdevSync > 0.18) {
-                lastEvdevSync = nowT;
-                std::unordered_set<PhysicalKey> hw;
-                int mMask = 0;
-                constexpr size_t keyBytes = (KEY_MAX / 8) + 1;
-                uint8_t keyBits[keyBytes];
-                for (int fd : fds) {
-                    std::memset(keyBits, 0, sizeof(keyBits));
-                    if (ioctl(fd, EVIOCGKEY(sizeof(keyBits)), keyBits) < 0) continue;
-                    auto isSet = [&](unsigned code) -> bool {
-                        return code < KEY_MAX && (keyBits[code >> 3] & (1u << (code & 7))) != 0;
-                    };
-                    if (isSet(BTN_LEFT)) mMask |= 1;
-                    if (isSet(BTN_RIGHT)) mMask |= 2;
-                    if (isSet(BTN_MIDDLE)) mMask |= 4;
-                    for (size_t b = 0; b < keyBytes; ++b) {
-                        uint8_t byteVal = keyBits[b];
-                        if (!byteVal) continue;
-                        for (int bit = 0; bit < 8; ++bit) {
-                            if (!(byteVal & (1u << bit))) continue;
-                            uint16_t code = (uint16_t)(b * 8 + (size_t)bit);
-                            PhysicalKey pk = mapLinuxEvdevKey(code);
-                            if (pk != PhysicalKey::None) hw.insert(pk);
-                        }
+            uint64_t gen = 0;
+            {
+                std::lock_guard<std::mutex> lk(evdevWakeMu_);
+                gen = evdevReopenGen_;
+            }
+
+            std::vector<int> fds;
+            int openFailures = 0;
+            int lastErr = 0;
+            DIR* dir = opendir("/dev/input");
+            if (dir) {
+                struct dirent* ent = nullptr;
+                while ((ent = readdir(dir)) != nullptr) {
+                    if (std::strncmp(ent->d_name, "event", 5) != 0) continue;
+                    std::string path = std::string("/dev/input/") + ent->d_name;
+                    int fd = open(path.c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC);
+                    if (fd >= 0) {
+                        if (hasEvKeyBit(fd)) fds.push_back(fd);
+                        else close(fd);
+                    } else {
+                        ++openFailures;
+                        lastErr = errno;
                     }
                 }
+                closedir(dir);
+            } else {
+                ++openFailures;
+                lastErr = errno;
+            }
+
+            evdevOpenFailures_.store(openFailures);
+            evdevLastErrno_.store(lastErr);
+            isEvdevActive.store(!fds.empty());
+            evdevScanDone_.store(true);
+            {
+                std::lock_guard<std::mutex> lk(evdevWakeMu_);
+                evdevHandledGen_ = gen;
+            }
+            evdevWakeCv_.notify_all();
+
+            if (fds.empty()) {
                 {
                     std::lock_guard<std::mutex> lk(mu_);
-                    evdevHwKeys_.swap(hw);
-                    evdevHwMouseMask_ = mMask;
-                    evdevHwStamp_ = nowT;
-                    hasEvdevHwSnapshot_ = true;
+                    evdevHwKeys_.clear();
+                    evdevHwMouseMask_ = 0;
+                    hasEvdevHwSnapshot_ = false;
                 }
+                std::unique_lock<std::mutex> lk(evdevWakeMu_);
+                evdevWakeCv_.wait(lk, [&]() {
+                    return !running_.load() || evdevReopenGen_ != gen;
+                });
+                continue;
             }
-            if (ret <= 0) continue;
 
-            for (size_t i = 0; i < pfds.size(); ++i) {
-                if (!(pfds[i].revents & POLLIN)) continue;
-                struct input_event ev;
-                while (read(pfds[i].fd, &ev, sizeof(ev)) == (ssize_t)sizeof(ev)) {
-                    if (ev.type == EV_KEY) {
-                        if (ev.value == 2) continue; // ignore kernel auto-repeat
-                        bool isDown = (ev.value != 0);
-                        if (ev.code == BTN_LEFT) pushMouseBtn(0, isDown, true);
-                        else if (ev.code == BTN_RIGHT) pushMouseBtn(1, isDown, true);
-                        else if (ev.code == BTN_MIDDLE) pushMouseBtn(2, isDown, true);
-                        else {
-                            PhysicalKey pk = mapLinuxEvdevKey(ev.code);
-                            pushKey(pk, isDown, true, static_cast<uint16_t>(ev.code + 8));
+            std::vector<struct pollfd> pfds(fds.size());
+            for (size_t i = 0; i < fds.size(); ++i) pfds[i] = { fds[i], POLLIN, 0 };
+
+            double lastEvdevSync = -10.0;
+            while (running_ && evdevReopenRequested_.load() == gen) {
+                int ret = poll(pfds.data(), pfds.size(), 25);
+                double nowT = nowSeconds();
+                if (nowT - lastEvdevSync > 0.18) {
+                    lastEvdevSync = nowT;
+                    std::unordered_set<PhysicalKey> hw;
+                    int mMask = 0;
+                    constexpr size_t keyBytes = (KEY_MAX / 8) + 1;
+                    uint8_t keyBits[keyBytes];
+                    for (int fd : fds) {
+                        std::memset(keyBits, 0, sizeof(keyBits));
+                        if (ioctl(fd, EVIOCGKEY(sizeof(keyBits)), keyBits) < 0) continue;
+                        auto isSet = [&](unsigned code) -> bool {
+                            return code < KEY_MAX && (keyBits[code >> 3] & (1u << (code & 7))) != 0;
+                        };
+                        if (isSet(BTN_LEFT)) mMask |= 1;
+                        if (isSet(BTN_RIGHT)) mMask |= 2;
+                        if (isSet(BTN_MIDDLE)) mMask |= 4;
+                        for (size_t b = 0; b < keyBytes; ++b) {
+                            uint8_t byteVal = keyBits[b];
+                            if (!byteVal) continue;
+                            for (int bit = 0; bit < 8; ++bit) {
+                                if (!(byteVal & (1u << bit))) continue;
+                                uint16_t code = (uint16_t)(b * 8 + (size_t)bit);
+                                PhysicalKey pk = mapLinuxEvdevKey(code);
+                                if (pk != PhysicalKey::None) hw.insert(pk);
+                            }
                         }
-                    } else if (ev.type == EV_REL) {
+                    }
+                    {
                         std::lock_guard<std::mutex> lk(mu_);
-                        if (ev.code == REL_X) evdevRelX_ += (float)ev.value;
-                        else if (ev.code == REL_Y) evdevRelY_ += (float)ev.value;
+                        evdevHwKeys_.swap(hw);
+                        evdevHwMouseMask_ = mMask;
+                        evdevHwStamp_ = nowT;
+                        hasEvdevHwSnapshot_ = true;
+                    }
+                }
+                if (ret <= 0) continue;
+
+                for (size_t i = 0; i < pfds.size(); ++i) {
+                    if (!(pfds[i].revents & POLLIN)) continue;
+                    struct input_event ev;
+                    while (read(pfds[i].fd, &ev, sizeof(ev)) == (ssize_t)sizeof(ev)) {
+                        if (ev.type == EV_KEY) {
+                            if (ev.value == 2) continue; // ignore kernel auto-repeat
+                            bool isDown = (ev.value != 0);
+                            if (ev.code == BTN_LEFT) pushMouseBtn(0, isDown, true);
+                            else if (ev.code == BTN_RIGHT) pushMouseBtn(1, isDown, true);
+                            else if (ev.code == BTN_MIDDLE) pushMouseBtn(2, isDown, true);
+                            else {
+                                PhysicalKey pk = mapLinuxEvdevKey(ev.code);
+                                pushKey(pk, isDown, true, static_cast<uint16_t>(ev.code + 8));
+                            }
+                        } else if (ev.type == EV_REL) {
+                            std::lock_guard<std::mutex> lk(mu_);
+                            if (ev.code == REL_X) evdevRelX_ += (float)ev.value;
+                            else if (ev.code == REL_Y) evdevRelY_ += (float)ev.value;
+                        }
                     }
                 }
             }
+
+            isEvdevActive.store(false);
+            closeFds(fds);
         }
 
-        isEvdevActive = false;
-        for (int fd : fds) close(fd);
+        isEvdevActive.store(false);
+        {
+            std::lock_guard<std::mutex> lk(evdevWakeMu_);
+        }
+        evdevWakeCv_.notify_all();
     }
 };
