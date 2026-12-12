@@ -22,7 +22,7 @@
   - 证书与续期：`/srv/kurocat-site/tls/issue-letsencrypt-acme.py` 已在本机签出 Let's Encrypt 正式证书（到期 2027-03-11，私钥未离开服务器），并已安装 `kurocat-acme-renew.service` + `kurocat-acme-renew.timer`。
 - **尚未证实的外部状态**：
   - **GSC Sitemap 抓取状态**：官网与工坊 sitemap 在 Google Search Console 均已重新提交成功，但列表仍显示「无法抓取」，目前尚无 Googlebot 新抓取成功的证据，不可宣称该状态已清除。
-  - **国内下载镜像（WorkBuddy）**：`version.json` 返回 `tag_name: v1.7.3`，6 个下载资产的 `HEAD` 请求均返回 `200`、`Last-Modified: Fri, 04 Dec 2026 02:06:18 GMT` 且 `Content-Length` 与 GitHub `v1.7.3` 字节数逐一相同；但尚未下载镜像全量二进制做独立 SHA-256 校验（且镜像 `version.json` 的更新日志文本仍为旧版 `v1.7.1` 描述），故官网保留双线路与 GitHub 官方 SHA-256 供用户核对。
+  - **国内下载源站（`kurocat.cc`）**：已自建北京源站承载 `/download/download-manifest.json` 与 `/downloads/<tag>/<asset>`，全面替代旧 WorkBuddy 镜像，并与 GitHub Releases 官方 SHA-256 保持同步校验。
 
 ---
 
