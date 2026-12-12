@@ -12,7 +12,7 @@
   "lang_label": "中文",
   "lang_label_long": "简体中文",
   "meta_title": "KuroCat Official | Free Open-Source Desktop Cat Pet (All Platforms)",
-  "meta_desc": "KuroCat is a free, open-source native desktop cat: it taps keys as you type and widens its eyes when you shake the mouse. Built in Swift, Win32 C++ and GTK3 (1621 KB single exe on Windows) for macOS, Windows, Linux and UOS, with OBS transparent and green-screen capture, an online Skin Workshop, an on-demand Plugin Market, and zero keystroke logging or upload.",
+  "meta_desc": "KuroCat is a free, open-source native desktop cat: it taps keys as you type and widens its eyes when you shake the mouse. Built in Swift, Win32 C++ and GTK3 (1626 KB single exe on Windows) for macOS, Windows, Linux and UOS, with OBS transparent and green-screen capture, an online Skin Workshop, an on-demand Plugin Market, and zero keystroke logging or upload.",
   "meta_keywords": "KuroCat,desktop pet,desktop cat,Bongo Cat alternative,typing cat,OBS overlay cat,macOS desktop pet,Windows desktop pet,Linux desktop pet,open source desktop pet,KuroCat Plugin Market,Pomodoro desktop pet",
   "og_title": "KuroCat Official | Free Open-Source Desktop Cat Pet (All Platforms)",
   "skip": "Skip to main content",
@@ -33,7 +33,7 @@
   "hero_sub": "Type and it taps the keys with you. Shake the mouse and its eyes go wide. KuroCat runs natively on macOS, Windows, Linux and UOS, and every keystroke stays in local memory to drive the animation. Nothing is logged or uploaded.",
   "hero_try": "Press any key to play",
   "hero_dl": "Download free",
-  "spec_1": "1621 KB single .exe",
+  "spec_1": "1626 KB single .exe",
   "spec_2": "macOS · Windows · Linux · UOS",
   "spec_3": "0 bytes uploaded",
   "spec_4": "MIT, free forever",
@@ -189,7 +189,7 @@
     ],
     [
       "How is KuroCat different from classic Bongo Cat?",
-      "KuroCat is written natively in Swift, Win32 C++ and GTK3 Cairo, about 1621 KB as a single Windows exe, and runs on macOS, Windows, Linux and UOS. Beyond NKRO key tapping it adds 2.5D head tracking, hunting eyes, a graphics-tablet pen mode, OBS transparent and green-screen modes, scruff dragging with inertia, an online Skin Workshop, and an on-demand Plugin Market."
+      "KuroCat is written natively in Swift, Win32 C++ and GTK3 Cairo, about 1626 KB as a single Windows exe, and runs on macOS, Windows, Linux and UOS. Beyond NKRO key tapping it adds 2.5D head tracking, hunting eyes, a graphics-tablet pen mode, OBS transparent and green-screen modes, scruff dragging with inertia, an online Skin Workshop, and an on-demand Plugin Market."
     ],
     [
       "How do I add KuroCat to OBS, Douyin Live Companion or Bilibili Live?",

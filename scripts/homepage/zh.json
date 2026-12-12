@@ -12,7 +12,7 @@
   "lang_label": "EN",
   "lang_label_long": "English",
   "meta_title": "KuroCat 官网 | 免费开源可自定义皮肤猫咪桌宠，全平台可下载",
-  "meta_desc": "KuroCat 是开源免费的原生桌面萌猫：你打字它拍键，你晃鼠标它瞪圆眼。Swift / Win32 C++ / GTK3 原生开发，Windows 单文件仅 1621 KB，支持 macOS、Windows、Linux 与统信 UOS，OBS 透明与绿幕直播、在线皮肤工坊与按需扩展的插件市场，按键零记录零上传。",
+  "meta_desc": "KuroCat 是开源免费的原生桌面萌猫：你打字它拍键，你晃鼠标它瞪圆眼。Swift / Win32 C++ / GTK3 原生开发，Windows 单文件仅 1626 KB，支持 macOS、Windows、Linux 与统信 UOS，OBS 透明与绿幕直播、在线皮肤工坊与按需扩展的插件市场，按键零记录零上传。",
   "meta_keywords": "KuroCat,KuroCat官网,猫咪桌宠,自定义皮肤桌宠,桌面宠物,桌宠,Bongo Cat替代,敲键盘小猫,OBS直播桌宠,Mac桌面宠物,Windows桌宠,Linux桌宠,统信UOS桌宠,开源桌宠,KuroCat插件市场,番茄钟桌宠,小豆泥桌宠,怪猎呆猫",
   "og_title": "KuroCat 官网 | 免费开源可自定义皮肤猫咪桌宠，全平台可下载",
   "skip": "跳到主要内容",
@@ -33,7 +33,7 @@
   "hero_sub": "你敲键盘，它跟着拍键；你晃鼠标，它瞪圆眼睛。KuroCat 原生运行在 macOS、Windows、Linux 与统信 UOS 上，所有按键只在本机内存里驱动动画，不记录，也不上传。",
   "hero_try": "按任意键试玩",
   "hero_dl": "免费下载",
-  "spec_1": "Windows 单文件 1621 KB",
+  "spec_1": "Windows 单文件 1626 KB",
   "spec_2": "macOS · Windows · Linux · UOS",
   "spec_3": "0 字节按键上传",
   "spec_4": "MIT 开源，永久免费",
@@ -189,7 +189,7 @@
     ],
     [
       "KuroCat 和传统 Bongo Cat 有什么区别？",
-      "KuroCat 用 Swift、Win32 C++ 与 GTK3 Cairo 原生开发，Windows 单文件约 1621 KB，覆盖 macOS、Windows、Linux 与统信 UOS。除了全键无冲拍键，还有 2.5D 球面转头、捕猎圆瞳、数位板握笔、OBS 透明与绿幕模式、拎后颈惯性拖拽，以及在线皮肤工坊与按需扩展的插件市场。"
+      "KuroCat 用 Swift、Win32 C++ 与 GTK3 Cairo 原生开发，Windows 单文件约 1626 KB，覆盖 macOS、Windows、Linux 与统信 UOS。除了全键无冲拍键，还有 2.5D 球面转头、捕猎圆瞳、数位板握笔、OBS 透明与绿幕模式、拎后颈惯性拖拽，以及在线皮肤工坊与按需扩展的插件市场。"
     ],
     [
       "怎么把 KuroCat 加到 OBS、抖音直播伴侣或 B 站直播姬？",
