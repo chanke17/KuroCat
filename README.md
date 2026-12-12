@@ -38,7 +38,7 @@ KuroCat is a black cat that sits on your desktop in front of a tiny keyboard and
 
 | | KuroCat | Electron / web-based pets |
 | :--- | :--- | :--- |
-| **Size** | **~802 KB** single dependency-free Windows `.exe` | 80 MB – 150 MB+ (bundled Chromium) |
+| **Size** | **~1.6 MB** single dependency-free Windows `.exe` | 80 MB – 150 MB+ (bundled Chromium) |
 | **Resources** | Native Swift / C++17, adaptive 30/20/10 fps idle throttling | Heavy background renderer process |
 | **In-game input** | **True NKRO hardware capture**, works in DirectX / Vulkan games | Often blocked by IME, game focus, or UAC |
 | **Animation** | Live2D-style spherical head tracking, hunting boba eyes, long-cat drag | Static sprite swaps |
@@ -65,7 +65,8 @@ KuroCat is a black cat that sits on your desktop in front of a tiny keyboard and
 - **Purr** — enabled by default while petting or sleeping (`PetOrSleep`), at 55% volume. Ambient mode is optional.
 - **Petting & sleep** — stroke its head for happy closed eyes `— —` and shimmer particles; leave it idle and it dozes off with floating `z`s.
 - **Click-through** — transparent areas pass clicks through; **Full Click-Through** for competitive gaming, plus Launch at Login.
-- **Skins & stats** — built-in Classic Black, Siamese, American Shorthair, Orange & White and Brown Mackerel Tabby, plus community `.kurocat` skins and `.kurokb` keyboards. 3 keyboard themes, 6+ eye colors, 5 sizes, a daily keystroke counter and live KPM.
+- **Skins, outline & stats** — built-in Classic Black, Siamese, American Shorthair, Orange & White and Brown Mackerel Tabby, plus community `.kurocat` skins, `.kurokb` keyboards, customizable outer outline color (5 presets + native color picker), and smooth rounded keyboards across all three platforms. 3 keyboard themes, 6+ eye colors, 5 sizes, a daily keystroke counter and live KPM.
+- **Plugin Market (`.kuroplugin` v1)** — keep the desktop core light and add optional plugins on demand (Pomodoro timer, privacy paw cover, hover fade, combo FX, Caps Lock indicator, etc.) from the right-click/tray **Plugins** menu or [workshop.kurocat.cc/#plugins](https://workshop.kurocat.cc/#plugins), with zero overhead when none are installed.
 - **Three UI languages** — 简体中文 / English / Русский, in **Settings → Language** on every platform.
 - **Verified updates** — the in-app updater installs a release only when its SHA-256 matches the digest GitHub publishes for it (the China mirror is just a faster download source).
 
@@ -110,7 +111,7 @@ open KuroCat.app
 </details>
 
 ### Windows (Windows 7 SP1 / 8 / 10 / 11 x64)
-1. Download the single-file `KuroCat-Windows-x64.exe` (~**802 KB**, zero external runtime dependencies). Double-click to run; lives in the system tray.
+1. Download the single-file `KuroCat-Windows-x64.exe` (~**1.6 MB**, zero external runtime dependencies). Double-click to run; lives in the system tray.
 2. While **Full Click-Through** is active, exit or open the menu anytime via:
    - Global hotkey: **`Ctrl + Alt + Shift + P`**;
    - Temporary unlock: hold **`Alt`** and right-click / drag the cat;
