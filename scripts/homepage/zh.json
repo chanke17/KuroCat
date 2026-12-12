@@ -313,7 +313,7 @@
   "dlp_lin_cmd_tar": "tar -xzf KuroCat-Linux-x86_64.tar.gz && cd KuroCat-Linux-x86_64 && bash install.sh",
   "dlp_lin_cmd_deb_arm": "sudo apt install ./KuroCat-Linux-arm64.deb",
   "dlp_lin_cmd_tar_arm": "tar -xzf KuroCat-Linux-arm64.tar.gz && cd KuroCat-Linux-arm64 && bash install.sh",
-  "dlp_lin_tip": ".deb 会自动写入 Wayland 最小权限 udev uaccess 规则（注销重登生效）；不方便输 sudo 密码时优先用 .tar.gz 解压执行 bash install.sh。",
+  "dlp_lin_tip": "支持 Debian 10+ / Ubuntu / 统信 UOS 20 / 银河麒麟 V10；不方便输入 sudo 密码时优先用 .tar.gz 解压执行 bash install.sh；纯 Wayland 会话需执行一次 sudo usermod -aG input $USER 并重新登录。",
   "dlp_copy_cmd": "复制命令",
   "dlp_cmd_copied": "已复制安装命令",
   "dlp_verify_h": "SHA-256 完整性校验",

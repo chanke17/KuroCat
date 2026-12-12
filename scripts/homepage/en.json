@@ -313,7 +313,7 @@
   "dlp_lin_cmd_tar": "tar -xzf KuroCat-Linux-x86_64.tar.gz && cd KuroCat-Linux-x86_64 && bash install.sh",
   "dlp_lin_cmd_deb_arm": "sudo apt install ./KuroCat-Linux-arm64.deb",
   "dlp_lin_cmd_tar_arm": "tar -xzf KuroCat-Linux-arm64.tar.gz && cd KuroCat-Linux-arm64 && bash install.sh",
-  "dlp_lin_tip": "The .deb package configures a minimal udev uaccess rule for Wayland (re-login to activate). Prefer no-sudo? Extract the .tar.gz and run bash install.sh.",
+  "dlp_lin_tip": "Built on Debian 10 (glibc 2.28) for Ubuntu, Debian, UOS 20 & Kylin V10. Prefer no-sudo? Extract the .tar.gz and run bash install.sh. On pure Wayland, run sudo usermod -aG input $USER once and log in again.",
   "dlp_copy_cmd": "Copy command",
   "dlp_cmd_copied": "Install command copied",
   "dlp_verify_h": "Verify SHA-256 checksum",

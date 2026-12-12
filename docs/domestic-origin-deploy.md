@@ -99,15 +99,15 @@ echo "Backup saved at: ${BACKUP_DIR}"
 使用独立目录 `/srv/kurocat-site/releases/<release-id>` 与符号链接 `/srv/kurocat-site/current`，避免覆盖服务器原有 Web 目录，并支持秒级原子回滚：
 
 ```bash
-RELEASE_ID="20261211-r2"
-sudo mkdir -p "/srv/kurocat-site/releases/${RELEASE_ID}" /var/www/acme-challenge/.well-known/acme-challenge
+RELEASE_ID="20261212-v2"
+sudo mkdir -p "/srv/kurocat-site/releases/${RELEASE_ID}" /srv/kurocat-site/downloads /var/www/acme-challenge/.well-known/acme-challenge
 sudo chmod -R a+rX /var/www/acme-challenge
 
-# 将本地 dist/kurocat-homepage-domestic-20261211-r2.tar.gz 与 .sha256 上传至 /tmp/ 后校验并解压：
+# 将本地 /tmp/kuro-homepage-v2-dist/kurocat-homepage-domestic-20261212-v2.tar.gz 与 .sha256 上传至 /tmp/ 后校验并解压：
 cd /tmp
-sha256sum -c kurocat-homepage-domestic-20261211-r2.tar.gz.sha256
+sha256sum -c kurocat-homepage-domestic-20261212-v2.tar.gz.sha256
 
-sudo tar -xzf /tmp/kurocat-homepage-domestic-20261211-r2.tar.gz \
+sudo tar -xzf /tmp/kurocat-homepage-domestic-20261212-v2.tar.gz \
   -C "/srv/kurocat-site/releases/${RELEASE_ID}"
 sudo chown -R root:root "/srv/kurocat-site/releases/${RELEASE_ID}"
 sudo chmod -R a+rX "/srv/kurocat-site/releases/${RELEASE_ID}"
@@ -219,7 +219,7 @@ curl -sS -I --resolve kurocat.cc:443:60.205.218.61 https://kurocat.cc/vendor/thr
 | :--- | :--- | :--- | :--- | :--- |
 | **方案 1（推荐起步）：保留 Cloudflare 权威 NS，仅把 `@` 和 `www` 改为 DNS-only（灰云）A 记录指向 `60.205.218.61`** | 先在 Cloudflare Pages 项目中确认/解除 `kurocat.cc` 与 `www.kurocat.cc` 绑定（避免托管 CNAME 冲突），再将两条 CNAME 改为 `A 60.205.218.61`（**关闭橙云代理 / DNS only**）；`workshop` CNAME 和 Google 验证 `TXT` 保持不动。 | **¥0**（Cloudflare Free 免费） | 改动面最小、零 NS 迁移风险、秒级回滚、`workshop.kurocat.cc` 零影响；国内直连北京服务器无 Cloudflare 代理绕路或 TLS 重置；Googlebot 也能直连抓取不受 Cloudflare 代理拦截。 | 必须关闭橙云代理（否则流量仍走 Cloudflare 海外节点）；海外访问直连北京延迟略增（静态 HTML 约 150–250ms，可接受）。 |
 | **方案 2：将权威 NS 从 Cloudflare 迁至阿里云云解析 DNS，按境内/境外线路分流** | 先完整导出 Cloudflare 全部 4 条生效记录（含 `workshop` 与 Google `TXT`），清空阿里云里陈旧的 GitHub Pages 记录并写入正确记录，再在域名注册商修改 NS；境内线路 `@`/`www` 指向 `60.205.218.61`，境外线路可指向 `kurocat.pages.dev` 或同样指向 `60.205.218.61`。 | **¥0**（阿里云云解析免费版支持基础境内/境外分线路；仅需更细运营商线路或 SLA 时才需付费版） | 境内直连北京，境外可选走 Cloudflare Pages 边缘节点（延迟更低）。 | NS 切换有全球 TTL 传播窗口；若境内/境外分双源站，**每次发版必须两边同步更新**，否则易出现中海外内容不一致；迁移前严禁沿用阿里云现有旧记录。 |
-| **方案 3：在北京源站前叠加国内 CDN（阿里云 CDN / DCDN / ESA）** | 保留 `60.205.218.61` 为源站，接入已备案域名至国内 CDN 加速分发。 | **按流量/资源包计费**（阿里云 CDN 国内流量按量约 ¥0.24/GB 起，或购买流量包；Cloudflare China 仅企业版且昂贵） | 面向高并发或大图/下载分发时可进一步降低全国各省延迟并保护源站带宽。 | 当前官网静态总包仅约 7.9 MB（单页首屏仅数百 KB），且下载大文件已走 `kurocat-download.app.workbuddy.host`；轻量服务器自带月流量包，**起步阶段无需额外购买 CDN**，后续按实际流量决定。 |
+| **方案 3：在北京源站前叠加国内 CDN（阿里云 CDN / DCDN / ESA）** | 保留 `60.205.218.61` 为源站，接入已备案域名至国内 CDN 加速分发。 | **按流量/资源包计费**（阿里云 CDN 国内流量按量约 ¥0.24/GB 起，或购买流量包；Cloudflare China 仅企业版且昂贵） | 面向高并发或大图/下载分发时可进一步降低全国各省延迟并保护源站带宽。 | 当前官网静态总包压缩后仅约 3.1 MB（单页首屏仅数百 KB），v1.7.3 全部 6 个原生安装包合计仅约 4.9 MB（单包 326 KB–1.8 MB），直接由北京源站 `/downloads/` 分发；轻量服务器自带月流量包，**起步阶段无需额外购买 CDN**，后续按实际下载流量决定。 |
 
 > **关键提醒**：无论采用方案 1 还是方案 2，**切勿修改 `workshop.kurocat.cc -> kurocat-workshop.pages.dev`** 与 **根域 Google Search Console 验证 `TXT`**；在切换为北京源站后，应尽快到 Google Search Console 对 `https://kurocat.cc/sitemap.xml` 重新提交/验证抓取状态，并检查 `www.kurocat.cc` 301 重定向生效情况。
 
