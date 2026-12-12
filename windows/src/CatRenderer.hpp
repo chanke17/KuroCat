@@ -377,6 +377,52 @@ public:
         return CatHitZone::None;
     }
 
+    /// Fine-grained hover zone for plugins: 0 = none, 1 = head, 2 = body, 3 = keyboard, 4 = mouse.
+    /// Separates the keyboard/mouse deck from the cat torso so hover-transparent(includeKeyboard=false)
+    /// only fades on actual cat head/body hover.
+    static int hitTestPluginHoverZone(Pt p, const CatPhysics& physics, const SkinSpec& skin) {
+        if (skin.renderStyle == SkinRenderStyle::Douni || skin.renderStyle == SkinRenderStyle::Beagle) {
+            float loaf = std::clamp(physics.douniLoafBlend.value, 0.0f, 1.0f);
+            float loafS = loaf * loaf * (3.0f - 2.0f * loaf);
+            float scruff = std::clamp(physics.scruffDrag.value, 0.0f, 1.0f);
+            if (scruff > 0.25f) {
+                return std::hypot((p.x - 178.0f) / 118.0f, (p.y - 165.0f) / 96.0f) <= 1.0f ? 2 : 0;
+            }
+            float hx = 248.0f + (162.0f - 248.0f) * loafS;
+            float hy = 124.0f + (188.0f - 124.0f) * loafS;
+            float hrx = 76.0f + (92.0f - 76.0f) * loafS;
+            if (std::hypot((p.x - hx) / hrx, (p.y - hy) / 56.0f) <= 1.0f) return 1;
+            if (loafS > 0.55f) {
+                return std::hypot((p.x - 196.0f) / 118.0f, (p.y - 196.0f) / 68.0f) <= 1.0f ? 2 : 0;
+            }
+            if (p.x >= 24.0f && p.x <= 336.0f && p.y >= 120.0f && p.y <= 278.0f) {
+                if (p.y >= 198.0f && p.x < 168.0f) return p.x < 96.0f ? 4 : 3;
+                return 2;
+            }
+            return 0;
+        }
+        const SkinShape& shape = skin.shape;
+        float cx = CatPhysics::SeatAnchor.x + physics.bodyShiftX.value;
+        float breath = std::sin(physics.time * 2.1f) * 1.6f;
+        Pt headCenter = { cx + physics.bodyTilt.value * 36.0f + physics.headYaw.value * kurorig::HeadShiftPerYaw,
+                          126.0f + buildOf(skin).headLift + physics.headOffsetY.value + physics.headPitch.value * 4.8f + breath * 1.1f };
+        bool dazed = isDazed(skin);
+        float hdx = (p.x - headCenter.x) / ((dazed ? 47.0f : 44.0f) * shape.headScale * shape.cheekFullness);
+        float hdy = (p.y - headCenter.y - (dazed ? 3.0f : 0.0f)) / ((dazed ? 40.0f : 38.0f) * shape.headScale);
+        if (hdx * hdx + hdy * hdy <= 1.0f) return 1;
+        if (p.x >= 58.0f && p.x <= 294.0f && p.y >= 232.0f && p.y <= 296.0f) {
+            return p.x < 118.0f ? 4 : 3;
+        }
+        float bdx = (p.x - cx) / (58.0f * shape.bodyWidth);
+        float bdy = (p.y - 196.0f) / 56.0f;
+        if (bdx * bdx + bdy * bdy <= 1.0f) return 2;
+        if (skin.supportsGamepad() && physics.holdsGamepad()) {
+            float y = p.y - physics.gamepad.boardY(physics.time);
+            if (std::fabs(p.x - cx) <= kurorig::GamepadHitHalfWidth && y >= kurorig::GamepadHitTop && y <= kurorig::GamepadHitBottom) return 3;
+        }
+        return 0;
+    }
+
     /// Maps a point in unflipped 360x320 canvas coordinates into cat-local coordinates
     /// by inverting the canvas rotation (+ anti-clipping fitScale) and optional horizontal flip.
     static Pt canvasPointToCatSpace(Pt p, bool flipped, float rotationDeg) {
@@ -576,12 +622,12 @@ public:
             drawEarsLayer(g, headCenter, physics, skin, true);
             drawUnifiedSilhouette(g, seatX, seatY, headCenter, breath, physics, skin, true);
             if (holdingGamepad) {
-                drawFrontPaws(g, seatX, seatY, breath, physics, skin, true);
+                drawFrontPaws(g, seatX, seatY, breath, physics, skin, true, &headCenter);
             } else {
                 if (physics.hindFootActive.value > 0.03f) {
                     drawHindFoot(g, seatX, seatY, physics, skin, true);
                 }
-                drawFrontPaws(g, seatX, seatY, breath, physics, skin, true);
+                drawFrontPaws(g, seatX, seatY, breath, physics, skin, true, &headCenter);
             }
         }
         // 3. Tail (behind body unless 4-key tail typing or curled up asleep, or root-tucked split)
@@ -636,6 +682,11 @@ public:
         if (!skin.decorations.empty()) {
             drawDecorations(g, seatX, seatY, headCenter, physics, skin, nullptr, nullptr,
                             anchorBit(SkinAnchorPoint::Face) | anchorBit(SkinAnchorPoint::HeadTop));
+        }
+
+        // 8b2. Unified 2-forepaw overlay pass when privacy-cover / shy-peek plugin pose is active
+        if (physics.pluginFrontPawCoverProgress > 0.001f && !holdingGamepad) {
+            drawFrontPaws(g, seatX, seatY, breath, physics, skin, false, &headCenter, true);
         }
 
         // 8c. Auto-worn 2.5D headphones & floating music notes when listening to music/media
@@ -3454,6 +3505,19 @@ private:
             return;
         }
 
+        // Mode 1c: Plugin privacy eye cover / shy peek (left eye closed while right eye peeks)
+        bool fullPawCover = (physics.pluginPrivacyStyle == 1 && physics.pluginFrontPawCoverProgress >= 0.72f);
+        bool peekClosedLeft = (physics.pluginPrivacyCover && physics.pluginPrivacyStyle == 2 && isLeft);
+        if (fullPawCover || peekClosedLeft) {
+            GraphicsPath sp;
+            addQuadBezier(sp, {-10.5f, 0.8f}, {0.0f, 4.8f}, {10.5f, 0.8f});
+            Pen p(closedLidCol, 2.4f);
+            p.SetStartCap(LineCapRound); p.SetEndCap(LineCapRound);
+            g.DrawPath(&p, &sp);
+            g.Restore(st);
+            return;
+        }
+
         // Mode 2: Blissful half-squint glowing slits (petting body!)
         if (physics.isBlissfulSquint()) {
             GraphicsPath sp;
@@ -3997,7 +4061,56 @@ private:
 
     // MARK: - Front Paws
 
-    static void drawFrontPaws(Gdiplus::Graphics& g, float seatX, float seatY, float breath, const CatPhysics& physics, const SkinSpec& skin, bool outlineOnly = false) {
+    static void drawRaisedForearmOutline(Gdiplus::Graphics& g, Pt start, Pt control, Pt end, float startW, float endW,
+                                         bool isLeft, const SkinSpec& skin, float coverT, float headScale) {
+        using namespace Gdiplus;
+        const int steps = 16;
+        PointF leftEdge[steps + 1];
+        PointF rightEdge[steps + 1];
+        for (int i = 0; i <= steps; ++i) {
+            float u = (float)i / (float)steps;
+            Pt p = quadPoint(start, control, end, u);
+            Pt tan = quadTangent(start, control, end, u);
+            float len = std::max(0.001f, std::hypot(tan.x, tan.y));
+            float nx = -tan.y / len, ny = tan.x / len;
+            float hw = (startW + (endW - startW) * u) * 0.5f;
+            leftEdge[i] = PointF(p.x + nx * hw, p.y + ny * hw);
+            rightEdge[i] = PointF(p.x - nx * hw, p.y - ny * hw);
+        }
+        float pawRx = endW * 0.56f;
+        float pawRy = pawRx * 0.86f;
+        float hs = std::max(0.5f, headScale);
+        bool blackRim = isClassicBlackRim(skin);
+        Color edgeCol = blackRim
+            ? Color(184, 255, 255, 255)
+            : Color(byteOf(skin.colorpoint() ? 0.86f : 0.94f), byteOf(skin.palette.crease.r), byteOf(skin.palette.crease.g), byteOf(skin.palette.crease.b));
+        Pen pen(edgeCol, 1.45f);
+        pen.SetStartCap(LineCapRound);
+        pen.SetEndCap(LineCapRound);
+        pen.SetLineJoin(LineJoinRound);
+        g.DrawLines(&pen, leftEdge + 2, steps - 1);
+        g.DrawLines(&pen, rightEdge + 3, steps - 2);
+
+        float startDeg = isLeft ? -165.6f : -140.4f;
+        float sweepDeg = isLeft ? 205.2f : 154.8f;
+        g.DrawArc(&pen, end.x - pawRx, end.y - pawRy, pawRx * 2.0f, pawRy * 2.0f, startDeg, sweepDeg);
+
+        if (coverT > 0.45f) {
+            float toeAlpha = std::clamp((coverT - 0.45f) / 0.55f, 0.0f, 1.0f);
+            Color toeCol = blackRim
+                ? Color((BYTE)std::round(255.0f * 0.56f * toeAlpha), 255, 255, 255)
+                : Color(byteOf(0.76f * toeAlpha), byteOf(skin.palette.crease.r), byteOf(skin.palette.crease.g), byteOf(skin.palette.crease.b));
+            Pen tpen(toeCol, 1.25f);
+            tpen.SetStartCap(LineCapRound);
+            tpen.SetEndCap(LineCapRound);
+            float sgn = isLeft ? -1.0f : 1.0f;
+            g.DrawLine(&tpen, end.x - 3.6f * hs, end.y - 6.8f * hs, end.x - 2.8f * hs - sgn * 0.6f, end.y - 2.0f * hs);
+            g.DrawLine(&tpen, end.x + 3.4f * hs, end.y - 6.6f * hs, end.x + 2.6f * hs - sgn * 0.6f, end.y - 1.8f * hs);
+        }
+    }
+
+    static void drawFrontPaws(Gdiplus::Graphics& g, float seatX, float seatY, float breath, const CatPhysics& physics, const SkinSpec& skin,
+                              bool outlineOnly = false, const Pt* headCenterPtr = nullptr, bool overlayPass = false) {
         Pt lPos = physics.leftPaw.point();
         Pt rPos = physics.rightPaw.point();
         const bool gamepad = skin.supportsGamepad() && physics.holdsGamepad();
@@ -4029,8 +4142,8 @@ private:
         float tiltChinDrop = std::fabs(std::sin(physics.headTilt.value)) * 20.0f * skin.shape.cheekFullness * skin.shape.headScale
                            + std::max(0.0f, skin.shape.headScale - 1.0f) * 32.0f;
         float faceClearance = (approved ? 52.0f : 51.0f) + tiltChinDrop;
-        float headBottom = 126.0f + headLift + lieS * 60.0f + physics.headOffsetY.value + physics.headPitch.value * 4.8f
-                         + breath * 1.1f + faceClearance;
+        float headY = 126.0f + headLift + lieS * 60.0f + physics.headOffsetY.value + physics.headPitch.value * 4.8f + breath * 1.1f;
+        float headBottom = headY + faceClearance;
         float idleAlpha = 1.0f - smoothstep(0.48f, 0.78f, lieS);
         auto shoulder = [&](float x) -> Pt {
             float sy=physics.bodySquash.value*(1.0f-lieS*0.42f), sx=(1+(1-physics.bodySquash.value)*0.55f)*(1.0f+lieS*0.03f);
@@ -4044,6 +4157,46 @@ private:
         float idleBotX = bd.idleBotX * bw * armSp - lieS * 4.5f;
         float idleBotY = std::max(std::max(leftIdleTop.y, rightIdleTop.y) + 14.0f, (seatY + 12.0f + (armLen - 1.0f) * 16.0f) + lieS * 12.0f);
         float elbowFlare = (armLen - 1.0f) * 18.0f;
+
+        // Unified 2-forepaw solver for plugin privacy-cover / shy-peek (never 4 paws!)
+        float coverP = std::clamp(physics.pluginFrontPawCoverProgress, 0.0f, 1.0f);
+        if (coverP > 0.001f && !gamepad) {
+            if (!outlineOnly && !overlayPass) return;
+            float t = coverP * coverP * (3.0f - 2.0f * coverP);
+            float hs = skin.shape.headScale;
+            Pt hc = headCenterPtr ? *headCenterPtr : Pt{
+                seatX + physics.bodyTilt.value * 36.0f + physics.headYaw.value * kurorig::HeadShiftPerYaw - lieS * 4.0f,
+                headY
+            };
+            float yawRad = physics.headYaw.value * kurorig::YawPerUnit;
+            float pitchRad = physics.headPitch.value * kurorig::PitchPerUnit;
+            float headCos = std::cos(physics.headTilt.value), headSin = std::sin(physics.headTilt.value);
+            auto toHeadWorld = [&](float hx, float hy, float hz) -> Pt {
+                Pt p = projectHead3D(hx, hy, hz, yawRad, pitchRad);
+                float sxH = p.x * hs, syH = p.y * hs;
+                return { hc.x + sxH * headCos - syH * headSin, hc.y + sxH * headSin + syH * headCos };
+            };
+            bool isPeek = (physics.pluginPrivacyStyle == 2);
+            Pt lEyeGoal = toHeadWorld(-16.8f, -1.8f, 27.5f);
+            Pt rEyeGoal = isPeek ? toHeadWorld(21.5f, 16.5f, 27.5f) : toHeadWorld(16.8f, -1.8f, 27.5f);
+            Pt lStart = { seatX - idleBotX, idleBotY };
+            Pt rStart = { seatX + idleBotX, idleBotY };
+            float arc = std::sin(t * 3.14159265f) * 13.5f;
+            Pt lCur = { lStart.x + (lEyeGoal.x - lStart.x) * t - arc, lStart.y + (lEyeGoal.y - lStart.y) * t };
+            Pt rCur = { rStart.x + (rEyeGoal.x - rStart.x) * t + arc, rStart.y + (rEyeGoal.y - rStart.y) * t };
+            Pt lMid = { (leftShoulder.x + lCur.x) * 0.5f - (11.0f + 7.0f * t) - elbowFlare * 0.45f, (leftShoulder.y + lCur.y) * 0.5f + 8.0f * t };
+            Pt rMid = { (rightShoulder.x + rCur.x) * 0.5f + (11.0f + 7.0f * t) + elbowFlare * 0.45f, (rightShoulder.y + rCur.y) * 0.5f + 8.0f * t };
+            float targetCoverW = std::max(limbEndW * 1.76f, 25.2f * hs);
+            float endW = limbEndW + (targetCoverW - limbEndW) * t;
+            drawLimb(g, leftShoulder, lMid, lCur, limbStartW, endW, false, 0.86f, skin, true, outlineOnly);
+            drawLimb(g, rightShoulder, rMid, rCur, limbStartW, endW, true, 0.86f, skin, true, outlineOnly);
+            if (!outlineOnly) {
+                drawRaisedForearmOutline(g, leftShoulder, lMid, lCur, limbStartW, endW, true, skin, t, hs);
+                drawRaisedForearmOutline(g, rightShoulder, rMid, rCur, limbStartW, endW, false, skin, t, hs);
+            }
+            return;
+        }
+        if (overlayPass) return;
 
         if (gamepad ? physics.gamepad.leftLift < 0.055f : (lDist < 6.0f && !physics.leftPawOnMouse && !physics.leftPawTyping)) {
             if (lieS < 0.78f) {

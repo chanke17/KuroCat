@@ -915,6 +915,23 @@ final class CatPhysics {
     var kbSparkTimer: CGFloat = 0
     var kbSparkKey: PhysicalKey? = nil
 
+    // Controlled visual state overrides driven by installed `.kuroplugin` v1 plugins (all default to inactive/neutral).
+    var pluginOpacityTarget: CGFloat = 1.0
+    var pluginOpacityTransitionMs: CGFloat = 220.0
+    var pluginOpacity: CGFloat = 1.0
+    var pluginPrivacyCover = false
+    /// 0 = none, 1 = paws (both paws cover eyes), 2 = peek (left paw covers left eye, right peeks), 3 = closedEyes
+    var pluginPrivacyStyle: Int = 0
+    var pluginFrontPawCoverProgress: CGFloat = 0.0
+    var pluginEarFold: CGFloat = 0.0
+    /// 0 = normal, 1 = focused, 2 = happy, 3 = excited
+    var pluginMood: Int = 0
+
+    func triggerPluginBounce() {
+        headOffsetY.velocity -= 130
+        bodySquash.velocity += 2.0
+    }
+
     var passwordFieldFocused = false {
         didSet {
             if passwordFieldFocused && !oldValue {
@@ -929,14 +946,18 @@ final class CatPhysics {
     var effectiveEyeClosure: CGFloat {
         let petClose = max(petHeadIntensity * 1.0, petBodyIntensity * 0.62)
         let sleepClose = max(sleepiness * 0.92, yawnAmount * 0.96)
-        return passwordFieldFocused ? 1 : min(1.0, max(blinkProgress, max(petClose, sleepClose)))
+        let privacyClose = (passwordFieldFocused && !(pluginPrivacyCover && pluginPrivacyStyle == 2))
+            || (pluginPrivacyCover && pluginPrivacyStyle == 3)
+        return privacyClose ? 1 : min(1.0, max(blinkProgress, max(petClose, sleepClose)))
     }
 
     var breathingOffset: CGFloat { sin(time * 2.1) * 1.6 }
 
     /// True when eyes should draw the signature glowing lime horizontal closed-eye lines
     var isHappyClosedEyes: Bool {
-        passwordFieldFocused || petHeadIntensity > 0.45
+        let pwClose = passwordFieldFocused && !(pluginPrivacyCover && pluginPrivacyStyle == 2)
+        let happyMood = pluginMood == 2 && sleepiness < 0.45 && angerIntensity.value < 0.15 && dizzyIntensity.value < 0.15
+        return pwClose || (pluginPrivacyCover && pluginPrivacyStyle == 3) || petHeadIntensity > 0.45 || happyMood
     }
 
     var isBlissfulSquint: Bool {
@@ -1823,9 +1844,33 @@ final class CatPhysics {
             ? lie * lie * (3.0 - 2.0 * lie) : 0
         headOffsetY.target = ((leftPawTyping || rightPawTyping) ? 3.5 : (sleepiness * 5.0 * (1.0 - classicSleepBlend) + hunt * 10.5))
             - scruff * 10.0
-        earFold.target = max(petHeadIntensity * 0.7, petBodyIntensity * 0.45) + sleepiness * 0.25 * (1.0 - classicSleepBlend) - hunt * 0.18
+        earFold.target = max(max(petHeadIntensity * 0.7, petBodyIntensity * 0.45), pluginEarFold) + sleepiness * 0.25 * (1.0 - classicSleepBlend) - hunt * 0.18
             + scruff * 0.35 + anger * 0.45 + dizzy * 0.35
         earTwitch.target = 0
+
+        // Smooth plugin controlled visual states (zero-cost when inactive)
+        let wantCoverPaws = pluginPrivacyCover && (pluginPrivacyStyle == 1 || pluginPrivacyStyle == 2)
+        let coverTarget: CGFloat = wantCoverPaws ? 1.0 : 0.0
+        if pluginFrontPawCoverProgress != coverTarget {
+            pluginFrontPawCoverProgress += (coverTarget - pluginFrontPawCoverProgress) * min(1.0, dt * 8.5)
+            if abs(pluginFrontPawCoverProgress - coverTarget) < 0.004 {
+                pluginFrontPawCoverProgress = coverTarget
+            }
+        }
+        let opTarget = max(0.12, min(1.0, pluginOpacityTarget))
+        if pluginOpacity != opTarget {
+            let opTau = max(0.03, pluginOpacityTransitionMs / 1000.0)
+            pluginOpacity += (opTarget - pluginOpacity) * min(1.0, dt / (opTau * 0.45))
+            if abs(pluginOpacity - opTarget) < 0.004 {
+                pluginOpacity = opTarget
+            }
+        }
+        if pluginMood == 1 || pluginMood == 3 {
+            let moodHunt: CGFloat = (pluginMood == 3) ? 0.68 : 0.28
+            if huntIntensity.target < moodHunt && sleepiness < 0.45 && anger < 0.15 {
+                huntIntensity.target = moodHunt
+            }
+        }
 
         bodyShiftX.step(dt: dt, stiffness: 140, damping: 18)
         bodyTilt.step(dt: dt, stiffness: 140, damping: 18)
