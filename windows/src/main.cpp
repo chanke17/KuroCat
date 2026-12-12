@@ -62,6 +62,8 @@ __CRT_UUID_DECL(IAudioMeterInformation, 0xc02216f6, 0x8c67, 0x4b5b,
 #include "KeySoundPlayer.hpp"
 #include "PasswordFocus.hpp"
 #include "../../shared/MusicPlayers.hpp"
+#include "../../shared/PluginRuntime.hpp"
+#include "PluginOverlay.hpp"
 #include "Smtc.hpp"
 
 #ifndef AUDCLNT_S_NO_SINGLE_PROCESS
@@ -139,8 +141,13 @@ enum MenuCmd : UINT {
     CMD_OPEN_WEBSITE,
     CMD_OPEN_SETTINGS,
     CMD_BATCH_DELETE_SKINS,
+    CMD_PLUGIN_IMPORT,
+    CMD_PLUGIN_OPEN_FOLDER,
+    CMD_PLUGIN_OPEN_MARKET,
     CMD_SKIN_SELECT_BASE = 4000,  // + index into AppState::skins.skins
     CMD_SKIN_DELETE_BASE = 5000,
+    CMD_PLUGIN_TOGGLE_BASE = 6000,
+    CMD_PLUGIN_DELETE_BASE = 7000,
     CMD_SKIN_RENAME_BASE = 8000,
     CMD_SKIN_RANGE = 900
 };
@@ -210,6 +217,10 @@ struct RenderedPoseSnapshot {
     int sparkleCount = 0, zzzCount = 0, noteCount = 0;
     int music100 = 0, musicPhase20 = 0, marquee20 = 0;
     int skinSwapMs = -1;
+    int pluginOpacity100 = 100;
+    int pluginCover100 = 0;
+    int pluginMood = 0;
+    int pluginOverlayTick = 0;
 
     bool operator==(const RenderedPoseSnapshot& o) const {
         return w == o.w && h == o.h &&
@@ -231,7 +242,9 @@ struct RenderedPoseSnapshot {
                tail10 == o.tail10 && purr100 == o.purr100 && happy100 == o.happy100 &&
                sparkleCount == o.sparkleCount && zzzCount == o.zzzCount && noteCount == o.noteCount &&
                music100 == o.music100 && musicPhase20 == o.musicPhase20 && marquee20 == o.marquee20 &&
-               skinSwapMs == o.skinSwapMs;
+               skinSwapMs == o.skinSwapMs &&
+               pluginOpacity100 == o.pluginOpacity100 && pluginCover100 == o.pluginCover100 &&
+               pluginMood == o.pluginMood && pluginOverlayTick == o.pluginOverlayTick;
     }
 };
 
@@ -254,6 +267,11 @@ struct AppState {
     bool gamepadDeferred = false;
     SkinLibrary skins;
     KeyboardSkinLibrary kbLibrary;
+    kuro_plugin::PluginLibrary plugins;
+    kuro_plugin::PluginRuntime pluginRuntime;
+    double lastPluginAppCheck = 0.0;
+    std::string lastPluginSkinId;
+    std::string lastPluginSkinName;
     HWND dressingRoom = nullptr;    // 「换装间」 import window (nullptr when closed)
     std::wstring dressingStatusText;  // status line of 换装间; kind 0 neutral, 1 success, 2 error
     int dressingStatusKind = 0;
@@ -1948,6 +1966,76 @@ bool hasExtensionIgnoreCase(const std::wstring& path, const wchar_t* targetExt) 
     return _wcsicmp(path.c_str() + dot + 1, targetExt) == 0;
 }
 
+void importPluginFile(AppState& app, const std::wstring& path) {
+    std::string idOut, err;
+    if (!app.plugins.importFileWide(path, idOut, err, true)) {
+        MessageBoxW(app.hwnd, utf8ToWide(err).c_str(),
+                    pickLang(app.settings.language, L"导入插件失败", L"Plugin Import Failed", L"Ошибка импорта плагина"),
+                    MB_OK | MB_ICONWARNING);
+        return;
+    }
+    app.pluginRuntime.syncWithLibrary(app.plugins);
+    app.forceRedraw = true;
+    const auto* inst = app.plugins.find(idOut);
+    std::wstring pname = inst ? utf8ToWide(inst->spec.manifest.localizedName(app.settings.language)) : utf8ToWide(idOut);
+    if (!kuro_plugin::PluginRuntime::isNativelySupported(idOut)) {
+        std::wstring note = pname + L"\n\n" + pickLang(app.settings.language,
+            L"已保存至本地插件库。Windows 端原生加速官方插件；自定义 HTML 浮层目前在 macOS 上完整运行。",
+            L"Saved to your local plugins folder. Windows natively runs official plugins; custom HTML overlays currently run on macOS.",
+            L"Сохранено в локальной папке плагинов. Windows нативно запускает официальные плагины; пользовательские HTML-оверлеи сейчас доступны на macOS.");
+        MessageBoxW(app.hwnd, note.c_str(),
+                    pickLang(app.settings.language, L"KuroCat 插件", L"KuroCat Plugins", L"Плагины KuroCat"),
+                    MB_OK | MB_ICONINFORMATION);
+    }
+}
+
+void choosePluginFile(AppState& app) {
+    typedef BOOL (WINAPI *GetOpenFileNameFn)(LPOPENFILENAMEW);
+    HMODULE dlg = LoadLibraryW(L"comdlg32.dll");
+    auto getOpen = dlg ? (GetOpenFileNameFn)(void*)GetProcAddress(dlg, "GetOpenFileNameW") : nullptr;
+    if (!getOpen) {
+        if (dlg) FreeLibrary(dlg);
+        return;
+    }
+    wchar_t file[MAX_PATH * 4] = {0};
+    OPENFILENAMEW ofn = {};
+    ofn.lStructSize = sizeof(ofn);
+    ofn.hwndOwner = app.hwnd;
+    ofn.lpstrFilter = pickLang(app.settings.language,
+        L"KuroCat 插件 (*.kuroplugin)\0*.kuroplugin\0所有文件 (*.*)\0*.*\0",
+        L"KuroCat Plugin (*.kuroplugin)\0*.kuroplugin\0All Files (*.*)\0*.*\0",
+        L"Плагин KuroCat (*.kuroplugin)\0*.kuroplugin\0Все файлы (*.*)\0*.*\0");
+    ofn.lpstrFile = file;
+    ofn.nMaxFile = (DWORD)(sizeof(file) / sizeof(file[0]));
+    ofn.lpstrTitle = pickLang(app.settings.language, L"选择 .kuroplugin 插件文件", L"Choose a .kuroplugin File", L"Выберите файл плагина .kuroplugin");
+    ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_HIDEREADONLY | OFN_EXPLORER;
+    BOOL ok = getOpen(&ofn);
+    FreeLibrary(dlg);
+    if (ok) importPluginFile(app, file);
+}
+
+std::string queryForegroundProcessNameWin() {
+    HWND fg = GetForegroundWindow();
+    if (!fg) return {};
+    DWORD pid = 0;
+    GetWindowThreadProcessId(fg, &pid);
+    if (!pid || pid == GetCurrentProcessId()) return {};
+    HANDLE hProc = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!hProc) return {};
+    wchar_t path[MAX_PATH] = {0};
+    DWORD len = MAX_PATH;
+    std::string out;
+    if (QueryFullProcessImageNameW(hProc, 0, path, &len) && len > 0) {
+        std::wstring ws(path, len);
+        size_t sep = ws.find_last_of(L"\\/");
+        if (sep != std::wstring::npos) ws = ws.substr(sep + 1);
+        if (ws.size() > 4 && _wcsicmp(ws.c_str() + ws.size() - 4, L".exe") == 0) ws.resize(ws.size() - 4);
+        out = wideToUtf8(ws);
+    }
+    CloseHandle(hProc);
+    return out;
+}
+
 void importDroppedFiles(AppState& app, HDROP drop) {
     UINT count = DragQueryFileW(drop, 0xFFFFFFFF, nullptr, 0);
     std::vector<std::wstring> files;
@@ -1960,7 +2048,9 @@ void importDroppedFiles(AppState& app, HDROP drop) {
     }
     DragFinish(drop);
     for (const auto& f : files) {
-        if (KeyboardSkinLibrary::looksLikeKeyboardFile(f)) {
+        if (hasExtensionIgnoreCase(f, L"kuroplugin")) {
+            importPluginFile(app, f);
+        } else if (KeyboardSkinLibrary::looksLikeKeyboardFile(f)) {
             importKeyboardSkinFile(app, f);
         } else if (hasExtensionIgnoreCase(f, L"kurocat")) {
             importSkinFile(app, f);
@@ -5662,6 +5752,35 @@ void showContextMenu(AppState& app, POINT screenPt) {
     AppendMenuW(coatMenu, MF_STRING, CMD_IMPORT_SKIN, tr(L"\u5BFC\u5165\u76AE\u80A4 / \u6362\u88C5\u95F4\u2026", L"Import Skin / Wardrobe...", L"Импорт скина / гардероб..."));
     AppendMenuW(menu, MF_POPUP, (UINT_PTR)coatMenu, tr(L"\u732B\u54AA\u76AE\u80A4 \U0001F431", L"Cat Skin \U0001F431", L"Скин кота \U0001F431"));
 
+    // Minimalist Plugins (.kuroplugin v1) submenu
+    HMENU pluginMenu = CreatePopupMenu();
+    size_t listedPlugins = std::min<size_t>(app.plugins.plugins.size(), CMD_SKIN_RANGE);
+    for (size_t i = 0; i < listedPlugins; ++i) {
+        const auto& p = app.plugins.plugins[i];
+        std::wstring label = utf8ToWide(p.spec.manifest.localizedName(app.settings.language));
+        AppendMenuW(pluginMenu, MF_STRING | (p.enabled ? MF_CHECKED : 0),
+                    CMD_PLUGIN_TOGGLE_BASE + (UINT)i, label.c_str());
+    }
+    if (listedPlugins > 0) {
+        AppendMenuW(pluginMenu, MF_SEPARATOR, 0, nullptr);
+        HMENU delPluginMenu = CreatePopupMenu();
+        for (size_t i = 0; i < listedPlugins; ++i) {
+            std::wstring label = L"\U0001F5D1 " + utf8ToWide(app.plugins.plugins[i].spec.manifest.localizedName(app.settings.language));
+            AppendMenuW(delPluginMenu, MF_STRING, CMD_PLUGIN_DELETE_BASE + (UINT)i, label.c_str());
+        }
+        AppendMenuW(pluginMenu, MF_POPUP, (UINT_PTR)delPluginMenu,
+                    tr(L"\U0001F5D1 删除插件…", L"\U0001F5D1 Delete Plugin...", L"\U0001F5D1 Удалить плагин..."));
+        AppendMenuW(pluginMenu, MF_SEPARATOR, 0, nullptr);
+    }
+    AppendMenuW(pluginMenu, MF_STRING, CMD_PLUGIN_IMPORT,
+                tr(L"导入插件 (.kuroplugin)…", L"Import Plugin (.kuroplugin)...", L"Импорт плагина (.kuroplugin)..."));
+    AppendMenuW(pluginMenu, MF_STRING, CMD_PLUGIN_OPEN_FOLDER,
+                tr(L"打开插件目录", L"Open Plugins Folder", L"Открыть папку плагинов"));
+    AppendMenuW(pluginMenu, MF_STRING, CMD_PLUGIN_OPEN_MARKET,
+                tr(L"浏览插件市场…", L"Browse Plugin Market...", L"Открыть магазин плагинов..."));
+    AppendMenuW(menu, MF_POPUP, (UINT_PTR)pluginMenu,
+                tr(L"插件 \U0001F9E9", L"Plugins \U0001F9E9", L"Плагины \U0001F9E9"));
+
     // Skin Workshop (Create custom skins) right on the top-level menu
     AppendMenuW(menu, MF_STRING, CMD_OPEN_WORKSHOP,
         tr(L"\U0001F3A8 \u76AE\u80A4\u5DE5\u574A\uFF08\u5236\u4F5C\u76AE\u80A4\uFF09\u2026",
@@ -5834,6 +5953,16 @@ void showContextMenu(AppState& app, POINT screenPt) {
         case CMD_BATCH_DELETE_SKINS:
             confirmBatchDeleteSkins(app);
             break;
+        case CMD_PLUGIN_IMPORT:
+            choosePluginFile(app);
+            break;
+        case CMD_PLUGIN_OPEN_FOLDER:
+            app.plugins.ensureDirectory();
+            ShellExecuteW(nullptr, L"open", app.plugins.directoryWide().c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+            break;
+        case CMD_PLUGIN_OPEN_MARKET:
+            ShellExecuteW(nullptr, L"open", L"https://workshop.kurocat.cc/#plugins", nullptr, nullptr, SW_SHOWNORMAL);
+            break;
         case CMD_QUIT:
             quitApp(app);
             break;
@@ -5846,6 +5975,16 @@ void showContextMenu(AppState& app, POINT screenPt) {
                 confirmDeleteSkin(app, app.skins.skins[cmd - CMD_SKIN_DELETE_BASE].id);
             } else if (cmd >= CMD_SKIN_RENAME_BASE && cmd < CMD_SKIN_RENAME_BASE + CMD_SKIN_RANGE && cmd - CMD_SKIN_RENAME_BASE < app.skins.skins.size()) {
                 promptRenameSkin(app, app.skins.skins[cmd - CMD_SKIN_RENAME_BASE].id);
+            } else if (cmd >= CMD_PLUGIN_TOGGLE_BASE && cmd < CMD_PLUGIN_TOGGLE_BASE + CMD_SKIN_RANGE && cmd - CMD_PLUGIN_TOGGLE_BASE < app.plugins.plugins.size()) {
+                const auto& p = app.plugins.plugins[cmd - CMD_PLUGIN_TOGGLE_BASE];
+                app.plugins.setEnabled(p.spec.manifest.id, !p.enabled);
+                app.pluginRuntime.syncWithLibrary(app.plugins);
+                app.forceRedraw = true;
+            } else if (cmd >= CMD_PLUGIN_DELETE_BASE && cmd < CMD_PLUGIN_DELETE_BASE + CMD_SKIN_RANGE && cmd - CMD_PLUGIN_DELETE_BASE < app.plugins.plugins.size()) {
+                std::string pid = app.plugins.plugins[cmd - CMD_PLUGIN_DELETE_BASE].spec.manifest.id;
+                app.plugins.remove(pid);
+                app.pluginRuntime.syncWithLibrary(app.plugins);
+                app.forceRedraw = true;
             }
             break;
     }
@@ -6028,6 +6167,40 @@ void tickAndRender(AppState& app) {
     bool isClassicBuiltIn = (curSkin.id == "builtin:0" || curSkin.id == "builtin:1" || curSkin.id == "builtin:2" || curSkin.id == "builtin:3");
     updateGamepad(app,now,dt,curSkin.supportsGamepad());
     app.physics.setPasswordFieldFocused(app.passwordFocus.isPassword());
+    if (app.pluginRuntime.hasActivePlugins()) {
+        app.pluginRuntime.onPasswordFocus(app.physics.passwordFieldFocused);
+        if (app.pluginRuntime.needsCapsPolling()) {
+            app.pluginRuntime.onCapsLock((GetKeyState(VK_CAPITAL) & 1) != 0);
+        }
+        if (curSkin.id != app.lastPluginSkinId) {
+            if (!app.lastPluginSkinId.empty()) {
+                app.pluginRuntime.onSkinSwap(now, app.lastPluginSkinName, curSkin.name);
+            }
+            app.lastPluginSkinId = curSkin.id;
+            app.lastPluginSkinName = curSkin.name;
+        }
+        if (app.pluginRuntime.needsAppFocusPolling() && now - app.lastPluginAppCheck >= 0.45) {
+            app.lastPluginAppCheck = now;
+            std::string procName = queryForegroundProcessNameWin();
+            if (!procName.empty()) app.pluginRuntime.onAppFocus(now, procName);
+        }
+        app.pluginRuntime.tick(now, dt);
+        const auto& pv = app.pluginRuntime.visual();
+        app.physics.pluginOpacity = pv.opacity;
+        app.physics.pluginPrivacyCover = pv.privacyCover;
+        app.physics.pluginPrivacyStyle = (int)pv.privacyStyle;
+        app.physics.pluginEarFold = pv.earFold;
+        app.physics.pluginMood = (int)pv.mood;
+        if (pv.bounceTriggered) app.physics.triggerPluginBounce();
+    } else {
+        app.physics.pluginOpacity = 1.0f;
+        app.physics.pluginPrivacyCover = false;
+        app.physics.pluginPrivacyStyle = 0;
+        app.physics.pluginEarFold = 0.0f;
+        app.physics.pluginMood = 0;
+        app.lastPluginSkinId = curSkin.id;
+        app.lastPluginSkinName = curSkin.name;
+    }
     RECT gazeRect = wr;
     if (app.settings.obsCaptureMode == 1 && app.settings.obsHideDesktop) {
         int x = app.settings.posX, y = app.settings.posY;
@@ -6081,6 +6254,11 @@ void tickAndRender(AppState& app) {
                 Pt cp = CatRenderer::canvasPointToCatSpace(rawCp, app.settings.flipHorizontal, app.settings.rotationDeg);
                 CatHitZone zone = CatRenderer::hitTest(cp, app.physics, activeSkin(app));
                 app.physics.updateTailHover(&cp);
+                if (app.pluginRuntime.hasActivePlugins()) {
+                    bool hoverCat = (zone == CatHitZone::Head || zone == CatHitZone::Body);
+                    bool hoverAcc = (!hoverCat && cp.y >= 225.0f && cp.y <= 305.0f && cp.x >= 46.0f && cp.x <= 308.0f);
+                    app.pluginRuntime.onHover(now, hoverCat, hoverAcc);
+                }
                 if (zone == CatHitZone::Head) {
                     bool skipPetForHunt = ((curSkin.renderStyle == SkinRenderStyle::Douni || curSkin.renderStyle == SkinRenderStyle::Beagle) && app.physics.huntIntensity.value > 0.20f);
                     if (!skipPetForHunt && app.hasLastHover) {
@@ -6103,13 +6281,17 @@ void tickAndRender(AppState& app) {
                 // so window capture tools never skip or misread the solid green-screen window.
                 bool altHeld = (GetAsyncKeyState(VK_MENU) & 0x8000) != 0;
                 bool holdClickable = app.rButtonDown || app.pendingMenuAfterAlt;
-                bool clickThrough = !holdClickable && ((app.settings.fullClickThrough && !altHeld)
+                bool overInteractivePlugin = app.pluginRuntime.hitTestInteractive(rawCp.x, rawCp.y);
+                bool clickThrough = !holdClickable && !overInteractivePlugin && ((app.settings.fullClickThrough && !altHeld)
                                   || (app.settings.obsCaptureMode != 2 && zone == CatHitZone::None));
                 setClickThrough(app.hwnd, clickThrough);
             }
         } else {
             app.hasLastHover = false;
             app.physics.updateTailHover(nullptr);
+            if (app.pluginRuntime.hasActivePlugins()) {
+                app.pluginRuntime.onHover(now, false, false);
+            }
             bool altHeld = (GetAsyncKeyState(VK_MENU) & 0x8000) != 0;
             bool holdClickable = app.rButtonDown || app.pendingMenuAfterAlt;
             bool clickThrough = !holdClickable && ((app.settings.fullClickThrough && !altHeld) || (app.settings.obsCaptureMode != 2));
@@ -6181,6 +6363,11 @@ void tickAndRender(AppState& app) {
     curPose.musicPhase20 = (app.physics.musicIntensity > 0.01f) ? (int)std::lround(app.physics.musicPhase * 20.0f) : 0;
     curPose.marquee20 = app.settings.showsKeyboardMarquee() ? (int)std::lround(app.physics.marqueePhase * 20.0f) : 0;
     curPose.skinSwapMs = app.physics.isSkinSwapping() ? (int)std::lround(app.physics.skinSwap.elapsed() * 1000.0f) : -1;
+    curPose.pluginOpacity100 = (int)std::lround(app.physics.pluginOpacity * 100.0f);
+    curPose.pluginCover100 = (int)std::lround(app.physics.pluginFrontPawCoverProgress * 100.0f);
+    curPose.pluginMood = app.physics.pluginMood;
+    curPose.pluginOverlayTick = (app.pluginRuntime.hasActivePlugins() && app.pluginRuntime.overlay().hasAnyOverlay)
+        ? (int)std::lround(now * 20.0) : 0;
 
     if (!app.forceRedraw && curPose == app.lastRenderedPose) {
         return;
@@ -6199,6 +6386,19 @@ void tickAndRender(AppState& app) {
         g.ScaleTransform((float)w / CatPhysics::CanvasWidth, (float)h / CatPhysics::CanvasHeight);
         CatRenderer::draw(g, app.physics, app.settings, activeSkin(app), activeKeyboardSkin(app));
         g.Flush(Gdiplus::FlushIntentionSync);
+        // Apply hover-transparent plugin fade to cat pixels before drawing crisp plugin overlays on top
+        if (app.settings.obsCaptureMode != 2 && app.physics.pluginOpacity < 0.995f) {
+            unsigned aScale = (unsigned)std::clamp((int)std::lround(app.physics.pluginOpacity * 255.0f), 28, 255);
+            BYTE* px = static_cast<BYTE*>(app.dibBits);
+            size_t totalBytes = (size_t)w * (size_t)h * 4u;
+            for (size_t i = 0; i < totalBytes; ++i) {
+                px[i] = (BYTE)((px[i] * aScale + 127u) / 255u);
+            }
+        }
+        if (app.pluginRuntime.hasActivePlugins() && app.pluginRuntime.overlay().hasAnyOverlay) {
+            kuro_win_plugin_ui::drawOverlays(g, app.pluginRuntime.overlay());
+            g.Flush(Gdiplus::FlushIntentionSync);
+        }
     }
     if (app.settings.obsCaptureMode == 2) {
         InvalidateRect(app.hwnd, nullptr, FALSE);
@@ -6450,6 +6650,15 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                     }
                     if (hit < 0) {
                         app->settings.isEditMode = false;
+                        return 0;
+                    }
+                } else if (app->pluginRuntime.hasActivePlugins()) {
+                    Pt rawCp = {
+                        (float)(cur.x - wr.left) / (float)w * CatPhysics::CanvasWidth,
+                        (float)(cur.y - wr.top)  / (float)h * CatPhysics::CanvasHeight
+                    };
+                    if (app->pluginRuntime.handleClick(rawCp.x, rawCp.y)) {
+                        app->forceRedraw = true;
                         return 0;
                     }
                 }
@@ -7169,6 +7378,8 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int) {
     app.lastSavedPetSessions = app.physics.totalPetSessions;
     app.skins.reload();
     app.kbLibrary.reload();
+    app.plugins.reload();
+    app.pluginRuntime.syncWithLibrary(app.plugins);
     app.isElevated = isCurrentProcessElevated();
 
     // Manual launches can hand over to an elevated copy. If the user declines, carry on
@@ -7212,6 +7423,9 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int) {
         auto label = app.settings.showKeyBadges ? layoutKeyBadge(k, scanCode) : std::wstring{};
         app.physics.triggerKeyDown(k, app.settings, activeSkin(app).typingStyle == SkinTypingStyle::Douni,
                                    &app.input.activeKeys, label);
+        if (app.pluginRuntime.hasActivePlugins()) {
+            app.pluginRuntime.onTypingBeat(nowSeconds(), prefersViewerLeftPaw(k), false);
+        }
         app.keySound.keyDown(isWideKeySound(k));
     };
     app.input.onKeyUp = [&](PhysicalKey k) {

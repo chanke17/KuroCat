@@ -70,6 +70,10 @@ private struct RenderedPose {
     let hunt: CGFloat
     let tabletNib: CGPoint
     let tabletPress: CGFloat
+    let pluginOpacity: CGFloat
+    let pluginCoverProgress: CGFloat
+    let pluginPrivacyStyle: Int
+    let pluginMood: Int
     let toastActive: Bool
     let toastProgress: CGFloat
     let showPermissionPill: Bool
@@ -177,6 +181,10 @@ private struct RenderedPose {
         hunt = physics.huntIntensity.value
         tabletNib = physics.tabletNib.point
         tabletPress = physics.tabletPenPress.value
+        pluginOpacity = physics.pluginOpacity
+        pluginCoverProgress = physics.pluginFrontPawCoverProgress
+        pluginPrivacyStyle = physics.pluginPrivacyStyle
+        pluginMood = physics.pluginMood
         self.toastActive = toastActive
         self.toastProgress = toastProgress
         self.showPermissionPill = showPermissionPill
@@ -185,7 +193,10 @@ private struct RenderedPose {
 
     func foregroundDiffers(from previous: RenderedPose) -> Bool {
         if appearance.foreground != previous.appearance.foreground || hasEffects || previous.hasEffects
-            || pawOnMouse != previous.pawOnMouse || douniAccentBucket != previous.douniAccentBucket {
+            || pawOnMouse != previous.pawOnMouse || douniAccentBucket != previous.douniAccentBucket
+            || pluginPrivacyStyle != previous.pluginPrivacyStyle || pluginMood != previous.pluginMood
+            || abs(pluginOpacity - previous.pluginOpacity) > 0.004
+            || abs(pluginCoverProgress - previous.pluginCoverProgress) > 0.004 {
             return true
         }
         func distance(_ a: CGPoint, _ b: CGPoint) -> CGFloat { hypot(a.x - b.x, a.y - b.y) }
@@ -257,8 +268,10 @@ final class CatCanvasView: NSView {
     var onRequestPermission: (() -> Void)?
     var onRightClickMenu: ((NSEvent) -> Void)?
     var onUserInteraction: (() -> Void)?
-    /// A `.kurocat` dropped onto the cat is imported and worn right away.
+    /// A `.kurocat` / `.kurokb` / `.kuroplugin` dropped onto the cat is imported right away.
     var onDropSkinFiles: (([URL]) -> Void)?
+    var onPluginHover: ((Bool, String) -> Void)?
+    var onLayoutDidChange: (() -> Void)?
 
     /// Extra transparent space reserved above the cat canvas, so the hourly
     /// toast pill (60pt above the head) never gets clipped by the view bounds.
@@ -312,6 +325,11 @@ final class CatCanvasView: NSView {
         layerContentsRedrawPolicy = .onSetNeedsDisplay
     }
 
+    override func layout() {
+        super.layout()
+        onLayoutDidChange?()
+    }
+
     override func draw(_ dirtyRect: NSRect) {
         guard let ctx = NSGraphicsContext.current?.cgContext else { return }
         ctx.clear(bounds)
@@ -320,6 +338,11 @@ final class CatCanvasView: NSView {
         let scaleX = bounds.width / CatPhysics.canvasSize.width
         let scaleY = bounds.height / totalCanvasH
         ctx.saveGState()
+        let usePluginAlpha = physics.pluginOpacity < 0.995
+        if usePluginAlpha {
+            ctx.setAlpha(max(0.12, min(1.0, physics.pluginOpacity)))
+            ctx.beginTransparencyLayer(auxiliaryInfo: nil)
+        }
         ctx.scaleBy(x: scaleX, y: scaleY)
         // Shift the cat down, leaving transparent headroom above for the toast
         ctx.translateBy(x: 0, y: CatCanvasView.contentTopInset)
@@ -361,6 +384,7 @@ final class CatCanvasView: NSView {
                     drawToastPill(in: ctx, text: text, alpha: toastProgress)
                 }
                 lastDrawnPose = currentPose
+                if usePluginAlpha { ctx.endTransparencyLayer() }
                 ctx.restoreGState()
                 return
             }
@@ -374,6 +398,7 @@ final class CatCanvasView: NSView {
             drawToastPill(in: ctx, text: text, alpha: toastProgress)
         }
         lastDrawnPose = currentPose
+        if usePluginAlpha { ctx.endTransparencyLayer() }
         ctx.restoreGState()
     }
 
@@ -444,6 +469,7 @@ final class CatCanvasView: NSView {
                 lastHoverWasInside = false
                 lastHoverCanvasPt = nil
                 physics.updateTailHover(canvasPoint: nil)
+                onPluginHover?(false, "none")
             }
             if !win.ignoresMouseEvents {
                 win.ignoresMouseEvents = true
@@ -475,6 +501,31 @@ final class CatCanvasView: NSView {
         let showPill = InputEngine.shared.status.needsAttention
         let zone = CatRenderer.hitTest(point: catPt, physics: physics, showPermissionPill: showPill)
         physics.updateTailHover(canvasPoint: catPt)
+        let zoneStr: String
+        switch zone {
+        case .head: zoneStr = "head"
+        case .body: zoneStr = "body"
+        default:
+            if catPt.y >= 225 && catPt.y <= 305 {
+                if catPt.x >= 46 && catPt.x < 118 { zoneStr = "mouse" }
+                else if catPt.x >= 118 && catPt.x <= 308 { zoneStr = "keyboard" }
+                else { zoneStr = "none" }
+            } else {
+                zoneStr = "none"
+            }
+        }
+        onPluginHover?(true, zoneStr)
+
+        // Check whether the cursor sits over an interactive plugin overlay subview (e.g. Pomodoro timer)
+        let localInView = convert(win.convertPoint(fromScreen: screenPt), from: nil)
+        let overInteractivePlugin: Bool = {
+            for sub in subviews {
+                if !sub.isHidden && sub.hitTest(localInView) != nil {
+                    return true
+                }
+            }
+            return false
+        }()
 
         // Petting triggers strictly on the cat's head (never on keyboard or torso)!
         if zone == .head {
@@ -495,17 +546,19 @@ final class CatCanvasView: NSView {
         let optionHeld = NSEvent.modifierFlags.contains(.option)
         if CatSettings.shared.fullClickThrough && !optionHeld {
             // Keep permission pill clickable only if permission isn't granted yet
-            let shouldIgnore = (zone != .permissionPill)
+            let shouldIgnore = (zone != .permissionPill) && !overInteractivePlugin
             if win.ignoresMouseEvents != shouldIgnore {
                 win.ignoresMouseEvents = shouldIgnore
             }
-            setCursorIfNeeded(.arrow)
+            setCursorIfNeeded(overInteractivePlugin ? .pointingHand : .arrow)
         } else {
-            let shouldIgnore = (zone == .none)
+            let shouldIgnore = (zone == .none) && !overInteractivePlugin
             if win.ignoresMouseEvents != shouldIgnore {
                 win.ignoresMouseEvents = shouldIgnore
             }
-            if zone == .head || zone == .body {
+            if overInteractivePlugin {
+                setCursorIfNeeded(.pointingHand)
+            } else if zone == .head || zone == .body {
                 setCursorIfNeeded(.openHand)
             } else if zone == .permissionPill {
                 setCursorIfNeeded(.pointingHand)
@@ -1056,7 +1109,7 @@ final class SkinDropView: NSView {
         if !kurocatOnly { return urls }
         return urls.filter { url in
             let ext = url.pathExtension.lowercased()
-            return ext == "kurocat" || ext == "kurokb" || (ext == "json" && KeyboardSkinSpec.looksLikeKeyboardJSON(url))
+            return ext == "kurocat" || ext == "kurokb" || ext == "kuroplugin" || (ext == "json" && KeyboardSkinSpec.looksLikeKeyboardJSON(url))
         }
     }
 

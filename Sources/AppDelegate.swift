@@ -6,6 +6,7 @@ import Security
 import GameController
 import Carbon
 import ApplicationServices
+import UniformTypeIdentifiers
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private enum RenderCadence {
@@ -46,6 +47,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var lastMusicCheckTime: CFTimeInterval = 0
     private weak var activeGamepad: GCController?
     private var gamepadPrompt: NSPanel?
+    private var pluginHost: PluginHost?
+    private var pluginManagerWindow: PluginManagerWindowController?
+    private var lastPluginSkinId: String = ""
+    private var lastPluginSkinName: String = ""
     private var gamepadPicker: NSPopUpButton?
     private var gamepadPromptID: String?
     private var postponedGamepads = Set<String>()
@@ -130,6 +135,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         catView.onDropSkinFiles = { [weak self] urls in
             for url in urls { self?.importDroppedFile(from: url) }
         }
+        let host = PluginHost(containerView: catView, physics: catView.physics)
+        self.pluginHost = host
+        let initialSkin = CatSettings.shared.activeSkin
+        self.lastPluginSkinId = initialSkin.id
+        self.lastPluginSkinName = initialSkin.name
+        catView.onPluginHover = { [weak self] inside, zone in
+            self?.pluginHost?.onMouseHover(pointerInside: inside, zone: zone)
+        }
+        catView.onLayoutDidChange = { [weak self] in
+            self?.pluginHost?.relayoutOverlays()
+        }
+        PluginManager.shared.onChange = { [weak self] in
+            guard let self else { return }
+            self.pluginHost?.syncWithManager()
+            self.pluginManagerWindow?.refresh()
+            self.wakeToActive(immediateRedraw: true)
+        }
+        host.syncWithManager()
 
         // Wire dual-layer InputEngine -> CatPhysics
         let engine = InputEngine.shared
@@ -152,6 +175,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 }
                 let label = CatSettings.shared.showKeyBadges ? InputEngine.layoutBadge(for: key, nativeCode: nativeCode) : nil
                 self.overlayWindow.catView.physics.triggerKeyDown(key, badgeLabel: label)
+                self.pluginHost?.onTypingBeat(isLeft: key.prefersLeftPaw, suppressPrivacy: false)
                 KeySoundEngine.shared.keyDown(wide: KeySoundEngine.isWide(key))
                 self.wakeToActive()
             }
@@ -702,6 +726,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let view = overlayWindow.catView
         let physics = view.physics
         let skin = CatSettings.shared.activeSkin
+        if let host = pluginHost, host.hasActiveSessions {
+            host.onPasswordFocusChanged(physics.passwordFieldFocused)
+            host.onCapsLockChanged(NSEvent.modifierFlags.contains(.capsLock))
+            if skin.id != lastPluginSkinId {
+                host.onSkinSwapped(fromId: lastPluginSkinId, fromName: lastPluginSkinName, toId: skin.id, toName: skin.name)
+                lastPluginSkinId = skin.id
+                lastPluginSkinName = skin.name
+            }
+        } else {
+            lastPluginSkinId = skin.id
+            lastPluginSkinName = skin.name
+        }
         let wasHoldingGamepad = physics.holdsGamepad
         updateGamepad(physics: physics, dt: dt, supportsGamepad: skin.supportsGamepad)
         let input = InputEngine.shared
@@ -902,6 +938,55 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let coatParent = NSMenuItem(title: tr("猫咪皮肤 🐱", "Cat Skin 🐱", "Скин кота 🐱"), action: nil, keyEquivalent: "")
         coatParent.submenu = coatMenu
         menu.addItem(coatParent)
+
+        // Minimalist Plugins (.kuroplugin v1) submenu
+        let pluginMenu = NSMenu()
+        let installedPlugins = PluginManager.shared.plugins
+        if !installedPlugins.isEmpty {
+            for p in installedPlugins {
+                let item = NSMenuItem(title: p.spec.manifest.localizedName, action: #selector(togglePlugin(_:)), keyEquivalent: "")
+                item.target = self
+                item.representedObject = p.id
+                item.state = p.enabled ? .on : .off
+                pluginMenu.addItem(item)
+            }
+            pluginMenu.addItem(.separator())
+        }
+        let importPluginItem = NSMenuItem(
+            title: tr("导入插件 (.kuroplugin)…", "Import Plugin (.kuroplugin)…", "Импорт плагина (.kuroplugin)…"),
+            action: #selector(importPluginFromPicker),
+            keyEquivalent: ""
+        )
+        importPluginItem.target = self
+        pluginMenu.addItem(importPluginItem)
+
+        let managePluginsItem = NSMenuItem(
+            title: tr("管理插件…", "Manage Plugins…", "Управление плагинами…"),
+            action: #selector(openPluginManagerWindow),
+            keyEquivalent: ""
+        )
+        managePluginsItem.target = self
+        pluginMenu.addItem(managePluginsItem)
+
+        let openPluginsDirItem = NSMenuItem(
+            title: tr("打开插件目录", "Open Plugins Folder", "Открыть папку плагинов"),
+            action: #selector(openPluginsFolder),
+            keyEquivalent: ""
+        )
+        openPluginsDirItem.target = self
+        pluginMenu.addItem(openPluginsDirItem)
+
+        let browseMarketItem = NSMenuItem(
+            title: tr("浏览插件市场…", "Browse Plugin Market…", "Открыть магазин плагинов…"),
+            action: #selector(openPluginMarket),
+            keyEquivalent: ""
+        )
+        browseMarketItem.target = self
+        pluginMenu.addItem(browseMarketItem)
+
+        let pluginParent = NSMenuItem(title: tr("插件 🧩", "Plugins 🧩", "Плагины 🧩"), action: nil, keyEquivalent: "")
+        pluginParent.submenu = pluginMenu
+        menu.addItem(pluginParent)
 
         let websiteItem = NSMenuItem(
             title: tr("🌐 软件官网 (kurocat.cc)", "🌐 Website (kurocat.cc)", "🌐 Сайт (kurocat.cc)"),
@@ -1178,6 +1263,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 _ = self?.setAutoStartEnabled(on)
             }
             ctrl.onLanguageChanged = { [weak self] in
+                self?.pluginHost?.onLocaleChanged()
+                self?.pluginManagerWindow?.refresh()
                 self?.wakeToActive(immediateRedraw: true)
             }
             releaseOnClose(ctrl.window) { [weak self] in self?.settingsWindow = nil }
@@ -1478,10 +1565,77 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func importDroppedFile(from url: URL) {
-        if KeyboardSkinSpec.looksLikeKeyboardJSON(url) {
+        let ext = url.pathExtension.lowercased()
+        if ext == "kuroplugin" {
+            importPlugin(from: url)
+        } else if KeyboardSkinSpec.looksLikeKeyboardJSON(url) {
             importKeyboardSkin(from: url)
-        } else if url.pathExtension.lowercased() == "kurocat" {
+        } else if ext == "kurocat" {
             importSkin(from: url)
+        }
+    }
+
+    // MARK: - Plugins (.kuroplugin v1)
+
+    @objc private func togglePlugin(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? String,
+              let p = PluginManager.shared.plugin(id: id) else { return }
+        PluginManager.shared.setEnabled(id: id, enabled: !p.enabled)
+    }
+
+    @objc private func importPluginFromPicker() {
+        let panel = NSOpenPanel()
+        panel.title = L("选择 .kuroplugin 插件文件", "Choose a .kuroplugin File", "Выберите файл плагина .kuroplugin")
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = true
+        if let ut = UTType(filenameExtension: "kuroplugin") {
+            panel.allowedContentTypes = [ut, .json]
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        if panel.runModal() == .OK {
+            for url in panel.urls {
+                importPlugin(from: url)
+            }
+        }
+    }
+
+    @objc private func openPluginManagerWindow() {
+        if pluginManagerWindow == nil {
+            let ctrl = PluginManagerWindowController { [weak self] url in
+                self?.importPlugin(from: url)
+            }
+            releaseOnClose(ctrl.window) { [weak self] in self?.pluginManagerWindow = nil }
+            pluginManagerWindow = ctrl
+        }
+        pluginManagerWindow?.refresh()
+        NSApp.activate(ignoringOtherApps: true)
+        pluginManagerWindow?.showWindow(nil)
+        pluginManagerWindow?.window?.makeKeyAndOrderFront(nil)
+    }
+
+    @objc private func openPluginsFolder() {
+        PluginManager.shared.openPluginsFolder()
+    }
+
+    @objc private func openPluginMarket() {
+        PluginManager.shared.openPluginMarket()
+    }
+
+    private func importPlugin(from url: URL) {
+        switch PluginManager.shared.importFile(at: url, autoEnable: true) {
+        case .success(let spec):
+            let name = spec.manifest.localizedName
+            overlayWindow.catView.showToast(text: L("已启用插件「\(name)」", "Plugin enabled: \(name)", "Плагин включён: \(name)"))
+            wakeToActive(immediateRedraw: true)
+        case .failure(let err):
+            let alert = NSAlert()
+            alert.alertStyle = .warning
+            alert.messageText = L("导入插件失败", "Plugin Import Failed", "Ошибка импорта плагина")
+            alert.informativeText = err.message
+            alert.addButton(withTitle: L("好", "OK", "ОК"))
+            NSApp.activate(ignoringOtherApps: true)
+            alert.runModal()
         }
     }
 

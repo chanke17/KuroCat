@@ -30,6 +30,8 @@
 #include "KeySoundPlayer.hpp"
 #include "PasswordFocus.hpp"
 #include "../../shared/MusicPlayers.hpp"
+#include "../../shared/PluginRuntime.hpp"
+#include "PluginOverlay.hpp"
 
 #include <sys/stat.h>
 #include <sys/file.h>
@@ -87,6 +89,11 @@ struct LinuxApp {
     bool gamepadDeferred = false;
     SkinLibrary skins;
     KeyboardSkinLibrary kbLibrary;
+    kuro_plugin::PluginLibrary plugins;
+    kuro_plugin::PluginRuntime pluginRuntime;
+    double lastPluginAppCheck = 0.0;
+    std::string lastPluginSkinId;
+    std::string lastPluginSkinName;
     GtkWidget* dressingRoom = nullptr;   // 「换装间」 import window (nullptr when closed)
     GtkWidget* dressingStatus = nullptr;
     GtkWidget* dressingSubtitle = nullptr;
@@ -462,6 +469,14 @@ static void updateInputShape(LinuxApp& app) {
         } else {
             cairo_region_union_rectangle(reg, &kbBox);
         }
+    }
+    if (app.pluginRuntime.hasActivePlugins() && app.pluginRuntime.overlay().showPomodoro) {
+        const auto& b = app.pluginRuntime.overlay().pomodoroBounds;
+        cairo_rectangle_int_t pBox = {
+            (int)std::floor(b.x * s), (int)std::floor(b.y * s),
+            (int)std::ceil(b.w * s), (int)std::ceil(b.h * s)
+        };
+        cairo_region_union_rectangle(reg, &pBox);
     }
     gtk_widget_input_shape_combine_region(app.window, reg);
     cairo_region_destroy(reg);
@@ -1327,7 +1342,92 @@ static bool importKeyboardSkinFile(LinuxApp& app, const std::string& path) {
     return true;
 }
 
+static bool importPluginFile(LinuxApp& app, const std::string& path) {
+    std::string idOut, err;
+    if (!app.plugins.importFile(path, idOut, err, true)) {
+        showMessage(GTK_MESSAGE_ERROR,
+                    T("导入插件失败", "Plugin Import Failed", "Ошибка импорта плагина"), err);
+        return false;
+    }
+    app.pluginRuntime.syncWithLibrary(app.plugins);
+    updateInputShape(app);
+    if (app.drawArea) gtk_widget_queue_draw(app.drawArea);
+    if (!kuro_plugin::PluginRuntime::isNativelySupported(idOut)) {
+        const auto* inst = app.plugins.find(idOut);
+        std::string pname = inst ? inst->spec.manifest.localizedName(app.settings.language) : idOut;
+        showMessage(GTK_MESSAGE_INFO,
+                    T("KuroCat 插件", "KuroCat Plugins", "Плагины KuroCat"),
+                    pname + "\n\n" + T(
+                        "已保存至本地插件库。Linux 端原生加速官方插件；自定义 HTML 浮层目前在 macOS 上完整运行。",
+                        "Saved to your local plugins folder. Linux natively runs official plugins; custom HTML overlays currently run on macOS.",
+                        "Сохранено в локальной папке плагинов. Linux нативно запускает официальные плагины; пользовательские HTML-оверлеи сейчас доступны на macOS."));
+    }
+    return true;
+}
+
+static void choosePluginFile() {
+    GtkWidget* chooser = gtk_file_chooser_dialog_new(
+        T("选择 .kuroplugin 插件文件", "Choose a .kuroplugin File", "Выберите файл плагина .kuroplugin"),
+        nullptr,
+        GTK_FILE_CHOOSER_ACTION_OPEN,
+        T("取消", "Cancel", "Отмена"), GTK_RESPONSE_CANCEL,
+        T("导入", "Import", "Импорт"), GTK_RESPONSE_ACCEPT, nullptr);
+    GtkFileFilter* filter = gtk_file_filter_new();
+    gtk_file_filter_set_name(filter, T("KuroCat 插件 (*.kuroplugin)", "KuroCat Plugin (*.kuroplugin)", "Плагин KuroCat (*.kuroplugin)"));
+    gtk_file_filter_add_pattern(filter, "*.kuroplugin");
+    gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(chooser), filter);
+    if (gtk_dialog_run(GTK_DIALOG(chooser)) == GTK_RESPONSE_ACCEPT) {
+        gchar* filename = gtk_file_chooser_get_filename(GTK_FILE_CHOOSER(chooser));
+        if (filename && g_app) {
+            importPluginFile(*g_app, filename);
+            g_free(filename);
+        }
+    }
+    gtk_widget_destroy(chooser);
+}
+
+static std::string queryActiveAppNameLinux() {
+    GdkDisplay* gdpy = gdk_display_get_default();
+    if (!gdpy || !GDK_IS_X11_DISPLAY(gdpy)) return {};
+    Display* dpy = GDK_DISPLAY_XDISPLAY(gdpy);
+    if (!dpy) return {};
+    Atom activeAtom = XInternAtom(dpy, "_NET_ACTIVE_WINDOW", True);
+    Atom pidAtom = XInternAtom(dpy, "_NET_WM_PID", True);
+    if (activeAtom == 0 || pidAtom == 0) return {};
+
+    gdk_x11_display_error_trap_push(gdpy);
+    Atom actualType = 0;
+    int actualFormat = 0;
+    unsigned long nItems = 0, bytesAfter = 0;
+    unsigned char* prop = nullptr;
+    Window activeWin = 0;
+    if (XGetWindowProperty(dpy, DefaultRootWindow(dpy), activeAtom, 0, 1, False, XA_WINDOW,
+                           &actualType, &actualFormat, &nItems, &bytesAfter, &prop) == Success && prop && nItems >= 1) {
+        activeWin = *(Window*)prop;
+    }
+    if (prop) { XFree(prop); prop = nullptr; }
+    unsigned long pid = 0;
+    if (activeWin != 0) {
+        if (XGetWindowProperty(dpy, activeWin, pidAtom, 0, 1, False, XA_CARDINAL,
+                               &actualType, &actualFormat, &nItems, &bytesAfter, &prop) == Success && prop && nItems >= 1) {
+            pid = *(unsigned long*)prop;
+        }
+        if (prop) { XFree(prop); prop = nullptr; }
+    }
+    if (gdk_x11_display_error_trap_pop(gdpy) != 0 || pid == 0 || (pid_t)pid == getpid()) return {};
+
+    std::ifstream f("/proc/" + std::to_string(pid) + "/comm");
+    std::string name;
+    if (std::getline(f, name)) {
+        while (!name.empty() && (name.back() == '\n' || name.back() == '\r')) name.pop_back();
+    }
+    return name;
+}
+
 static bool importDroppedFile(LinuxApp& app, const std::string& path, bool strictExt = false) {
+    if (hasSuffixCI(path, ".kuroplugin")) {
+        return importPluginFile(app, path);
+    }
     if (KeyboardSkinLibrary::looksLikeKeyboardFile(path)) {
         return importKeyboardSkinFile(app, path);
     }
@@ -2978,6 +3078,70 @@ static void showPopupMenu(LinuxApp& app, GdkEventButton* evt) {
         gtk_menu_shell_append(GTK_MENU_SHELL(menu), parent);
     }
 
+    // Minimalist Plugins (.kuroplugin v1) submenu
+    {
+        GtkWidget* pSub = gtk_menu_new();
+        for (const auto& p : app.plugins.plugins) {
+            GtkWidget* it = gtk_check_menu_item_new_with_label(p.spec.manifest.localizedName(app.settings.language).c_str());
+            gtk_check_menu_item_set_active(GTK_CHECK_MENU_ITEM(it), p.enabled);
+            g_object_set_data_full(G_OBJECT(it), "plugin-id", g_strdup(p.spec.manifest.id.c_str()), g_free);
+            g_signal_connect(it, "toggled", G_CALLBACK(+[](GtkCheckMenuItem* item, gpointer) {
+                const char* pid = (const char*)g_object_get_data(G_OBJECT(item), "plugin-id");
+                if (pid && g_app) {
+                    g_app->plugins.setEnabled(pid, gtk_check_menu_item_get_active(item));
+                    g_app->pluginRuntime.syncWithLibrary(g_app->plugins);
+                    updateInputShape(*g_app);
+                    if (g_app->drawArea) gtk_widget_queue_draw(g_app->drawArea);
+                }
+            }), nullptr);
+            gtk_menu_shell_append(GTK_MENU_SHELL(pSub), it);
+        }
+        if (!app.plugins.plugins.empty()) {
+            gtk_menu_shell_append(GTK_MENU_SHELL(pSub), gtk_separator_menu_item_new());
+            GtkWidget* delSub = gtk_menu_new();
+            for (const auto& p : app.plugins.plugins) {
+                GtkWidget* di = gtk_menu_item_new_with_label(p.spec.manifest.localizedName(app.settings.language).c_str());
+                g_object_set_data_full(G_OBJECT(di), "plugin-id", g_strdup(p.spec.manifest.id.c_str()), g_free);
+                g_signal_connect(di, "activate", G_CALLBACK(+[](GtkMenuItem* item, gpointer) {
+                    const char* pid = (const char*)g_object_get_data(G_OBJECT(item), "plugin-id");
+                    if (pid && g_app) {
+                        g_app->plugins.remove(pid);
+                        g_app->pluginRuntime.syncWithLibrary(g_app->plugins);
+                        updateInputShape(*g_app);
+                        if (g_app->drawArea) gtk_widget_queue_draw(g_app->drawArea);
+                    }
+                }), nullptr);
+                gtk_menu_shell_append(GTK_MENU_SHELL(delSub), di);
+            }
+            GtkWidget* delParent = gtk_menu_item_new_with_label(tr("🗑 删除插件…", "🗑 Delete Plugin…", "🗑 Удалить плагин…"));
+            gtk_menu_item_set_submenu(GTK_MENU_ITEM(delParent), delSub);
+            gtk_menu_shell_append(GTK_MENU_SHELL(pSub), delParent);
+            gtk_menu_shell_append(GTK_MENU_SHELL(pSub), gtk_separator_menu_item_new());
+        }
+        GtkWidget* impItem = gtk_menu_item_new_with_label(tr("导入插件 (.kuroplugin)…", "Import Plugin (.kuroplugin)…", "Импорт плагина (.kuroplugin)…"));
+        g_signal_connect(impItem, "activate", G_CALLBACK(+[](GtkMenuItem*, gpointer) { choosePluginFile(); }), nullptr);
+        gtk_menu_shell_append(GTK_MENU_SHELL(pSub), impItem);
+
+        GtkWidget* dirItem = gtk_menu_item_new_with_label(tr("打开插件目录", "Open Plugins Folder", "Открыть папку плагинов"));
+        g_signal_connect(dirItem, "activate", G_CALLBACK(+[](GtkMenuItem*, gpointer) {
+            if (g_app) {
+                g_app->plugins.ensureDirectory();
+                openUrlInBrowser(g_app->plugins.directory());
+            }
+        }), nullptr);
+        gtk_menu_shell_append(GTK_MENU_SHELL(pSub), dirItem);
+
+        GtkWidget* mktItem = gtk_menu_item_new_with_label(tr("浏览插件市场…", "Browse Plugin Market…", "Открыть магазин плагинов…"));
+        g_signal_connect(mktItem, "activate", G_CALLBACK(+[](GtkMenuItem*, gpointer) {
+            openUrlInBrowser("https://workshop.kurocat.cc/#plugins");
+        }), nullptr);
+        gtk_menu_shell_append(GTK_MENU_SHELL(pSub), mktItem);
+
+        GtkWidget* pParent = gtk_menu_item_new_with_label(tr("插件 🧩", "Plugins 🧩", "Плагины 🧩"));
+        gtk_menu_item_set_submenu(GTK_MENU_ITEM(pParent), pSub);
+        gtk_menu_shell_append(GTK_MENU_SHELL(menu), pParent);
+    }
+
     addAction(tr("🎨 皮肤工坊（制作皮肤）…", "🎨 Skin Workshop (Create Skins)…", "🎨 Мастерская скинов (создать свой)…"), G_CALLBACK(+[](GtkMenuItem*, gpointer) {
         openUrlInBrowser("https://workshop.kurocat.cc/");
     }));
@@ -3063,7 +3227,16 @@ static gboolean onDraw(GtkWidget* widget, cairo_t* cr, gpointer) {
 
     cairo_save(cr);
     cairo_scale(cr, (double)w / CatPhysics::CanvasWidth, (double)h / CatPhysics::CanvasHeight);
+    bool usePluginAlpha = g_app && g_app->settings.obsCaptureMode != 2 && g_app->physics.pluginOpacity < 0.995f;
+    if (usePluginAlpha) cairo_push_group(cr);
     CatRenderer::draw(cr, g_app->physics, g_app->settings, activeSkin(*g_app), activeKeyboardSkin(*g_app));
+    if (usePluginAlpha) {
+        cairo_pop_group_to_source(cr);
+        cairo_paint_with_alpha(cr, std::clamp((double)g_app->physics.pluginOpacity, 0.12, 1.0));
+    }
+    if (g_app && g_app->pluginRuntime.hasActivePlugins() && g_app->pluginRuntime.overlay().hasAnyOverlay) {
+        kuro_linux_plugin_ui::drawOverlays(cr, g_app->pluginRuntime.overlay());
+    }
     cairo_restore(cr);
     return FALSE;
 }
@@ -3152,6 +3325,15 @@ static gboolean onButtonPress(GtkWidget*, GdkEventButton* evt, gpointer) {
             if (hit < 0) {
                 g_app->settings.isEditMode = false;
                 updateInputShape(*g_app);
+                gtk_widget_queue_draw(g_app->drawArea);
+                return TRUE;
+            }
+        } else if (g_app->pluginRuntime.hasActivePlugins() && g_app->winW > 0 && g_app->winH > 0) {
+            Pt rawCp = {
+                (float)(evt->x / (double)g_app->winW * CatPhysics::CanvasWidth),
+                (float)(evt->y / (double)g_app->winH * CatPhysics::CanvasHeight)
+            };
+            if (g_app->pluginRuntime.handleClick(rawCp.x, rawCp.y)) {
                 gtk_widget_queue_draw(g_app->drawArea);
                 return TRUE;
             }
@@ -3660,6 +3842,11 @@ static gboolean onFrameTick(gpointer) {
             Pt cp = CatRenderer::canvasPointToCatSpace(rawCp, g_app->settings.flipHorizontal, g_app->settings.rotationDeg);
             CatHitZone zone = CatRenderer::hitTest(cp, g_app->physics, activeSkin(*g_app));
             g_app->physics.updateTailHover(&cp);
+            if (g_app->pluginRuntime.hasActivePlugins()) {
+                bool hoverCat = (zone == CatHitZone::Head || zone == CatHitZone::Body);
+                bool hoverAcc = (!hoverCat && cp.y >= 225.0f && cp.y <= 305.0f && cp.x >= 46.0f && cp.x <= 308.0f);
+                g_app->pluginRuntime.onHover(now, hoverCat, hoverAcc);
+            }
             if (zone == CatHitZone::Head) {
                 bool skipPetForHunt = ((activeSkin(*g_app).renderStyle == SkinRenderStyle::Douni || activeSkin(*g_app).renderStyle == SkinRenderStyle::Beagle)
                     && g_app->physics.huntIntensity.value > 0.20f);
@@ -3681,10 +3868,12 @@ static gboolean onFrameTick(gpointer) {
         } else {
             g_app->hasLastHover = false;
             g_app->physics.updateTailHover(nullptr);
+            if (g_app->pluginRuntime.hasActivePlugins()) g_app->pluginRuntime.onHover(now, false, false);
         }
     } else if (obsHidden || !g_app->input.hasExactCursorPosition()) {
         g_app->physics.updateTailHover(nullptr);
         g_app->hasLastHover = false;
+        if (g_app->pluginRuntime.hasActivePlugins()) g_app->pluginRuntime.onHover(now, false, false);
     }
 
     // Physics clamps dt to 1/25s; sub-step slower idle frames so animations keep real-time speed.
@@ -3692,6 +3881,46 @@ static gboolean onFrameTick(gpointer) {
     const SkinSpec& curSkin = activeSkin(*g_app);
     bool isClassicBuiltIn = (curSkin.id == "builtin:0" || curSkin.id == "builtin:1" || curSkin.id == "builtin:2" || curSkin.id == "builtin:3");
     g_app->physics.setPasswordFieldFocused(g_app->passwordFocus.isPassword());
+    if (g_app->pluginRuntime.hasActivePlugins()) {
+        g_app->pluginRuntime.onPasswordFocus(g_app->physics.passwordFieldFocused);
+        if (g_app->pluginRuntime.needsCapsPolling()) {
+            if (GdkDisplay* gdpy = gdk_display_get_default()) {
+                if (GdkKeymap* km = gdk_keymap_get_for_display(gdpy)) {
+                    g_app->pluginRuntime.onCapsLock(gdk_keymap_get_caps_lock_state(km) != FALSE);
+                }
+            }
+        }
+        if (curSkin.id != g_app->lastPluginSkinId) {
+            if (!g_app->lastPluginSkinId.empty()) {
+                g_app->pluginRuntime.onSkinSwap(now, g_app->lastPluginSkinName, curSkin.name);
+            }
+            g_app->lastPluginSkinId = curSkin.id;
+            g_app->lastPluginSkinName = curSkin.name;
+        }
+        if (g_app->pluginRuntime.needsAppFocusPolling() && now - g_app->lastPluginAppCheck >= 0.45) {
+            g_app->lastPluginAppCheck = now;
+            std::string appName = queryActiveAppNameLinux();
+            if (!appName.empty()) g_app->pluginRuntime.onAppFocus(now, appName);
+        }
+        bool hadPomo = g_app->pluginRuntime.overlay().showPomodoro;
+        g_app->pluginRuntime.tick(now, dt);
+        const auto& pv = g_app->pluginRuntime.visual();
+        g_app->physics.pluginOpacity = pv.opacity;
+        g_app->physics.pluginPrivacyCover = pv.privacyCover;
+        g_app->physics.pluginPrivacyStyle = (int)pv.privacyStyle;
+        g_app->physics.pluginEarFold = pv.earFold;
+        g_app->physics.pluginMood = (int)pv.mood;
+        if (pv.bounceTriggered) g_app->physics.triggerPluginBounce();
+        if (hadPomo != g_app->pluginRuntime.overlay().showPomodoro) updateInputShape(*g_app);
+    } else {
+        g_app->physics.pluginOpacity = 1.0f;
+        g_app->physics.pluginPrivacyCover = false;
+        g_app->physics.pluginPrivacyStyle = 0;
+        g_app->physics.pluginEarFold = 0.0f;
+        g_app->physics.pluginMood = 0;
+        g_app->lastPluginSkinId = curSkin.id;
+        g_app->lastPluginSkinName = curSkin.name;
+    }
     const bool wasHoldingGamepad = g_app->physics.holdsGamepad();
     updateGamepad(*g_app,now,dt,curSkin.supportsGamepad());
     for (int i = 0; i < substeps; ++i) {
@@ -3729,6 +3958,8 @@ static gboolean onFrameTick(gpointer) {
         float hunt = 0.0f, dizzy = 0.0f, anger = 0.0f, petHead = 0.0f, petBody = 0.0f;
         size_t floatingKeycaps = 0, tabletTrail = 0;
         bool skinSwapping = false;
+        float pluginOpacity = 1.0f, pluginCover = 0.0f;
+        int pluginMood = 0;
     };
     static RenderedPoseSnapshot s_lastDrawn;
 
@@ -3778,10 +4009,17 @@ static gboolean onFrameTick(gpointer) {
         || !nearEq(s_lastDrawn.petHead, ph.petHeadIntensity)
         || !nearEq(s_lastDrawn.petBody, ph.petBodyIntensity)
         || s_lastDrawn.floatingKeycaps != ph.floatingKeycaps.size()
-        || s_lastDrawn.tabletTrail != ph.tabletTrail.size();
+        || s_lastDrawn.tabletTrail != ph.tabletTrail.size()
+        || !nearEq(s_lastDrawn.pluginOpacity, ph.pluginOpacity)
+        || !nearEq(s_lastDrawn.pluginCover, ph.pluginFrontPawCoverProgress)
+        || s_lastDrawn.pluginMood != ph.pluginMood
+        || (g_app->pluginRuntime.hasActivePlugins() && g_app->pluginRuntime.overlay().hasAnyOverlay);
 
     if (dirty) {
         s_lastDrawn.valid = true;
+        s_lastDrawn.pluginOpacity = ph.pluginOpacity;
+        s_lastDrawn.pluginCover = ph.pluginFrontPawCoverProgress;
+        s_lastDrawn.pluginMood = ph.pluginMood;
         s_lastDrawn.winW = winW; s_lastDrawn.winH = winH;
         s_lastDrawn.skinId = curSkin.id; s_lastDrawn.kbSkinId = kbId;
         s_lastDrawn.skinSwapping = ph.isSkinSwapping();
@@ -3914,10 +4152,12 @@ int main(int argc, char** argv) {
     app.lastSavedPetSessions = app.physics.totalPetSessions;
     app.skins.reload();
     app.kbLibrary.reload();
+    app.plugins.reload();
+    app.pluginRuntime.syncWithLibrary(app.plugins);
     for (int i = 1; i < argc; ++i) {
         if (!argv[i] || argv[i][0] == '-') continue;
         std::string arg = argv[i];
-        if (KeyboardSkinLibrary::looksLikeKeyboardFile(arg) || hasSuffixCI(arg, ".kurocat")) {
+        if (hasSuffixCI(arg, ".kuroplugin") || KeyboardSkinLibrary::looksLikeKeyboardFile(arg) || hasSuffixCI(arg, ".kurocat")) {
             importDroppedFile(app, arg, true);
         }
     }
@@ -3939,6 +4179,9 @@ int main(int argc, char** argv) {
         }
         auto label = app.settings.showKeyBadges ? layoutKeyBadge(k, keycode) : std::string{};
         app.physics.triggerKeyDown(k, app.settings, activeSkin(app).typingStyle, &app.input, label);
+        if (app.pluginRuntime.hasActivePlugins()) {
+            app.pluginRuntime.onTypingBeat(nowSeconds(), prefersViewerLeftPaw(k), false);
+        }
         app.keySound.keyDown(isWideKeySound(k));
     };
     app.input.onKeyUp = [&](PhysicalKey k) {

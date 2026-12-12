@@ -489,12 +489,12 @@ public:
             drawEarsLayer(cr, headCenter, physics, skin, true);
             drawUnifiedSilhouette(cr, seatX, seatY, headCenter, breath, physics, skin, true);
             if (holdingGamepad) {
-                drawFrontPaws(cr, seatX, seatY, breath, physics, skin, true);
+                drawFrontPaws(cr, seatX, seatY, breath, physics, skin, true, &headCenter);
             } else {
                 if (physics.hindFootActive.value > 0.03f) {
                     drawHindFoot(cr, seatX, seatY, physics, skin, true);
                 }
-                drawFrontPaws(cr, seatX, seatY, breath, physics, skin, true);
+                drawFrontPaws(cr, seatX, seatY, breath, physics, skin, true, &headCenter);
             }
         }
         if (skin.renderStyle == SkinRenderStyle::Dazed) {
@@ -542,6 +542,10 @@ public:
         if (!skin.decorations.empty()) {
             drawDecorations(cr, seatX, seatY, headCenter, physics, skin, nullptr, nullptr,
                             anchorBit(SkinAnchorPoint::Face) | anchorBit(SkinAnchorPoint::HeadTop));
+        }
+
+        if (physics.pluginFrontPawCoverProgress > 0.001f && !holdingGamepad) {
+            drawFrontPaws(cr, seatX, seatY, breath, physics, skin, false, &headCenter, true);
         }
 
         if (physics.musicIntensity > 0.01f) {
@@ -3616,6 +3620,20 @@ private:
             return;
         }
 
+        bool fullPawCover = (physics.pluginPrivacyStyle == 1 && physics.pluginFrontPawCoverProgress >= 0.72f);
+        bool peekClosedLeft = (physics.pluginPrivacyCover && physics.pluginPrivacyStyle == 2 && isLeft);
+        if (fullPawCover || peekClosedLeft) {
+            setCol(cr, closedLidCol);
+            cairo_set_line_width(cr, 2.4);
+            cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
+            cairo_new_path(cr);
+            cairo_move_to(cr, -10.5, 0.8);
+            quadCurveTo(cr, -10.5, 0.8, 0.0, 4.8, 10.5, 0.8);
+            cairo_stroke(cr);
+            cairo_restore(cr);
+            return;
+        }
+
         if (physics.isBlissfulSquint()) {
             setCol(cr, eyeCol);
             cairo_new_path(cr);
@@ -4130,7 +4148,67 @@ private:
 
     // MARK: - Front Paws
 
-    static void drawFrontPaws(cairo_t* cr, float seatX, float seatY, float breath, const CatPhysics& physics, const SkinSpec& skin, bool outlineOnly = false) {
+    static void drawRaisedForearmOutline(cairo_t* cr, Pt start, Pt control, Pt end, float startW, float endW,
+                                         bool isLeft, const SkinSpec& skin, float coverT, float headScale) {
+        const int steps = 16;
+        Pt leftEdge[steps + 1];
+        Pt rightEdge[steps + 1];
+        for (int i = 0; i <= steps; ++i) {
+            float u = (float)i / (float)steps;
+            Pt p = quadPoint(start, control, end, u);
+            Pt tan = quadTangent(start, control, end, u);
+            float len = std::max(0.001f, std::hypot(tan.x, tan.y));
+            float nx = -tan.y / len, ny = tan.x / len;
+            float hw = (startW + (endW - startW) * u) * 0.5f;
+            leftEdge[i] = { p.x + nx * hw, p.y + ny * hw };
+            rightEdge[i] = { p.x - nx * hw, p.y - ny * hw };
+        }
+        double pawRx = endW * 0.56;
+        double pawRy = pawRx * 0.86;
+        double hs = std::max(0.5, (double)headScale);
+        bool blackRim = isClassicBlackRim(skin);
+        cairo_save(cr);
+        if (blackRim) cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, 0.72);
+        else setCol(cr, skin.palette.crease, skin.colorpoint() ? 0.86 : 0.94);
+        cairo_set_line_width(cr, 1.45);
+        cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
+        cairo_set_line_join(cr, CAIRO_LINE_JOIN_ROUND);
+
+        cairo_new_path(cr);
+        cairo_move_to(cr, leftEdge[2].x, leftEdge[2].y);
+        for (int i = 3; i <= steps; ++i) cairo_line_to(cr, leftEdge[i].x, leftEdge[i].y);
+        cairo_move_to(cr, rightEdge[3].x, rightEdge[3].y);
+        for (int i = 4; i <= steps; ++i) cairo_line_to(cr, rightEdge[i].x, rightEdge[i].y);
+        cairo_stroke(cr);
+
+        double startAng = isLeft ? -PI * 0.92 : -PI * 0.78;
+        double endAng = isLeft ? PI * 0.22 : PI * 0.08;
+        cairo_save(cr);
+        cairo_translate(cr, end.x, end.y);
+        cairo_scale(cr, 1.0, pawRy / std::max(0.001, pawRx));
+        cairo_new_path(cr);
+        cairo_arc(cr, 0.0, 0.0, pawRx, startAng, endAng);
+        cairo_stroke(cr);
+        cairo_restore(cr);
+
+        if (coverT > 0.45f) {
+            double toeAlpha = std::clamp((double)(coverT - 0.45f) / 0.55, 0.0, 1.0);
+            if (blackRim) cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, 0.56 * toeAlpha);
+            else setCol(cr, skin.palette.crease, 0.76 * toeAlpha);
+            cairo_set_line_width(cr, 1.25);
+            double sgn = isLeft ? -1.0 : 1.0;
+            cairo_new_path(cr);
+            cairo_move_to(cr, end.x - 3.6 * hs, end.y - 6.8 * hs);
+            cairo_line_to(cr, end.x - 2.8 * hs - sgn * 0.6, end.y - 2.0 * hs);
+            cairo_move_to(cr, end.x + 3.4 * hs, end.y - 6.6 * hs);
+            cairo_line_to(cr, end.x + 2.6 * hs - sgn * 0.6, end.y - 1.8 * hs);
+            cairo_stroke(cr);
+        }
+        cairo_restore(cr);
+    }
+
+    static void drawFrontPaws(cairo_t* cr, float seatX, float seatY, float breath, const CatPhysics& physics, const SkinSpec& skin,
+                              bool outlineOnly = false, const Pt* headCenterPtr = nullptr, bool overlayPass = false) {
         Pt lPos = physics.leftPaw.point();
         Pt rPos = physics.rightPaw.point();
         const bool gamepad = skin.supportsGamepad() && physics.holdsGamepad();
@@ -4161,8 +4239,8 @@ private:
         float tiltChinDrop = std::fabs(std::sin(physics.headTilt.value)) * 20.0f * skin.shape.cheekFullness * skin.shape.headScale
                            + std::max(0.0f, skin.shape.headScale - 1.0f) * 32.0f;
         float faceClearance = (approved ? 52.0f : 51.0f) + tiltChinDrop;
-        float headBottom = 126.0f + headLift + lieS * 60.0f + physics.headOffsetY.value + physics.headPitch.value * 4.8f
-                         + breath * 1.1f + faceClearance;
+        float headY = 126.0f + headLift + lieS * 60.0f + physics.headOffsetY.value + physics.headPitch.value * 4.8f + breath * 1.1f;
+        float headBottom = headY + faceClearance;
         double idleAlpha = 1.0 - smoothstepD(0.48, 0.78, (double)lieS);
         auto shoulder = [&](float x) -> Pt {
             float sy=physics.bodySquash.value*(1.0f-lieS*0.42f), sx=(1+(1-physics.bodySquash.value)*0.55f)*(1.0f+lieS*0.03f);
@@ -4176,6 +4254,46 @@ private:
         float idleBotX = b.idleBotX * bw * armSp - lieS * 4.5f;
         float idleBotY = std::max(std::max(lIdleTop.y, rIdleTop.y) + 14.0f, (seatY + 12.0f + (armLen - 1.0f) * 16.0f) + lieS * 12.0f);
         float elbowFlare = (armLen - 1.0f) * 18.0f;
+
+        // Unified 2-forepaw solver for plugin privacy-cover / shy-peek (never 4 paws!)
+        float coverP = std::clamp(physics.pluginFrontPawCoverProgress, 0.0f, 1.0f);
+        if (coverP > 0.001f && !gamepad) {
+            if (!outlineOnly && !overlayPass) return;
+            float t = coverP * coverP * (3.0f - 2.0f * coverP);
+            float hs = skin.shape.headScale;
+            Pt hc = headCenterPtr ? *headCenterPtr : Pt{
+                seatX + physics.bodyTilt.value * 36.0f + physics.headYaw.value * kurorig::HeadShiftPerYaw - lieS * 4.0f,
+                headY
+            };
+            float yawRad = physics.headYaw.value * kurorig::YawPerUnit;
+            float pitchRad = physics.headPitch.value * kurorig::PitchPerUnit;
+            float headCos = std::cos(physics.headTilt.value), headSin = std::sin(physics.headTilt.value);
+            auto toHeadWorld = [&](float hx, float hy, float hz) -> Pt {
+                Pt p = projectHead3D(hx, hy, hz, yawRad, pitchRad);
+                float sxH = p.x * hs, syH = p.y * hs;
+                return { hc.x + sxH * headCos - syH * headSin, hc.y + sxH * headSin + syH * headCos };
+            };
+            bool isPeek = (physics.pluginPrivacyStyle == 2);
+            Pt lEyeGoal = toHeadWorld(-16.8f, -1.8f, 27.5f);
+            Pt rEyeGoal = isPeek ? toHeadWorld(21.5f, 16.5f, 27.5f) : toHeadWorld(16.8f, -1.8f, 27.5f);
+            Pt lStart = { seatX - idleBotX, idleBotY };
+            Pt rStart = { seatX + idleBotX, idleBotY };
+            float arc = std::sin(t * 3.14159265f) * 13.5f;
+            Pt lCur = { lStart.x + (lEyeGoal.x - lStart.x) * t - arc, lStart.y + (lEyeGoal.y - lStart.y) * t };
+            Pt rCur = { rStart.x + (rEyeGoal.x - rStart.x) * t + arc, rStart.y + (rEyeGoal.y - rStart.y) * t };
+            Pt lMid = { (lSh.x + lCur.x) * 0.5f - (11.0f + 7.0f * t) - elbowFlare * 0.45f, (lSh.y + lCur.y) * 0.5f + 8.0f * t };
+            Pt rMid = { (rSh.x + rCur.x) * 0.5f + (11.0f + 7.0f * t) + elbowFlare * 0.45f, (rSh.y + rCur.y) * 0.5f + 8.0f * t };
+            float targetCoverW = std::max(limbEndW * 1.76f, 25.2f * hs);
+            float endW = limbEndW + (targetCoverW - limbEndW) * t;
+            drawLimb(cr, lSh, lMid, lCur, limbStartW, endW, false, 0.86f, skin, true, outlineOnly);
+            drawLimb(cr, rSh, rMid, rCur, limbStartW, endW, true, 0.86f, skin, true, outlineOnly);
+            if (!outlineOnly) {
+                drawRaisedForearmOutline(cr, lSh, lMid, lCur, limbStartW, endW, true, skin, t, hs);
+                drawRaisedForearmOutline(cr, rSh, rMid, rCur, limbStartW, endW, false, skin, t, hs);
+            }
+            return;
+        }
+        if (overlayPass) return;
 
         if (gamepad ? physics.gamepad.leftLift < 0.055f : (lDist < 6.0f && !physics.leftPawOnMouse && !physics.leftPawTyping)) {
             if (lieS < 0.78f) {
