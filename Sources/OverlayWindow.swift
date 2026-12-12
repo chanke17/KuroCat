@@ -1687,6 +1687,11 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         skinPopup = nil; skinsDirLabel = nil; resetSkinsDirBtn = nil
         kbPopup = nil; eyePopup = nil; tabletPopup = nil; trackpadPopup = nil; typingLimbPopup = nil
         obsPopup = nil; langSeg = nil
+        if let well = outlineColorWell {
+            well.deactivate()
+            well.target = nil
+            well.action = nil
+        }
         whiteOutlineSwitch = nil; outlineSwatches = []; outlineColorWell = nil; flipSwitch = nil; angerSwitch = nil; dragAnimSwitch = nil
         skinSwapSwitch = nil
         badgesSwitch = nil; mouseBadgesSwitch = nil; legendsSwitch = nil; marqueeSwitch = nil
@@ -1955,7 +1960,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
                 well.alphaValue = s.whiteOutline ? 1.0 : 0.35
                 well.toolTip = tr("自定义描边颜色", "Custom outline color", "Свой цвет обводки")
                 well.target = self
-                well.action = #selector(onOutlineColorWellChanged)
+                well.action = #selector(onOutlineColorWellChanged(_:))
                 card.addSubview(well)
                 outlineColorWell = well
 
@@ -2367,6 +2372,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         let on = (whiteOutlineSwitch?.isOn == true)
         CatSettings.shared.whiteOutline = on
         for sw in outlineSwatches { sw.isEnabled = on }
+        if !on { outlineColorWell?.deactivate() }
         outlineColorWell?.isEnabled = on
         outlineColorWell?.alphaValue = on ? 1.0 : 0.35
         onSettingsChanged?()
@@ -2380,8 +2386,8 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         onSettingsChanged?()
     }
 
-    @objc private func onOutlineColorWellChanged() {
-        guard let well = outlineColorWell else { return }
+    @objc private func onOutlineColorWellChanged(_ sender: Any?) {
+        guard let well = sender as? NSColorWell, well === outlineColorWell, well.isEnabled else { return }
         let norm = OutlineColor.hexString(from: well.color)
         CatSettings.shared.outlineColor = norm
         for sw in outlineSwatches { sw.isSelected = (sw.hex == norm) }
