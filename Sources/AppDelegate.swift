@@ -1901,7 +1901,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // Trust model (same as shared/UpdateVerify.hpp on Windows/Linux):
     // * The GitHub Release of chanke17/KuroCat is the only source of truth. The REST API reports a
     //   SHA-256 digest ("digest": "sha256:<hex>") for every release asset.
-    // * The zip may be fetched from GitHub or from the WorkBuddy mirror (faster in mainland China),
+    // * The zip may be fetched from the kurocat.cc mirror (faster in mainland China) or GitHub,
     //   but it is only installed when its SHA-256 matches GitHub's digest AND the extracted app passes
     //   code-signature validation (and, for a signed build, matches this app's designated requirement).
     // * Download locations are rebuilt from constants + the validated tag; URLs inside JSON are ignored.
@@ -1909,8 +1909,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     //   opens the download page. It never asks for an administrator password.
 
     private static let updatePageURLString = "https://github.com/chanke17/KuroCat/releases/latest"
-    private static let updateMirrorPageURLString = "https://kurocat-download.app.workbuddy.host/?sharecode=JVAABIVZ7L"
-    private static let updateMirrorVersionJSONURLString = "https://kurocat-download.app.workbuddy.host/version.json?sharecode=JVAABIVZ7L"
+    private static let updateMirrorPageURLString = "https://kurocat.cc/download/"
+    private static let updateMirrorVersionJSONURLString = "https://kurocat.cc/download/download-manifest.json"
     private static let githubLatestReleaseAPIURLString = "https://api.github.com/repos/chanke17/KuroCat/releases/latest"
     private static let macAssetName = "KuroCat-macOS-universal.zip"
     private static let maxUpdateDownloadBytes = 256 * 1024 * 1024
@@ -1953,7 +1953,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         var sha256: String? = nil
         var githubAssetURL: URL? = nil
         var mirrorAssetURL: URL? = nil
-        /// Display-only release notes from the mirror's version.json.
+        /// Display-only release notes from the mirror's download-manifest.json.
         var notesZh: String? = nil
         var notesEn: String? = nil
         var notes: String? = nil
@@ -2047,21 +2047,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             pageURL: pageURL,
             sha256: sha,
             githubAssetURL: URL(string: "https://github.com/chanke17/KuroCat/releases/download/\(tag)/\(Self.macAssetName)"),
-            mirrorAssetURL: URL(string: "https://kurocat-download.app.workbuddy.host/downloads/\(Self.macAssetName)?sharecode=JVAABIVZ7L")
+            mirrorAssetURL: URL(string: "https://kurocat.cc/downloads/\(tag)/\(Self.macAssetName)")
         )
     }
 
-    /// Mirror version.json / HTML page: version only, never a download location or checksum.
+    /// Mirror download-manifest.json / HTML page: version only, never a download location or checksum.
     private func parseMirrorVersion(from data: Data) -> UpdateInfo? {
         var tag: String?
         var notesZh: String?, notesEn: String?, notes: String?
         if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
-            tag = json["tag_name"] as? String
+            for key in ["tag", "tag_name", "version"] {
+                if let raw = json[key] as? String, !raw.isEmpty {
+                    tag = raw
+                    break
+                }
+            }
             notesZh = extractNotes(from: json, keys: ["changelog_zh", "notes_zh"])
             notesEn = extractNotes(from: json, keys: ["changelog_en", "notes_en"])
             notes = extractNotes(from: json, keys: ["changelog", "notes", "release_notes", "body"])
         } else if let html = String(data: data, encoding: .utf8) {
             let patterns = [
+                #"data-manifest-tag[^>]*>\s*[vV]?(\d+(?:\.\d+){1,3})"#,
+                #""softwareVersion"\s*:\s*"[vV]?(\d+(?:\.\d+){1,3})""#,
                 #"v(\d+\.\d+\.\d+)\s*已发布"#,
                 #"版本\s*v(\d+\.\d+\.\d+)"#
             ]
@@ -2074,8 +2081,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 }
             }
         }
-        guard let tag, Self.isSafeVersionTag(tag) else { return nil }
-        return UpdateInfo(tag: tag, pageURL: URL(string: Self.updateMirrorPageURLString),
+        guard var normalizedTag = tag, Self.isSafeVersionTag(normalizedTag) else { return nil }
+        if normalizedTag.hasPrefix("V") {
+            normalizedTag = "v" + normalizedTag.dropFirst()
+        } else if !normalizedTag.hasPrefix("v") {
+            normalizedTag = "v" + normalizedTag
+        }
+        guard Self.isSafeVersionTag(normalizedTag) else { return nil }
+        return UpdateInfo(tag: normalizedTag, pageURL: URL(string: Self.updateMirrorPageURLString),
                           notesZh: notesZh, notesEn: notesEn, notes: notes)
     }
 
@@ -2122,8 +2135,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
 
-        // 1) GitHub Releases (version + checksum). 2) Mirror version.json, then mirror page (notify only).
-        // The mirror's version.json is always read too, but only for display-only release notes.
+        // 1) GitHub Releases (version + checksum). 2) Mirror download-manifest.json, then mirror page (notify only).
+        // The mirror's download-manifest.json is always read too, but only for display-only release notes.
         fetchUpdateEndpoint(Self.githubLatestReleaseAPIURLString, githubJSON: true, parse: parseGitHubRelease) { [weak self] github in
             guard let self else { return }
             self.fetchUpdateEndpoint(Self.updateMirrorVersionJSONURLString, parse: self.parseMirrorVersion) { [weak self] mirror in
@@ -2290,10 +2303,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             openUpdatePage()
             return
         }
-        let currentAppURL = Bundle.main.bundleURL
-        guard FileManager.default.isWritableFile(atPath: currentAppURL.deletingLastPathComponent().path) else {
+        let currentAppURL = Bundle.main.bundleURL.standardizedFileURL
+        let parentDir = currentAppURL.deletingLastPathComponent()
+        guard FileManager.default.isWritableFile(atPath: parentDir.path) else {
             // No admin-password escalation: let the user replace the app themselves.
-            let folder = currentAppURL.deletingLastPathComponent().path
+            let folder = parentDir.path
             handleUpdateDownloadFailure(message: L(
                 "没有权限写入应用所在的文件夹：\n\(folder)\n\n是否打开下载页手动下载并替换？",
                 "KuroCat can't write to the folder it's installed in:\n\(folder)\n\nOpen the download page to download and replace it manually?",
@@ -2306,7 +2320,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let workDir = fm.temporaryDirectory.appendingPathComponent("KuroCatUpdate-\(UUID().uuidString)")
         let zipURL = workDir.appendingPathComponent(Self.macAssetName)
         let extractDir = workDir.appendingPathComponent("extracted")
-        let sources = [githubURL, availableAssetMirrorURL].compactMap { $0 }
+        let sources = [availableAssetMirrorURL, githubURL].compactMap { $0 }
 
         func fail() {
             try? fm.removeItem(at: workDir)
@@ -2316,7 +2330,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
 
-        // Try GitHub first, then the mirror; accept whichever download matches GitHub's SHA-256.
+        // Try the kurocat.cc mirror first, then fall back to GitHub; accept whichever download matches GitHub's SHA-256.
         func attempt(_ index: Int) {
             guard index < sources.count else { fail(); return }
             var req = URLRequest(url: sources[index], cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 60)
@@ -2343,6 +2357,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     return
                 }
                 // Verified bytes from here on.
+                var stagedAppToClean: URL?
                 do {
                     let unzip = Process()
                     unzip.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
@@ -2362,10 +2377,54 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                         throw NSError(domain: "KuroCatUpdate", code: 4)
                     }
 
+                    // Stage into a unique sibling path in the same parent directory so the final
+                    // swap is an atomic same-filesystem rename and copy failures never touch the
+                    // installed app.
+                    let updateToken = UUID().uuidString
+                    let stagedAppURL = parentDir.appendingPathComponent(".KuroCat.staging-\(updateToken).app")
+                    let backupAppURL = parentDir.appendingPathComponent(".KuroCat.backup-\(updateToken).app")
+                    stagedAppToClean = stagedAppURL
+                    try? fm.removeItem(at: stagedAppURL)
+                    try? fm.removeItem(at: backupAppURL)
+
+                    let stageCopy = Process()
+                    stageCopy.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
+                    stageCopy.arguments = [newAppURL.path, stagedAppURL.path]
+                    try stageCopy.run()
+                    stageCopy.waitUntilExit()
+                    guard stageCopy.terminationStatus == 0 else {
+                        throw NSError(domain: "KuroCatUpdate", code: 5)
+                    }
+
+                    // Ensure no inherited quarantine attribute triggers re-approval after self-update.
+                    let stripQuarantine = Process()
+                    stripQuarantine.executableURL = URL(fileURLWithPath: "/usr/bin/xattr")
+                    stripQuarantine.arguments = ["-dr", "com.apple.quarantine", stagedAppURL.path]
+                    stripQuarantine.standardOutput = FileHandle.nullDevice
+                    stripQuarantine.standardError = FileHandle.nullDevice
+                    if (try? stripQuarantine.run()) != nil {
+                        stripQuarantine.waitUntilExit()
+                    }
+
+                    let stagedBinaryPath = stagedAppURL.appendingPathComponent("Contents/MacOS/KuroCat").path
+                    guard fm.isExecutableFile(atPath: stagedBinaryPath),
+                          Self.verifyCodeSignature(of: stagedAppURL) else {
+                        NSLog("[KuroCat] Update rejected: staged bundle verification failed")
+                        throw NSError(domain: "KuroCatUpdate", code: 6)
+                    }
+
                     DispatchQueue.main.async {
-                        self.installDownloadedApp(newAppURL: newAppURL, currentAppURL: currentAppURL, workDir: workDir)
+                        self.installDownloadedApp(
+                            stagedAppURL: stagedAppURL,
+                            backupAppURL: backupAppURL,
+                            currentAppURL: currentAppURL,
+                            workDir: workDir
+                        )
                     }
                 } catch {
+                    if let staged = stagedAppToClean {
+                        try? fm.removeItem(at: staged)
+                    }
                     fail()
                 }
             }.resume()
@@ -2413,35 +2472,91 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    private func installDownloadedApp(newAppURL: URL, currentAppURL: URL, workDir: URL) {
-        func shQuote(_ s: String) -> String {
-            "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'"
-        }
-        let pid = ProcessInfo.processInfo.processIdentifier
-        let dst = shQuote(currentAppURL.path)
-        let src = shQuote(newAppURL.path)
-        let tmp = shQuote(workDir.path)
+    private static func shQuote(_ s: String) -> String {
+        "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'"
+    }
 
-        let script = """
-        while kill -0 \(pid) 2>/dev/null; do sleep 0.2; done
-        rm -rf \(dst).bak
-        if mv \(dst) \(dst).bak && cp -R \(src) \(dst); then
-            rm -rf \(dst).bak
-            open -n \(dst)
-        else
-            mv \(dst).bak \(dst) 2>/dev/null
-            open -n \(dst) 2>/dev/null
+    private static func makeAppSwapScript(
+        pid: Int32,
+        stagedPath: String,
+        backupPath: String,
+        destinationPath: String,
+        workDirPath: String
+    ) -> String {
+        let dst = shQuote(destinationPath)
+        let staged = shQuote(stagedPath)
+        let bak = shQuote(backupPath)
+        let tmp = shQuote(workDirPath)
+
+        return """
+        dst=\(dst)
+        staged=\(staged)
+        bak=\(bak)
+        tmp=\(tmp)
+
+        waited=0
+        while kill -0 \(pid) 2>/dev/null; do
+            sleep 0.2
+            waited=$((waited + 1))
+            if [ "$waited" -ge 150 ]; then
+                rm -rf "$staged" "$tmp" 2>/dev/null || true
+                exit 1
+            fi
+        done
+
+        if [ ! -d "$staged" ] || [ ! -x "$staged/Contents/MacOS/KuroCat" ]; then
+            rm -rf "$staged" "$tmp" 2>/dev/null || true
+            open -n "$dst" 2>/dev/null || open "$dst" 2>/dev/null || true
+            exit 1
         fi
-        rm -rf \(tmp)
+
+        rm -rf "$bak" 2>/dev/null || true
+        if ! mv "$dst" "$bak"; then
+            rm -rf "$staged" "$tmp" 2>/dev/null || true
+            open -n "$dst" 2>/dev/null || open "$dst" 2>/dev/null || true
+            exit 1
+        fi
+
+        if mv "$staged" "$dst"; then
+            rm -rf "$bak" "$tmp" 2>/dev/null || true
+            open -n "$dst" 2>/dev/null || open "$dst" 2>/dev/null || true
+            exit 0
+        fi
+
+        if [ ! -e "$dst" ] && [ -e "$bak" ]; then
+            mv "$bak" "$dst" 2>/dev/null || true
+        fi
+        rm -rf "$staged" "$tmp" 2>/dev/null || true
+        open -n "$dst" 2>/dev/null || open "$dst" 2>/dev/null || true
+        exit 1
         """
+    }
+
+    private func installDownloadedApp(
+        stagedAppURL: URL,
+        backupAppURL: URL,
+        currentAppURL: URL,
+        workDir: URL
+    ) {
+        let script = Self.makeAppSwapScript(
+            pid: ProcessInfo.processInfo.processIdentifier,
+            stagedPath: stagedAppURL.path,
+            backupPath: backupAppURL.path,
+            destinationPath: currentAppURL.path,
+            workDirPath: workDir.path
+        )
         let proc = Process()
         proc.executableURL = URL(fileURLWithPath: "/bin/sh")
         proc.arguments = ["-c", script]
+        proc.standardInput = FileHandle.nullDevice
+        proc.standardOutput = FileHandle.nullDevice
+        proc.standardError = FileHandle.nullDevice
         do {
             InputEngine.shared.flushStats()
             try proc.run()
             NSApp.terminate(nil)
         } catch {
+            try? FileManager.default.removeItem(at: stagedAppURL)
             try? FileManager.default.removeItem(at: workDir)
             isUpdating = false
             handleUpdateDownloadFailure()
