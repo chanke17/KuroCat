@@ -110,6 +110,7 @@ constexpr UINT WM_WAKE_EXISTING = WM_APP + 2;
 constexpr UINT WM_UPDATE_CHECK_DONE = WM_APP + 3;
 constexpr UINT WM_UPDATE_DOWNLOAD_DONE = WM_APP + 4;
 constexpr UINT WM_REQUEST_QUIT = WM_APP + 5; // posted by a newer / elevated instance that is taking over
+constexpr UINT WM_RECOVER_DRAG_CAPTURE = WM_APP + 6; // deferred capture recovery during cross-monitor drag
 constexpr UINT_PTR TIMER_RENDER = 1;
 constexpr UINT_PTR TIMER_CHANGELOG = 2;
 constexpr int HOTKEY_CLICKTHROUGH_ID = 101;
@@ -270,6 +271,11 @@ struct AppState {
     bool hiddenByFullscreen = false;
     bool isDragging = false;
     int dragMouseButton = 0; // 1 = primary (WM_LBUTTONDOWN), 2 = secondary (WM_RBUTTONDOWN when SM_SWAPBUTTON)
+    bool pendingDragRecapture = false;
+    bool handlingDpiChange = false;
+    HWND dragStartForeground = nullptr;
+    int dragRecaptureAttempts = 0;
+    double dragRecaptureWindowStart = 0.0;
     int activeResizeCorner = -1; // -1 = none, 0=TL, 1=TR, 2=BL, 3=BR
     POINT resizeAnchorScreenPt = {};
     bool isRotating = false;
@@ -1189,7 +1195,7 @@ DWORD catWindowExStyle(const AppState& app) {
     return ex | (app.settings.alwaysOnTop ? WS_EX_TOPMOST : 0);
 }
 
-RECT catOuterRect(HWND hwnd, int mode, DWORD ex, int w, int h) {
+RECT catOuterRect(HWND hwnd, int mode, DWORD ex, int w, int h, UINT dpiOverride = 0) {
     RECT rect = {0, 0, w, h};
     if (mode == 2) {
         using GetDpiFn = UINT (WINAPI*)(HWND);
@@ -1197,16 +1203,16 @@ RECT catOuterRect(HWND hwnd, int mode, DWORD ex, int w, int h) {
         HMODULE user = GetModuleHandleW(L"user32.dll");
         auto getDpi = reinterpret_cast<GetDpiFn>(GetProcAddress(user, "GetDpiForWindow"));
         auto adjust = reinterpret_cast<AdjustFn>(GetProcAddress(user, "AdjustWindowRectExForDpi"));
-        UINT dpi = hwnd && getDpi ? getDpi(hwnd) : 96;
+        UINT dpi = dpiOverride ? dpiOverride : (hwnd && getDpi ? getDpi(hwnd) : 96);
         if (!adjust || !adjust(&rect, catWindowStyle(mode), FALSE, ex, dpi))
             AdjustWindowRectEx(&rect, catWindowStyle(mode), FALSE, ex);
     }
     return rect;
 }
 
-void setCatClientBounds(AppState& app, int x, int y, int w, int h, HWND after, UINT flags) {
+void setCatClientBounds(AppState& app, int x, int y, int w, int h, HWND after, UINT flags, UINT dpiOverride = 0) {
     RECT outer = catOuterRect(app.hwnd, app.settings.obsCaptureMode,
-        static_cast<DWORD>(GetWindowLongPtrW(app.hwnd, GWL_EXSTYLE)), w, h);
+        static_cast<DWORD>(GetWindowLongPtrW(app.hwnd, GWL_EXSTYLE)), w, h, dpiOverride);
     SetWindowPos(app.hwnd, after, x + outer.left, y + outer.top,
         outer.right - outer.left, outer.bottom - outer.top, flags);
 }
@@ -1341,6 +1347,83 @@ void restoreTopmostAfterUpdateDialog(AppState& app) {
 /// layered-window buffer, restarts the frame timer and re-places the window on a visible monitor
 /// WITHOUT overwriting the user's saved position.
 void applyOBSMode(AppState& app);
+void refreshSettingsWindow(AppState& app);
+
+bool isDragButtonPhysicallyDown(int dragMouseButton) {
+    if (dragMouseButton != 1 && dragMouseButton != 2) return false;
+    // GetAsyncKeyState queries physical mouse buttons; remap logical button when swapped.
+    const bool swapped = GetSystemMetrics(SM_SWAPBUTTON) != 0;
+    const int vk = (dragMouseButton == 2)
+        ? (swapped ? VK_LBUTTON : VK_RBUTTON)
+        : (swapped ? VK_RBUTTON : VK_LBUTTON);
+    return (GetAsyncKeyState(vk) & 0x8000) != 0;
+}
+
+bool canKeepDragCapture(const AppState& app, HWND hwnd) {
+    if (!app.isDragging || hwnd != app.hwnd) return false;
+    if (app.isRecreatingHwnd || app.inContextMenu || !app.isVisible || app.hiddenByFullscreen) return false;
+    if (!IsWindowVisible(hwnd) || IsIconic(hwnd)) return false;
+    if (!isDragButtonPhysicallyDown(app.dragMouseButton)) return false;
+    const HWND fg = GetForegroundWindow();
+    if (app.settings.obsCaptureMode == 2) {
+        if (fg != hwnd) return false;
+    } else if (fg != app.dragStartForeground) {
+        return false;
+    }
+    return true;
+}
+
+void applyDragCursorPosition(AppState& app, HWND hwnd) {
+    POINT cur = {};
+    if (!GetCursorPos(&cur)) return;
+    RECT wr = catCanvasRect(hwnd);
+    int nx = app.dragStartWinOrigin.x + (cur.x - app.dragStartCursor.x);
+    int ny = app.dragStartWinOrigin.y + (cur.y - app.dragStartCursor.y);
+    float stepDx = (float)(nx - wr.left);
+    float stepDy = (float)(ny - wr.top);
+    float rad = -app.settings.rotationDeg * (3.14159265f / 180.0f);
+    float c = std::cos(rad), s = std::sin(rad);
+    float localDx = stepDx * c - stepDy * s;
+    float localDy = stepDx * s + stepDy * c;
+    app.physics.setDragging(app.settings.enableDragAnimation, app.settings.flipHorizontal ? -localDx : localDx, localDy);
+    setCatClientBounds(app, nx, ny, 0, 0, nullptr, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+}
+
+void finishCatPointerInteraction(AppState& app, HWND hwnd, bool persistPosition, bool releaseCaptureIfHeld) {
+    const bool wasDragging = app.isDragging;
+    const bool wasResizing = app.activeResizeCorner >= 0;
+    const bool wasRotating = app.isRotating;
+    const bool didRotateMove = app.rotateMoved;
+
+    app.isDragging = false;
+    app.dragMouseButton = 0;
+    app.pendingDragRecapture = false;
+    app.dragStartForeground = nullptr;
+    app.dragRecaptureAttempts = 0;
+    app.dragRecaptureWindowStart = 0.0;
+    app.rButtonDown = false;
+    app.activeResizeCorner = -1;
+    app.isRotating = false;
+    app.rotateMoved = false;
+    if (wasDragging) {
+        app.physics.setDragging(false);
+    }
+    if (releaseCaptureIfHeld && hwnd && GetCapture() == hwnd) {
+        ReleaseCapture();
+    }
+    if (persistPosition && hwnd && IsWindow(hwnd) && !IsIconic(hwnd)) {
+        if (wasDragging || wasResizing) {
+            RECT wr = catCanvasRect(hwnd);
+            app.settings.posX = wr.left;
+            app.settings.posY = wr.top;
+            app.settings.saveToRegistry();
+            refreshSettingsWindow(app);
+        } else if (wasRotating && didRotateMove) {
+            app.settings.saveToRegistry();
+            refreshSettingsWindow(app);
+        }
+    }
+}
 
 void recoverAfterSystemEvent(AppState& app) {
     if (!app.hwnd || app.isRecreatingHwnd) return;
@@ -1352,9 +1435,7 @@ void recoverAfterSystemEvent(AppState& app) {
     app.input.lastMouseMoveTime = now; // wake the cat up so it visibly greets the user again
     app.destroyBuffer();
     app.ulwFailures = 0;
-    app.isDragging = false;
-    app.dragMouseButton = 0;
-    app.rButtonDown = false;
+    finishCatPointerInteraction(app, app.hwnd, false, true);
     app.lastTickTime = now;
     app.nextFrameTime = 0.0;
     app.lastRenderTime = now;
@@ -1661,12 +1742,17 @@ bool recreateCatWindow(AppState& app) {
     KillTimer(old, TIMER_CHANGELOG);
     if (app.sessionNotifyRegistered) WTSUnRegisterSessionNotification(old);
     app.sessionNotifyRegistered = false;
-    if (GetCapture() == old) ReleaseCapture();
     app.input.resetAllState();
     app.isDragging = false;
     app.dragMouseButton = 0;
+    app.pendingDragRecapture = false;
+    app.handlingDpiChange = false;
+    app.dragStartForeground = nullptr;
+    app.dragRecaptureAttempts = 0;
+    app.dragRecaptureWindowStart = 0.0;
     app.activeResizeCorner = -1;
     app.isRotating = app.rotateMoved = app.rButtonDown = false;
+    if (GetCapture() == old) ReleaseCapture();
     app.pendingMenuAfterAlt = false;
     app.pendingMenuAltUpTime = 0;
     app.pendingMenuPt = {};
@@ -5841,6 +5927,9 @@ void tickAndRender(AppState& app) {
         app.hasLastHover = false;
         app.physics.updateTailHover(nullptr);
     }
+    if (app.isDragging && !app.pendingDragRecapture && GetCapture() != app.hwnd) {
+        finishCatPointerInteraction(app, app.hwnd, true, false);
+    }
     // Smart Click-Through + Petting Detection
     if (!(app.settings.obsCaptureMode == 1 && app.settings.obsHideDesktop) &&
         !app.isDragging && app.activeResizeCorner < 0 && !app.isRotating) {
@@ -6072,6 +6161,7 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                     case WTS_CONSOLE_DISCONNECT:
                     case WTS_REMOTE_DISCONNECT:
                         // Win+L: the key-ups for Win and L go to the secure desktop, never to us.
+                        finishCatPointerInteraction(*app, hwnd, false, true);
                         app->input.resetAllState();
                         break;
                     case WTS_SESSION_UNLOCK:
@@ -6115,11 +6205,13 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                 // only native-framed mode (obsCaptureMode == 2) needs its outer frame recomputed.
                 // Calling applyWindowScaleAndPosition() here would read the stale settings.posX/posY
                 // and snap the window back to the old monitor mid-drag.
-                if (app->settings.obsCaptureMode == 2) {
+                if (app->settings.obsCaptureMode == 2 && !app->handlingDpiChange) {
+                    app->handlingDpiChange = true;
                     RECT cur = catCanvasRect(hwnd);
                     int newW = (int)std::round(CatPhysics::CanvasWidth * app->settings.scale);
                     int newH = (int)std::round(CatPhysics::CanvasHeight * app->settings.scale);
-                    setCatClientBounds(*app, cur.left, cur.top, newW, newH, nullptr, SWP_NOZORDER | SWP_NOACTIVATE);
+                    setCatClientBounds(*app, cur.left, cur.top, newW, newH, nullptr, SWP_NOZORDER | SWP_NOACTIVATE, HIWORD(wParam));
+                    app->handlingDpiChange = false;
                 }
                 app->forceRedraw = true;
             }
@@ -6227,6 +6319,10 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                 }
                 app->isDragging = true;
                 app->dragMouseButton = 1;
+                app->pendingDragRecapture = false;
+                app->dragRecaptureAttempts = 0;
+                app->dragRecaptureWindowStart = 0.0;
+                app->dragStartForeground = GetForegroundWindow();
                 app->dragStartCursor = cur;
                 app->dragStartWinOrigin = { wr.left, wr.top };
                 app->physics.setDragging(app->settings.enableDragAnimation, 0.0f);
@@ -6294,6 +6390,10 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                     app->rButtonDown = false;
                     app->isDragging = true;
                     app->dragMouseButton = 2;
+                    app->pendingDragRecapture = false;
+                    app->dragRecaptureAttempts = 0;
+                    app->dragRecaptureWindowStart = 0.0;
+                    app->dragStartForeground = GetForegroundWindow();
                     app->dragStartCursor = app->rButtonDownCursor;
                     app->dragStartWinOrigin = { wr.left, wr.top };
                     app->physics.setDragging(app->settings.enableDragAnimation, 0.0f);
@@ -6304,32 +6404,10 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                     ? ((wParam & MK_RBUTTON) != 0)
                     : ((wParam & MK_LBUTTON) != 0);
                 if (!activeBtnDown) {
-                    app->isDragging = false;
-                    app->dragMouseButton = 0;
-                    app->physics.setDragging(false);
-                    if (GetCapture() == hwnd) ReleaseCapture();
-                    RECT wr = {};
-                    wr = catCanvasRect(hwnd);
-                    app->settings.posX = wr.left;
-                    app->settings.posY = wr.top;
-                    app->settings.saveToRegistry();
-                    refreshSettingsWindow(*app);
+                    finishCatPointerInteraction(*app, hwnd, true, true);
                     return 0;
                 }
-                POINT cur = {};
-                GetCursorPos(&cur);
-                RECT wr = {};
-                wr = catCanvasRect(hwnd);
-                int nx = app->dragStartWinOrigin.x + (cur.x - app->dragStartCursor.x);
-                int ny = app->dragStartWinOrigin.y + (cur.y - app->dragStartCursor.y);
-                float stepDx = (float)(nx - wr.left);
-                float stepDy = (float)(ny - wr.top);
-                float rad = -app->settings.rotationDeg * (3.14159265f / 180.0f);
-                float c = std::cos(rad), s = std::sin(rad);
-                float localDx = stepDx * c - stepDy * s;
-                float localDy = stepDx * s + stepDy * c;
-                app->physics.setDragging(app->settings.enableDragAnimation, app->settings.flipHorizontal ? -localDx : localDx, localDy);
-                setCatClientBounds(*app, nx, ny, 0, 0, nullptr, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+                applyDragCursorPosition(*app, hwnd);
             }
             return 0;
 
@@ -6356,16 +6434,7 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                 return 0;
             }
             if (app && app->isDragging && app->dragMouseButton != 2) {
-                app->isDragging = false;
-                app->dragMouseButton = 0;
-                app->physics.setDragging(false);
-                if (GetCapture() == hwnd) ReleaseCapture();
-                RECT wr = {};
-                wr = catCanvasRect(hwnd);
-                app->settings.posX = wr.left;
-                app->settings.posY = wr.top;
-                app->settings.saveToRegistry();
-                refreshSettingsWindow(*app);
+                finishCatPointerInteraction(*app, hwnd, true, true);
             }
             return 0;
 
@@ -6401,16 +6470,7 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
         case WM_RBUTTONUP:
             if (app && hwnd == app->hwnd) {
                 if (app->isDragging && app->dragMouseButton == 2) {
-                    app->isDragging = false;
-                    app->dragMouseButton = 0;
-                    app->physics.setDragging(false);
-                    if (GetCapture() == hwnd) ReleaseCapture();
-                    RECT wr = {};
-                    wr = catCanvasRect(hwnd);
-                    app->settings.posX = wr.left;
-                    app->settings.posY = wr.top;
-                    app->settings.saveToRegistry();
-                    refreshSettingsWindow(*app);
+                    finishCatPointerInteraction(*app, hwnd, true, true);
                     return 0;
                 }
                 if (app->rButtonDown) {
@@ -6435,15 +6495,82 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
             if ((wParam & 0xFFF0) == SC_KEYMENU) return 0;
             break;
 
+        case WM_ACTIVATE:
+            if (app && hwnd == app->hwnd && LOWORD(wParam) == WA_INACTIVE) {
+                finishCatPointerInteraction(*app, hwnd, true, true);
+            }
+            break;
+
+        case WM_KILLFOCUS:
+            if (app && hwnd == app->hwnd) {
+                finishCatPointerInteraction(*app, hwnd, true, true);
+            }
+            break;
+
+        case WM_SHOWWINDOW:
+            if (app && hwnd == app->hwnd && wParam == FALSE) {
+                finishCatPointerInteraction(*app, hwnd, true, true);
+            }
+            break;
+
         case WM_CANCELMODE:
+            if (app && hwnd == app->hwnd) {
+                finishCatPointerInteraction(*app, hwnd, true, true);
+            }
+            return 0;
+
         case WM_CAPTURECHANGED:
             if (app && hwnd == app->hwnd) {
+                HWND newCapture = reinterpret_cast<HWND>(lParam);
+                if (newCapture == hwnd) return 0;
                 app->rButtonDown = false;
-                app->dragMouseButton = 0;
-                if (app->isDragging) {
-                    app->isDragging = false;
-                    app->physics.setDragging(false);
+                if (newCapture == nullptr && canKeepDragCapture(*app, hwnd)) {
+                    // Crossing a monitor boundary can drop capture with lParam == nullptr while the
+                    // drag button is still held. Defer SetCapture outside WM_CAPTURECHANGED so
+                    // system modal transitions (WM_CANCELMODE / Alt+Tab / Win key) settle first.
+                    const double now = nowSeconds();
+                    if (app->dragRecaptureWindowStart <= 0.0 || (now - app->dragRecaptureWindowStart) > 0.5) {
+                        app->dragRecaptureWindowStart = now;
+                        app->dragRecaptureAttempts = 0;
+                    }
+                    constexpr int kMaxDragRecapturesPerWindow = 4;
+                    if (app->dragRecaptureAttempts < kMaxDragRecapturesPerWindow) {
+                        ++app->dragRecaptureAttempts;
+                        if (!app->pendingDragRecapture) {
+                            app->pendingDragRecapture = true;
+                            if (PostMessageW(hwnd, WM_RECOVER_DRAG_CAPTURE, 0, 0)) {
+                                return 0;
+                            }
+                            app->pendingDragRecapture = false;
+                        } else {
+                            return 0;
+                        }
+                    }
                 }
+                finishCatPointerInteraction(*app, hwnd, true, false);
+            }
+            return 0;
+
+        case WM_RECOVER_DRAG_CAPTURE:
+            if (app && hwnd == app->hwnd) {
+                if (!app->pendingDragRecapture) return 0;
+                app->pendingDragRecapture = false;
+                if (!canKeepDragCapture(*app, hwnd)) {
+                    finishCatPointerInteraction(*app, hwnd, true, false);
+                    return 0;
+                }
+                HWND currentCapture = GetCapture();
+                if (currentCapture == hwnd) return 0;
+                if (currentCapture != nullptr) {
+                    finishCatPointerInteraction(*app, hwnd, true, false);
+                    return 0;
+                }
+                SetCapture(hwnd);
+                if (GetCapture() != hwnd || !canKeepDragCapture(*app, hwnd)) {
+                    finishCatPointerInteraction(*app, hwnd, true, true);
+                    return 0;
+                }
+                applyDragCursorPosition(*app, hwnd);
             }
             return 0;
 
