@@ -21,6 +21,8 @@ KuroCat desktop keyboard cat · Linux install notes (UOS / Kylin / Deepin / Ubun
   · Architecture mismatch: x86_64 / Zhaoxin / Hygon PCs need the x86_64 (amd64) package;
     Phytium / Kunpeng and other ARM PCs need the arm64 package. Loongson (loongarch64 / mips64el) isn't supported yet.
   · The computer feels slow: right-click the cat and make sure "High FPS 60fps" is unchecked (the default power-saving mode).
-  · The cat doesn't react to the keyboard: on a Wayland desktop, switch to an X11 session on the login screen,
-    or add your user to the input group:
-    sudo usermod -aG input $USER  (takes effect after you log in again)
+  · The cat doesn't react on Wayland desktop / native system apps:
+    Prefer the .deb package (automatically installs the udev uaccess rule; log out and back in to apply).
+    With the tarball, run bash install.sh --with-input-access if passwordless sudo is available,
+    or ask an administrator to install 99-kurocat-input-uaccess.rules to /etc/udev/rules.d/ (0644) and reload udev.
+    (On systems without systemd-logind, switch to X11 or run sudo usermod -aG input $USER and log in again.)

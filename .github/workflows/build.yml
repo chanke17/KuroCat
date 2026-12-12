@@ -213,10 +213,19 @@ jobs:
               chmod +x build.sh build_deb.sh install.sh uninstall.sh
               ./build.sh
               ./build_deb.sh "$DEB_VER"
+              DEB_CTRL_DIR="$(mktemp -d)"
+              dpkg-deb -e "KuroCat-Linux-$(dpkg --print-architecture).deb" "$DEB_CTRL_DIR"
+              test "$(stat -c %a "$DEB_CTRL_DIR/postinst")" = "755"
+              test "$(stat -c %a "$DEB_CTRL_DIR/postrm")" = "755"
+              rm -rf "$DEB_CTRL_DIR"
               tar -czf "KuroCat-Linux-${TAR_ARCH}.tar.gz" \
-                kurocat kurocat.desktop kurocat.svg install.sh uninstall.sh 安装说明.txt INSTALL.en.txt INSTALL.ru.txt
+                kurocat kurocat.desktop kurocat.svg 99-kurocat-input-uaccess.rules install.sh uninstall.sh 安装说明.txt INSTALL.en.txt INSTALL.ru.txt
             '
           sudo chown -R "$(id -u):$(id -g)" linux
+          bash -n linux/build_deb.sh linux/install.sh linux/uninstall.sh
+          if command -v udevadm >/dev/null 2>&1 && udevadm verify --help >/dev/null 2>&1; then
+            udevadm verify linux/99-kurocat-input-uaccess.rules
+          fi
           ls -lh "linux/KuroCat-Linux-${{ matrix.arch }}.deb" "linux/KuroCat-Linux-${{ matrix.tar_arch }}.tar.gz"
 
       - name: Upload Linux artifacts

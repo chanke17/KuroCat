@@ -52,7 +52,7 @@ KuroCat 是一只蹲在桌面上、守着小键盘和鼠标的小黑猫。它会
 
 - **macOS**：双层 `IOHIDManager`（内核 HID 硬件层）+ `CGEventTap`，不受中英文输入法干扰，完整支持 `WASD` 长按、组合键、独立修饰键（`⌘ ⇧ ⌥ ⌃ Fn`）、方向键与 `F1–F12`。
 - **Windows**：原生 `Raw Input API (RIDEV_INPUTSINK)` 硬件扫描码监听，支持 DirectX / Vulkan 游戏内按键与锁视角鼠标微动。
-- **Linux & 统信 UOS / 麒麟**：双层 `XInput2` + 内核 `evdev`，**UOS / Deepin / Ubuntu X11 下双击即用、免 `sudo`**；纯 Wayland 加入 `input` 组即可开启硬件级监听。
+- **Linux & 统信 UOS / 麒麟**：双层 `XInput2` + 内核 `evdev`，**UOS / Deepin / Ubuntu X11 下双击即用、免 `sudo`**；Wayland 桌面通过 `.deb` 自动写入 `udev` `uaccess` 规则（或使用 `bash install.sh --with-input-access`）开启硬件级监听。
 
 ## 它能做什么
 
@@ -142,9 +142,13 @@ cmake -B build && cmake --build build --config Release
    ```
 
 <details>
-<summary>❓ Linux / Wayland / 龙芯源码编译说明</summary>
+<summary>❓ Linux / Wayland 输入权限 / 龙芯源码编译说明</summary>
 
-- **Wayland 会话**：执行一次 `sudo usermod -aG input $USER` 并重新登录即可启用 `evdev` 内核级监听。
+- **Wayland 输入权限（`evdev` + `udev` `uaccess`）**：
+  - 在 Wayland 会话（如 UOS `kwin_wayland`）下，`XInput2` 仅在浏览器 / Electron 等 XWayland 应用内生效；若要在桌面空白处、文件管理器和控制中心等 Wayland 原生窗口中正常响应，需要读取 `/dev/input/event*`（`evdev`）。
+  - **`.deb` 安装包（Wayland 推荐）**：安装时自动写入 `/usr/lib/udev/rules.d/99-kurocat-input-uaccess.rules`（采用 `TAG+="uaccess"` 最小授权，由 `systemd-logind` 按登录会话下发 ACL、注销即回收，不使用 `0666` / `chown` / `setuid`）并重载 `udev`，**注销并重新登录**后生效；卸载 `.deb` 时自动清理并重载 `udev`。
+  - **`install.sh`（默认免密码）**：默认仅安装至 `~/.local` 且不提权；需要写入规则时可运行 `bash install.sh --with-input-access`（仅在免密 `sudo` 可用时写入 `/etc/udev/rules.d/99-kurocat-input-uaccess.rules`，失败不阻塞安装并打印指引；`bash uninstall.sh` 会自动清理该规则或给出手工清理命令）。
+  - **无 `systemd-logind` 的精简系统**：可手工兜底执行 `sudo usermod -aG input $USER` 并重新登录（注意该组权限为永久授权）。
 - **麒麟安装被拦截**：「安全中心 → 应用保护 / 应用执行控制」设为「警告」或「关闭」，或改用免密码 `install.sh`。
 - **性能优化**：默认采用省电自适应帧率（30 / 20 / 10 fps），低配设备建议保持关闭菜单中的「高帧率 60fps」。
 - **源码编译（含 LoongArch / MIPS）**：

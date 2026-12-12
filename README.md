@@ -52,7 +52,7 @@ KuroCat is a black cat that sits on your desktop in front of a tiny keyboard and
 
 - **macOS** — dual-layer `IOHIDManager` (kernel HID) + `CGEventTap`, unaffected by IME switching. Handles held `WASD`, combos, standalone modifiers (`⌘ ⇧ ⌥ ⌃ Fn`), arrow keys and `F1–F12`.
 - **Windows** — `Raw Input API (RIDEV_INPUTSINK)` hardware scan codes, so keystrokes and mouse micro-movements still register inside DirectX / Vulkan games.
-- **Linux & UOS / Kylin** — dual-layer `XInput2` + kernel `evdev`. **Works without `sudo` on UOS / Deepin / Ubuntu X11**; on Wayland, add your user to the `input` group.
+- **Linux & UOS / Kylin** — dual-layer `XInput2` + kernel `evdev`. **Works without `sudo` on UOS / Deepin / Ubuntu X11**; on Wayland, `.deb` automatically installs a session-scoped `udev` `uaccess` rule (or run `bash install.sh --with-input-access`).
 
 ## What it does
 
@@ -142,9 +142,13 @@ Supports **Ubuntu 20.04+ / Debian 11+ / Deepin / UOS / Kylin / Arch / Fedora**:
    ```
 
 <details>
-<summary>❓ Linux / Wayland / Build from Source</summary>
+<summary>❓ Linux / Wayland Input Permissions / Build from Source</summary>
 
-- **Wayland sessions**: Run `sudo usermod -aG input $USER` once and re-login to enable kernel-level `evdev` capture.
+- **Wayland input permissions (`evdev` + `udev` `uaccess`)**:
+  - Under Wayland (e.g. UOS `kwin_wayland`), `XInput2` only sees XWayland apps (browsers/Electron); global tracking on the desktop, file manager, and native Wayland windows requires kernel `evdev` (`/dev/input/event*`) access.
+  - **`.deb` package (recommended on Wayland)**: Automatically installs `/usr/lib/udev/rules.d/99-kurocat-input-uaccess.rules` (`TAG+="uaccess"`, scoped to the active `systemd-logind` session, no `0666` / `chown` / `setuid`) and reloads `udev`. Log out and log back in to apply; removing the `.deb` cleans up the rule and reloads `udev`.
+  - **`install.sh` (passwordless by default)**: Installs to `~/.local` without `sudo`. Pass `bash install.sh --with-input-access` to also install `/etc/udev/rules.d/99-kurocat-input-uaccess.rules` when passwordless `sudo` is available (if unavailable, installation still succeeds and prints manual instructions; `bash uninstall.sh` cleans up `/etc/udev/rules.d/99-kurocat-input-uaccess.rules` if permitted).
+  - **Systems without `systemd-logind`**: As a manual fallback, run `sudo usermod -aG input $USER` and re-login (note: `input` group membership is permanent until revoked).
 - **Kylin blocks `.deb` install?** Set *Security Center → App Protection / Execution Control* to Warn or Off, or use `install.sh`.
 - **Build from source (including LoongArch)**:
   ```bash

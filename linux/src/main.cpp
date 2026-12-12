@@ -137,6 +137,9 @@ struct LinuxApp {
     GtkWidget* setObsHideChk = nullptr;
     GtkWidget* setLangCombo = nullptr;
     bool settingsUpdating = false;
+    GtkWidget* permissionHintDialog = nullptr;
+    GtkWidget* permissionHintStatusLabel = nullptr;
+    GtkWidget* permissionHintDeclineChk = nullptr;
 
     bool isVisible = true;
     bool hiddenByFullscreen = false;
@@ -2649,6 +2652,109 @@ static void showChangelogDialog() {
     gtk_widget_show_all(dlg);
 }
 
+static void showInputPermissionHintDialog(LinuxApp& app, bool manual) {
+    if (app.permissionHintDialog) {
+        if (app.permissionHintStatusLabel) {
+            gtk_label_set_text(GTK_LABEL(app.permissionHintStatusLabel), app.input.statusText().c_str());
+        }
+        gtk_window_present(GTK_WINDOW(app.permissionHintDialog));
+        return;
+    }
+
+    CatSettings::PermissionHintState hintState = CatSettings::loadPermissionHint();
+    if (!manual) {
+        if (!app.input.needsPermissionHint()) return;
+        if (hintState.declined || hintState.inputRuleOfferedFor == APP_VERSION) return;
+        hintState.inputRuleOfferedFor = APP_VERSION;
+        CatSettings::savePermissionHint(hintState);
+    }
+
+    const int lang = kuro_i18n::clampLanguage(app.settings.language);
+    auto tr = [&](const char* zh, const char* eng, const char* ru) -> const char* {
+        return kuro_i18n::pick(lang, zh, eng, ru);
+    };
+
+    GtkWidget* dlg = gtk_dialog_new_with_buttons(
+        tr("Wayland 输入权限说明", "Wayland Input Permission", "Права ввода в Wayland"),
+        nullptr,
+        GTK_DIALOG_DESTROY_WITH_PARENT,
+        tr("重试检测", "Retry", "Повторить"), GTK_RESPONSE_APPLY,
+        tr("关闭", "Close", "Закрыть"), GTK_RESPONSE_CLOSE,
+        nullptr);
+    gtk_window_set_resizable(GTK_WINDOW(dlg), FALSE);
+
+    GtkWidget* area = gtk_dialog_get_content_area(GTK_DIALOG(dlg));
+    gtk_container_set_border_width(GTK_CONTAINER(area), 14);
+    gtk_box_set_spacing(GTK_BOX(area), 10);
+
+    GtkWidget* statusLbl = gtk_label_new(app.input.statusText().c_str());
+    gtk_widget_set_halign(statusLbl, GTK_ALIGN_START);
+    gtk_label_set_justify(GTK_LABEL(statusLbl), GTK_JUSTIFY_LEFT);
+    gtk_label_set_line_wrap(GTK_LABEL(statusLbl), TRUE);
+    gtk_label_set_max_width_chars(GTK_LABEL(statusLbl), 58);
+    gtk_box_pack_start(GTK_BOX(area), statusLbl, FALSE, FALSE, 0);
+
+    const char* body = tr(
+        "当前处于 Wayland 会话，应用无法读取 /dev/input/event* 设备，因此键鼠仅在浏览器等 XWayland 应用内生效，在桌面、文件管理器与控制中心等原生窗口中不会响应。\n\n"
+        "KuroCat 不在运行时请求提权，请任选以下方式启用全局监听（使用 udev uaccess 为当前登录会话授予 ACL，注销即回收）：\n\n"
+        "1. 改用 .deb 安装包：安装时自动写入并重载 udev 规则，注销并重新登录后生效；卸载包时自动清理。\n"
+        "2. 交给管理员配置：将安装包中的 99-kurocat-input-uaccess.rules 安装到 /etc/udev/rules.d/（权限 0644）或运行 bash install.sh --with-input-access，然后执行 udevadm control --reload-rules && udevadm trigger --subsystem-match=input 并重新登录。\n\n"
+        "权限就绪后，点击下方「重试检测」即可免重启生效。",
+        "You are in a Wayland session and KuroCat cannot read /dev/input/event*. Input only works inside XWayland apps (such as browsers) and will not respond on the desktop, file manager, or system settings.\n\n"
+        "KuroCat does not elevate privileges at runtime. Choose either option to enable global monitoring (uses udev uaccess ACL scoped to your active login session):\n\n"
+        "1. Install the .deb package: writes and reloads the udev rule automatically; log out and log back in to apply, and removing the package cleans it up.\n"
+        "2. Ask an administrator: install 99-kurocat-input-uaccess.rules from the archive to /etc/udev/rules.d/ (mode 0644) or run bash install.sh --with-input-access, then run udevadm control --reload-rules && udevadm trigger --subsystem-match=input and log in again.\n\n"
+        "Once access is granted, click \"Retry\" below to activate without restarting KuroCat.",
+        "Активен сеанс Wayland, и KuroCat не может читать /dev/input/event*. Ввод работает только в приложениях XWayland (например, в браузерах) и не реагирует на рабочем столе, в файловом менеджере и системных настройках.\n\n"
+        "KuroCat не запрашивает права администратора во время работы. Выберите один из способов включить глобальный ввод (через udev uaccess ACL только для текущего сеанса входа):\n\n"
+        "1. Установите пакет .deb: правило udev записывается и перезагружается автоматически; перелогиньтесь для применения. При удалении пакета правило удаляется само.\n"
+        "2. Обратитесь к администратору: установите 99-kurocat-input-uaccess.rules из архива в /etc/udev/rules.d/ (права 0644) или выполните bash install.sh --with-input-access, затем запустите udevadm control --reload-rules && udevadm trigger --subsystem-match=input и перелогиньтесь.\n\n"
+        "Когда права появятся, нажмите «Повторить» ниже — перезапускать KuroCat не нужно.");
+    GtkWidget* bodyLbl = gtk_label_new(body);
+    gtk_widget_set_halign(bodyLbl, GTK_ALIGN_START);
+    gtk_label_set_justify(GTK_LABEL(bodyLbl), GTK_JUSTIFY_LEFT);
+    gtk_label_set_line_wrap(GTK_LABEL(bodyLbl), TRUE);
+    gtk_label_set_max_width_chars(GTK_LABEL(bodyLbl), 58);
+    gtk_label_set_selectable(GTK_LABEL(bodyLbl), TRUE);
+    gtk_box_pack_start(GTK_BOX(area), bodyLbl, FALSE, FALSE, 0);
+
+    GtkWidget* declineChk = gtk_check_button_new_with_label(
+        tr("不再提示", "Don't show again", "Больше не показывать"));
+    gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(declineChk), hintState.declined ? TRUE : FALSE);
+    gtk_box_pack_start(GTK_BOX(area), declineChk, FALSE, FALSE, 2);
+
+    app.permissionHintDialog = dlg;
+    app.permissionHintStatusLabel = statusLbl;
+    app.permissionHintDeclineChk = declineChk;
+
+    g_signal_connect(dlg, "response", G_CALLBACK(+[](GtkDialog* d, gint resp, gpointer) {
+        if (resp == GTK_RESPONSE_APPLY) {
+            if (g_app) {
+                g_app->input.reopenEvdev();
+                if (g_app->permissionHintStatusLabel) {
+                    gtk_label_set_text(GTK_LABEL(g_app->permissionHintStatusLabel), g_app->input.statusText().c_str());
+                }
+            }
+            return;
+        }
+        if (g_app && g_app->permissionHintDeclineChk) {
+            auto st = CatSettings::loadPermissionHint();
+            st.inputRuleOfferedFor = APP_VERSION;
+            st.declined = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(g_app->permissionHintDeclineChk)) ? true : false;
+            CatSettings::savePermissionHint(st);
+        }
+        gtk_widget_destroy(GTK_WIDGET(d));
+    }), nullptr);
+    g_signal_connect(dlg, "destroy", G_CALLBACK(+[](GtkWidget*, gpointer) {
+        if (g_app) {
+            g_app->permissionHintDialog = nullptr;
+            g_app->permissionHintStatusLabel = nullptr;
+            g_app->permissionHintDeclineChk = nullptr;
+        }
+    }), nullptr);
+    gtk_widget_show_all(dlg);
+}
+
 static void showPopupMenu(LinuxApp& app, GdkEventButton* evt) {
     GtkWidget* menu = gtk_menu_new();
 
@@ -2670,6 +2776,11 @@ static void showPopupMenu(LinuxApp& app, GdkEventButton* evt) {
     auto tr = [&](const char* zh, const char* eng, const char* ru) -> const char* { return kuro_i18n::pick(lang, zh, eng, ru); };
 
     addDisabled(app.input.statusText());
+    if (app.input.isWaylandSession() && !app.input.isEvdevActive) {
+        addAction(tr("🔧 输入权限说明 / 重试检测…", "🔧 Input Permission Guide / Retry…", "🔧 Права ввода / Повторить…"), G_CALLBACK(+[](GtkMenuItem*, gpointer) {
+            if (g_app) showInputPermissionHintDialog(*g_app, true);
+        }));
+    }
     {
         const std::string today = std::to_string(app.input.totalKeystrokesToday);
         const std::string kpm = std::to_string(app.input.currentKPM());
@@ -3794,6 +3905,18 @@ int main(int argc, char** argv) {
     if (app.settings.lastSeenChangelogVersion != APP_VERSION) {
         g_timeout_add(1200, +[](gpointer) -> gboolean {
             if (g_app) showChangelogDialog();
+            return G_SOURCE_REMOVE;
+        }, nullptr);
+    }
+    if (app.input.isWaylandSession()) {
+        g_timeout_add(1800, +[](gpointer) -> gboolean {
+            if (!g_app) return G_SOURCE_REMOVE;
+            static int retries = 0;
+            if (!g_app->input.hasCompletedInitialEvdevScan() && retries < 10) {
+                ++retries;
+                return G_SOURCE_CONTINUE;
+            }
+            showInputPermissionHintDialog(*g_app, false);
             return G_SOURCE_REMOVE;
         }, nullptr);
     }

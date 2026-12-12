@@ -51,7 +51,7 @@ KuroCat — чёрный кот, который сидит на рабочем �
 
 - **macOS** — два слоя: `IOHIDManager` (уровень HID ядра) + `CGEventTap`, переключение раскладки не мешает. Поддерживаются зажатые `WASD`, сочетания, отдельные модификаторы (`⌘ ⇧ ⌥ ⌃ Fn`), стрелки и `F1–F12`.
 - **Windows** — нативный `Raw Input API (RIDEV_INPUTSINK)` с аппаратными скан-кодами: нажатия и мелкие движения мыши видны даже в играх на DirectX / Vulkan.
-- **Linux и UOS / Kylin** — два слоя: `XInput2` + `evdev` ядра. **В UOS / Deepin / Ubuntu с X11 работает сразу, без `sudo`**; в Wayland добавьте пользователя в группу `input`.
+- **Linux и UOS / Kylin** — два слоя: `XInput2` + `evdev` ядра. **В UOS / Deepin / Ubuntu с X11 работает сразу, без `sudo`**; в Wayland пакет `.deb` автоматически устанавливает правило `udev` `uaccess` (или используйте `bash install.sh --with-input-access`).
 
 ## Что он умеет
 
@@ -141,9 +141,13 @@ cmake -B build && cmake --build build --config Release
    ```
 
 <details>
-<summary>❓ Linux / Wayland / сборка из исходников</summary>
+<summary>❓ Linux / права ввода в Wayland / сборка из исходников</summary>
 
-- **Сеансы Wayland**: один раз выполните `sudo usermod -aG input $USER` и перезайдите — заработает захват через `evdev` ядра.
+- **Права ввода в Wayland (`evdev` + `udev` `uaccess`)**:
+  - В сеансе Wayland (например, UOS `kwin_wayland`) слой `XInput2` работает только в приложениях XWayland (браузеры/Electron); для отклика на рабочем столе, в файловом менеджере и системных окнах нужен доступ к `/dev/input/event*` (`evdev`).
+  - **Пакет `.deb` (рекомендуется для Wayland)**: автоматически устанавливает `/usr/lib/udev/rules.d/99-kurocat-input-uaccess.rules` (`TAG+="uaccess"` — ACL только на текущий сеанс `systemd-logind`, без `0666`/`chown`/`setuid`) и перезагружает `udev`. Выйдите из сеанса и войдите снова; при удалении пакета правило удаляется автоматически.
+  - **`install.sh` (по умолчанию без пароля)**: ставит только в `~/.local` без `sudo`. Чтобы также установить `/etc/udev/rules.d/99-kurocat-input-uaccess.rules`, запустите `bash install.sh --with-input-access` (при отсутствии `sudo` без пароля установка всё равно завершится успешно и покажет инструкцию; `bash uninstall.sh` удалит это правило или выведет команду).
+  - **Системы без `systemd-logind`**: ручной резервный вариант — `sudo usermod -aG input $USER` и повторный вход.
 - **Kylin не даёт поставить `.deb`?** Переключите *Центр безопасности → Защита приложений / Контроль запуска* в «Предупреждать» или «Выкл.», либо используйте `install.sh`.
 - **Сборка из исходников (в том числе для LoongArch)**:
   ```bash

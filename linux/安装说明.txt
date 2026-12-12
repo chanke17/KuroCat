@@ -20,5 +20,8 @@ KuroCat 黑猫键盘桌宠 · Linux 安装说明（统信 UOS / 银河麒麟 / �
   · 提示架构不匹配：x86_64 / 兆芯 / 海光电脑请下载 x86_64(amd64) 包，
     飞腾 / 鲲鹏 等 ARM 电脑请下载 arm64 包；龙芯（loongarch64 / mips64el）暂不支持。
   · 电脑变卡：右键小猫，确认「高帧率 60fps」没有勾选（默认就是关闭的省电模式）。
-  · 小猫不跟着键盘动：Wayland 桌面请在登录界面切换到 X11 会话；或把当前用户加入 input 组：
-    sudo usermod -aG input $USER  （重新登录后生效）
+  · Wayland 桌面/系统应用中小猫不跟着键鼠动：
+    推荐改用 .deb 安装包（会自动安装 udev uaccess 规则，注销并重新登录后生效）；
+    若使用免密码安装包且具备免密 sudo，可运行 bash install.sh --with-input-access，
+    或请管理员将 99-kurocat-input-uaccess.rules 安装到 /etc/udev/rules.d/（0644）后重载 udev。
+    （无 systemd-logind 的系统可切换到 X11 会话或手工执行 sudo usermod -aG input $USER 并重登）

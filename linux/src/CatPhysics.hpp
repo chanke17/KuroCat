@@ -264,6 +264,41 @@ struct CatSettings {
           << "todayKeys=" << std::max(0, todayKeys) << "\n"
           << "petCount=" << std::max(0, petCount) << "\n";
     }
+
+    struct PermissionHintState {
+        std::string inputRuleOfferedFor;
+        bool declined = false;
+    };
+
+    static PermissionHintState loadPermissionHint() {
+        PermissionHintState st;
+        std::ifstream f(configPath() + "/permissions.ini");
+        if (!f.is_open()) return st;
+        std::string line;
+        while (std::getline(f, line)) {
+            auto eq = line.find('=');
+            if (eq == std::string::npos) continue;
+            std::string k = line.substr(0, eq);
+            std::string v = line.substr(eq + 1);
+            while (!v.empty() && (v.back() == '\r' || v.back() == ' ' || v.back() == '\t')) v.pop_back();
+            if (k == "inputRuleOfferedFor") st.inputRuleOfferedFor = v;
+            else if (k == "declined") {
+                try { st.declined = (std::stoi(v) != 0); } catch (...) {}
+            }
+        }
+        return st;
+    }
+
+    static void savePermissionHint(const PermissionHintState& st) {
+        std::string dir = configPath();
+        auto slash = dir.find_last_of('/');
+        if (slash != std::string::npos && slash > 0) mkdir(dir.substr(0, slash).c_str(), 0755);
+        mkdir(dir.c_str(), 0755);
+        std::ofstream f(dir + "/permissions.ini");
+        if (!f.is_open()) return;
+        f << "inputRuleOfferedFor=" << st.inputRuleOfferedFor << "\n"
+          << "declined=" << (st.declined ? 1 : 0) << "\n";
+    }
 };
 
 struct Spring1D {
