@@ -14,9 +14,10 @@
   <b>English</b> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ru.md">Русский</a>
   <br/>
   <a href="https://github.com/chanke17/KuroCat/releases/latest"><b>Download</b></a> ·
-  <a href="https://kurocat-download.app.workbuddy.host/?sharecode=JVAABIVZ7L">Mirror (faster in mainland China)</a> ·
+  <a href="https://kurocat.cc/en/download/">Official Download Center</a> ·
   <a href="https://kurocat.cc/en/">Live demo</a> ·
   <a href="https://workshop.kurocat.cc/">Skin Workshop</a> ·
+  <a href="https://workshop.kurocat.cc/#plugins">Plugin Market</a> ·
   <a href="https://kurocat.cc/obs-guide/">OBS guide</a>
 </p>
 
@@ -90,7 +91,7 @@ KuroCat is a black cat that sits on your desktop in front of a tiny keyboard and
 
 ## Download & Run
 
-Grab the latest pre-built binaries from **[GitHub Releases](https://github.com/chanke17/KuroCat/releases/latest)**:
+Grab the latest pre-built binaries from **[GitHub Releases](https://github.com/chanke17/KuroCat/releases/latest)** or the self-hosted **[Official Download Center](https://kurocat.cc/en/download/)** ([中文高速下载页](https://kurocat.cc/download/)):
 
 ### macOS (Universal: Apple Silicon & Intel · macOS 11+)
 1. Download `KuroCat-macOS-universal.zip`, unzip, and drag `KuroCat.app` into **Applications** (menu bar app, no Dock icon).
@@ -166,7 +167,8 @@ Supports **Ubuntu 20.04+ / Debian 11+ / Deepin / UOS / Kylin / Arch / Fedora**:
 
 | Resource | Link | Description |
 | :--- | :--- | :--- |
-| **Official Website** | [kurocat.cc/en/](https://kurocat.cc/en/) · [中文](https://kurocat.cc/) | Interactive 2.5D web pet demo, SHA-256 verified downloads & FAQ |
+| **Official Website** | [kurocat.cc/en/](https://kurocat.cc/en/) · [中文](https://kurocat.cc/) | Interactive 2.5D web pet demo, [self-hosted downloads](https://kurocat.cc/en/download/) with SHA-256 checksums & FAQ |
+| **Plugin Market** | [workshop.kurocat.cc/#plugins](https://workshop.kurocat.cc/#plugins) | Keep the desktop core light; add Pomodoro timer, password eye-cover, hover fade, combo effects, Caps Lock indicator & more on demand (with live drag-and-try in the browser) |
 | **Skin Workshop & Plaza** | [workshop.kurocat.cc](https://workshop.kurocat.cc/) | Browser-based 2.5D skin editor + free `.kurocat` skins & `.kurokb` keyboards |
 | **OBS Streaming Guide** | [kurocat.cc/obs-guide](https://kurocat.cc/obs-guide/) | Transparent window capture, `#00FF00` green screen & gaming click-through setup |
 | **KuroCat MCP Server** | [mcp/README.md](mcp/README.md) | Zero-dependency Node.js MCP server for Claude, Cursor & Antigravity to generate and install skins |

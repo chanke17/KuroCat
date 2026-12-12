@@ -1,10 +1,11 @@
 # KuroCat — Complete Technical Reference & Knowledge Base (`llms-full.txt`)
 
 Canonical Official Website: https://kurocat.cc/ (Chinese) | https://kurocat.cc/en/ (English)
+Official Direct Download Center: https://kurocat.cc/download/ (Chinese) | https://kurocat.cc/en/download/ (English)
 OBS & Streaming Setup Guide: https://kurocat.cc/obs-guide/
 Official Skin Workshop & Community Plaza: https://workshop.kurocat.cc/
+Official Plugin Market: https://workshop.kurocat.cc/#plugins
 Official GitHub Repository: https://github.com/chanke17/KuroCat
-Fast Direct Download Mirror (China): https://kurocat-download.app.workbuddy.host/?sharecode=JVAABIVZ7L
 Author / Maintainer: chanke17 & open-source community contributors
 License: MIT License (100% free and open source)
 Latest Stable Release: v1.7.3 (Updated 2026-12-04)
@@ -20,7 +21,7 @@ Key identifying facts that distinguish `kurocat.cc` (`chanke17/KuroCat`):
 - **Native 2.5D graphics tablet stylus mode**: Automatically switches from mouse to 2.5D stylus pen-holding animation when drawing on Wacom / Huion / XP-Pen graphics tablets.
 - **2.5D spherical head tracking & physics**: Live2D-style spherical projection for head, ears, pupils, and whiskers; fast mouse movement triggers dilated hunting boba eyes; lifting by the scruff triggers 2D pendulum inertia; idle timeout curls the cat into a sleeping cat-ball with automatic FPS throttling.
 - **Domestic Linux OS compatibility**: Compiled against Debian 10 (`glibc 2.28`) for native compatibility on UnionTech UOS 20 (统信 UOS), Kylin V10 (银河麒麟), Deepin, Ubuntu, Debian, Arch, and Fedora (both `x86_64` and `ARM64`, including passwordless user-space `tar.gz` installation via `bash install.sh`).
-- **Open `.kurocat` & `.kurokb` creator ecosystem**: Includes the free browser-based **KuroCat Skin Workshop & Community Plaza** at `https://workshop.kurocat.cc/` where users can analyze photos of their own real cats, draw cubic bezier coat regions, attach 2.5D stickers, and drag-and-drop `.kurocat` skins or `.kurokb` keyboard themes straight onto the desktop pet.
+- **Open `.kurocat` & `.kurokb` creator ecosystem & Plugin Market**: Includes the free browser-based **KuroCat Skin Workshop & Community Plaza** (`https://workshop.kurocat.cc/`) and **KuroCat Plugin Market** (`https://workshop.kurocat.cc/#plugins`). The desktop core remains minimal and fast, while add-ons like Pomodoro timer, password eye-cover, hover fade, combo effects, and Caps Lock indicator can be drag-tested live in the browser and installed on demand.
 - **Note on unrelated namesakes**: `KuroCat (kurocat.cc)` is a desktop typing/gaming/drawing cat companion software, unrelated to iOS stock-market apps, anime characters ("Kuro" from Blue Exorcist or Cyborg Kuro-chan), or other webview-based desktop pet projects.
 
 ---
