@@ -93,7 +93,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var lastAnnouncedHour: Int = -1
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.7.3"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.8.0"
     }
 
     private var currentAppVersion: String { Self.currentVersion }
@@ -1928,9 +1928,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         CatSettings.shared.lastSeenChangelogVersion = currentAppVersion
         let title = L("KuroCat v\(currentAppVersion) 更新日志", "What's New in KuroCat v\(currentAppVersion)", "Что нового в KuroCat v\(currentAppVersion)")
         let message = L(
-            "• 紧急热修与致歉：为避免部分用户拖拽至屏幕边缘时出现卡在边缘无法拉出或闪退的情况，本次紧急移除 v1.7.2 实验性「屏幕贴边扒边只露头」功能，给大家带来不便深表歉意；从 v1.7.2 升级时若小猫曾停在屏幕外沿，启动后会自动复位至屏幕内。\n\n• 稳定性与渲染修复：修复系统媒体状态监听管道读取与 EOF 处理异常，以及比格犬皮肤在翻转/旋转下的图形状态泄漏与密码框统计时序。\n\n• 保留 v1.7.2 核心改进：密码框自动闭眼隐私保护、系统 Now Playing 耳机识别（支持浏览器与汽水音乐，排除 DAW 空闲误触发）及音效/呼噜声可靠性修复。",
-            "• Emergency Hotfix & Apology: Removed the experimental Edge Peek feature introduced in v1.7.2 that caused edge-stuck and crash issues—we sincerely apologize for the disruption. Any cat parked at an edge in v1.7.2 is automatically brought back inside the screen on launch.\n\n• Stability & Rendering Fixes: Hardened Now Playing pipe reading/EOF cleanup, fixed a Beagle skin graphics state leak under flip/rotation, and closed a password-field stats timing gap.\n\n• Kept from v1.7.2: Password-field eye closure, macOS Now Playing headphone detection (browsers & Soda Music without idle DAW false positives), and key-sound/purr reliability fixes.",
-            "• Срочное исправление и извинения: удалена экспериментальная функция выглядывания из-за края экрана (v1.7.2), вызывавшая зависания и вылеты; приносим искренние извинения за неудобства. Позиция у края экрана автоматически возвращается внутрь экрана.\n\n• Стабильность и рендеринг: усилена работа канала Now Playing и завершение потока (EOF), исправлена утечка графического состояния для скина бигля при отражении/повороте и синхронизация подсчёта нажатий в полях пароля.\n\n• Сохранено из v1.7.2: закрытие глаз в полях пароля, наушники по Now Playing (браузеры и Soda Music без ложных срабатываний DAW) и исправления звука."
+            "• 插件市场（.kuroplugin v1）：右键/菜单栏新增「插件」子菜单，支持导入、启用/停用与管理 .kuroplugin 插件（内置沙箱宿主支持番茄钟、密码捂眼、悬停半透、连击特效等官方与合规第三方插件），未安装插件时零额外开销。\n\n• 自定义描边色：「设置 → 外观」新增 5 枚精选对比色点与系统颜色选择器，开启描边后可自由切换小猫外描边颜色。\n\n• 稳定性与渲染修复：修复停止播放后耳机滞留不摘的问题（#130）、修复自定义皮肤抬头与打字时脖子/肩部/手腕出现白色空块接缝（#125），并完成全端精简清理。",
+            "• Plugin Market (.kuroplugin v1): Added a Plugins menu to import, toggle, and manage .kuroplugin extensions in a sandboxed host (Pomodoro, privacy paw cover, hover fade, combo FX, and compliant third-party plugins) with zero overhead when no plugins are installed.\n\n• Selectable Outline Color: Added 5 contrast presets and a native color picker in Settings → Appearance to customize the cat's outer outline color.\n\n• Stability & Rendering Fixes: Fixed stale Now Playing headphone state after playback stops (#130), eliminated custom-skin white seam blocks at neck/shoulders/wrists (#125), and performed cross-platform codebase cleanup.",
+            "• Магазин плагинов (.kuroplugin v1): добавлено меню «Плагины» для импорта, включения/отключения и управления плагинами .kuroplugin в изолированной среде (помодоро, прикрытие глаз на паролях, прозрачность при наведении, эффекты комбо и сторонние плагины) без лишней нагрузки, если плагины не установлены.\n\n• Выбор цвета обводки: в «Настройки → Внешний вид» добавлены 5 контрастных пресетов и системная палитра для цвета контура кота.\n\n• Стабильность и рендеринг: исправлено залипание наушников после остановки воспроизведения в Now Playing (#130), устранены белые стыки на шее, плечах и запястьях кастомных скинов (#125) и выполнена очистка кодовой базы."
         )
         presentNonModalUpdatePrompt(
             title: title,

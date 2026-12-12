@@ -45,7 +45,7 @@
 #include <fcntl.h>
 #include <glib-unix.h>
 
-#define KUROCAT_VERSION_STR "1.7.3"
+#define KUROCAT_VERSION_STR "1.8.0"
 static constexpr const char* APP_VERSION = KUROCAT_VERSION_STR;
 // Other KuroCat builds scan installed binaries for this marker (see readBinaryVersion) to find the
 // newest copy WITHOUT executing it. Always derived from KUROCAT_VERSION_STR.
@@ -2859,15 +2859,15 @@ static void showChangelogDialog() {
     auto tr = [&](const char* zh, const char* eng, const char* ru) -> const char* { return kuro_i18n::pick(lang, zh, eng, ru); };
     std::string heading = std::string(tr("✨ KuroCat v", "✨ What's New in KuroCat v", "✨ Что нового в KuroCat v")) + APP_VERSION + (lang == kuro_i18n::LANG_ZH ? " 更新日志" : "");
     std::string body = tr(
-        "• 紧急修复与致歉：已移除 v1.7.2 中导致贴边卡死和闪退的「拖到屏幕边缘只露头」功能，给大家带来不便深表歉意；从 v1.7.2 升级时若小猫曾停在屏幕外沿，启动后会自动复位至屏幕内。\n\n"
-        "• 稳定性与防护修复：加固 AT-SPI 密码框焦点事件的 GVariant 类型校验，避免畸形 D-Bus 参数引发崩溃。\n\n"
-        "• 保留 v1.7.2 核心改进：AT-SPI 密码框自动闭眼隐私保护、MPRIS 播放器（含浏览器）耳机识别、PangoCairo 字形回退以及 XWayland/OBS/呼噜声与缓存优化。",
-        "• Emergency Hotfix & Apology: Removed the experimental Edge Peek feature introduced in v1.7.2 that caused edge-stuck and crash issues—we sincerely apologize for the disruption. Any cat parked past a screen edge in v1.7.2 is automatically returned inside the screen on launch.\n\n"
-        "• Stability Hardening: Added strict GVariant type validation for AT-SPI password focus events to guard against malformed D-Bus arguments.\n\n"
-        "• Kept from v1.7.2: AT-SPI password-field eye closure, MPRIS headphone detection (including browsers), PangoCairo glyph fallback, and XWayland/OBS/purr & cache fixes.",
-        "• Срочное исправление и извинения: удалена экспериментальная функция выглядывания из-за края экрана (v1.7.2), вызывавшая зависания и вылеты; приносим искренние извинения за неудобства. Позиция за краем экрана автоматически возвращается внутрь экрана.\n\n"
-        "• Повышение стабильности: усилена проверка типов GVariant в событиях фокуса AT-SPI для защиты от некорректных сообщений D-Bus.\n\n"
-        "• Сохранено из v1.7.2: закрытие глаз на паролях через AT-SPI, наушники по MPRIS (включая браузеры), подбор шрифтов PangoCairo и исправления XWayland/OBS/звука."
+        "• 插件市场（.kuroplugin v1）：右键/托盘新增「插件」子菜单，支持导入、启用/停用与管理 .kuroplugin 插件（轻量原生运行时支持番茄钟、密码捂眼、悬停半透、连击特效等官方插件），零新增依赖且未安装插件时零额外开销。\n\n"
+        "• 圆角键盘与自定义描边色：Linux 键盘与键帽升级为与 macOS 一致的抗锯齿圆角轮廓；「设置 → 外观」新增 5 枚精选对比色点与系统颜色选择器，支持自定义小猫外描边颜色。\n\n"
+        "• 稳定性与渲染修复：新增最小授权 udev uaccess 规则并修复 Wayland 下 evdev 权限提示与免重启重试（#124）、修复自定义皮肤抬头与打字时脖子/肩部/手腕出现白色空块接缝（#125），并完成全端精简清理。",
+        "• Plugin Market (.kuroplugin v1): Added a Plugins menu to import, toggle, and manage .kuroplugin extensions with a lightweight native runtime for official plugins (Pomodoro, privacy paw cover, hover fade, combo FX, etc.)—no extra dependencies and zero overhead when none are installed.\n\n"
+        "• Rounded Keyboard & Selectable Outline Color: Upgraded the Linux keyboard and keycaps to smooth rounded quads matching macOS, and added 5 contrast presets plus a native color picker in Settings → Appearance for the cat outline.\n\n"
+        "• Stability & Rendering Fixes: Added minimal udev uaccess rules with clear Wayland evdev status hints and restart-free retry (#124), eliminated custom-skin white seam blocks at neck/shoulders/wrists (#125), and performed cross-platform codebase cleanup.",
+        "• Магазин плагинов (.kuroplugin v1): добавлено меню «Плагины» для импорта, включения/отключения и управления плагинами .kuroplugin с лёгкой нативной поддержкой официальных плагинов (помодоро, прикрытие глаз на паролях, прозрачность при наведении, эффекты комбо) без лишних зависимостей и нагрузки.\n\n"
+        "• Скруглённая клавиатура и цвет обводки: клавиатура и клавиши Linux получили сглаженные скруглённые контуры как на macOS; в «Настройки → Внешний вид» добавлены 5 контрастных пресетов и системная палитра для цвета обводки.\n\n"
+        "• Стабильность и рендеринг: добавлено минимальное правило udev uaccess, исправлено отображение статуса evdev в Wayland и повтор без перезапуска (#124), устранены белые стыки на шее, плечах и запястьях кастомных скинов (#125) и выполнена очистка кодовой базы."
     );
     GtkWidget* dlg = gtk_message_dialog_new(
         nullptr, GTK_DIALOG_DESTROY_WITH_PARENT, GTK_MESSAGE_INFO, GTK_BUTTONS_NONE,

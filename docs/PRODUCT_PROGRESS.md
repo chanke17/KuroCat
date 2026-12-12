@@ -3,7 +3,7 @@
 > **所有 AI Agent 与开发者在修改代码、回退提交或发版前，必须先完整阅读本文档！**  
 > 每次完成功能改动、Bug 修复或版本发布后，必须同步更新本文档对应条目。
 
-最后更新：2026-12-12（当前最新线上版本：`v1.7.3`）
+最后更新：2026-12-12（当前最新线上版本：`v1.8.0`）
 
 ---
 
@@ -102,6 +102,17 @@
 ---
 
 ## 三、历史版本更新与 Bug 修复全量记录
+
+### `v1.8.0`（2026-12-12）
+
+- **桌面端 `.kuroplugin` v1 插件市场支持（#139，三端）**：在零新增外部重型依赖前提下三端同步落地 `.kuroplugin` v1 插件解析、白名单权限治理、静态安全检查与「插件」右键/托盘子菜单（支持导入、启用/停用、管理、打开目录及跳转 `workshop.kurocat.cc/#plugins`）；macOS 搭载沙箱 `WKWebView` 宿主机（支持全部 7 款官方插件及合规第三方插件），Windows / Linux 提供轻量原生运行时加速官方插件；三端增量补齐双爪捂眼/偷瞄、悬停半透与情绪姿态协议，未安装插件时零额外开销，新增 `tests/plugin-format/plugin_test.cpp` 接入 CI。
+- **Windows / Linux 圆角键盘与三端可选外描边色（#138，三端）**：Windows 与 Linux 键盘阴影、底座、面板及键帽全面升级为与 macOS 一致的抗锯齿圆角四边形；三端保留 `whiteOutline` 向后兼容并新增 `outlineColor` 配置键（`#RRGGBB` 严格校验与 `#FFFFFF` 回退），在「设置 → 外观」集成 5 枚精选对比色点与原生系统颜色选择器，覆盖全姿态外描边（经典黑猫坐姿内部腿缝白线独立保留），新增 `tests/outline-color/outline_color_test.cpp` 与像素回归测试。
+- **稳定性、渲染与平台修复**：
+  - **自定义皮肤接缝修复（#125 / #136，三端）**：修复自定义皮肤抬头和打字时脖子、肩部、手腕连接处出现白色空白色块的问题（修复 `drawLimb` 贴图裁剪环绕抵消、补齐 macOS `drawSmoothPawOverlay` 起点延伸、统一三端肩帽透明渐显并增加 `jawBodyPath` 上移与 `body`/`head` 贴图边界外延）。
+  - **Windows 跨屏拖动捕获加固（#123 / #135）**：拆分 `WM_CANCELMODE` 与 `WM_CAPTURECHANGED`，仅在安全条件下通过延迟消息 `WM_RECOVER_DRAG_CAPTURE` 恢复捕获（带防循环上限），失活/切窗/锁屏时立即收尾保存。
+  - **macOS Now Playing 耳机滞留修复（#130 / #132）**：改用非阻塞单次 POSIX `Darwin.read` 消费 `stream` 输出、播放态每 4 秒权威快照收敛并补齐 EOF/异常清理与 `generation` 代际隔离，新增 `scripts/check-now-playing.sh` 接入 CI。
+  - **Linux / Wayland evdev 权限与状态可见性（#124 / #134）**：新增最小授权 `linux/99-kurocat-input-uaccess.rules` 并纳入 `.deb` 包与 `install.sh --with-input-access`，修复 Wayland 缺权限时的误报状态并提供免重启重试与一次性提示。
+  - **全端精简清理（#133）**：移除三端无引用死代码、重复 UI 入口与零引用冗余资源。
 
 ### `v1.7.3`（2026-12-04）
 
