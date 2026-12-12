@@ -318,4 +318,183 @@ inline StripMeshResult rasterizeStripMeshPixels(const uint8_t* srcRGBA, int srcW
     return res;
 }
 
+// Exact neutral-pose jawline y in body space (seatY = 226, headCenter.y = 126):
+// cubic Bezier from cheek (44, -92) to chin (0, -66), mirrored across x = 0.
+inline float neutralJawY(float absX) {
+    if (absX >= 44.0f) return -92.0f;
+    if (absX <= 0.0f) return -66.0f;
+    float prevX = 44.0f, prevY = -92.0f;
+    for (int i = 1; i <= 16; ++i) {
+        float t = (float)i / 16.0f;
+        float u = 1.0f - t;
+        float x = u * u * u * 44.0f + 3.0f * u * u * t * 44.0f + 3.0f * u * t * t * 24.0f;
+        float y = u * u * u * (-92.0f) + 3.0f * u * u * t * (-78.0f) + 3.0f * u * t * t * (-66.0f) + t * t * t * (-66.0f);
+        if (absX >= x) {
+            float span = prevX - x;
+            float frac = (span > 1e-4f) ? ((prevX - absX) / span) : 0.0f;
+            return prevY + (y - prevY) * frac;
+        }
+        prevX = x;
+        prevY = y;
+    }
+    return -66.0f;
+}
+
+// Per-column upward DST_OVER neck-collar bleed for custom body pixel layers and baked body art.
+// When a custom skin is painted in neutral pose (pitch = 0), body paint naturally stops along the
+// neutral jawline; looking up (pitch < 0) lifts the 3D jawline 12-16 units and exposes raw palette.body.
+// Bleeding only columns whose topmost opaque edge starts at the neutral jawline (and continues as a
+// solid torso fill below) fills the exposed neck seamlessly while leaving neutral pose and chest decals untouched.
+inline bool bleedBodyNeckPixels(uint8_t* pixels, int w, int h, int strideBytes,
+                                float x0, float y0, float x1, float y1,
+                                bool bgraOrder, float bodyWidthScale = 1.0f) {
+    if (!pixels || w <= 0 || h <= 0 || strideBytes < w * 4 || x1 <= x0 || y1 <= y0 || bodyWidthScale <= 0.01f) {
+        return false;
+    }
+    const float spanX = x1 - x0;
+    const float spanY = y1 - y0;
+    const float pxPerBodyY = (float)h / spanY;
+    const int sampleOffset = std::max(1, (int)std::lround(1.0f * pxPerBodyY));
+    const int coatDepthPx = std::max(2, (int)std::lround(6.0f * pxPerBodyY));
+    const int rIdx = bgraOrder ? 2 : 0;
+    const int gIdx = 1;
+    const int bIdx = bgraOrder ? 0 : 2;
+    bool modified = false;
+
+    for (int px = 0; px < w; ++px) {
+        float bodyX = (x0 + ((float)px + 0.5f) / (float)w * spanX) / bodyWidthScale;
+        float absX = std::fabs(bodyX);
+        if (absX > 54.0f) continue;
+
+        int pyTop = -1;
+        for (int py = 0; py < h; ++py) {
+            const uint8_t* p = pixels + (size_t)py * (size_t)strideBytes + (size_t)px * 4;
+            if (p[3] >= 200) {
+                pyTop = py;
+                break;
+            }
+        }
+        if (pyTop <= 0) continue;
+
+        float bodyYTop = y0 + ((float)pyTop + 0.5f) / (float)h * spanY;
+        float jawY = neutralJawY(absX);
+        if (bodyYTop < jawY - 10.0f || bodyYTop > jawY + 12.0f) continue;
+
+        int pySample = std::min(h - 1, pyTop + sampleOffset);
+        int pyCheck = pyTop + coatDepthPx;
+        if (pyCheck >= h) continue;
+        const uint8_t* pSample = pixels + (size_t)pySample * (size_t)strideBytes + (size_t)px * 4;
+        const uint8_t* pCheck = pixels + (size_t)pyCheck * (size_t)strideBytes + (size_t)px * 4;
+        if (pSample[3] < 200 || pCheck[3] < 180) continue;
+
+        float norm = 255.0f / (float)pSample[3];
+        float sr = std::clamp((float)pSample[rIdx] * norm, 0.0f, 255.0f);
+        float sg = std::clamp((float)pSample[gIdx] * norm, 0.0f, 255.0f);
+        float sb = std::clamp((float)pSample[bIdx] * norm, 0.0f, 255.0f);
+
+        float bleedTopY = bodyYTop - 48.0f;
+        int pyStart = std::max(0, (int)std::floor((bleedTopY - y0) / spanY * (float)h));
+        for (int py = pyStart; py < pyTop; ++py) {
+            uint8_t* dst = pixels + (size_t)py * (size_t)strideBytes + (size_t)px * 4;
+            uint8_t da = dst[3];
+            if (da == 255) continue;
+            float invA = (float)(255 - da) / 255.0f;
+            dst[rIdx] = (uint8_t)std::clamp((int)std::lround((float)dst[rIdx] + sr * invA), 0, 255);
+            dst[gIdx] = (uint8_t)std::clamp((int)std::lround((float)dst[gIdx] + sg * invA), 0, 255);
+            dst[bIdx] = (uint8_t)std::clamp((int)std::lround((float)dst[bIdx] + sb * invA), 0, 255);
+            dst[3] = 255;
+            modified = true;
+        }
+    }
+    return modified;
+}
+
+// Radial outward DST_OVER rim bleed for full-head painted `partTextures.head`.
+// When head paint stops right on the neutral head contour, 3D dome rotation during pitch/yaw
+// samples just outside that contour and reveals raw palette.body. Guarded by a perimeter coverage
+// check so sparse overlays (blush, freckles, forehead stripes) are never altered.
+inline bool bleedHeadRimPixels(uint8_t* pixels, int w, int h, int strideBytes, bool bgraOrder) {
+    if (!pixels || w <= 0 || h <= 0 || strideBytes < w * 4) return false;
+    const float spanX = HEAD_UV.x1 - HEAD_UV.x0;
+    const float spanY = HEAD_UV.y1 - HEAD_UV.y0;
+    const int rIdx = bgraOrder ? 2 : 0;
+    const int gIdx = 1;
+    const int bIdx = bgraOrder ? 0 : 2;
+
+    int opaquePerimeter = 0;
+    constexpr int kProbeCount = 16;
+    for (int i = 0; i < kProbeCount; ++i) {
+        float ang = (float)i * (6.28318530718f / (float)kProbeCount);
+        float ca = std::cos(ang), sa = std::sin(ang);
+        float hx = ca * 42.5f * 0.72f;
+        float hy = 4.0f + sa * ((sa < 0.0f) ? 34.0f : 30.0f) * 0.72f;
+        int ipx = std::clamp((int)std::floor((hx - HEAD_UV.x0) / spanX * (float)w), 0, w - 1);
+        int ipy = std::clamp((int)std::floor((hy - HEAD_UV.y0) / spanY * (float)h), 0, h - 1);
+        if (pixels[(size_t)ipy * (size_t)strideBytes + (size_t)ipx * 4 + 3] >= 200) {
+            ++opaquePerimeter;
+        }
+    }
+    if (opaquePerimeter < 10) return false;
+
+    std::vector<uint8_t> orig((size_t)w * (size_t)h * 4);
+    for (int py = 0; py < h; ++py) {
+        const uint8_t* row = pixels + (size_t)py * (size_t)strideBytes;
+        uint8_t* dst = orig.data() + (size_t)py * (size_t)w * 4;
+        std::memcpy(dst, row, (size_t)w * 4);
+    }
+
+    bool modified = false;
+    for (int py = 0; py < h; ++py) {
+        float hy = HEAD_UV.y0 + ((float)py + 0.5f) / (float)h * spanY;
+        float dy = hy - 4.0f;
+        float ry = (dy < 0.0f) ? 34.0f : 30.0f;
+        for (int px = 0; px < w; ++px) {
+            const uint8_t* o = orig.data() + ((size_t)py * (size_t)w + (size_t)px) * 4;
+            uint8_t da = o[3];
+            if (da == 255) continue;
+            float hx = HEAD_UV.x0 + ((float)px + 0.5f) / (float)w * spanX;
+            float dx = hx;
+            float rNorm = std::hypot(dx / 42.5f, dy / ry);
+            if (rNorm < 0.80f || rNorm > 1.55f) continue;
+
+            float len = std::hypot(dx, dy);
+            if (len < 1e-4f) continue;
+            float ux = -dx / len, uy = -dy / len;
+            for (float d = 0.75f; d <= 22.0f; d += 0.75f) {
+                float sx = hx + ux * d;
+                float sy = hy + uy * d;
+                int ipx = (int)std::floor((sx - HEAD_UV.x0) / spanX * (float)w);
+                int ipy = (int)std::floor((sy - HEAD_UV.y0) / spanY * (float)h);
+                if (ipx < 0 || ipx >= w || ipy < 0 || ipy >= h) continue;
+                const uint8_t* hit = orig.data() + ((size_t)ipy * (size_t)w + (size_t)ipx) * 4;
+                if (hit[3] < 200) continue;
+
+                const uint8_t* samp = hit;
+                float ix = hx + ux * (d + 1.0f);
+                float iy = hy + uy * (d + 1.0f);
+                int spx = (int)std::floor((ix - HEAD_UV.x0) / spanX * (float)w);
+                int spy = (int)std::floor((iy - HEAD_UV.y0) / spanY * (float)h);
+                if (spx >= 0 && spx < w && spy >= 0 && spy < h) {
+                    const uint8_t* inner = orig.data() + ((size_t)spy * (size_t)w + (size_t)spx) * 4;
+                    if (inner[3] >= 200) samp = inner;
+                }
+
+                float norm = 255.0f / (float)samp[3];
+                float sr = std::clamp((float)samp[rIdx] * norm, 0.0f, 255.0f);
+                float sg = std::clamp((float)samp[gIdx] * norm, 0.0f, 255.0f);
+                float sb = std::clamp((float)samp[bIdx] * norm, 0.0f, 255.0f);
+                uint8_t* dst = pixels + (size_t)py * (size_t)strideBytes + (size_t)px * 4;
+                float invA = (float)(255 - da) / 255.0f;
+                dst[rIdx] = (uint8_t)std::clamp((int)std::lround((float)dst[rIdx] + sr * invA), 0, 255);
+                dst[gIdx] = (uint8_t)std::clamp((int)std::lround((float)dst[gIdx] + sg * invA), 0, 255);
+                dst[bIdx] = (uint8_t)std::clamp((int)std::lround((float)dst[bIdx] + sb * invA), 0, 255);
+                dst[3] = 255;
+                modified = true;
+                break;
+            }
+        }
+    }
+    return modified;
+}
+
 } // namespace partwarp
