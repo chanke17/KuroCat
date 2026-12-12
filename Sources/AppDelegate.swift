@@ -1901,7 +1901,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // Trust model (same as shared/UpdateVerify.hpp on Windows/Linux):
     // * The GitHub Release of chanke17/KuroCat is the only source of truth. The REST API reports a
     //   SHA-256 digest ("digest": "sha256:<hex>") for every release asset.
-    // * The zip may be fetched from GitHub or from the WorkBuddy mirror (faster in mainland China),
+    // * The zip may be fetched from the kurocat.cc mirror (faster in mainland China) or GitHub,
     //   but it is only installed when its SHA-256 matches GitHub's digest AND the extracted app passes
     //   code-signature validation (and, for a signed build, matches this app's designated requirement).
     // * Download locations are rebuilt from constants + the validated tag; URLs inside JSON are ignored.
@@ -1909,8 +1909,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     //   opens the download page. It never asks for an administrator password.
 
     private static let updatePageURLString = "https://github.com/chanke17/KuroCat/releases/latest"
-    private static let updateMirrorPageURLString = "https://kurocat-download.app.workbuddy.host/?sharecode=JVAABIVZ7L"
-    private static let updateMirrorVersionJSONURLString = "https://kurocat-download.app.workbuddy.host/version.json?sharecode=JVAABIVZ7L"
+    private static let updateMirrorPageURLString = "https://kurocat.cc/download/"
+    private static let updateMirrorVersionJSONURLString = "https://kurocat.cc/download/download-manifest.json"
     private static let githubLatestReleaseAPIURLString = "https://api.github.com/repos/chanke17/KuroCat/releases/latest"
     private static let macAssetName = "KuroCat-macOS-universal.zip"
     private static let maxUpdateDownloadBytes = 256 * 1024 * 1024
@@ -1953,7 +1953,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         var sha256: String? = nil
         var githubAssetURL: URL? = nil
         var mirrorAssetURL: URL? = nil
-        /// Display-only release notes from the mirror's version.json.
+        /// Display-only release notes from the mirror's download-manifest.json.
         var notesZh: String? = nil
         var notesEn: String? = nil
         var notes: String? = nil
@@ -2047,21 +2047,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             pageURL: pageURL,
             sha256: sha,
             githubAssetURL: URL(string: "https://github.com/chanke17/KuroCat/releases/download/\(tag)/\(Self.macAssetName)"),
-            mirrorAssetURL: URL(string: "https://kurocat-download.app.workbuddy.host/downloads/\(Self.macAssetName)?sharecode=JVAABIVZ7L")
+            mirrorAssetURL: URL(string: "https://kurocat.cc/downloads/\(tag)/\(Self.macAssetName)")
         )
     }
 
-    /// Mirror version.json / HTML page: version only, never a download location or checksum.
+    /// Mirror download-manifest.json / HTML page: version only, never a download location or checksum.
     private func parseMirrorVersion(from data: Data) -> UpdateInfo? {
         var tag: String?
         var notesZh: String?, notesEn: String?, notes: String?
         if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
-            tag = json["tag_name"] as? String
+            for key in ["tag", "tag_name", "version"] {
+                if let raw = json[key] as? String, !raw.isEmpty {
+                    tag = raw
+                    break
+                }
+            }
             notesZh = extractNotes(from: json, keys: ["changelog_zh", "notes_zh"])
             notesEn = extractNotes(from: json, keys: ["changelog_en", "notes_en"])
             notes = extractNotes(from: json, keys: ["changelog", "notes", "release_notes", "body"])
         } else if let html = String(data: data, encoding: .utf8) {
             let patterns = [
+                #"data-manifest-tag[^>]*>\s*[vV]?(\d+(?:\.\d+){1,3})"#,
+                #""softwareVersion"\s*:\s*"[vV]?(\d+(?:\.\d+){1,3})""#,
                 #"v(\d+\.\d+\.\d+)\s*已发布"#,
                 #"版本\s*v(\d+\.\d+\.\d+)"#
             ]
@@ -2074,8 +2081,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 }
             }
         }
-        guard let tag, Self.isSafeVersionTag(tag) else { return nil }
-        return UpdateInfo(tag: tag, pageURL: URL(string: Self.updateMirrorPageURLString),
+        guard var normalizedTag = tag, Self.isSafeVersionTag(normalizedTag) else { return nil }
+        if normalizedTag.hasPrefix("V") {
+            normalizedTag = "v" + normalizedTag.dropFirst()
+        } else if !normalizedTag.hasPrefix("v") {
+            normalizedTag = "v" + normalizedTag
+        }
+        guard Self.isSafeVersionTag(normalizedTag) else { return nil }
+        return UpdateInfo(tag: normalizedTag, pageURL: URL(string: Self.updateMirrorPageURLString),
                           notesZh: notesZh, notesEn: notesEn, notes: notes)
     }
 
@@ -2122,8 +2135,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
 
-        // 1) GitHub Releases (version + checksum). 2) Mirror version.json, then mirror page (notify only).
-        // The mirror's version.json is always read too, but only for display-only release notes.
+        // 1) GitHub Releases (version + checksum). 2) Mirror download-manifest.json, then mirror page (notify only).
+        // The mirror's download-manifest.json is always read too, but only for display-only release notes.
         fetchUpdateEndpoint(Self.githubLatestReleaseAPIURLString, githubJSON: true, parse: parseGitHubRelease) { [weak self] github in
             guard let self else { return }
             self.fetchUpdateEndpoint(Self.updateMirrorVersionJSONURLString, parse: self.parseMirrorVersion) { [weak self] mirror in
@@ -2306,7 +2319,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let workDir = fm.temporaryDirectory.appendingPathComponent("KuroCatUpdate-\(UUID().uuidString)")
         let zipURL = workDir.appendingPathComponent(Self.macAssetName)
         let extractDir = workDir.appendingPathComponent("extracted")
-        let sources = [githubURL, availableAssetMirrorURL].compactMap { $0 }
+        let sources = [availableAssetMirrorURL, githubURL].compactMap { $0 }
 
         func fail() {
             try? fm.removeItem(at: workDir)
@@ -2316,7 +2329,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
 
-        // Try GitHub first, then the mirror; accept whichever download matches GitHub's SHA-256.
+        // Try the kurocat.cc mirror first, then fall back to GitHub; accept whichever download matches GitHub's SHA-256.
         func attempt(_ index: Int) {
             guard index < sources.count else { fail(); return }
             var req = URLRequest(url: sources[index], cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 60)

@@ -102,9 +102,9 @@ constexpr const wchar_t* OVERLAY_CLASS = L"KuroCatOverlayWindowClass";
 constexpr double FRAME_INTERVAL = 1.0 / 60.0;
 // Release page shown when an update cannot be installed automatically. The in-app updater only
 // installs an exe whose SHA-256 matches the digest GitHub publishes for the release asset
-// (see shared/UpdateVerify.hpp); the WorkBuddy mirror is just a faster place to fetch the same bytes.
+// (see shared/UpdateVerify.hpp); the kurocat.cc mirror is just a faster place to fetch the same bytes.
 constexpr const wchar_t* UPDATE_PAGE_URL = L"https://github.com/chanke17/KuroCat/releases/latest";
-constexpr const wchar_t* UPDATE_MIRROR_PAGE_URL = L"https://kurocat-download.app.workbuddy.host/?sharecode=JVAABIVZ7L";
+constexpr const wchar_t* UPDATE_MIRROR_PAGE_URL = L"https://kurocat.cc/download/";
 constexpr const char* UPDATE_ASSET_NAME = "KuroCat-Windows-x64.exe";
 constexpr size_t UPDATE_MAX_DOWNLOAD_BYTES = 256u * 1024u * 1024u;
 constexpr UINT WM_TRAYICON = WM_APP + 1;
@@ -167,7 +167,7 @@ struct UpdateCheckResult {
     std::wstring notes;
     std::string sha256;     // GitHub-published SHA-256 of UPDATE_ASSET_NAME; empty = notify only
     std::string githubPath; // path on github.com
-    std::string mirrorPath; // path on the WorkBuddy mirror
+    std::string mirrorPath; // path on the kurocat.cc mirror
 };
 
 struct UpdateDownloadResult {
@@ -770,25 +770,49 @@ std::wstring currentExePath() {
 }
 
 std::string extractVersionFromHtml(const std::string& html) {
+    auto isWs = [](char c) {
+        return c == ' ' || c == '\t' || c == '\r' || c == '\n';
+    };
     auto parseVerAt = [&](size_t pos) -> std::string {
-        if (pos >= html.size() || (html[pos] != 'v' && html[pos] != 'V')) return "";
-        size_t i = pos + 1;
-        int dots = 0;
+        while (pos < html.size() && isWs(html[pos])) ++pos;
+        if (pos >= html.size()) return "";
+        size_t i = pos;
+        if (html[i] == 'v' || html[i] == 'V') ++i;
         std::string ver = "v";
         while (i < html.size()) {
             char c = html[i];
-            if (c >= '0' && c <= '9') {
-                ver.push_back(c);
-            } else if (c == '.') {
-                dots++;
+            if ((c >= '0' && c <= '9') || c == '.') {
                 ver.push_back(c);
             } else {
                 break;
             }
-            i++;
+            ++i;
         }
-        return (dots >= 2 && ver.size() > 5) ? ver : "";
+        return kuro_update::isSafeVersionTag(ver) ? ver : "";
     };
+
+    const std::string tagAttr = "data-manifest-tag";
+    for (size_t pos = html.find(tagAttr); pos != std::string::npos; pos = html.find(tagAttr, pos + tagAttr.size())) {
+        size_t gt = html.find('>', pos + tagAttr.size());
+        if (gt != std::string::npos && gt - pos < 128) {
+            std::string v = parseVerAt(gt + 1);
+            if (!v.empty()) return v;
+        }
+    }
+
+    const std::string swKey = "\"softwareVersion\"";
+    for (size_t pos = html.find(swKey); pos != std::string::npos; pos = html.find(swKey, pos + swKey.size())) {
+        size_t i = pos + swKey.size();
+        while (i < html.size() && isWs(html[i])) ++i;
+        if (i < html.size() && html[i] == ':') {
+            ++i;
+            while (i < html.size() && isWs(html[i])) ++i;
+            if (i < html.size() && html[i] == '"') {
+                std::string v = parseVerAt(i + 1);
+                if (!v.empty()) return v;
+            }
+        }
+    }
 
     const char* marker = "\xE5\xB7\xB2\xE5\x8F\x91\xE5\xB8\x83"; // "已发布" in UTF-8
     size_t mPos = html.find(marker);
@@ -903,12 +927,12 @@ DWORD WINAPI updateCheckThreadProc(LPVOID param) {
     HINTERNET hSession = openWinHttpSession(ua);
     if (hSession) {
         WinHttpSetTimeouts(hSession, 8000, 8000, 8000, 8000);
-        // Release notes are display-only text from the mirror's version.json (they never decide what
+        // Release notes are display-only text from the mirror's download-manifest.json (they never decide what
         // gets installed), so they are shown whichever source supplied the version below.
         std::string mirrorBody;
         HINTERNET hMirror = WinHttpConnect(hSession, utf8ToWide(kuro_update::MIRROR_HOST).c_str(), INTERNET_DEFAULT_HTTPS_PORT, 0);
         if (hMirror) {
-            mirrorBody = fetchHttpsPath(hMirror, L"/version.json?sharecode=JVAABIVZ7L");
+            mirrorBody = fetchHttpsPath(hMirror, utf8ToWide(kuro_update::MIRROR_MANIFEST_PATH));
             res->notesZh = utf8ToWide(extractFirstJsonStringField(mirrorBody, { "changelog_zh", "notes_zh" }));
             res->notesEn = utf8ToWide(extractFirstJsonStringField(mirrorBody, { "changelog_en", "notes_en" }));
             res->notes = utf8ToWide(extractFirstJsonStringField(mirrorBody, { "changelog", "notes", "release_notes", "body" }));
@@ -921,8 +945,8 @@ DWORD WINAPI updateCheckThreadProc(LPVOID param) {
                 res->ok = true;
                 res->latestTag = utf8ToWide(rel.tag);
                 res->releaseUrl = utf8ToWide(rel.pageUrl);
-                // Notes in the mirror's version.json may describe a different release than GitHub's latest.
-                if (extractJsonStringField(mirrorBody, "tag_name") != rel.tag) {
+                // Notes in the mirror's download-manifest.json may describe a different release than GitHub's latest.
+                if (kuro_update::extractMirrorTag(mirrorBody) != rel.tag) {
                     res->notesZh.clear();
                     res->notesEn.clear();
                     res->notes.clear();
@@ -939,9 +963,9 @@ DWORD WINAPI updateCheckThreadProc(LPVOID param) {
         // 2) GitHub unreachable (common in mainland China): the mirror may still tell us a newer
         //    version exists, but without a GitHub digest we only offer the download page.
         if (!res->ok && hMirror) {
-            std::string tag = extractJsonStringField(mirrorBody, "tag_name");
+            std::string tag = kuro_update::extractMirrorTag(mirrorBody);
             if (tag.empty()) {
-                tag = extractVersionFromHtml(fetchHttpsPath(hMirror, L"/?sharecode=JVAABIVZ7L"));
+                tag = extractVersionFromHtml(fetchHttpsPath(hMirror, L"/download/"));
                 res->notesZh.clear();
                 res->notesEn.clear();
                 res->notes.clear();
@@ -1012,8 +1036,8 @@ DWORD WINAPI updateDownloadThreadProc(LPVOID param) {
     HWND notifyHwnd = p->notifyHwnd;
     const std::string expectedSha = p->expectedSha256;
     const std::pair<const char*, std::string> sources[] = {
-        { kuro_update::GITHUB_HOST, p->githubPath },
         { kuro_update::MIRROR_HOST, p->mirrorPath },
+        { kuro_update::GITHUB_HOST, p->githubPath },
     };
     delete p;
     auto* res = new UpdateDownloadResult();
@@ -1023,7 +1047,7 @@ DWORD WINAPI updateDownloadThreadProc(LPVOID param) {
     HINTERNET hSession = openWinHttpSession(ua);
     if (hSession) {
         WinHttpSetTimeouts(hSession, 10000, 10000, 30000, 60000);
-        // Try GitHub first, then the mirror; accept whichever download matches GitHub's SHA-256.
+        // Try the kurocat.cc mirror first, then fall back to GitHub; accept whichever download matches GitHub's SHA-256.
         for (const auto& src : sources) {
             if (src.second.empty()) continue;
             HINTERNET hConnect = WinHttpConnect(hSession, utf8ToWide(src.first).c_str(), INTERNET_DEFAULT_HTTPS_PORT, 0);
