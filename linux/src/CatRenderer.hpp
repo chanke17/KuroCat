@@ -2789,9 +2789,26 @@ private:
                 cairo_pattern_destroy(bg);
             }
 
+            bool hasBodyArt = false;
+            bool hasHeadArt = false;
+            for (const SkinRegion& r : skin.regions) {
+                if (r.space == SkinSpace::Body) hasBodyArt = true;
+                else if (r.space == SkinSpace::Head || r.space == SkinSpace::Skull) hasHeadArt = true;
+            }
+            for (const SkinMark& m : skin.marks) {
+                if (m.space == SkinSpace::Body) hasBodyArt = true;
+                else if (m.space == SkinSpace::Head || m.space == SkinSpace::Skull) hasHeadArt = true;
+            }
+            const bool isCustomSkin = !skin.builtIn && !isBuiltInPatterned(skin) && !usesPatternedMuzzle(skin);
+            const bool hasHeadLayer = hasHeadBody || skin.partGradients.count("head") ||
+                                      hasHeadArt || skin.hasPartTexture("head");
+            const Pt bodyJawCenter = (isCustomSkin && hasHeadLayer)
+                ? Pt{ headCenter.x, headCenter.y - 1.5f }
+                : headCenter;
+
             if (auto bg = skin.partGradients.find("body"); bg != skin.partGradients.end()) {
                 cairo_save(cr);
-                jawSide(cr, false, skin, headCenter, physics);
+                jawSide(cr, false, skin, bodyJawCenter, physics);
                 cairo_clip(cr);
                 paintClampedPartGradient(cr, bg->second, seatX, seatY - 78.0, seatX, seatY + 16.0);
                 cairo_restore(cr);
@@ -2860,15 +2877,50 @@ private:
                 cairo_restore(cr);
             }
 
-            // Curve regions: body regions below the jaw line first, then head/skull above it.
-            bool useBakedMarks = !isBuiltInPatterned(skin) && (skin.marks.size() + skin.regions.size() >= 8);
-            if (useBakedMarks) {
+            // Curve regions & marks: body below the jaw line first, then head/skull above it.
+            // Always bake custom body art in neutral coordinates so upward neck bleed prevents look-up gaps.
+            bool useBakedBody = (isCustomSkin && hasBodyArt) || (!isBuiltInPatterned(skin) && hasBodyArt && (skin.marks.size() + skin.regions.size() >= 8));
+            bool useBakedHead = !isBuiltInPatterned(skin) && hasHeadArt && (skin.marks.size() + skin.regions.size() >= 8);
+            double bakeScale = 1.0;
+            if (useBakedBody || useBakedHead) {
                 cairo_matrix_t cm;
                 cairo_get_matrix(cr, &cm);
-                double bakeScale = std::clamp(std::hypot(cm.xx, cm.xy), 1.0, 3.0);
-                // Bake once in neutral body coordinates. The pose transform belongs on the
-                // draw call, so cached markings follow the torso as it leans and squashes.
-                uint64_t bodyKey = detail::hashSkinPartKey(skin.id, 1, skin.marks.size() + skin.regions.size(), bakeScale);
+                bakeScale = std::clamp(std::hypot(cm.xx, cm.xy), 1.0, 3.0);
+            }
+            if (useBakedBody) {
+                uint64_t bodyArtHash = 14695981039346656037ULL;
+                auto mixBody = [&](uint64_t v) { bodyArtHash ^= v; bodyArtHash *= 1099511628211ULL; };
+                for (const SkinRegion& r : skin.regions) {
+                    if (r.space != SkinSpace::Body) continue;
+                    mixBody((uint64_t)std::llround(r.fill.r * 255.0));
+                    mixBody((uint64_t)std::llround(r.fill.g * 255.0));
+                    mixBody((uint64_t)std::llround(r.fill.b * 255.0));
+                    mixBody((uint64_t)std::llround(r.fill.a * 255.0));
+                    mixBody((uint64_t)r.flat.size());
+                    if (!r.flat.empty()) {
+                        mixBody((uint64_t)(int64_t)std::llround(r.flat.front().x * 10.0f));
+                        mixBody((uint64_t)(int64_t)std::llround(r.flat.front().y * 10.0f));
+                        mixBody((uint64_t)(int64_t)std::llround(r.flat.back().x * 10.0f));
+                        mixBody((uint64_t)(int64_t)std::llround(r.flat.back().y * 10.0f));
+                    }
+                }
+                for (const SkinMark& m : skin.marks) {
+                    if (m.space != SkinSpace::Body) continue;
+                    mixBody(m.stroke ? 1ULL : 0ULL);
+                    mixBody((uint64_t)std::llround(m.color.r * 255.0));
+                    mixBody((uint64_t)std::llround(m.color.g * 255.0));
+                    mixBody((uint64_t)std::llround(m.color.b * 255.0));
+                    mixBody((uint64_t)std::llround(m.color.a * 255.0));
+                    mixBody((uint64_t)m.points.size());
+                    if (!m.points.empty()) {
+                        mixBody((uint64_t)(int64_t)std::llround(m.points.front().x * 10.0f));
+                        mixBody((uint64_t)(int64_t)std::llround(m.points.front().y * 10.0f));
+                        mixBody((uint64_t)(int64_t)std::llround(m.points.back().x * 10.0f));
+                        mixBody((uint64_t)(int64_t)std::llround(m.points.back().y * 10.0f));
+                    }
+                }
+                const std::string& cacheId = skin.id.empty() ? skin.name : skin.id;
+                uint64_t bodyKey = detail::hashSkinPartKey(cacheId, isCustomSkin ? 11 : 1, skin.marks.size() + skin.regions.size(), bakeScale, bodyArtHash);
                 cairo_surface_t* bodySurf = detail::BakedSurfaceCache::instance().find(bodyKey);
                 constexpr double halfBodyBakeSize = 140.0;
                 const int bodyPixels = (int)std::ceil(halfBodyBakeSize * 2.0 * bakeScale);
@@ -2886,10 +2938,22 @@ private:
                         if (m.space == SkinSpace::Body) drawMark(bcr, m, localBodyMap);
                     }
                     cairo_destroy(bcr);
+                    if (isCustomSkin) {
+                        cairo_surface_flush(bodySurf);
+                        partwarp::bleedBodyNeckPixels(
+                            cairo_image_surface_get_data(bodySurf),
+                            bodyPixels, bodyPixels,
+                            cairo_image_surface_get_stride(bodySurf),
+                            (float)-halfBodyBakeSize, (float)-halfBodyBakeSize,
+                            (float)halfBodyBakeSize, (float)halfBodyBakeSize,
+                            true, 1.0f
+                        );
+                        cairo_surface_mark_dirty(bodySurf);
+                    }
                     detail::BakedSurfaceCache::instance().insert(bodyKey, bodySurf);
                 }
                 cairo_save(cr);
-                jawSide(cr, false, skin, headCenter, physics);
+                jawSide(cr, false, skin, bodyJawCenter, physics);
                 cairo_clip(cr);
                 cairo_translate(cr, seatX, seatY);
                 cairo_rotate(cr, bTilt);
@@ -2897,7 +2961,28 @@ private:
                 cairo_set_source_surface(cr, bodySurf, -bodyPixels * 0.5, -bodyPixels * 0.5);
                 cairo_paint(cr);
                 cairo_restore(cr);
+            } else if (hasBodyArt && !isBuiltInPatterned(skin)) {
+                for (const SkinRegion& r : skin.regions) {
+                    if (r.space != SkinSpace::Body) continue;
+                    cairo_save(cr);
+                    jawSide(cr, false, skin, bodyJawCenter, physics);
+                    cairo_clip(cr);
+                    drawRegion(cr, r, bodyMap);
+                    cairo_restore(cr);
+                }
+                for (const SkinMark& m : skin.marks) {
+                    if (m.space != SkinSpace::Body) continue;
+                    cairo_save(cr);
+                    jawSide(cr, false, skin, bodyJawCenter, physics);
+                    cairo_clip(cr);
+                    drawMark(cr, m, bodyMap);
+                    cairo_restore(cr);
+                }
+            }
 
+            if (isBuiltInPatterned(skin)) {
+                drawBuiltInCoatMarks(cr, seatX, seatY, headCenter, physics, isBuiltInOrangeWhite(skin));
+            } else if (useBakedHead) {
                 // 2) Bake Head/Skull regions + marks in local Head space (quantized head pose so stripes follow head turn/nod/tilt)
                 uint64_t headPoseHash = 14695981039346656037ULL;
                 auto mixPose = [&](uint64_t v) {
@@ -2909,7 +2994,8 @@ private:
                 mixPose((uint64_t)std::llround(bakeYaw * 16.0));
                 mixPose((uint64_t)std::llround(bakePitch * 16.0));
                 mixPose(skin.headSurface == SkinHeadSurface::Dome ? 1ULL : 0ULL);
-                uint64_t headKey = detail::hashSkinPartKey(skin.id, 2, skin.marks.size() + skin.regions.size(), bakeScale, headPoseHash);
+                const std::string& cacheId = skin.id.empty() ? skin.name : skin.id;
+                uint64_t headKey = detail::hashSkinPartKey(cacheId, 2, skin.marks.size() + skin.regions.size(), bakeScale, headPoseHash);
                 cairo_surface_t* headSurf = detail::BakedSurfaceCache::instance().find(headKey);
                 const int hw = (int)std::ceil(240.0 * bakeScale);
                 const int hh = (int)std::ceil(240.0 * bakeScale);
@@ -2946,57 +3032,37 @@ private:
                 cairo_set_source_surface(cr, headSurf, -hw * 0.5, -hh * 0.5);
                 cairo_paint(cr);
                 cairo_restore(cr);
-            } else {
-            for (const SkinRegion& r : skin.regions) {
-                if (r.space != SkinSpace::Body) continue;
-                cairo_save(cr);
-                jawSide(cr, false, skin, headCenter, physics);
-                cairo_clip(cr);
-                drawRegion(cr, r, bodyMap);
-                cairo_restore(cr);
-            }
-            for (const SkinRegion& r : skin.regions) {
-                if (r.space != SkinSpace::Head && r.space != SkinSpace::Skull) continue;
-                cairo_save(cr);
-                jawSide(cr, true, skin, headCenter, physics);
-                cairo_clip(cr);
-                if (r.space == SkinSpace::Skull) drawRegion(cr, r, skullMap);
-                else drawRegion(cr, r, headMap);
-                cairo_restore(cr);
-            }
-
-            if (isBuiltInPatterned(skin)) {
-                drawBuiltInCoatMarks(cr, seatX, seatY, headCenter, physics, isBuiltInOrangeWhite(skin));
-            } else {
+            } else if (hasHeadArt) {
+                for (const SkinRegion& r : skin.regions) {
+                    if (r.space != SkinSpace::Head && r.space != SkinSpace::Skull) continue;
+                    cairo_save(cr);
+                    jawSide(cr, true, skin, headCenter, physics);
+                    cairo_clip(cr);
+                    if (r.space == SkinSpace::Skull) drawRegion(cr, r, skullMap);
+                    else drawRegion(cr, r, headMap);
+                    cairo_restore(cr);
+                }
                 for (const SkinMark& m : skin.marks) {
-                    if (m.space == SkinSpace::Body) {
+                    if (m.space != SkinSpace::Skull && m.space != SkinSpace::Head) continue;
+                    if (shouldSkipJawHeadClip(m)) {
+                        if (m.space == SkinSpace::Skull) drawMark(cr, m, skullMap);
+                        else drawMark(cr, m, headMap);
+                    } else {
                         cairo_save(cr);
-                        jawSide(cr, false, skin, headCenter, physics);
+                        jawSide(cr, true, skin, headCenter, physics);
                         cairo_clip(cr);
-                        drawMark(cr, m, bodyMap);
+                        if (m.space == SkinSpace::Skull) drawMark(cr, m, skullMap);
+                        else drawMark(cr, m, headMap);
                         cairo_restore(cr);
-                    } else if (m.space == SkinSpace::Skull || m.space == SkinSpace::Head) {
-                        if (shouldSkipJawHeadClip(m)) {
-                            if (m.space == SkinSpace::Skull) drawMark(cr, m, skullMap);
-                            else drawMark(cr, m, headMap);
-                        } else {
-                            cairo_save(cr);
-                            jawSide(cr, true, skin, headCenter, physics);
-                            cairo_clip(cr);
-                            if (m.space == SkinSpace::Skull) drawMark(cr, m, skullMap);
-                            else drawMark(cr, m, headMap);
-                            cairo_restore(cr);
-                        }
                     }
                 }
-            }
             }
             if (const SkinPartTexture* bodyTex = skin.partTexture("body")) {
                 if (cairo_surface_t* bodySurf = partTextureSurface(*bodyTex)) {
                     double bsw = std::max(1, cairo_image_surface_get_width(bodySurf));
                     double bsh = std::max(1, cairo_image_surface_get_height(bodySurf));
                     cairo_save(cr);
-                    jawSide(cr, false, skin, headCenter, physics);
+                    jawSide(cr, false, skin, bodyJawCenter, physics);
                     cairo_clip(cr);
                     cairo_translate(cr, seatX, seatY);
                     cairo_rotate(cr, bTilt);
@@ -3759,8 +3825,21 @@ private:
                 int h = cairo_image_surface_get_height(s);
                 int stride = cairo_image_surface_get_stride(s);
                 cairo_format_t fmt = cairo_image_surface_get_format(s);
-                const uint8_t* data = cairo_image_surface_get_data(s);
+                uint8_t* data = cairo_image_surface_get_data(s);
                 if (data && w > 0 && h > 0 && (fmt == CAIRO_FORMAT_ARGB32 || fmt == CAIRO_FORMAT_RGB24)) {
+                    if (fmt == CAIRO_FORMAT_ARGB32) {
+                        bool bled = false;
+                        if (tex.key == "body") {
+                            bled = partwarp::bleedBodyNeckPixels(
+                                data, w, h, stride,
+                                partwarp::BODY_UV.x0, partwarp::BODY_UV.y0,
+                                partwarp::BODY_UV.x1, partwarp::BODY_UV.y1, true
+                            );
+                        } else if (tex.key == "head") {
+                            bled = partwarp::bleedHeadRimPixels(data, w, h, stride, true);
+                        }
+                        if (bled) cairo_surface_mark_dirty(s);
+                    }
                     tex.premulRGBA.resize((size_t)w * (size_t)h * 4);
                     for (int y = 0; y < h; ++y) {
                         const uint8_t* row = data + (size_t)y * (size_t)stride;
@@ -4360,18 +4439,23 @@ private:
             const SkinColor& limbBase = frontPaw ? pal.legs : (pal.hindLeg.set ? pal.hindLeg : pal.legs);
             const SkinColor& limbPaw = limbPawCol;
             auto pgIt = skin.partGradients.find(limbKey);
+            bool hasCustomLimbArt = (limbTex != nullptr) || skin.hasPartArt(limbSpace);
+            bool fadeShoulder = hasCustomLimbArt || (frontPaw && pal.belly.set && !pal.belly.sameAs(limbBase));
             traceLimb();
             setCol(cr, limbBase);
             if (pgIt != skin.partGradients.end()) {
                 fillClampedPartGradient(cr, pgIt->second, start.x, start.y, end.x, end.y);
-            } else if (frontPaw && pal.belly.set && !pal.belly.sameAs(limbBase)) {
-                // White chest fading into the leg colour along the first 30% of the arm.
-                const SkinColor& chest=pal.belly; const SkinColor& base=limbBase;
-                cairo_pattern_t* gradient=cairo_pattern_create_linear(start.x,start.y,end.x,end.y);
-                cairo_pattern_add_color_stop_rgba(gradient,0,chest.r,chest.g,chest.b,chest.a);
-                cairo_pattern_add_color_stop_rgba(gradient,0.30,base.r,base.g,base.b,base.a);
-                cairo_pattern_set_extend(gradient,CAIRO_EXTEND_PAD);
-                cairo_set_source(cr,gradient);cairo_fill(cr);cairo_pattern_destroy(gradient);
+            } else if (fadeShoulder) {
+                // Fade in transparently from t = 0 so the shoulder cap (t < 0) melts into the painted torso
+                // without stamping an opaque base/belly cap over custom dark coats or arm art.
+                double fadeEnd = hasCustomLimbArt ? 0.16 : 0.22;
+                cairo_pattern_t* gradient = cairo_pattern_create_linear(start.x, start.y, end.x, end.y);
+                cairo_pattern_add_color_stop_rgba(gradient, 0.0, limbBase.r, limbBase.g, limbBase.b, 0.0);
+                cairo_pattern_add_color_stop_rgba(gradient, fadeEnd, limbBase.r, limbBase.g, limbBase.b, limbBase.a);
+                cairo_pattern_set_extend(gradient, CAIRO_EXTEND_PAD);
+                cairo_set_source(cr, gradient);
+                cairo_fill(cr);
+                cairo_pattern_destroy(gradient);
             } else cairo_fill(cr);
             if (skin.hasPartArt(limbSpace)) {
                 auto map = [&](SkinPoint pt) -> Pt {

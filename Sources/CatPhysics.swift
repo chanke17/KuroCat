@@ -2008,6 +2008,166 @@ struct SkinPartTexture {
     /// Premultiplied RGBA8888 pixel buffer (`width * height * 4` bytes) for CPU 3D dome & curved-strip warping.
     var premulRGBA: [UInt8]
     var cacheTag: UInt64
+
+    static func neutralJawY(_ absX: CGFloat) -> CGFloat {
+        if absX >= 44.0 { return -92.0 }
+        if absX <= 0.0 { return -66.0 }
+        var prevX: CGFloat = 44.0, prevY: CGFloat = -92.0
+        for i in 1...16 {
+            let t = CGFloat(i) / 16.0
+            let u = 1.0 - t
+            let x = u * u * u * 44.0 + 3.0 * u * u * t * 44.0 + 3.0 * u * t * t * 24.0
+            let y = u * u * u * (-92.0) + 3.0 * u * u * t * (-78.0) + 3.0 * u * t * t * (-66.0) + t * t * t * (-66.0)
+            if absX >= x {
+                let span = prevX - x
+                let frac = span > 1e-4 ? ((prevX - absX) / span) : 0.0
+                return prevY + (y - prevY) * frac
+            }
+            prevX = x
+            prevY = y
+        }
+        return -66.0
+    }
+
+    @discardableResult
+    static func bleedBodyNeckPixels(_ pixels: inout [UInt8], width w: Int, height h: Int,
+                                    x0: CGFloat, y0: CGFloat, x1: CGFloat, y1: CGFloat,
+                                    bgraOrder: Bool = false, bodyWidthScale: CGFloat = 1.0) -> Bool {
+        guard w > 0, h > 0, pixels.count >= w * h * 4, x1 > x0, y1 > y0, bodyWidthScale > 0.01 else { return false }
+        let spanX = x1 - x0
+        let spanY = y1 - y0
+        let pxPerBodyY = CGFloat(h) / spanY
+        let sampleOffset = max(1, Int((1.0 * pxPerBodyY).rounded()))
+        let coatDepthPx = max(2, Int((6.0 * pxPerBodyY).rounded()))
+        let rIdx = bgraOrder ? 2 : 0
+        let gIdx = 1
+        let bIdx = bgraOrder ? 0 : 2
+        let stride = w * 4
+        var modified = false
+
+        for px in 0..<w {
+            let bodyX = (x0 + (CGFloat(px) + 0.5) / CGFloat(w) * spanX) / bodyWidthScale
+            let absX = abs(bodyX)
+            if absX > 54.0 { continue }
+
+            var pyTop = -1
+            for py in 0..<h {
+                if pixels[py * stride + px * 4 + 3] >= 200 {
+                    pyTop = py
+                    break
+                }
+            }
+            if pyTop <= 0 { continue }
+
+            let bodyYTop = y0 + (CGFloat(pyTop) + 0.5) / CGFloat(h) * spanY
+            let jawY = neutralJawY(absX)
+            if bodyYTop < jawY - 10.0 || bodyYTop > jawY + 12.0 { continue }
+
+            let pySample = min(h - 1, pyTop + sampleOffset)
+            let pyCheck = pyTop + coatDepthPx
+            if pyCheck >= h { continue }
+            let sOff = pySample * stride + px * 4
+            let cOff = pyCheck * stride + px * 4
+            let sa = pixels[sOff + 3]
+            if sa < 200 || pixels[cOff + 3] < 180 { continue }
+
+            let norm = 255.0 / CGFloat(sa)
+            let sr = min(255.0, max(0.0, CGFloat(pixels[sOff + rIdx]) * norm))
+            let sg = min(255.0, max(0.0, CGFloat(pixels[sOff + gIdx]) * norm))
+            let sb = min(255.0, max(0.0, CGFloat(pixels[sOff + bIdx]) * norm))
+
+            let bleedTopY = bodyYTop - 48.0
+            let pyStart = max(0, Int(floor((bleedTopY - y0) / spanY * CGFloat(h))))
+            for py in pyStart..<pyTop {
+                let dOff = py * stride + px * 4
+                let da = pixels[dOff + 3]
+                if da == 255 { continue }
+                let invA = CGFloat(255 - Int(da)) / 255.0
+                pixels[dOff + rIdx] = UInt8(min(255, max(0, Int((CGFloat(pixels[dOff + rIdx]) + sr * invA).rounded()))))
+                pixels[dOff + gIdx] = UInt8(min(255, max(0, Int((CGFloat(pixels[dOff + gIdx]) + sg * invA).rounded()))))
+                pixels[dOff + bIdx] = UInt8(min(255, max(0, Int((CGFloat(pixels[dOff + bIdx]) + sb * invA).rounded()))))
+                pixels[dOff + 3] = 255
+                modified = true
+            }
+        }
+        return modified
+    }
+
+    @discardableResult
+    static func bleedHeadRimPixels(_ pixels: inout [UInt8], width w: Int, height h: Int, bgraOrder: Bool = false) -> Bool {
+        guard w > 0, h > 0, pixels.count >= w * h * 4 else { return false }
+        let x0: CGFloat = -76.0, y0: CGFloat = -66.0, spanX: CGFloat = 152.0, spanY: CGFloat = 132.0
+        let rIdx = bgraOrder ? 2 : 0
+        let gIdx = 1
+        let bIdx = bgraOrder ? 0 : 2
+        let stride = w * 4
+
+        var opaquePerimeter = 0
+        let probeCount = 16
+        for i in 0..<probeCount {
+            let ang = CGFloat(i) * (2.0 * .pi / CGFloat(probeCount))
+            let ca = cos(ang), sa = sin(ang)
+            let hx = ca * 42.5 * 0.72
+            let hy = 4.0 + sa * (sa < 0 ? 34.0 : 30.0) * 0.72
+            let ipx = min(w - 1, max(0, Int(floor((hx - x0) / spanX * CGFloat(w)))))
+            let ipy = min(h - 1, max(0, Int(floor((hy - y0) / spanY * CGFloat(h)))))
+            if pixels[ipy * stride + ipx * 4 + 3] >= 200 { opaquePerimeter += 1 }
+        }
+        if opaquePerimeter < 10 { return false }
+
+        let orig = pixels
+        var modified = false
+        for py in 0..<h {
+            let hy = y0 + (CGFloat(py) + 0.5) / CGFloat(h) * spanY
+            let dy = hy - 4.0
+            let ry: CGFloat = dy < 0.0 ? 34.0 : 30.0
+            for px in 0..<w {
+                let dOff = py * stride + px * 4
+                let da = orig[dOff + 3]
+                if da == 255 { continue }
+                let hx = x0 + (CGFloat(px) + 0.5) / CGFloat(w) * spanX
+                let dx = hx
+                let rNorm = hypot(dx / 42.5, dy / ry)
+                if rNorm < 0.80 || rNorm > 1.55 { continue }
+
+                let len = hypot(dx, dy)
+                if len < 1e-4 { continue }
+                let ux = -dx / len, uy = -dy / len
+                var d: CGFloat = 0.75
+                while d <= 22.0 {
+                    let sx = hx + ux * d, sy = hy + uy * d
+                    let ipx = Int(floor((sx - x0) / spanX * CGFloat(w)))
+                    let ipy = Int(floor((sy - y0) / spanY * CGFloat(h)))
+                    if ipx >= 0 && ipx < w && ipy >= 0 && ipy < h {
+                        let hOff = ipy * stride + ipx * 4
+                        if orig[hOff + 3] >= 200 {
+                            var sOff = hOff
+                            let ix = hx + ux * (d + 1.0), iy = hy + uy * (d + 1.0)
+                            let spx = Int(floor((ix - x0) / spanX * CGFloat(w)))
+                            let spy = Int(floor((iy - y0) / spanY * CGFloat(h)))
+                            if spx >= 0 && spx < w && spy >= 0 && spy < h {
+                                let iOff = spy * stride + spx * 4
+                                if orig[iOff + 3] >= 200 { sOff = iOff }
+                            }
+                            let norm = 255.0 / CGFloat(orig[sOff + 3])
+                            let sr = min(255.0, max(0.0, CGFloat(orig[sOff + rIdx]) * norm))
+                            let sg = min(255.0, max(0.0, CGFloat(orig[sOff + gIdx]) * norm))
+                            let sb = min(255.0, max(0.0, CGFloat(orig[sOff + bIdx]) * norm))
+                            let invA = CGFloat(255 - Int(da)) / 255.0
+                            pixels[dOff + rIdx] = UInt8(min(255, max(0, Int((CGFloat(orig[dOff + rIdx]) + sr * invA).rounded()))))
+                            pixels[dOff + gIdx] = UInt8(min(255, max(0, Int((CGFloat(orig[dOff + gIdx]) + sg * invA).rounded()))))
+                            pixels[dOff + bIdx] = UInt8(min(255, max(0, Int((CGFloat(orig[dOff + bIdx]) + sb * invA).rounded()))))
+                            pixels[dOff + 3] = 255
+                            modified = true
+                            break
+                        }
+                    }
+                    d += 0.75
+                }
+            }
+        }
+        return modified
+    }
 }
 
 struct SkinPartTextureOptions: Hashable {
@@ -2476,7 +2636,7 @@ struct SkinSpec {
                 guard let size = pngSize(png), size.0 >= 1, size.1 >= 1, size.0 <= 512, size.1 <= 512,
                       let provider = CGDataProvider(data: png as CFData),
                       let rawImage = CGImage(pngDataProviderSource: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent),
-                      let decoded = predecodePartTexture(rawImage, pngBytes: png) else {
+                      let decoded = predecodePartTexture(rawImage, pngBytes: png, key: k) else {
                     throw fail(L("\(f) 不是有效的 PNG（或尺寸超过 512×512）", "\(f) is not a valid PNG (or is larger than 512×512)", "\(f) — некорректный PNG (или больше 512×512)"))
                 }
                 spec.partTextures[k] = decoded
@@ -2517,7 +2677,7 @@ struct SkinSpec {
         return ctx.makeImage() ?? image
     }
 
-    private static func predecodePartTexture(_ image: CGImage, pngBytes: Data) -> SkinPartTexture? {
+    private static func predecodePartTexture(_ image: CGImage, pngBytes: Data, key: String) -> SkinPartTexture? {
         let w = image.width, h = image.height
         guard w > 0, h > 0 else { return nil }
         let bpr = w * 4
@@ -2533,7 +2693,23 @@ struct SkinSpec {
             return true
         }
         guard ok else { return nil }
-        let decodedImg = predecodeCGImage(image)
+        var bled = false
+        if key == "body" {
+            bled = SkinPartTexture.bleedBodyNeckPixels(&rgba, width: w, height: h, x0: -72.0, y0: -132.0, x1: 72.0, y1: 24.0)
+        } else if key == "head" {
+            bled = SkinPartTexture.bleedHeadRimPixels(&rgba, width: w, height: h)
+        }
+        let decodedImg: CGImage
+        if bled, let provider = CGDataProvider(data: Data(rgba) as CFData),
+           let cs = CGColorSpace(name: CGColorSpace.sRGB) ?? Optional(CGColorSpaceCreateDeviceRGB()),
+           let rebuilt = CGImage(width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 32,
+                                 bytesPerRow: bpr, space: cs,
+                                 bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue),
+                                 provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent) {
+            decodedImg = rebuilt
+        } else {
+            decodedImg = predecodeCGImage(image)
+        }
         var tag: UInt64 = 1469598103934665603
         for b in pngBytes { tag ^= UInt64(b); tag = tag &* 1099511628211 }
         return SkinPartTexture(image: decodedImg, width: w, height: h, premulRGBA: rgba, cacheTag: tag)

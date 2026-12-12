@@ -2407,12 +2407,22 @@ enum CatRenderer {
         let image: CGImage
         let bounds: CGRect
     }
+    private struct BodyBakedKey: Hashable {
+        let skinId: String
+        let srgb: Bool
+        let regionCount: Int
+        let markCount: Int
+        let rasterScale: CGFloat
+        let artHash: UInt64
+    }
     private static var headMarksBakedCache: [HeadBakedKey: BakedTexture] = [:]
+    private static var bodyArtBakedCache: [BodyBakedKey: BakedTexture] = [:]
 
     static func purgeVolatileCaches() {
         marqueeCycleCache = nil
         marqueeGradientCache.removeAll(keepingCapacity: false)
         headMarksBakedCache.removeAll(keepingCapacity: false)
+        bodyArtBakedCache.removeAll(keepingCapacity: false)
         partHeadDomeCache.removeAll(keepingCapacity: false)
         partHeadDomeOrder.removeAll(keepingCapacity: false)
     }
@@ -2853,6 +2863,86 @@ enum CatRenderer {
         guard let img = bctx.makeImage() else { return nil }
         let entry = BakedTexture(image: img, bounds: bounds)
         headMarksBakedCache[key] = entry
+        return entry
+    }
+
+    private static func bodyArtHash(_ skin: SkinSpec) -> UInt64 {
+        var h: UInt64 = 14695981039346656037
+        func mix(_ v: UInt64) { h ^= v; h = h &* 1099511628211 }
+        for r in skin.regions where r.space == .body {
+            mix(UInt64(bitPattern: Int64((r.fill.r * 255).rounded())))
+            mix(UInt64(bitPattern: Int64((r.fill.g * 255).rounded())))
+            mix(UInt64(bitPattern: Int64((r.fill.b * 255).rounded())))
+            mix(UInt64(bitPattern: Int64((r.fill.a * 255).rounded())))
+            mix(UInt64(r.flat.count))
+            if let first = r.flat.first { mix(UInt64(bitPattern: Int64((first.x * 10).rounded()))); mix(UInt64(bitPattern: Int64((first.y * 10).rounded()))) }
+            if let last = r.flat.last { mix(UInt64(bitPattern: Int64((last.x * 10).rounded()))); mix(UInt64(bitPattern: Int64((last.y * 10).rounded()))) }
+        }
+        for m in skin.marks where m.space == .body {
+            mix(m.stroke ? 1 : 0)
+            mix(UInt64(bitPattern: Int64((m.width * 10).rounded())))
+            mix(UInt64(bitPattern: Int64((m.color.r * 255).rounded())))
+            mix(UInt64(bitPattern: Int64((m.color.g * 255).rounded())))
+            mix(UInt64(bitPattern: Int64((m.color.b * 255).rounded())))
+            mix(UInt64(bitPattern: Int64((m.color.a * 255).rounded())))
+            mix(UInt64(m.points.count))
+            if let first = m.points.first { mix(UInt64(bitPattern: Int64((first.x * 10).rounded()))); mix(UInt64(bitPattern: Int64((first.y * 10).rounded()))) }
+            if let last = m.points.last { mix(UInt64(bitPattern: Int64((last.x * 10).rounded()))); mix(UInt64(bitPattern: Int64((last.y * 10).rounded()))) }
+        }
+        return h
+    }
+
+    private static func cachedBodyBakedArt(skin: SkinSpec, rasterScale: CGFloat, srgb: Bool) -> BakedTexture? {
+        let qScale = max(1.0, min(3.0, (rasterScale * 2.0).rounded() / 2.0))
+        let key = BodyBakedKey(
+            skinId: skin.id, srgb: srgb,
+            regionCount: skin.regions.count, markCount: skin.marks.count,
+            rasterScale: qScale, artHash: bodyArtHash(skin)
+        )
+        if let hit = bodyArtBakedCache[key] { return hit }
+        if bodyArtBakedCache.count >= 16 {
+            bodyArtBakedCache.removeAll(keepingCapacity: true)
+        }
+        let bounds = CGRect(x: -140, y: -140, width: 280, height: 280)
+        let pxW = max(1, Int((bounds.width * qScale).rounded()))
+        let pxH = max(1, Int((bounds.height * qScale).rounded()))
+        let bpr = pxW * 4
+        let cs = srgb ? srgbColorSpace : rgbColorSpace
+        let bitmapInfo = CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue)
+        var rgba = [UInt8](repeating: 0, count: pxH * bpr)
+        let ok: Bool = rgba.withUnsafeMutableBytes { buf in
+            guard let ptr = buf.baseAddress,
+                  let bctx = CGContext(data: ptr, width: pxW, height: pxH, bitsPerComponent: 8,
+                                       bytesPerRow: bpr, space: cs, bitmapInfo: bitmapInfo.rawValue) else {
+                return false
+            }
+            bctx.setAllowsAntialiasing(true)
+            bctx.setShouldAntialias(true)
+            bctx.translateBy(x: 0, y: CGFloat(pxH))
+            bctx.scaleBy(x: CGFloat(pxW) / bounds.width, y: -CGFloat(pxH) / bounds.height)
+            bctx.translateBy(x: -bounds.minX, y: -bounds.minY)
+            for region in skin.regions where region.space == .body {
+                drawRegion(in: bctx, region, srgb: srgb, map: { $0 })
+            }
+            for mark in skin.marks where mark.space == .body {
+                drawMark(in: bctx, mark, srgb: srgb, map: { $0 })
+            }
+            return true
+        }
+        guard ok else { return nil }
+        SkinPartTexture.bleedBodyNeckPixels(
+            &rgba, width: pxW, height: pxH,
+            x0: bounds.minX, y0: bounds.minY, x1: bounds.maxX, y1: bounds.maxY,
+            bgraOrder: false, bodyWidthScale: 1.0
+        )
+        guard let provider = CGDataProvider(data: Data(rgba) as CFData),
+              let img = CGImage(width: pxW, height: pxH, bitsPerComponent: 8, bitsPerPixel: 32,
+                                bytesPerRow: bpr, space: cs, bitmapInfo: bitmapInfo,
+                                provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent) else {
+            return nil
+        }
+        let entry = BakedTexture(image: img, bounds: bounds)
+        bodyArtBakedCache[key] = entry
         return entry
     }
 
@@ -4027,11 +4117,29 @@ enum CatRenderer {
                 ? cachedHeadGeometry(skin: skin, yaw: yaw, pitch: pitch, tilt: hTilt, coverage: coverage)
                 : nil
 
+            let hasHeadLayer = hasHeadBody
+                || skin.partGradients["head"] != nil
+                || headTex != nil
+                || skin.regions.contains { $0.space == .head || $0.space == .skull }
+                || skin.marks.contains { $0.space == .head || $0.space == .skull }
+            let isCustomSkin = !skin.builtIn && !usesPatternedMuzzle(skin)
+            let overlapJawBody = isCustomSkin && hasHeadLayer
+            func clipJawBody(_ jawBodyPath: CGPath) {
+                if overlapJawBody {
+                    ctx.translateBy(x: 0, y: -1.5)
+                    ctx.addPath(jawBodyPath)
+                    ctx.clip()
+                    ctx.translateBy(x: 0, y: 1.5)
+                } else {
+                    ctx.addPath(jawBodyPath)
+                    ctx.clip()
+                }
+            }
+
             if let bodyGrad = skin.partGradients["body"], let jawBodyPath = headGeo?.jawBodyPath {
                 ctx.saveGState()
                 ctx.translateBy(x: headCenter.x, y: headCenter.y)
-                ctx.addPath(jawBodyPath)
-                ctx.clip()
+                clipJawBody(jawBodyPath)
                 ctx.translateBy(x: -headCenter.x, y: -headCenter.y)
                 drawClampedPartGradient(in: ctx, bodyGrad, start: CGPoint(x: seatX, y: seatY - 78), end: CGPoint(x: seatX, y: seatY + 16), srgb: srgb)
                 ctx.restoreGState()
@@ -4107,7 +4215,20 @@ enum CatRenderer {
 
             if let headGeo {
                 let needsBodyGeo = skin.regions.contains { $0.space == .body } || skin.marks.contains { $0.space == .body }
-                let bodyGeo: BodyGeometryEntry? = needsBodyGeo
+                var usedBakedBodyArt = false
+                if isCustomSkin, needsBodyGeo, let jawBodyPath = headGeo.jawBodyPath,
+                   let bakedBody = cachedBodyBakedArt(skin: skin, rasterScale: currentRasterScale(in: ctx).width, srgb: srgb) {
+                    ctx.saveGState()
+                    ctx.translateBy(x: headCenter.x, y: headCenter.y)
+                    clipJawBody(jawBodyPath)
+                    ctx.translateBy(x: seatX - headCenter.x, y: seatY - headCenter.y)
+                    ctx.rotate(by: bTilt)
+                    ctx.scaleBy(x: bw * sx, y: sy)
+                    drawFlippedImage(in: ctx, bakedBody.image, rect: bakedBody.bounds)
+                    ctx.restoreGState()
+                    usedBakedBodyArt = true
+                }
+                let bodyGeo: BodyGeometryEntry? = (needsBodyGeo && !usedBakedBodyArt)
                     ? cachedBodyGeometry(skin: skin, bodySquash: physics.bodySquash.value, lieIntensity: physics.lieIntensity.value, bodyTilt: bTilt)
                     : nil
 
@@ -4115,8 +4236,7 @@ enum CatRenderer {
                 if let bodyGeo, !bodyGeo.bodyRegions.isEmpty, let jawBodyPath = headGeo.jawBodyPath {
                     ctx.saveGState()
                     ctx.translateBy(x: headCenter.x, y: headCenter.y)
-                    ctx.addPath(jawBodyPath)
-                    ctx.clip()
+                    clipJawBody(jawBodyPath)
                     ctx.translateBy(x: seatX - headCenter.x, y: seatY - headCenter.y)
                     for item in bodyGeo.bodyRegions {
                         ctx.setFillColor(item.color)
@@ -4193,14 +4313,14 @@ enum CatRenderer {
                     let needsBrushRender = mark.stroke && (mark.brush != .round || mark.points.count <= 1)
                     switch mark.space {
                     case .body:
+                        if usedBakedBodyArt { break }
                         if let bodyGeo,
                            let jawBodyPath = headGeo.jawBodyPath,
                            let mPath = bodyGeo.markPaths[idx],
                            let mColor = bodyGeo.markColors[idx] {
                             ctx.saveGState()
                             ctx.translateBy(x: headCenter.x, y: headCenter.y)
-                            ctx.addPath(jawBodyPath)
-                            ctx.clip()
+                            clipJawBody(jawBodyPath)
                             ctx.translateBy(x: seatX - headCenter.x, y: seatY - headCenter.y)
                             if needsBrushRender {
                                 drawMark(in: ctx, mark, srgb: srgb, map: { bodyTx.mapRelative($0) })
@@ -4243,8 +4363,7 @@ enum CatRenderer {
                 if let bt = bodyTex, let jawBodyPath = headGeo.jawBodyPath {
                     ctx.saveGState()
                     ctx.translateBy(x: headCenter.x, y: headCenter.y)
-                    ctx.addPath(jawBodyPath)
-                    ctx.clip()
+                    clipJawBody(jawBodyPath)
                     ctx.translateBy(x: seatX - headCenter.x, y: seatY - headCenter.y)
                     ctx.rotate(by: bTilt)
                     ctx.scaleBy(x: bw * sx, y: sy)
@@ -5642,7 +5761,7 @@ enum CatRenderer {
             ctx.setBlendMode(.sourceIn)
             let cuffCols = [sc(pawColor, 0.0, skin).cgColor, sc(pawColor, skin).cgColor] as CFArray
             if let cuffGrad = CGGradient(colorsSpace: cs, colors: cuffCols, locations: [loc0, loc1]) {
-                ctx.drawLinearGradient(cuffGrad, start: start, end: end, options: [.drawsAfterEndLocation])
+                ctx.drawLinearGradient(cuffGrad, start: start, end: end, options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
             }
             ctx.endTransparencyLayer()
             ctx.restoreGState()
@@ -5694,13 +5813,17 @@ enum CatRenderer {
             }
 
             if let lt = limbTex {
-                let u = CGMutablePath()
-                u.addPath(limbPath)
-                u.addEllipse(in: pawRect)
                 ctx.saveGState()
-                ctx.addPath(u)
-                ctx.clip()
+                ctx.beginTransparencyLayer(auxiliaryInfo: nil)
                 drawLimbPartTexture(in: ctx, tex: lt, start: start, control: control, end: end, startWidth: startWidth, endWidth: endWidth, sideSign: sideSign)
+                ctx.setBlendMode(.destinationIn)
+                ctx.beginTransparencyLayer(auxiliaryInfo: nil)
+                ctx.setFillColor(NSColor.white.cgColor)
+                ctx.addPath(limbPath)
+                ctx.fillPath()
+                ctx.fillEllipse(in: pawRect)
+                ctx.endTransparencyLayer()
+                ctx.endTransparencyLayer()
                 ctx.restoreGState()
             }
 
@@ -5718,19 +5841,23 @@ enum CatRenderer {
         } else {
             let limbBaseCol = frontPaw ? pal.legs : (pal.hindLeg ?? pal.legs)
             let limbGrad = skin.partGradients[limbSpace.rawValue]
+            let hasCustomLimbArt = limbTex != nil || skin.hasPartArt(limbSpace)
+            let fadeShoulder = hasCustomLimbArt || (frontPaw && pal.belly != nil && pal.belly != limbBaseCol)
             ctx.setFillColor(sc(limbBaseCol, skin).cgColor)
             ctx.addPath(limbPath)
             if let limbGrad {
                 ctx.saveGState(); ctx.clip()
                 drawClampedPartGradient(in: ctx, limbGrad, start: start, end: end, srgb: srgb)
                 ctx.restoreGState()
-            } else if frontPaw, let chest = pal.belly, chest != limbBaseCol {
-                // White chest fading into the leg colour along the first 30% of the arm.
+            } else if fadeShoulder {
+                // Fade in transparently from t = 0 so the shoulder cap (t < 0) melts into the painted torso
+                // without stamping an opaque base/belly cap over custom dark coats or arm art.
                 ctx.saveGState(); ctx.clip()
-                let colors = [sc(chest, skin).cgColor, sc(limbBaseCol, skin).cgColor] as CFArray
-                if let gradient = CGGradient(colorsSpace: cs, colors: colors, locations: [0, 0.30]) {
+                let fadeEnd: CGFloat = hasCustomLimbArt ? 0.16 : 0.22
+                let colors = [sc(limbBaseCol, 0.0, skin).cgColor, sc(limbBaseCol, skin).cgColor] as CFArray
+                if let gradient = CGGradient(colorsSpace: cs, colors: colors, locations: [0.0, fadeEnd]) {
                     ctx.drawLinearGradient(gradient, start: start, end: end,
-                                           options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
+                                           options: [.drawsAfterEndLocation])
                 }
                 ctx.restoreGState()
             } else { ctx.fillPath() }
@@ -5755,13 +5882,17 @@ enum CatRenderer {
             if let lt = limbTex {
                 ctx.setFillColor(sc(limbPawCol, skin).cgColor)
                 ctx.fillEllipse(in: pawRect)
-                let u = CGMutablePath()
-                u.addPath(limbPath)
-                u.addEllipse(in: pawRect)
                 ctx.saveGState()
-                ctx.addPath(u)
-                ctx.clip()
+                ctx.beginTransparencyLayer(auxiliaryInfo: nil)
                 drawLimbPartTexture(in: ctx, tex: lt, start: start, control: control, end: end, startWidth: startWidth, endWidth: endWidth, sideSign: sideSign)
+                ctx.setBlendMode(.destinationIn)
+                ctx.beginTransparencyLayer(auxiliaryInfo: nil)
+                ctx.setFillColor(NSColor.white.cgColor)
+                ctx.addPath(limbPath)
+                ctx.fillPath()
+                ctx.fillEllipse(in: pawRect)
+                ctx.endTransparencyLayer()
+                ctx.endTransparencyLayer()
                 ctx.restoreGState()
             } else if let limbGrad {
                 ctx.setFillColor(sc(limbGrad.to, skin).cgColor)

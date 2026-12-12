@@ -2463,10 +2463,37 @@ private:
                     fillClampedLinearGradient(g, &path, nullptr, PointF(seatX, headCenter.y - 34.0f), PointF(seatX, seatY + 18.0f), bodyCols, bodyPos, 2);
                 }
 
+                bool hasHeavyBrush = false;
+                bool hasSpecialHeadClip = false;
+                bool hasBodyArt = false;
+                bool hasHeadArt = false;
+                for (const SkinRegion& r : skin.regions) {
+                    if (r.space == SkinSpace::Body) hasBodyArt = true;
+                    else if (r.space == SkinSpace::Head || r.space == SkinSpace::Skull) hasHeadArt = true;
+                }
+                for (const SkinMark& m : skin.marks) {
+                    if (m.space == SkinSpace::Body) {
+                        hasBodyArt = true;
+                        if (m.stroke && m.brush != SkinBrush::Round) hasHeavyBrush = true;
+                    } else if (m.space == SkinSpace::Head || m.space == SkinSpace::Skull) {
+                        hasHeadArt = true;
+                        if (m.stroke && m.brush != SkinBrush::Round) hasHeavyBrush = true;
+                        if (shouldSkipJawHeadClip(m)) hasSpecialHeadClip = true;
+                    }
+                }
+                const bool isStarterPatterned = !skin.builtIn && skin.author == "KuroCat" &&
+                                                pal.belly.set && !skin.marks.empty() && !skin.idleLegsTinted;
+                const bool isCustomSkin = !skin.builtIn && !isPatternedBuiltIn(skin) && !isStarterPatterned;
+                const bool hasHeadLayer = hasHeadBody || skin.partGradients.count("head") ||
+                                          hasHeadArt || skin.hasPartTexture("head");
+                const Pt bodyJawCenter = (isCustomSkin && hasHeadLayer)
+                    ? Pt{ headCenter.x, headCenter.y - 1.5f }
+                    : headCenter;
+
                 if (auto bg = skin.partGradients.find("body"); bg != skin.partGradients.end()) {
                     GraphicsState bsState = g.Save();
                     GraphicsPath bodySide;
-                    jawSide(bodySide, false, skin, headCenter, physics);
+                    jawSide(bodySide, false, skin, bodyJawCenter, physics);
                     g.SetClip(&bodySide, CombineModeIntersect);
                     fillPartGradient(g, &path, PointF(seatX, seatY - 78.0f), PointF(seatX, seatY + 16.0f), bg->second);
                     g.Restore(bsState);
@@ -2534,27 +2561,10 @@ private:
                     g.Restore(ms2);
                 }
 
-                // Curve regions & marks: batch jawSide clipping once per part and bake complex/soft-brush
-                // custom skins into cached PARGB bitmaps so GDI+ doesn't re-tessellate every stroke at 60fps.
-                bool hasHeavyBrush = false;
-                bool hasSpecialHeadClip = false;
-                bool hasBodyArt = false;
-                bool hasHeadArt = false;
-                for (const SkinRegion& r : skin.regions) {
-                    if (r.space == SkinSpace::Body) hasBodyArt = true;
-                    else if (r.space == SkinSpace::Head || r.space == SkinSpace::Skull) hasHeadArt = true;
-                }
-                for (const SkinMark& m : skin.marks) {
-                    if (m.space == SkinSpace::Body) {
-                        hasBodyArt = true;
-                        if (m.stroke && m.brush != SkinBrush::Round) hasHeavyBrush = true;
-                    } else if (m.space == SkinSpace::Head || m.space == SkinSpace::Skull) {
-                        hasHeadArt = true;
-                        if (m.stroke && m.brush != SkinBrush::Round) hasHeavyBrush = true;
-                        if (shouldSkipJawHeadClip(m)) hasSpecialHeadClip = true;
-                    }
-                }
+                // Curve regions & marks: batch jawSide clipping once per part and bake custom body/head
+                // art into cached PARGB bitmaps (with upward neck bleed on custom body art).
                 const bool useBakedCustomArt = !isPatternedBuiltIn(skin) && (hasHeavyBrush || (skin.regions.size() + skin.marks.size() >= 8));
+                const bool useBakedBodyArt = (isCustomSkin && hasBodyArt) || (useBakedCustomArt && !skin.id.empty());
 
                 auto getCurrentBakeScale = [&]() -> float {
                     Matrix mtx;
@@ -2567,37 +2577,52 @@ private:
                 if (hasBodyArt) {
                     GraphicsState bs = g.Save();
                     GraphicsPath bodySide;
-                    jawSide(bodySide, false, skin, headCenter, physics);
+                    jawSide(bodySide, false, skin, bodyJawCenter, physics);
                     g.SetClip(&bodySide, CombineModeIntersect);
 
-                    if (useBakedCustomArt && !skin.id.empty()) {
+                    if (useBakedBodyArt) {
                         float bakeScale = getCurrentBakeScale();
                         constexpr float logicSize = 280.0f;
                         constexpr float halfSize = 140.0f;
                         int pxSize = std::max(1, (int)std::ceil(logicSize * bakeScale));
-                        std::string bKey = skin.id + "|bodyBake|" + std::to_string((int)std::lround(bw * 100.0f)) +
+                        std::string bKey = (skin.id.empty() ? skin.name : skin.id) + "|bodyBake|" +
+                                           std::to_string((int)std::lround(bw * 100.0f)) +
                                            "|" + std::to_string((int)std::lround(bakeScale * 100.0f)) +
-                                           "|" + std::to_string(skinArtHash(skin));
+                                           "|" + std::to_string(skinArtHash(skin)) +
+                                           (isCustomSkin ? "|bleed" : "");
                         auto& cache = cachePool().bakedCoatTextures;
                         auto it = cache.find(bKey);
                         if (it == cache.end()) {
                             if (cache.size() >= 48) cache.clear();
                             auto bmp = std::make_unique<Bitmap>(pxSize, pxSize, PixelFormat32bppPARGB);
                             if (bmp->GetLastStatus() == Ok) {
-                                Graphics bg(bmp.get());
-                                bg.Clear(Color(0, 0, 0, 0));
-                                bg.SetSmoothingMode(SmoothingModeHighQuality);
-                                bg.SetPixelOffsetMode(PixelOffsetModeHighQuality);
-                                float ratio = (float)pxSize / logicSize;
-                                bg.ScaleTransform(ratio, ratio);
-                                auto localBodyMap = [&](SkinPoint p) -> PointF {
-                                    return PointF(halfSize + p.x * bw, halfSize + p.y);
-                                };
-                                for (const SkinRegion& r : skin.regions) {
-                                    if (r.space == SkinSpace::Body) drawRegion(bg, r, localBodyMap);
+                                {
+                                    Graphics bg(bmp.get());
+                                    bg.Clear(Color(0, 0, 0, 0));
+                                    bg.SetSmoothingMode(SmoothingModeHighQuality);
+                                    bg.SetPixelOffsetMode(PixelOffsetModeHighQuality);
+                                    float ratio = (float)pxSize / logicSize;
+                                    bg.ScaleTransform(ratio, ratio);
+                                    auto localBodyMap = [&](SkinPoint p) -> PointF {
+                                        return PointF(halfSize + p.x * bw, halfSize + p.y);
+                                    };
+                                    for (const SkinRegion& r : skin.regions) {
+                                        if (r.space == SkinSpace::Body) drawRegion(bg, r, localBodyMap);
+                                    }
+                                    for (const SkinMark& m : skin.marks) {
+                                        if (m.space == SkinSpace::Body) drawMark(bg, m, localBodyMap);
+                                    }
                                 }
-                                for (const SkinMark& m : skin.marks) {
-                                    if (m.space == SkinSpace::Body) drawMark(bg, m, localBodyMap);
+                                if (isCustomSkin) {
+                                    BitmapData bbd{};
+                                    Rect lr(0, 0, pxSize, pxSize);
+                                    if (bmp->LockBits(&lr, ImageLockModeRead | ImageLockModeWrite, PixelFormat32bppPARGB, &bbd) == Ok) {
+                                        partwarp::bleedBodyNeckPixels(
+                                            (uint8_t*)bbd.Scan0, pxSize, pxSize, bbd.Stride,
+                                            -halfSize, -halfSize, halfSize, halfSize, true, bw
+                                        );
+                                        bmp->UnlockBits(&bbd);
+                                    }
                                 }
                                 it = cache.emplace(std::move(bKey), std::move(bmp)).first;
                             }
@@ -2725,7 +2750,7 @@ private:
                     if (Bitmap* bodyBmp = partTextureBitmap(*bodyTex)) {
                         GraphicsState bs = g.Save();
                         GraphicsPath bodySide;
-                        jawSide(bodySide, false, skin, headCenter, physics);
+                        jawSide(bodySide, false, skin, bodyJawCenter, physics);
                         g.SetClip(&bodySide, CombineModeIntersect);
                         g.TranslateTransform(seatX, seatY);
                         g.RotateTransform(bTilt * RadToDeg);
@@ -3705,13 +3730,24 @@ private:
                     UINT w = decoded.GetWidth(), h = decoded.GetHeight();
                     copy = new Bitmap((INT)w, (INT)h, PixelFormat32bppPARGB);
                     if (copy->GetLastStatus() == Ok) {
-                        Graphics cg(copy);
-                        cg.Clear(Color(0, 0, 0, 0));
-                        cg.SetSmoothingMode(SmoothingModeHighQuality);
-                        cg.DrawImage(&decoded, 0, 0, (INT)w, (INT)h);
+                        {
+                            Graphics cg(copy);
+                            cg.Clear(Color(0, 0, 0, 0));
+                            cg.SetSmoothingMode(SmoothingModeHighQuality);
+                            cg.DrawImage(&decoded, 0, 0, (INT)w, (INT)h);
+                        }
                         BitmapData bd{};
                         Rect lr(0, 0, (INT)w, (INT)h);
-                        if (copy->LockBits(&lr, ImageLockModeRead, PixelFormat32bppPARGB, &bd) == Ok) {
+                        if (copy->LockBits(&lr, ImageLockModeRead | ImageLockModeWrite, PixelFormat32bppPARGB, &bd) == Ok) {
+                            if (tex.key == "body") {
+                                partwarp::bleedBodyNeckPixels(
+                                    (uint8_t*)bd.Scan0, (int)w, (int)h, bd.Stride,
+                                    partwarp::BODY_UV.x0, partwarp::BODY_UV.y0,
+                                    partwarp::BODY_UV.x1, partwarp::BODY_UV.y1, true
+                                );
+                            } else if (tex.key == "head") {
+                                partwarp::bleedHeadRimPixels((uint8_t*)bd.Scan0, (int)w, (int)h, bd.Stride, true);
+                            }
                             tex.premulRGBA.resize((size_t)w * (size_t)h * 4);
                             const uint8_t* base = (const uint8_t*)bd.Scan0;
                             for (UINT y = 0; y < h; ++y) {
@@ -4292,18 +4328,19 @@ private:
             const SkinColor& limbBase = frontPaw ? pal.legs : (pal.hindLeg.set ? pal.hindLeg : pal.legs);
             const SkinColor& limbPaw = limbPawCol;
             auto pgIt = skin.partGradients.find(limbKey);
+            bool hasCustomLimbArt = (limbTex != nullptr) || skin.hasPartArt(limbSpace);
+            bool fadeShoulder = hasCustomLimbArt || (frontPaw && pal.belly.set && !pal.belly.sameAs(limbBase));
             Color legs = col(limbBase);
             SolidBrush b(legs);
             if (pgIt != skin.partGradients.end()) {
                 fillPartGradient(g, &limbPath, PointF(start.x, start.y), PointF(end.x, end.y), pgIt->second);
-            } else if (frontPaw && pal.belly.set && !pal.belly.sameAs(limbBase)) {
-                // White chest fading into the leg colour along the first 30% of the arm.
-                Color chest = col(pal.belly);
-                LinearGradientBrush gradient(PointF(start.x,start.y),PointF(end.x,end.y),chest,legs);
-                gradient.SetWrapMode(WrapModeTileFlipXY);
-                Color colors[3]={chest,legs,legs};
-                REAL positions[3]={0,0.30f,1};gradient.SetInterpolationColors(colors,positions,3);
-                g.FillPath(&gradient,&limbPath);
+            } else if (fadeShoulder) {
+                // Fade in transparently from t = 0 so the shoulder cap (t < 0) melts into the painted torso
+                // without stamping an opaque base/belly cap over custom dark coats or arm art.
+                float fadeEnd = hasCustomLimbArt ? 0.16f : 0.22f;
+                Color fadeCols[3] = { withAlpha(limbBase, 0), legs, legs };
+                REAL fadeLocs[3] = { 0.0f, fadeEnd, 1.0f };
+                fillClampedLinearGradient(g, &limbPath, nullptr, PointF(start.x, start.y), PointF(end.x, end.y), fadeCols, fadeLocs, 3);
             } else g.FillPath(&b, &limbPath);
             if (skin.hasPartArt(limbSpace)) {
                 auto map = [&](SkinPoint pt) {
@@ -4325,11 +4362,12 @@ private:
             if (limbTex) {
                 SolidBrush pawB(col(limbPaw));
                 g.FillEllipse(&pawB, pawRect);
-                GraphicsPath unionClip;
-                unionClip.AddPath(&limbPath, FALSE);
-                unionClip.AddEllipse(pawRect);
+                Region unionReg(&limbPath);
+                GraphicsPath pawPath;
+                pawPath.AddEllipse(pawRect);
+                unionReg.Union(&pawPath);
                 GraphicsState lcs = g.Save();
-                g.SetClip(&unionClip, CombineModeIntersect);
+                g.SetClip(&unionReg, CombineModeIntersect);
                 drawLimbPartTexture(g, *limbTex, start, ctrl, end, startW, endW, sideSign);
                 g.Restore(lcs);
             } else if (pgIt != skin.partGradients.end()) {
@@ -4403,11 +4441,12 @@ private:
             }
 
             if (const SkinPartTexture* limbTex = skin.partTexture(limbKey)) {
-                GraphicsPath unionClip;
-                unionClip.AddPath(&limbPath, FALSE);
-                unionClip.AddEllipse(pawRect);
+                Region unionReg(&limbPath);
+                GraphicsPath pawPath;
+                pawPath.AddEllipse(pawRect);
+                unionReg.Union(&pawPath);
                 GraphicsState lcs = g.Save();
-                g.SetClip(&unionClip, CombineModeIntersect);
+                g.SetClip(&unionReg, CombineModeIntersect);
                 drawLimbPartTexture(g, *limbTex, start, ctrl, end, startW, endW, isLeftArm ? 1.0f : -1.0f);
                 g.Restore(lcs);
             }

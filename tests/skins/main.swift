@@ -15,7 +15,7 @@ final class RenderSettings {
  let obsCaptureMode = 0
  let flipHorizontal = false
  let rotationDeg: CGFloat = 0
- let whiteOutline = true
+ var whiteOutline = true
  let overrideSkinIris = false
  let isEditMode = false
  let isEnglish = false
@@ -364,3 +364,135 @@ precondition(sittingUp.isChangingLie,"Sitting up does not count as changing the 
 let settling=CatPhysics();settling.lieIntensity.value=1;settling.lieIntensity.target=1;settling.lieIntensity.velocity=0.3
 precondition(settling.isChangingLie,"A lying cat still in motion does not count as changing the lie")
 print("PASS: lying down, sitting up and settling count as lie changes; sitting or lying still does not")
+
+// MARK: - Issue #125: custom black cat skins stay seamless at neck, shoulders & paws when looking up and typing
+do {
+    func encodeRGBA(_ bytes: [UInt8], w: Int, h: Int) -> String {
+        var mutable = bytes
+        let cs = CGColorSpace(name: CGColorSpace.sRGB)!
+        let ctx = CGContext(data: &mutable, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: cs,
+                            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue)!
+        let rep = NSBitmapImageRep(cgImage: ctx.makeImage()!)
+        return rep.representation(using: .png, properties: [:])!.base64EncodedString()
+    }
+    func solidBlackPNG(_ w: Int, _ h: Int) -> String {
+        var b = [UInt8](repeating: 0, count: w * h * 4)
+        for i in 0..<(w * h) { b[i*4] = 22; b[i*4+1] = 22; b[i*4+2] = 24; b[i*4+3] = 255 }
+        return encodeRGBA(b, w: w, h: h)
+    }
+    func bodyBelowNeutralChinPNG() -> String {
+        let w = 144, h = 156
+        var b = [UInt8](repeating: 0, count: w * h * 4)
+        for py in 0..<h {
+            let bodyY = -132.0 + (Double(py) + 0.5) / Double(h) * 156.0
+            for px in 0..<w {
+                let bodyX = -72.0 + (Double(px) + 0.5) / Double(w) * 144.0
+                if bodyY >= Double(SkinPartTexture.neutralJawY(CGFloat(abs(bodyX)))) {
+                    let o = (py * w + px) * 4
+                    b[o] = 22; b[o+1] = 22; b[o+2] = 24; b[o+3] = 255
+                }
+            }
+        }
+        return encodeRGBA(b, w: w, h: h)
+    }
+    func neutralHeadPNG() -> String {
+        let w = 152, h = 132
+        var b = [UInt8](repeating: 0, count: w * h * 4)
+        for py in 0..<h {
+            let hy = -66.0 + (Double(py) + 0.5) / Double(h) * 132.0
+            for px in 0..<w {
+                let hx = -76.0 + (Double(px) + 0.5) / Double(w) * 152.0
+                let ry = hy < 5.0 ? 35.0 : 29.0
+                if (hx / 42.5) * (hx / 42.5) + ((hy - 5.0) / ry) * ((hy - 5.0) / ry) <= 1.0 {
+                    let o = (py * w + px) * 4
+                    b[o] = 22; b[o+1] = 22; b[o+2] = 24; b[o+3] = 255
+                }
+            }
+        }
+        return encodeRGBA(b, w: w, h: h)
+    }
+    func armZeroToTipPNG() -> String {
+        let w = 130, h = 28
+        var b = [UInt8](repeating: 0, count: w * h * 4)
+        for py in 0..<h {
+            for px in 0..<w {
+                let xCoord = -8.0 + (Double(px) + 0.5) / Double(w) * 130.0
+                if xCoord >= 0.0 && xCoord <= 122.0 {
+                    let o = (py * w + px) * 4
+                    b[o] = 22; b[o+1] = 22; b[o+2] = 24; b[o+3] = 255
+                }
+            }
+        }
+        return encodeRGBA(b, w: w, h: h)
+    }
+    func renderCustom(_ spec: SkinSpec, pitch: CGFloat, yaw: CGFloat, tilt: CGFloat, typing: Bool) -> [UInt8] {
+        RenderSettings.shared.overrideSkin = spec
+        let p = CatPhysics()
+        p.headPitch.value = pitch; p.headYaw.value = yaw; p.headTilt.value = tilt
+        if typing {
+            p.leftPaw.x.value = 148; p.leftPaw.y.value = 246; p.leftPawTyping = true
+            p.rightPaw.x.value = 225; p.rightPaw.y.value = 248; p.rightPawTyping = true
+            p.bodySquash.value = 0.92
+        }
+        let ctx = CGContext(data: nil, width: 720, height: 640, bitsPerComponent: 8, bytesPerRow: 720 * 4,
+                            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        ctx.translateBy(x: 0, y: 640); ctx.scaleBy(x: 2, y: -2)
+        CurrentRenderer.draw(in: ctx, physics: p, showPermissionPill: false)
+        return pixels(ctx)
+    }
+    func brightInteriorCount(_ buf: [UInt8], x0: Int, y0: Int, x1: Int, y1: Int) -> Int {
+        var count = 0
+        for y in (y0 * 2)..<(y1 * 2) {
+            for x in (x0 * 2)..<(x1 * 2) {
+                let i = (y * 720 + x) * 4
+                if buf[i + 3] > 220 && buf[i] > 180 && buf[i + 1] > 180 && buf[i + 2] > 180 { count += 1 }
+            }
+        }
+        return count
+    }
+
+    let solidBlack = solidBlackPNG(64, 64)
+    let partTexBlack = try! SkinSpec.parse(Data("""
+    {"formatVersion":2,"name":"CustomBlackPartTex","palette":{"body":"#FAF7F1","belly":"#FFFFFF","legs":"#FAF7F1","paws":"#FFFFFF","earOuter":"#F4EFE6","tail":"#F4EFE6"},
+     "partTextures":{"head":"\(neutralHeadPNG())","body":"\(bodyBelowNeutralChinPNG())","leftArm":"\(armZeroToTipPNG())","rightArm":"\(armZeroToTipPNG())","leftEar":"\(solidBlack)","rightEar":"\(solidBlack)","tail":"\(solidBlack)","leftHindPaw":"\(solidBlack)","rightHindPaw":"\(solidBlack)"}}
+    """.utf8))
+    let ptUpType = renderCustom(partTexBlack, pitch: -1, yaw: 0.5, tilt: 0.1, typing: true)
+    precondition(brightInteriorCount(ptUpType, x0: 148, y0: 142, x1: 222, y1: 185) == 0,
+                 "Custom black partTextures skin exposed white neck block when looking up")
+    precondition(brightInteriorCount(ptUpType, x0: 142, y0: 170, x1: 230, y1: 228) == 0,
+                 "Custom black partTextures skin exposed white shoulder block when typing")
+    // Paws above the keyboard outline (y: 239...245 around left paw x: 144...152 and right paw x: 221...229) must have no winding-cancellation white hole
+    precondition(brightInteriorCount(ptUpType, x0: 144, y0: 239, x1: 152, y1: 246) == 0 &&
+                 brightInteriorCount(ptUpType, x0: 221, y0: 241, x1: 229, y1: 248) == 0,
+                 "Custom black partTextures skin exposed white wrist/paw hole when typing")
+    RenderSettings.shared.whiteOutline = false
+    let ptDown = renderCustom(partTexBlack, pitch: 1, yaw: -0.6, tilt: 0, typing: false)
+    RenderSettings.shared.whiteOutline = true
+    precondition(brightInteriorCount(ptDown, x0: 148, y0: 96, x1: 222, y1: 122) == 0,
+                 "Custom black partTextures skin exposed white crown rim when looking down")
+
+    let marksBlack = try! SkinSpec.parse(Data("""
+    {"formatVersion":1,"name":"CustomBlackMarks","palette":{"body":"#FAF7F1","belly":"#FFFFFF","legs":"#FAF7F1","paws":"#161618","earOuter":"#161618","tail":"#161618"},
+     "marks":[
+       {"space":"head","kind":"polygon","color":"#161618","points":[[-70,-60],[70,-60],[70,40],[-70,40]]},
+       {"space":"body","kind":"polygon","color":"#161618","points":[[-50,-92],[-31,-74],[-17,-68],[0,-66],[17,-68],[31,-74],[50,-92],[70,30],[-70,30]]},
+       {"space":"leftArm","kind":"polygon","color":"#161618","points":[[0,-12],[25,-12],[50,-12],[75,-12],[100,-12],[100,12],[75,12],[50,12],[25,12],[0,12]]},
+       {"space":"rightArm","kind":"polygon","color":"#161618","points":[[0,-12],[25,-12],[50,-12],[75,-12],[100,-12],[100,12],[75,12],[50,12],[25,12],[0,12]]}
+     ]}
+    """.utf8))
+    let mkUpType = renderCustom(marksBlack, pitch: -1, yaw: 0.5, tilt: 0.1, typing: true)
+    precondition(brightInteriorCount(mkUpType, x0: 148, y0: 142, x1: 222, y1: 185) == 0,
+                 "Custom black marks skin exposed white neck block when looking up")
+    precondition(brightInteriorCount(mkUpType, x0: 145, y0: 170, x1: 226, y1: 225) == 0,
+                 "Custom black marks skin exposed white shoulder block when typing")
+
+    let bellyBlack = try! SkinSpec.parse(Data("""
+    {"formatVersion":1,"name":"CustomBlackWhiteBelly","palette":{"body":"#161618","belly":"#FFFFFF","legs":"#161618","paws":"#141416","earOuter":"#161618","tail":"#161618"}}
+    """.utf8))
+    let blUpType = renderCustom(bellyBlack, pitch: -1, yaw: 0.5, tilt: 0.1, typing: true)
+    precondition(brightInteriorCount(blUpType, x0: 142, y0: 170, x1: 230, y1: 225) == 0,
+                 "Custom black skin with white belly / distinct paws exposed white shoulder block when typing")
+
+    RenderSettings.shared.overrideSkin = nil
+    print("PASS: Issue #125 custom black skins (partTextures, marks, white belly/paws) stay seamless at neck, shoulders & wrists")
+}

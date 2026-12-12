@@ -83,6 +83,7 @@ struct SkinDecoration {
 };
 
 struct SkinPartTexture {
+    std::string key;
     std::vector<uint8_t> png;
     int pixelWidth = 0, pixelHeight = 0;
     mutable std::shared_ptr<void> nativeImage;   // decoded platform bitmap / surface
@@ -759,6 +760,7 @@ inline bool SkinSpec::parse(const std::string& bytes, SkinSpec& out, std::string
             if (pv->type != Value::JString) { error = f + kuro_i18n::tr(" 必须是 base64 编码的 PNG", " must be a base64-encoded PNG", " должно быть PNG в кодировке base64"); return false; }
             if (pv->s.empty()) continue;
             SkinPartTexture tex;
+            tex.key = k;
             if (!skinjson::base64Decode(pv->s, tex.png)) { error = f + kuro_i18n::tr(" 必须是 base64 编码的 PNG", " must be a base64-encoded PNG", " должно быть PNG в кодировке base64"); return false; }
             if (tex.png.size() > 512 * 1024) { error = f + kuro_i18n::tr(" 超过 512 KB", " is larger than 512 KB", " больше 512 КБ"); return false; }
             if (!skinjson::pngSize(tex.png, tex.pixelWidth, tex.pixelHeight) ||
