@@ -1,6 +1,7 @@
 # KuroCat 官网（kurocat.cc）国内源站部署与回滚方案
 
-> **当前状态（2026-12-12）**：首版静态包（`20261211-9fadf8c`）、Let's Encrypt 正式证书（覆盖 `kurocat.cc` 与 `www.kurocat.cc`，到期 2027-03-11）、原生 `systemd` 自动续期（`kurocat-acme-renew.service` + `timer`）及 Cloudflare DNS-only 切流已由协调者在生产生效。本轮（`v2`）完成官网全面升级：① 中英文首页接入**插件市场**（`https://workshop.kurocat.cc/#plugins`）导航入口与模块化特性展示区；② 彻底移除旧 WorkBuddy 跳转，上线自有北京源站**国内高速下载中心**（`/download/`、`/en/download/` 与 `download-manifest.json`）；③ 补齐 `/downloads/<tag>/<file>` 隔离目录 Nginx 配置与一键 SHA-256 校验同步脚本 [`scripts/sync-domestic-downloads.sh`](../scripts/sync-domestic-downloads.sh)。**新静态部署包仅在本地仓外目录（`/tmp/kuro-homepage-v2-dist/`）备好，尚未替换至北京生产服务器。**
+> **当前生产状态**：北京国内源站（`60.205.218.61`）已承载 `kurocat.cc` 官网与 `/download/download-manifest.json`、`/downloads/<tag>/<file>` 国内高速下载中心，全面替代旧 WorkBuddy 镜像，并与 GitHub Releases 官方 SHA-256 保持同步校验。
+> **历史记录（2026-12-12 v2 备包阶段）**：首版静态包（`20261211-9fadf8c`）、Let's Encrypt 正式证书（覆盖 `kurocat.cc` 与 `www.kurocat.cc`，到期 2027-03-11）、原生 `systemd` 自动续期（`kurocat-acme-renew.service` + `timer`）及 Cloudflare DNS-only 切流生效后，v2 升级完成了插件市场入口接入、国内高速下载中心与 [`scripts/sync-domestic-downloads.sh`](../scripts/sync-domestic-downloads.sh) 建设，彼时新静态部署包曾暂存于本地仓外目录（`/tmp/kuro-homepage-v2-dist/`）待发布。
 
 ---
 
@@ -22,7 +23,7 @@
   - 证书与续期：`/srv/kurocat-site/tls/issue-letsencrypt-acme.py` 已在本机签出 Let's Encrypt 正式证书（到期 2027-03-11，私钥未离开服务器），并已安装 `kurocat-acme-renew.service` + `kurocat-acme-renew.timer`。
 - **尚未证实的外部状态**：
   - **GSC Sitemap 抓取状态**：官网与工坊 sitemap 在 Google Search Console 均已重新提交成功，但列表仍显示「无法抓取」，目前尚无 Googlebot 新抓取成功的证据，不可宣称该状态已清除。
-  - **国内下载镜像（WorkBuddy）**：`version.json` 返回 `tag_name: v1.7.3`，6 个下载资产的 `HEAD` 请求均返回 `200`、`Last-Modified: Fri, 04 Dec 2026 02:06:18 GMT` 且 `Content-Length` 与 GitHub `v1.7.3` 字节数逐一相同；但尚未下载镜像全量二进制做独立 SHA-256 校验（且镜像 `version.json` 的更新日志文本仍为旧版 `v1.7.1` 描述），故官网保留双线路与 GitHub 官方 SHA-256 供用户核对。
+  - **国内下载源站（`kurocat.cc`）**：当前生产已由北京源站承载 `/download/download-manifest.json` 与 `/downloads/<tag>/<asset>`，全面替代旧 WorkBuddy 镜像，并与 GitHub Releases 官方 SHA-256 保持同步校验。
 
 ---
 
