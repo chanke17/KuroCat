@@ -12,6 +12,7 @@ private struct RenderedPose {
         let flipped: Bool
         let rotationDeg: CGFloat
         let whiteOutline: Bool
+        let outlineColor: String
         let overrideSkinIris: Bool
         let tabletActive: Bool
     }
@@ -89,6 +90,7 @@ private struct RenderedPose {
             flipped: settings.flipHorizontal,
             rotationDeg: settings.rotationDeg,
             whiteOutline: settings.whiteOutline,
+            outlineColor: settings.outlineColor,
             overrideSkinIris: settings.overrideSkinIris,
             tabletActive: tabletActive
         )
@@ -1480,6 +1482,51 @@ private final class KuroSwitchControl: NSControl {
     }
 }
 
+/// Minimalist circular color swatch dot for inline outline color selection.
+private final class KuroColorSwatchControl: NSView {
+    let hex: String
+    var isSelected: Bool = false { didSet { needsDisplay = true } }
+    var isEnabled: Bool = true { didSet { needsDisplay = true; window?.invalidateCursorRects(for: self) } }
+    var onSelect: ((String) -> Void)?
+    override var isFlipped: Bool { true }
+
+    init(hex: String, frame: NSRect) {
+        self.hex = hex
+        super.init(frame: frame)
+    }
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func resetCursorRects() {
+        if isEnabled { addCursorRect(bounds, cursor: .pointingHand) }
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        guard isEnabled else { return }
+        onSelect?(hex)
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let alpha: CGFloat = isEnabled ? 1.0 : 0.35
+        if isSelected {
+            let ringRect = bounds.insetBy(dx: 1.0, dy: 1.0)
+            let ring = NSBezierPath(ovalIn: ringRect)
+            KuroUITheme.accent.withAlphaComponent(alpha).setStroke()
+            ring.lineWidth = 1.6
+            ring.stroke()
+        }
+        let dotInset: CGFloat = isSelected ? 3.5 : 2.5
+        let dotRect = bounds.insetBy(dx: dotInset, dy: dotInset)
+        let dot = NSBezierPath(ovalIn: dotRect)
+        OutlineColor.nsColor(hex, alpha: alpha).setFill()
+        dot.fill()
+
+        let rim = NSBezierPath(ovalIn: dotRect.insetBy(dx: 0.4, dy: 0.4))
+        KuroUITheme.ink.withAlphaComponent(0.24 * alpha).setStroke()
+        rim.lineWidth = 0.8
+        rim.stroke()
+    }
+}
+
 private final class KuroTabBarView: NSView {
     var titles: [String] = [] { didSet { needsDisplay = true } }
     var selectedIndex: Int = 0 { didSet { needsDisplay = true } }
@@ -1570,6 +1617,8 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     private var langSeg: NSSegmentedControl?
 
     private var whiteOutlineSwitch: KuroSwitchControl?
+    private var outlineSwatches: [KuroColorSwatchControl] = []
+    private var outlineColorWell: NSColorWell?
     private var skinSwapSwitch: KuroSwitchControl?
     private var flipSwitch: KuroSwitchControl?
     private var angerSwitch: KuroSwitchControl?
@@ -1638,7 +1687,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         skinPopup = nil; skinsDirLabel = nil; resetSkinsDirBtn = nil
         kbPopup = nil; eyePopup = nil; tabletPopup = nil; trackpadPopup = nil; typingLimbPopup = nil
         obsPopup = nil; langSeg = nil
-        whiteOutlineSwitch = nil; flipSwitch = nil; angerSwitch = nil; dragAnimSwitch = nil
+        whiteOutlineSwitch = nil; outlineSwatches = []; outlineColorWell = nil; flipSwitch = nil; angerSwitch = nil; dragAnimSwitch = nil
         skinSwapSwitch = nil
         badgesSwitch = nil; mouseBadgesSwitch = nil; legendsSwitch = nil; marqueeSwitch = nil
         marqueeModePopup = nil
@@ -1870,9 +1919,46 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
                 eyePopup = eyeP
                 addRowDivider(card, yPos: r3 + rh)
 
-                // Row 4: White Outline toggle
+                // Row 4: Cat Outline toggle + inline color presets & native picker
                 let r4 = 3 + rh * 4
-                card.addSubview(makeLabel(tr("白色外描边（贴纸风）", "White Sticker Outline", "Белая обводка (как у стикера)"), yPos: r4, width: 340))
+                card.addSubview(makeLabel(tr("轮廓描边", "Outline", "Обводка"), yPos: r4, width: 120))
+                outlineSwatches = []
+                let normHex = OutlineColor.normalizeHex(s.outlineColor)
+                let swatchSize: CGFloat = 20
+                let swatchGap: CGFloat = 7
+                let swatchStartX: CGFloat = 176
+                let swatchY = r4 + (rh - swatchSize) * 0.5
+                for (i, preset) in OutlineColor.presets.enumerated() {
+                    let sw = KuroColorSwatchControl(
+                        hex: preset.hex,
+                        frame: NSRect(x: swatchStartX + CGFloat(i) * (swatchSize + swatchGap), y: swatchY, width: swatchSize, height: swatchSize)
+                    )
+                    sw.isSelected = (normHex == preset.hex)
+                    sw.isEnabled = s.whiteOutline
+                    sw.toolTip = "\(preset.localizedName) (\(preset.hex))"
+                    sw.onSelect = { [weak self] hex in
+                        self?.selectOutlineColor(hex)
+                    }
+                    card.addSubview(sw)
+                    outlineSwatches.append(sw)
+                }
+                let wellX = swatchStartX + CGFloat(OutlineColor.presets.count) * (swatchSize + swatchGap) + 4
+                let well = NSColorWell(frame: NSRect(x: wellX, y: r4 + (rh - 22) * 0.5, width: 38, height: 22))
+                if #available(macOS 13.0, *) {
+                    well.colorWellStyle = .minimal
+                }
+                if #available(macOS 14.0, *) {
+                    well.supportsAlpha = false
+                }
+                well.color = OutlineColor.nsColor(normHex, alpha: 1.0)
+                well.isEnabled = s.whiteOutline
+                well.alphaValue = s.whiteOutline ? 1.0 : 0.35
+                well.toolTip = tr("自定义描边颜色", "Custom outline color", "Свой цвет обводки")
+                well.target = self
+                well.action = #selector(onOutlineColorWellChanged)
+                card.addSubview(well)
+                outlineColorWell = well
+
                 let outlineSw = makeSwitch(s.whiteOutline, action: #selector(onToggleWhiteOutline), yPos: r4)
                 card.addSubview(outlineSw)
                 whiteOutlineSwitch = outlineSw
@@ -2278,7 +2364,27 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     }
 
     @objc private func onToggleWhiteOutline() {
-        CatSettings.shared.whiteOutline = (whiteOutlineSwitch?.isOn == true)
+        let on = (whiteOutlineSwitch?.isOn == true)
+        CatSettings.shared.whiteOutline = on
+        for sw in outlineSwatches { sw.isEnabled = on }
+        outlineColorWell?.isEnabled = on
+        outlineColorWell?.alphaValue = on ? 1.0 : 0.35
+        onSettingsChanged?()
+    }
+
+    private func selectOutlineColor(_ hex: String) {
+        let norm = OutlineColor.normalizeHex(hex)
+        CatSettings.shared.outlineColor = norm
+        for sw in outlineSwatches { sw.isSelected = (sw.hex == norm) }
+        outlineColorWell?.color = OutlineColor.nsColor(norm, alpha: 1.0)
+        onSettingsChanged?()
+    }
+
+    @objc private func onOutlineColorWellChanged() {
+        guard let well = outlineColorWell else { return }
+        let norm = OutlineColor.hexString(from: well.color)
+        CatSettings.shared.outlineColor = norm
+        for sw in outlineSwatches { sw.isSelected = (sw.hex == norm) }
         onSettingsChanged?()
     }
 

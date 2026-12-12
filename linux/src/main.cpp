@@ -110,6 +110,8 @@ struct LinuxApp {
     GtkWidget* setRotLabel = nullptr;
     GtkWidget* setFlipChk = nullptr;
     GtkWidget* setOutlineChk = nullptr;
+    GtkWidget* setOutlinePresetBtns[kuro_outline::kPresetCount] = {};
+    GtkWidget* setOutlineColorBtn = nullptr;
     GtkWidget* setDragAnimChk = nullptr;
     GtkWidget* setAngerChk = nullptr;
     GtkWidget* setPetChk = nullptr;
@@ -1859,6 +1861,18 @@ static void refreshSettingsWindow(LinuxApp& app) {
     };
     setChk(app.setFlipChk, app.settings.flipHorizontal);
     setChk(app.setOutlineChk, app.settings.whiteOutline);
+    for (int i = 0; i < kuro_outline::kPresetCount; ++i) {
+        if (app.setOutlinePresetBtns[i]) {
+            gtk_widget_set_sensitive(app.setOutlinePresetBtns[i], app.settings.whiteOutline ? TRUE : FALSE);
+            gtk_widget_queue_draw(app.setOutlinePresetBtns[i]);
+        }
+    }
+    if (app.setOutlineColorBtn) {
+        gtk_widget_set_sensitive(app.setOutlineColorBtn, app.settings.whiteOutline ? TRUE : FALSE);
+        const kuro_outline::RGB c = kuro_outline::parseOrDefault(app.settings.outlineColor);
+        GdkRGBA rgba = { c.r / 255.0, c.g / 255.0, c.b / 255.0, 1.0 };
+        gtk_color_chooser_set_rgba(GTK_COLOR_CHOOSER(app.setOutlineColorBtn), &rgba);
+    }
     setChk(app.setDragAnimChk, app.settings.enableDragAnimation);
     setChk(app.setAngerChk, app.settings.enableAnger);
     setChk(app.setPetChk, app.settings.petInteraction);
@@ -1980,6 +1994,8 @@ static void showSettingsWindow() {
             "#kuro-settings-win button.kuro-primary:hover { background: #323237; }\n"
             "#kuro-settings-win button.kuro-danger { background: #ffffff; border-color: rgba(220,38,38,0.35); color: #dc2626; }\n"
             "#kuro-settings-win button.kuro-danger:hover { background: #fef2f2; }\n"
+            "#kuro-settings-win button.kuro-swatch { min-width: 22px; min-height: 22px; padding: 0; border-radius: 999px; border: 1px solid transparent; background: transparent; box-shadow: none; }\n"
+            "#kuro-settings-win button.kuro-swatch:hover { background: rgba(0,0,0,0.06); }\n"
             "#kuro-settings-win separator { background-color: #f0f0f3; min-height: 1px; }\n";
         gtk_css_provider_load_from_data(css, kSettingsCss, -1, nullptr);
         if (GdkScreen* scr = gdk_screen_get_default()) {
@@ -1992,7 +2008,8 @@ static void showSettingsWindow() {
         g_app->settingsWindow = nullptr;
         g_app->setCoatCombo = g_app->setDeleteSkinBtn = g_app->setBatchDeleteSkinBtn = g_app->setSkinsDirLabel = g_app->setResetSkinsDirBtn = g_app->setEyeCombo = g_app->setKbCombo = g_app->setDeleteKbBtn = nullptr;
         g_app->setScaleSlider = g_app->setScaleLabel = g_app->setRotSlider = g_app->setRotLabel = nullptr;
-        g_app->setFlipChk = g_app->setOutlineChk = g_app->setAngerChk = g_app->setPetChk = g_app->setAlwaysHuntChk = nullptr;
+        g_app->setFlipChk = g_app->setOutlineChk = g_app->setOutlineColorBtn = g_app->setAngerChk = g_app->setPetChk = g_app->setAlwaysHuntChk = nullptr;
+        for (int i = 0; i < kuro_outline::kPresetCount; ++i) g_app->setOutlinePresetBtns[i] = nullptr;
         g_app->setGamepadCombo = nullptr;
         g_app->setBadgesChk = g_app->setMouseBadgesChk = g_app->setLegendsChk = g_app->setMarqueeChk = g_app->setSkinSwapChk = g_app->setLevelKeyboardChk = g_app->setTypingLimbCombo = nullptr;
         g_app->setKeySoundCombo = g_app->setKeySoundVolume = nullptr;
@@ -2250,6 +2267,113 @@ static void showSettingsWindow() {
         gtk_box_pack_start(GTK_BOX(rotBox), rotZeroBtn, FALSE, FALSE, 0);
         gtk_grid_attach(GTK_GRID(g), rotBox, 2, r++, 1, 1);
 
+        GtkWidget* outlineRow = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+        app.setOutlineChk = gtk_check_button_new_with_label(tr("轮廓描边", "Outline", "Обводка"));
+        g_signal_connect(app.setOutlineChk, "toggled", G_CALLBACK(+[](GtkToggleButton* b, gpointer) {
+            if (g_app->settingsUpdating) return;
+            g_app->settings.whiteOutline = gtk_toggle_button_get_active(b);
+            g_app->settings.save();
+            const gboolean on = g_app->settings.whiteOutline ? TRUE : FALSE;
+            for (int i = 0; i < kuro_outline::kPresetCount; ++i) {
+                if (g_app->setOutlinePresetBtns[i]) {
+                    gtk_widget_set_sensitive(g_app->setOutlinePresetBtns[i], on);
+                    gtk_widget_queue_draw(g_app->setOutlinePresetBtns[i]);
+                }
+            }
+            if (g_app->setOutlineColorBtn) gtk_widget_set_sensitive(g_app->setOutlineColorBtn, on);
+            if (g_app->drawArea) gtk_widget_queue_draw(g_app->drawArea);
+        }), nullptr);
+        gtk_box_pack_start(GTK_BOX(outlineRow), app.setOutlineChk, FALSE, FALSE, 0);
+
+        GtkWidget* swatchBox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 5);
+        for (int i = 0; i < kuro_outline::kPresetCount; ++i) {
+            GtkWidget* btn = gtk_button_new();
+            gtk_button_set_relief(GTK_BUTTON(btn), GTK_RELIEF_NONE);
+            gtk_style_context_add_class(gtk_widget_get_style_context(btn), "kuro-swatch");
+            gtk_widget_set_size_request(btn, 22, 22);
+            const auto& pr = kuro_outline::kPresets[i];
+            std::string tip = std::string(tr(pr.zh, pr.en, pr.ru)) + " (" + pr.hex + ")";
+            gtk_widget_set_tooltip_text(btn, tip.c_str());
+
+            GtkWidget* dot = gtk_drawing_area_new();
+            gtk_widget_set_size_request(dot, 22, 22);
+            auto drawSwatchDot = +[](GtkWidget* w, cairo_t* cr, gpointer data) -> gboolean {
+                const int idx = GPOINTER_TO_INT(data);
+                if (!g_app || idx < 0 || idx >= kuro_outline::kPresetCount) return FALSE;
+                const int ww = gtk_widget_get_allocated_width(w);
+                const int hh = gtk_widget_get_allocated_height(w);
+                const double cx = ww * 0.5;
+                const double cy = hh * 0.5;
+                const double box = (double)std::min(ww, hh);
+                const double alpha = gtk_widget_is_sensitive(w) ? 1.0 : 0.35;
+                const bool selected = (kuro_outline::presetIndex(g_app->settings.outlineColor) == idx);
+                constexpr double kPi2 = 6.28318530717958647692;
+                if (selected) {
+                    cairo_set_source_rgba(cr, 0.075, 0.075, 0.086, alpha);
+                    cairo_set_line_width(cr, 1.6);
+                    cairo_arc(cr, cx, cy, box * 0.5 - 1.2, 0.0, kPi2);
+                    cairo_stroke(cr);
+                }
+                const double rad = box * 0.5 - (selected ? 3.5 : 2.5);
+                const kuro_outline::RGB c = kuro_outline::kPresets[idx].rgb;
+                cairo_set_source_rgba(cr, c.r / 255.0, c.g / 255.0, c.b / 255.0, alpha);
+                cairo_arc(cr, cx, cy, rad, 0.0, kPi2);
+                cairo_fill(cr);
+                cairo_set_source_rgba(cr, 0.0, 0.0, 0.0, 0.24 * alpha);
+                cairo_set_line_width(cr, 0.85);
+                cairo_arc(cr, cx, cy, rad - 0.4, 0.0, kPi2);
+                cairo_stroke(cr);
+                return FALSE;
+            };
+            g_signal_connect(dot, "draw", G_CALLBACK(drawSwatchDot), GINT_TO_POINTER(i));
+            gtk_container_add(GTK_CONTAINER(btn), dot);
+            auto onClickSwatch = +[](GtkButton*, gpointer data) {
+                const int idx = GPOINTER_TO_INT(data);
+                if (!g_app || idx < 0 || idx >= kuro_outline::kPresetCount) return;
+                g_app->settings.outlineColor = kuro_outline::kPresets[idx].hex;
+                g_app->settings.save();
+                for (int j = 0; j < kuro_outline::kPresetCount; ++j) {
+                    if (g_app->setOutlinePresetBtns[j]) gtk_widget_queue_draw(g_app->setOutlinePresetBtns[j]);
+                }
+                if (g_app->setOutlineColorBtn) {
+                    const kuro_outline::RGB c = kuro_outline::kPresets[idx].rgb;
+                    GdkRGBA rgba = { c.r / 255.0, c.g / 255.0, c.b / 255.0, 1.0 };
+                    g_app->settingsUpdating = true;
+                    gtk_color_chooser_set_rgba(GTK_COLOR_CHOOSER(g_app->setOutlineColorBtn), &rgba);
+                    g_app->settingsUpdating = false;
+                }
+                if (g_app->drawArea) gtk_widget_queue_draw(g_app->drawArea);
+            };
+            g_signal_connect(btn, "clicked", G_CALLBACK(onClickSwatch), GINT_TO_POINTER(i));
+            app.setOutlinePresetBtns[i] = btn;
+            gtk_box_pack_start(GTK_BOX(swatchBox), btn, FALSE, FALSE, 0);
+        }
+
+        app.setOutlineColorBtn = gtk_color_button_new();
+        gtk_color_chooser_set_use_alpha(GTK_COLOR_CHOOSER(app.setOutlineColorBtn), FALSE);
+        gtk_color_button_set_title(GTK_COLOR_BUTTON(app.setOutlineColorBtn),
+                                   tr("选择描边颜色", "Choose Outline Color", "Выбор цвета обводки"));
+        gtk_widget_set_tooltip_text(app.setOutlineColorBtn,
+                                    tr("自定义描边颜色", "Custom outline color", "Свой цвет обводки"));
+        auto onColorSet = +[](GtkColorButton* b, gpointer) {
+            if (!g_app || g_app->settingsUpdating) return;
+            GdkRGBA rgba = {};
+            gtk_color_chooser_get_rgba(GTK_COLOR_CHOOSER(b), &rgba);
+            auto toByte = [](double v) -> uint8_t {
+                return (uint8_t)std::clamp((int)std::lround(v * 255.0), 0, 255);
+            };
+            g_app->settings.outlineColor = kuro_outline::formatHex(toByte(rgba.red), toByte(rgba.green), toByte(rgba.blue));
+            g_app->settings.save();
+            for (int j = 0; j < kuro_outline::kPresetCount; ++j) {
+                if (g_app->setOutlinePresetBtns[j]) gtk_widget_queue_draw(g_app->setOutlinePresetBtns[j]);
+            }
+            if (g_app->drawArea) gtk_widget_queue_draw(g_app->drawArea);
+        };
+        g_signal_connect(app.setOutlineColorBtn, "color-set", G_CALLBACK(onColorSet), nullptr);
+        gtk_box_pack_start(GTK_BOX(swatchBox), app.setOutlineColorBtn, FALSE, FALSE, 4);
+        gtk_box_pack_end(GTK_BOX(outlineRow), swatchBox, FALSE, FALSE, 0);
+        gtk_grid_attach(GTK_GRID(g), outlineRow, 0, r++, 3, 1);
+
         GtkWidget* optRow = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
         app.setFlipChk = gtk_check_button_new_with_label(tr("水平翻转", "Flip Horizontal", "Отразить по горизонтали"));
         g_signal_connect(app.setFlipChk, "toggled", G_CALLBACK(+[](GtkToggleButton* b, gpointer) {
@@ -2257,13 +2381,6 @@ static void showSettingsWindow() {
             g_app->settings.flipHorizontal = gtk_toggle_button_get_active(b);
             g_app->settings.save();
             updateInputShape(*g_app);
-            if (g_app->drawArea) gtk_widget_queue_draw(g_app->drawArea);
-        }), nullptr);
-        app.setOutlineChk = gtk_check_button_new_with_label(tr("白色贴纸描边", "White Sticker Outline", "Белая обводка (как у стикера)"));
-        g_signal_connect(app.setOutlineChk, "toggled", G_CALLBACK(+[](GtkToggleButton* b, gpointer) {
-            if (g_app->settingsUpdating) return;
-            g_app->settings.whiteOutline = gtk_toggle_button_get_active(b);
-            g_app->settings.save();
             if (g_app->drawArea) gtk_widget_queue_draw(g_app->drawArea);
         }), nullptr);
         GtkWidget* resetBtn = gtk_button_new_with_label(tr("重置位置与朝向", "Reset Pose", "Сбросить позу"));
@@ -2277,7 +2394,6 @@ static void showSettingsWindow() {
             refreshSettingsWindow(*g_app);
         }), nullptr);
         gtk_box_pack_start(GTK_BOX(optRow), app.setFlipChk, FALSE, FALSE, 0);
-        gtk_box_pack_start(GTK_BOX(optRow), app.setOutlineChk, FALSE, FALSE, 0);
         gtk_box_pack_end(GTK_BOX(optRow), resetBtn, FALSE, FALSE, 0);
         gtk_grid_attach(GTK_GRID(g), optRow, 0, r++, 3, 1);
     }
@@ -3599,7 +3715,8 @@ static gboolean onFrameTick(gpointer) {
         std::string skinId;
         std::string kbSkinId;
         float scale = 0.0f, rotationDeg = 0.0f;
-        bool flipHorizontal = false, isEditMode = false, showKeyBadges = false, showMouseBadges = false;
+        bool flipHorizontal = false, whiteOutline = true, isEditMode = false, showKeyBadges = false, showMouseBadges = false;
+        uint32_t outlineColorRgb = 0xFFFFFFu;
         int obsCaptureMode = 0;
         bool isMusicPlaying = false;
         bool passwordFieldFocused = false;
@@ -3626,6 +3743,8 @@ static gboolean onFrameTick(gpointer) {
     const std::string& kbId = activeKeyboardSkin(*g_app).id;
     auto nearEq = [](float a, float b) { return std::fabs(a - b) <= 0.001f; };
 
+    const uint32_t curOutlineRgb = kuro_outline::rgb24OrDefault(st.outlineColor);
+
     bool dirty = !s_lastDrawn.valid || gamepadPoseChanged || ph.holdsGamepad()
         || ph.isSkinSwapping() || s_lastDrawn.skinSwapping != ph.isSkinSwapping()
         || want < 50
@@ -3634,6 +3753,8 @@ static gboolean onFrameTick(gpointer) {
         || s_lastDrawn.skinId != curSkin.id || s_lastDrawn.kbSkinId != kbId
         || !nearEq(s_lastDrawn.scale, st.scale) || !nearEq(s_lastDrawn.rotationDeg, st.rotationDeg)
         || s_lastDrawn.flipHorizontal != st.flipHorizontal
+        || s_lastDrawn.whiteOutline != st.whiteOutline
+        || s_lastDrawn.outlineColorRgb != curOutlineRgb
         || s_lastDrawn.isEditMode != st.isEditMode
         || s_lastDrawn.showKeyBadges != st.showKeyBadges
         || s_lastDrawn.showMouseBadges != st.showMouseBadges
@@ -3666,6 +3787,8 @@ static gboolean onFrameTick(gpointer) {
         s_lastDrawn.skinSwapping = ph.isSkinSwapping();
         s_lastDrawn.scale = st.scale; s_lastDrawn.rotationDeg = st.rotationDeg;
         s_lastDrawn.flipHorizontal = st.flipHorizontal;
+        s_lastDrawn.whiteOutline = st.whiteOutline;
+        s_lastDrawn.outlineColorRgb = curOutlineRgb;
         s_lastDrawn.isEditMode = st.isEditMode;
         s_lastDrawn.showKeyBadges = st.showKeyBadges;
         s_lastDrawn.showMouseBadges = st.showMouseBadges;

@@ -186,6 +186,8 @@ struct RenderedPoseSnapshot {
     int tabletMode = 0;
     int obsCaptureMode = 0;
     bool flipHorizontal = false;
+    bool whiteOutline = true;
+    uint32_t outlineColorRgb = 0xFFFFFFu;
     int rotationDeg10 = 0;
     bool isEditMode = false;
     bool showKeyOverlay = false;
@@ -214,7 +216,8 @@ struct RenderedPoseSnapshot {
                skinId == o.skinId && kbSkinId == o.kbSkinId &&
                coatTheme == o.coatTheme && eyeTheme == o.eyeTheme &&
                tabletMode == o.tabletMode && obsCaptureMode == o.obsCaptureMode &&
-               flipHorizontal == o.flipHorizontal && rotationDeg10 == o.rotationDeg10 &&
+               flipHorizontal == o.flipHorizontal && whiteOutline == o.whiteOutline &&
+               outlineColorRgb == o.outlineColorRgb && rotationDeg10 == o.rotationDeg10 &&
                isEditMode == o.isEditMode && showKeyOverlay == o.showKeyOverlay &&
                showStats == o.showStats && language == o.language &&
                passwordFieldFocused == o.passwordFieldFocused &&
@@ -3736,6 +3739,12 @@ enum CtrlId : int {
     ID_BTN_ROT_ZERO,
     ID_CHK_FLIP,
     ID_CHK_OUTLINE,
+    ID_BTN_OUTLINE_PRESET_0,
+    ID_BTN_OUTLINE_PRESET_1,
+    ID_BTN_OUTLINE_PRESET_2,
+    ID_BTN_OUTLINE_PRESET_3,
+    ID_BTN_OUTLINE_PRESET_4,
+    ID_BTN_OUTLINE_CUSTOM,
     ID_BTN_RESET_POS,
     ID_CHK_DRAG_ANIM,
     ID_CHK_ANGER,
@@ -3928,6 +3937,12 @@ void rebuildCombosAndSync(AppState& app) {
     };
     setChk(ID_CHK_FLIP, app.settings.flipHorizontal);
     setChk(ID_CHK_OUTLINE, app.settings.whiteOutline);
+    for (int sid = ID_BTN_OUTLINE_PRESET_0; sid <= ID_BTN_OUTLINE_CUSTOM; ++sid) {
+        if (HWND sw = GetDlgItem(hwnd, sid)) {
+            EnableWindow(sw, app.settings.whiteOutline ? TRUE : FALSE);
+            InvalidateRect(sw, nullptr, FALSE);
+        }
+    }
     setChk(ID_CHK_DRAG_ANIM, app.settings.enableDragAnimation);
     setChk(ID_CHK_ANGER, app.settings.enableAnger);
     setChk(ID_CHK_PET, app.settings.petInteraction);
@@ -4337,6 +4352,62 @@ LRESULT CALLBACK settingsWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
                 COLORREF txtCol = dk ? RGB(245, 245, 247) : RGB(19, 19, 22);
                 bool useBold = false;
 
+                const bool isOutlineSwatch = (cid >= ID_BTN_OUTLINE_PRESET_0 && cid <= ID_BTN_OUTLINE_CUSTOM);
+                if (isOutlineSwatch) {
+                    const float cx = (float)r.left + w * 0.5f;
+                    const float cy = (float)r.top + h * 0.5f;
+                    const float box = std::min(w, h);
+                    const BYTE alpha = disabled ? 92 : 255;
+                    const int activePreset = kuro_outline::presetIndex(app->settings.outlineColor);
+                    const bool isCustomBtn = (cid == ID_BTN_OUTLINE_CUSTOM);
+                    const int presetIdx = cid - ID_BTN_OUTLINE_PRESET_0;
+                    const bool selected = isCustomBtn ? (activePreset < 0) : (activePreset == presetIdx);
+
+                    if (selected) {
+                        const float ringR = box * 0.5f - 1.2f * k;
+                        const Gdiplus::Color acc = kuro_ui::accent(dk);
+                        Gdiplus::Pen ringPen(Gdiplus::Color(alpha, acc.GetRed(), acc.GetGreen(), acc.GetBlue()), 1.6f * k);
+                        g.DrawEllipse(&ringPen, cx - ringR, cy - ringR, ringR * 2.0f, ringR * 2.0f);
+                    } else if (!disabled && hoverT > 0.01f) {
+                        const float ringR = box * 0.5f - 1.2f * k;
+                        const Gdiplus::Color hov = kuro_ui::borderHover(dk);
+                        Gdiplus::Pen hovPen(Gdiplus::Color((BYTE)std::lround(190.0f * hoverT), hov.GetRed(), hov.GetGreen(), hov.GetBlue()), 1.2f * k);
+                        g.DrawEllipse(&hovPen, cx - ringR, cy - ringR, ringR * 2.0f, ringR * 2.0f);
+                    }
+
+                    const float dotR = box * 0.5f - (selected ? 3.5f : 2.6f) * k;
+                    if (isCustomBtn && !selected) {
+                        Gdiplus::Color bg = pressed
+                            ? (dk ? Gdiplus::Color(alpha, 70, 70, 78) : Gdiplus::Color(alpha, 224, 224, 232))
+                            : kuro_ui::mix(kuro_ui::cardBg(dk), kuro_ui::surfaceHover(dk), disabled ? 0.0f : hoverT);
+                        Gdiplus::SolidBrush bgBr(Gdiplus::Color(alpha, bg.GetRed(), bg.GetGreen(), bg.GetBlue()));
+                        g.FillEllipse(&bgBr, cx - dotR, cy - dotR, dotR * 2.0f, dotR * 2.0f);
+                        const Gdiplus::Color bd = kuro_ui::border(dk);
+                        Gdiplus::Pen bdPen(Gdiplus::Color(alpha, bd.GetRed(), bd.GetGreen(), bd.GetBlue()), 1.0f);
+                        g.DrawEllipse(&bdPen, cx - dotR, cy - dotR, dotR * 2.0f, dotR * 2.0f);
+                        const Gdiplus::Color plusCol = disabled ? kuro_ui::disabledText(dk) : kuro_ui::ink(dk);
+                        Gdiplus::Pen plusPen(Gdiplus::Color(alpha, plusCol.GetRed(), plusCol.GetGreen(), plusCol.GetBlue()), 1.35f * k);
+                        plusPen.SetStartCap(Gdiplus::LineCapRound);
+                        plusPen.SetEndCap(Gdiplus::LineCapRound);
+                        const float arm = dotR * 0.48f;
+                        g.DrawLine(&plusPen, cx - arm, cy, cx + arm, cy);
+                        g.DrawLine(&plusPen, cx, cy - arm, cx, cy + arm);
+                    } else {
+                        const kuro_outline::RGB c = isCustomBtn
+                            ? kuro_outline::parseOrDefault(app->settings.outlineColor)
+                            : kuro_outline::kPresets[presetIdx].rgb;
+                        Gdiplus::SolidBrush dotBr(Gdiplus::Color(alpha, c.r, c.g, c.b));
+                        g.FillEllipse(&dotBr, cx - dotR, cy - dotR, dotR * 2.0f, dotR * 2.0f);
+                        const Gdiplus::Color rimCol = dk ? Gdiplus::Color((BYTE)(alpha * 68 / 255), 255, 255, 255)
+                                                         : Gdiplus::Color((BYTE)(alpha * 64 / 255), 0, 0, 0);
+                        Gdiplus::Pen rimPen(rimCol, 0.9f);
+                        g.DrawEllipse(&rimPen, cx - dotR + 0.35f, cy - dotR + 0.35f, dotR * 2.0f - 0.7f, dotR * 2.0f - 0.7f);
+                    }
+                    g.Flush();
+                    buffer.copyTo(r.left, r.top);
+                    return TRUE;
+                }
+
                 if (isTab) {
                     int tabIdx = (cid == ID_TAB_0) ? 0 : ((cid == ID_TAB_1) ? 1 : 2);
                     bool active = (app->settingsTab == tabIdx);
@@ -4569,7 +4640,64 @@ LRESULT CALLBACK settingsWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
                     case ID_CHK_OUTLINE:
                         app->settings.whiteOutline = isChk(id);
                         app->settings.saveToRegistry();
+                        for (int sid = ID_BTN_OUTLINE_PRESET_0; sid <= ID_BTN_OUTLINE_CUSTOM; ++sid) {
+                            if (HWND sw = GetDlgItem(hwnd, sid)) {
+                                EnableWindow(sw, app->settings.whiteOutline ? TRUE : FALSE);
+                                InvalidateRect(sw, nullptr, FALSE);
+                            }
+                        }
+                        app->forceRedraw = true;
                         break;
+                    case ID_BTN_OUTLINE_PRESET_0:
+                    case ID_BTN_OUTLINE_PRESET_1:
+                    case ID_BTN_OUTLINE_PRESET_2:
+                    case ID_BTN_OUTLINE_PRESET_3:
+                    case ID_BTN_OUTLINE_PRESET_4: {
+                        const int idx = id - ID_BTN_OUTLINE_PRESET_0;
+                        if (idx >= 0 && idx < kuro_outline::kPresetCount) {
+                            app->settings.outlineColor = kuro_outline::kPresets[idx].hex;
+                            app->settings.saveToRegistry();
+                            for (int sid = ID_BTN_OUTLINE_PRESET_0; sid <= ID_BTN_OUTLINE_CUSTOM; ++sid) {
+                                if (HWND sw = GetDlgItem(hwnd, sid)) InvalidateRect(sw, nullptr, FALSE);
+                            }
+                            app->forceRedraw = true;
+                        }
+                        SetFocus(hwnd);
+                        break;
+                    }
+                    case ID_BTN_OUTLINE_CUSTOM: {
+                        // Load comdlg32 on demand to keep existing link libraries unchanged.
+                        typedef BOOL (WINAPI *ChooseColorFn)(LPCHOOSECOLORW);
+                        HMODULE dlg = LoadLibraryW(L"comdlg32.dll");
+                        auto chooseCol = dlg ? (ChooseColorFn)(void*)GetProcAddress(dlg, "ChooseColorW") : nullptr;
+                        if (chooseCol) {
+                            static COLORREF customCols[16] = {
+                                RGB(0xFF, 0xFF, 0xFF), RGB(0x1F, 0x23, 0x28), RGB(0x6B, 0x4F, 0x3B), RGB(0x9C, 0xA3, 0xAF),
+                                RGB(0xE6, 0xA2, 0x3C), RGB(0xF4, 0x72, 0xB6), RGB(0x60, 0xA5, 0xFA), RGB(0x34, 0xD3, 0x99),
+                                RGB(0xFF, 0xFF, 0xFF), RGB(0xFF, 0xFF, 0xFF), RGB(0xFF, 0xFF, 0xFF), RGB(0xFF, 0xFF, 0xFF),
+                                RGB(0xFF, 0xFF, 0xFF), RGB(0xFF, 0xFF, 0xFF), RGB(0xFF, 0xFF, 0xFF), RGB(0xFF, 0xFF, 0xFF)
+                            };
+                            const kuro_outline::RGB cur = kuro_outline::parseOrDefault(app->settings.outlineColor);
+                            CHOOSECOLORW cc = {};
+                            cc.lStructSize = sizeof(cc);
+                            cc.hwndOwner = hwnd;
+                            cc.rgbResult = RGB(cur.r, cur.g, cur.b);
+                            cc.lpCustColors = customCols;
+                            cc.Flags = CC_FULLOPEN | CC_RGBINIT;
+                            if (chooseCol(&cc)) {
+                                app->settings.outlineColor = kuro_outline::formatHex(
+                                    GetRValue(cc.rgbResult), GetGValue(cc.rgbResult), GetBValue(cc.rgbResult));
+                                app->settings.saveToRegistry();
+                                for (int sid = ID_BTN_OUTLINE_PRESET_0; sid <= ID_BTN_OUTLINE_CUSTOM; ++sid) {
+                                    if (HWND sw = GetDlgItem(hwnd, sid)) InvalidateRect(sw, nullptr, FALSE);
+                                }
+                                app->forceRedraw = true;
+                            }
+                        }
+                        if (dlg) FreeLibrary(dlg);
+                        SetFocus(hwnd);
+                        break;
+                    }
                     case ID_CHK_DRAG_ANIM:
                         app->settings.enableDragAnimation = isChk(id);
                         app->settings.saveToRegistry();
@@ -4840,8 +4968,14 @@ void showSettingsWindow(AppState& app) {
         addTabCtrl(0, L"BUTTON", tr(L"\u6846\u9009\u8C03\u6574", L"Edit Box", L"Рамка правки"), BS_OWNERDRAW | WS_TABSTOP, 406, y, 78, 24, ID_BTN_EDIT_MODE);
         y += dy;
 
-        addTabCtrl(0, L"BUTTON", tr(L"\u767D\u8272\u5916\u63CF\u8FB9\uFF08\u8D34\u7EB8\u98CE\uFF09", L"White Sticker Outline", L"Белая обводка (как у стикера)"), BS_AUTOCHECKBOX | WS_TABSTOP, xL, mid(22), 220, 22, ID_CHK_OUTLINE);
-        addTabCtrl(0, L"BUTTON", tr(L"\u6C34\u5E73\u955C\u50CF\u7FFB\u8F6C", L"Flip Horizontal", L"Отразить по горизонтали"), BS_AUTOCHECKBOX | WS_TABSTOP, 264, mid(22), 220, 22, ID_CHK_FLIP);   // the right-column cell, as on the other tabs, so its switch lines up with theirs
+        addTabCtrl(0, L"BUTTON", tr(L"\u8F6E\u5ED3\u63CF\u8FB9", L"Outline", L"Обводка"), BS_AUTOCHECKBOX | WS_TABSTOP, xL, mid(22), 144, 22, ID_CHK_OUTLINE);
+        for (int i = 0; i < kuro_outline::kPresetCount; ++i) {
+            addTabCtrl(0, L"BUTTON", L"", BS_OWNERDRAW | WS_TABSTOP, 320 + i * 28, mid(22), 22, 22, ID_BTN_OUTLINE_PRESET_0 + i);
+        }
+        addTabCtrl(0, L"BUTTON", L"", BS_OWNERDRAW | WS_TABSTOP, 462, mid(22), 22, 22, ID_BTN_OUTLINE_CUSTOM);
+        y += dy;
+
+        addTabCtrl(0, L"BUTTON", tr(L"\u6C34\u5E73\u955C\u50CF\u7FFB\u8F6C", L"Flip Horizontal", L"Отразить по горизонтали"), BS_AUTOCHECKBOX | WS_TABSTOP, xL, mid(22), 448, 22, ID_CHK_FLIP);
         y += dy;
 
         addTabCtrl(0, L"STATIC", tr(L"\u65CB\u8F6C\u89D2\u5EA6", L"Rotation", L"Поворот"), SS_LEFT, xL, mid(20), 80, 20, 0);
@@ -6009,6 +6143,8 @@ void tickAndRender(AppState& app) {
     curPose.tabletMode = app.settings.tabletMode;
     curPose.obsCaptureMode = app.settings.obsCaptureMode;
     curPose.flipHorizontal = app.settings.flipHorizontal;
+    curPose.whiteOutline = app.settings.whiteOutline;
+    curPose.outlineColorRgb = kuro_outline::rgb24OrDefault(app.settings.outlineColor);
     curPose.rotationDeg10 = (int)std::lround(app.settings.rotationDeg * 10.0f);
     curPose.isEditMode = app.settings.isEditMode;
     curPose.showKeyOverlay = app.settings.showKeyBadges;

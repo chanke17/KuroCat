@@ -420,6 +420,7 @@ public:
     static void draw(Gdiplus::Graphics& g, const CatPhysics& physics, const CatSettings& settings, const SkinSpec& skin, const KeyboardSkinSpec& kbSkin) {
         using namespace Gdiplus;
         whiteOutlineEnabled() = settings.whiteOutline;
+        outlineColorRGB() = kuro_outline::parseOrDefault(settings.outlineColor);
         Matrix baseMatrix;
         g.GetTransform(&baseMatrix);
         g.SetSmoothingMode(SmoothingModeHighQuality);
@@ -766,7 +767,7 @@ public:
         g.TranslateTransform(seatX,pad.boardY(physics.time));
         g.RotateTransform(pad.angle(physics.time)*RadToDeg);
         g.ScaleTransform(pad.scale(),pad.scale());
-        Pen white(Color::White,3.2f);
+        Pen white(blackOutline(),3.2f);
         white.SetLineJoin(LineJoinRound);
         for (const auto& shape : kurorig::GamepadShapes) {
             if (!(shape.layouts & (1u << (pad.layout-1)))) continue;
@@ -910,7 +911,7 @@ public:
         std::vector<uint8_t> pixels;
         auto draw = [&](int from,int to,float w,int shadeFrom = -1) {
             if (outline) {
-                stroke(from,to,w+3.6f,Color::White);
+                stroke(from,to,w+3.6f,blackOutline());
                 return;
             }
             if (shadeFrom >= 0) stroke(shadeFrom,to,w+2.1f,Color(BYTE(76*lighting),32,32,35));
@@ -1032,9 +1033,17 @@ private:
         static thread_local bool enabled = true;
         return enabled;
     }
+    static kuro_outline::RGB& outlineColorRGB() {
+        static thread_local kuro_outline::RGB rgb = kuro_outline::kDefaultRGB;
+        return rgb;
+    }
     static Gdiplus::Color catBlack(BYTE a = 255)      { return Gdiplus::Color(a, 22, 22, 24); }
     static constexpr float BlackOutlineW = 1.8f;
-    static Gdiplus::Color blackOutline(BYTE a = 245)  { return Gdiplus::Color(a, 255, 255, 255); }
+    static Gdiplus::Color blackOutline(BYTE a = 245)  {
+        const auto c = outlineColorRGB();
+        return Gdiplus::Color(a, c.r, c.g, c.b);
+    }
+    static Gdiplus::Color classicBlackCrease(BYTE a = 190) { return Gdiplus::Color(a, 255, 255, 255); }
     static Gdiplus::Color rgb(unsigned int hex, BYTE a = 255) { return Gdiplus::Color(a, (hex >> 16) & 255, (hex >> 8) & 255, hex & 255); }
 
     static bool isBuiltInCoat(const SkinSpec& skin, const char* builtinId) { return skin.builtIn && skin.id == builtinId; }
@@ -1775,8 +1784,8 @@ private:
         // Shadow
         {
             GraphicsPath sp;
-            addQuadPoly(sp, {tl.x, tl.y + depth + 2}, {tr.x, tr.y + depth + 2},
-                            {br.x, br.y + depth + 3}, {bl.x, bl.y + depth + 3});
+            addRoundedQuadPath(sp, {tl.x, tl.y + depth + 2}, {tr.x, tr.y + depth + 2},
+                                   {br.x, br.y + depth + 3}, {bl.x, bl.y + depth + 3}, 6.0f);
             SolidBrush sb(Color(56, 0, 0, 0));
             g.FillPath(&sb, &sp);
         }
@@ -1789,19 +1798,16 @@ private:
 
         {
             GraphicsPath lp;
-            addQuadPoly(lp, {tl.x, tl.y + depth}, {tr.x, tr.y + depth}, {br.x, br.y + depth}, {bl.x, bl.y + depth});
+            addRoundedQuadPath(lp, {tl.x, tl.y + depth}, {tr.x, tr.y + depth},
+                                   {br.x, br.y + depth}, {bl.x, bl.y + depth}, 5.5f);
             SolidBrush bb(baseCol);
-            Pen bp(baseCol, 2.5f); bp.SetLineJoin(LineJoinRound);
             g.FillPath(&bb, &lp);
-            g.DrawPath(&bp, &lp);
         }
         GraphicsPath deckPath;
-        addQuadPoly(deckPath, tl, tr, br, bl);
+        addRoundedQuadPath(deckPath, tl, tr, br, bl, 5.0f);
         {
             SolidBrush db(deckCol);
-            Pen dp(deckCol, 2.0f); dp.SetLineJoin(LineJoinRound);
             g.FillPath(&db, &deckPath);
-            g.DrawPath(&dp, &deckPath);
         }
 
         // MARK: - Marquee backlight
@@ -1852,6 +1858,7 @@ private:
         constexpr float padU = 0.0028f;
         constexpr float padV = 0.014f;
         Pen keyBorderPen(borderCol, 0.65f);
+        keyBorderPen.SetLineJoin(LineJoinRound);
         StringFormat kbSF;
         kbSF.SetAlignment(StringAlignmentCenter);
         kbSF.SetLineAlignment(StringAlignmentCenter);
@@ -1898,19 +1905,20 @@ private:
             const KeycapShades shades = keycapShades(fill);
 
             GraphicsPath fp;
-            addQuadPoly(fp, fTL, fTR, fBR, fBL);
+            addRoundedQuadPath(fp, fTL, fTR, fBR, fBL, 1.6f);
             SolidBrush skirtBrush(shades.skirt);
             g.FillPath(&skirtBrush, &fp);
             if (mq > 0.10f) {
                 Pen litPen(Color((BYTE)std::clamp(mq * 215.0f, 0.0f, 215.0f),
                                  mqCol.GetR(), mqCol.GetG(), mqCol.GetB()), 1.0f);
+                litPen.SetLineJoin(LineJoinRound);
                 g.DrawPath(&litPen, &fp);
             } else {
                 g.DrawPath(&keyBorderPen, &fp);
             }
 
             GraphicsPath kp;
-            addQuadPoly(kp, kTL, kTR, kBR, kBL);
+            addRoundedQuadPath(kp, kTL, kTR, kBR, kBL, 1.2f);
             SolidBrush topBrush(shades.top);
             g.FillPath(&topBrush, &kp);
             // Light catching the back edge of the top face.
@@ -4167,7 +4175,7 @@ private:
                 g.FillEllipse(&cuff, bottom.x-7.5f, bottom.y-5.0f, 15.0f, 10.0f);
             }
         }
-        Pen p(isClassicBlackRim(skin) ? blackOutline(190) : col(pal.crease), 1.45f);
+        Pen p(isClassicBlackRim(skin) ? classicBlackCrease(190) : col(pal.crease), 1.45f);
         p.SetStartCap(LineCapRound); p.SetEndCap(LineCapRound);
 
         GraphicsPath p1;
@@ -4741,6 +4749,10 @@ private:
     /// Rounded arbitrary quadrilateral path with exact circular-arc cubic Bezier corners (mirrors CGPath.addArc(tangent1End:tangent2End:radius:)).
     static void addRoundedQuadPath(Gdiplus::GraphicsPath& p, Pt tl, Pt tr, Pt br, Pt bl, float radius) {
         using namespace Gdiplus;
+        if (radius <= 0.01f) {
+            addQuadPoly(p, tl, tr, br, bl);
+            return;
+        }
         const Pt v[4] = { tl, tr, br, bl };
         Pt a[4], b[4];
         PointF c1[4], c2[4];
