@@ -13,6 +13,7 @@
 #include "KeyMap.hpp"
 #include "InputEngine.hpp"
 #include "../../shared/Gamepad.hpp"
+#include "../../shared/OutlineColor.hpp"
 #include "../../shared/SkinSpec.hpp"
 #include "../../shared/SkinSwap.hpp"
 #include "../../shared/UiLanguage.hpp"
@@ -63,6 +64,7 @@ struct CatSettings {
     bool flipHorizontal = false;
     float rotationDeg = 0.0f; // -180..180 degrees
     bool whiteOutline = true;
+    std::string outlineColor = kuro_outline::kDefaultHex;
     bool enableAnger = true;
     bool enableDragAnimation = true;
     int language = kuro_i18n::LANG_ZH; // 0 = 简体中文, 1 = English, 2 = Русский (config "language"; "isEnglish" kept for older builds)
@@ -139,6 +141,7 @@ struct CatSettings {
                 else if (k == "flipHorizontal") flipHorizontal = (std::stoi(v) != 0);
                 else if (k == "rotationDeg") rotationDeg = std::clamp(std::stof(v), -180.0f, 180.0f);
                 else if (k == "whiteOutline") whiteOutline = (std::stoi(v) != 0);
+                else if (k == "outlineColor") outlineColor = kuro_outline::normalizeHex(v);
                 else if (k == "enableAnger") enableAnger = (std::stoi(v) != 0);
                 else if (k == "enableDragAnimation") enableDragAnimation = (std::stoi(v) != 0);
                 else if (k == "isEnglish") { if (!sawLanguage) language = (std::stoi(v) != 0) ? kuro_i18n::LANG_EN : kuro_i18n::LANG_ZH; }
@@ -199,6 +202,7 @@ struct CatSettings {
           << "flipHorizontal=" << (flipHorizontal ? 1 : 0) << "\n"
           << "rotationDeg=" << rotationDeg << "\n"
           << "whiteOutline=" << (whiteOutline ? 1 : 0) << "\n"
+          << "outlineColor=" << kuro_outline::normalizeHex(outlineColor) << "\n"
           << "enableAnger=" << (enableAnger ? 1 : 0) << "\n"
           << "enableDragAnimation=" << (enableDragAnimation ? 1 : 0) << "\n"
           << "isEnglish=" << (language == kuro_i18n::LANG_EN ? 1 : 0) << "\n"

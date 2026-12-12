@@ -12,7 +12,8 @@ enum CatHitZone {
 enum CatRenderer {
     static let catBlack = NSColor(calibratedRed: 0.085, green: 0.085, blue: 0.095, alpha: 1.0)
     private static let blackOutlineWidth: CGFloat = 1.8
-    private static let blackOutlineColor = NSColor(calibratedWhite: 1.0, alpha: 0.96)
+    private static let classicBlackCreaseColor = NSColor(calibratedWhite: 1.0, alpha: 0.75)
+    private static var blackOutlineColor: NSColor { OutlineColor.nsColor(CatSettings.shared.outlineColor, alpha: 0.96) }
     private static let rgbColorSpace = CGColorSpaceCreateDeviceRGB()
     private static let srgbColorSpace = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
     private static func usesSRGB(_ skin: SkinSpec) -> Bool { !skin.builtIn && skin.author != "KuroCat" }
@@ -542,7 +543,7 @@ enum CatRenderer {
         let layout = 1 << (pad.layout-1)
         for shape in gamepadArtwork where shape.layouts & layout != 0 {
             if outline && shape.outline {
-                ctx.setStrokeColor(NSColor.white.cgColor)
+                ctx.setStrokeColor(blackOutlineColor.cgColor)
                 ctx.setLineJoin(.round)
                 ctx.setLineWidth(3.2)
                 ctx.addPath(shape.path)
@@ -737,7 +738,7 @@ enum CatRenderer {
         }
         func draw(_ range: ClosedRange<Int>, _ w: CGFloat, shadeFrom: Int? = nil) {
             if outlineOnly {
-                stroke(range,w+3.6,NSColor.white.cgColor)
+                stroke(range,w+3.6,blackOutlineColor.cgColor)
                 return
             }
             let shaded = shadeFrom.map { $0...range.upperBound }
@@ -5640,7 +5641,7 @@ enum CatRenderer {
                 ctx.fillPath()
             }
         }
-        let lineColor = isClassicBlackRim(skin) ? blackOutlineColor.withAlphaComponent(0.75) : sc(pal.crease, skin)
+        let lineColor = isClassicBlackRim(skin) ? classicBlackCreaseColor : sc(pal.crease, skin)
         ctx.setStrokeColor(lineColor.cgColor)
         ctx.setLineWidth(1.45)
         ctx.setLineCap(.round)

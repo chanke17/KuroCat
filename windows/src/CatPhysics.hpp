@@ -11,6 +11,7 @@
 #include "../../shared/UiLanguage.hpp"
 #include "InputEngine.hpp"
 #include "../../shared/Gamepad.hpp"
+#include "../../shared/OutlineColor.hpp"
 #include "../../shared/SkinSwap.hpp"
 
 enum class CatCoatTheme : int {
@@ -76,6 +77,7 @@ struct CatSettings {
     bool flipHorizontal = false;
     float rotationDeg = 0.0f; // -180..180 degrees
     bool whiteOutline = true;
+    std::string outlineColor = kuro_outline::kDefaultHex;
     bool enableAnger = true;
     bool enableDragAnimation = true;
     int language = UI_LANG_ZH; // persisted as "Language"; "LanguageEnglish" kept for older builds
@@ -154,6 +156,18 @@ struct CatSettings {
             rotationDeg = std::clamp((float)rotTenths / 10.0f, -180.0f, 180.0f);
         }
         whiteOutline     = readDword(L"WhiteOutline", 1) != 0;
+        {
+            wchar_t ocBuf[32] = {0};
+            DWORD type = 0, sz = sizeof(ocBuf) - sizeof(wchar_t);
+            std::string raw;
+            if (RegQueryValueExW(hKey, L"OutlineColor", nullptr, &type, (LPBYTE)ocBuf, &sz) == ERROR_SUCCESS && type == REG_SZ) {
+                for (int i = 0; ocBuf[i] && i < 31; ++i) {
+                    if (ocBuf[i] <= 0x7F) raw.push_back((char)ocBuf[i]);
+                    else { raw.clear(); break; }
+                }
+            }
+            outlineColor = kuro_outline::normalizeHex(raw);
+        }
         enableAnger      = readDword(L"EnableAnger", 1) != 0;
         enableDragAnimation = readDword(L"EnableDragAnimation", 1) != 0;
         {
@@ -253,6 +267,11 @@ struct CatSettings {
         writeDword(L"FlipHorizontal", flipHorizontal ? 1 : 0);
         writeDword(L"RotationTenths", (DWORD)(int)std::lround(std::clamp(rotationDeg, -180.0f, 180.0f) * 10.0f));
         writeDword(L"WhiteOutline", whiteOutline ? 1 : 0);
+        {
+            std::string norm = kuro_outline::normalizeHex(outlineColor);
+            std::wstring ocW(norm.begin(), norm.end());
+            RegSetValueExW(hKey, L"OutlineColor", 0, REG_SZ, (const BYTE*)ocW.c_str(), (DWORD)((ocW.size() + 1) * sizeof(wchar_t)));
+        }
         writeDword(L"EnableAnger", enableAnger ? 1 : 0);
         writeDword(L"EnableDragAnimation", enableDragAnimation ? 1 : 0);
         writeDword(L"Language", (DWORD)kuro_i18n::clampLanguage(language));

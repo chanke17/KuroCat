@@ -117,6 +117,81 @@ enum EyeColorTheme: String, CaseIterable {
     }
 }
 
+/// Shared outline color presets, strict #RRGGBB parsing, and safe fallback (#FFFFFF).
+enum OutlineColor {
+    struct Preset {
+        let hex: String
+        let zh: String
+        let en: String
+        let ru: String
+        var localizedName: String { L(zh, en, ru) }
+    }
+
+    static let defaultHex = "#FFFFFF"
+
+    static let presets: [Preset] = [
+        Preset(hex: "#FFFFFF", zh: "纯白", en: "Pure White", ru: "Белый"),
+        Preset(hex: "#1F2328", zh: "墨黑", en: "Ink Black", ru: "Чёрный"),
+        Preset(hex: "#6B4F3B", zh: "暖棕", en: "Warm Brown", ru: "Тёплый коричневый"),
+        Preset(hex: "#9CA3AF", zh: "浅灰", en: "Cool Gray", ru: "Светло-серый"),
+        Preset(hex: "#E6A23C", zh: "奶油金", en: "Cream Gold", ru: "Золотистый"),
+    ]
+
+    private static func hexNibble(_ byte: UInt8) -> Int? {
+        switch byte {
+        case 48...57: return Int(byte - 48)       // '0'...'9'
+        case 65...70: return Int(byte - 65 + 10)  // 'A'...'F'
+        case 97...102: return Int(byte - 97 + 10) // 'a'...'f'
+        default: return nil
+        }
+    }
+
+    /// Strictly parses a 6-digit `#RRGGBB` hex string (ignoring surrounding ASCII whitespace).
+    static func parseRGB(_ raw: String) -> (r: UInt8, g: UInt8, b: UInt8)? {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        let bytes = Array(trimmed.utf8)
+        guard bytes.count == 7, bytes[0] == 35 else { return nil } // '#'
+        var nib = [Int](repeating: 0, count: 6)
+        for i in 0..<6 {
+            guard let v = hexNibble(bytes[i + 1]) else { return nil }
+            nib[i] = v
+        }
+        return (
+            UInt8((nib[0] << 4) | nib[1]),
+            UInt8((nib[2] << 4) | nib[3]),
+            UInt8((nib[4] << 4) | nib[5])
+        )
+    }
+
+    static func formatHex(r: UInt8, g: UInt8, b: UInt8) -> String {
+        String(format: "#%02X%02X%02X", r, g, b)
+    }
+
+    /// Normalizes a hex string to uppercase `#RRGGBB`, falling back to `#FFFFFF` if invalid.
+    static func normalizeHex(_ raw: String?) -> String {
+        guard let raw, let rgb = parseRGB(raw) else { return defaultHex }
+        return formatHex(r: rgb.r, g: rgb.g, b: rgb.b)
+    }
+
+    static func nsColor(_ hex: String, alpha: CGFloat = 0.96) -> NSColor {
+        let rgb = parseRGB(hex) ?? (255, 255, 255)
+        return NSColor(
+            srgbRed: CGFloat(rgb.r) / 255.0,
+            green: CGFloat(rgb.g) / 255.0,
+            blue: CGFloat(rgb.b) / 255.0,
+            alpha: alpha
+        )
+    }
+
+    static func hexString(from color: NSColor) -> String {
+        guard let c = color.usingColorSpace(.sRGB) else { return defaultHex }
+        let r = UInt8(max(0, min(255, Int((c.redComponent * 255.0).rounded()))))
+        let g = UInt8(max(0, min(255, Int((c.greenComponent * 255.0).rounded()))))
+        let b = UInt8(max(0, min(255, Int((c.blueComponent * 255.0).rounded()))))
+        return formatHex(r: r, g: g, b: b)
+    }
+}
+
 final class CatSettings {
     static let shared = CatSettings()
 
@@ -224,9 +299,17 @@ final class CatSettings {
     var rotationDeg: CGFloat {
         didSet { UserDefaults.standard.set(Double(rotationDeg), forKey: "KuroCat.RotationDeg") }
     }
-    /// Sticker-style crisp white outer outline around the cat (optional in Settings)
+    /// Sticker-style outer outline toggle around the cat (optional in Settings)
     var whiteOutline: Bool {
         didSet { UserDefaults.standard.set(whiteOutline, forKey: "KuroCat.WhiteOutline") }
+    }
+    /// Outer outline color in canonical `#RRGGBB` format (defaults to `#FFFFFF`).
+    var outlineColor: String {
+        didSet {
+            let norm = OutlineColor.normalizeHex(outlineColor)
+            if outlineColor != norm { outlineColor = norm; return }
+            UserDefaults.standard.set(norm, forKey: "KuroCat.OutlineColor")
+        }
     }
     /// Fast-typing angry expression toggle (optional in Settings)
     var enableAnger: Bool {
@@ -351,6 +434,7 @@ final class CatSettings {
         flipHorizontal = d.object(forKey: "KuroCat.FlipHorizontal") as? Bool ?? false
         rotationDeg = CGFloat(d.object(forKey: "KuroCat.RotationDeg") as? Double ?? 0.0)
         whiteOutline = d.object(forKey: "KuroCat.WhiteOutline") as? Bool ?? true
+        outlineColor = OutlineColor.normalizeHex(d.string(forKey: "KuroCat.OutlineColor"))
         enableAnger = d.object(forKey: "KuroCat.EnableAnger") as? Bool ?? true
         enableDragAnimation = d.object(forKey: "KuroCat.EnableDragAnimation") as? Bool ?? true
         language = d.string(forKey: "KuroCat.Language") ?? "zh"

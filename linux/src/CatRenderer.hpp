@@ -344,6 +344,10 @@ public:
 
     static void draw(cairo_t* cr, const CatPhysics& physics, const CatSettings& settings, const SkinSpec& skin, const KeyboardSkinSpec& kbSkin) {
         whiteOutlineEnabled() = settings.whiteOutline;
+        {
+            const kuro_outline::RGB c = kuro_outline::parseOrDefault(settings.outlineColor);
+            outlineColorRGBA() = { c.r / 255.0, c.g / 255.0, c.b / 255.0, 0.96 };
+        }
         cairo_matrix_t baseMatrix;
         cairo_get_matrix(cr, &baseMatrix);
         cairo_save(cr);
@@ -651,7 +655,7 @@ public:
                 cairo_close_path(cr);
             }
             if (outline && shape.outline) {
-                cairo_set_source_rgb(cr,1,1,1);
+                setCol(cr, blackOutline());
                 cairo_set_line_join(cr,CAIRO_LINE_JOIN_ROUND);
                 cairo_set_line_width(cr,3.2);
                 cairo_stroke_preserve(cr);
@@ -771,7 +775,7 @@ public:
         std::vector<uint8_t> pixels;
         auto draw = [&](int from,int to,float w,int shadeFrom = -1) {
             if (outline) {
-                cairo_set_source_rgb(cr,1,1,1);
+                setCol(cr, blackOutline());
                 stroke(from,to,w+3.6f);
                 return;
             }
@@ -914,11 +918,16 @@ private:
         static thread_local bool enabled = true;
         return enabled;
     }
+    static RGBA& outlineColorRGBA() {
+        static thread_local RGBA color = { 1.0, 1.0, 1.0, 0.96 };
+        return color;
+    }
+    static RGBA blackOutline() { return outlineColorRGBA(); }
     static constexpr double PI = 3.14159265358979323846;
 
-    static constexpr RGBA catBlack      = { 0.085, 0.085, 0.095, 1.0 };
-    static constexpr double BlackOutlineW = 1.8;
-    static constexpr RGBA blackOutline  = { 1.0, 1.0, 1.0, 0.96 };
+    static constexpr RGBA catBlack           = { 0.085, 0.085, 0.095, 1.0 };
+    static constexpr double BlackOutlineW    = 1.8;
+    static constexpr RGBA classicBlackCrease = { 1.0, 1.0, 1.0, 0.75 };
 
     static bool isClassicBlack(const SkinSpec& skin) { return skin.builtIn && skin.id == "builtin:0"; }
     static bool isClassicBlackRim(const SkinSpec& skin) {
@@ -1728,8 +1737,8 @@ private:
         Pt br = KeyboardLayout::screenQuadPoint(1.016f, 1.04f);
         constexpr float depth = 6.0f;  // deeper case reads as a chunky mechanical board
 
-        drawQuadPath(cr, {tl.x, tl.y + depth + 2}, {tr.x, tr.y + depth + 2},
-                         {br.x, br.y + depth + 3}, {bl.x, bl.y + depth + 3});
+        drawRoundedQuadPath(cr, {tl.x, tl.y + depth + 2}, {tr.x, tr.y + depth + 2},
+                                {br.x, br.y + depth + 3}, {bl.x, bl.y + depth + 3}, 6.0);
         cairo_set_source_rgba(cr, 0, 0, 0, 0.22);
         cairo_fill(cr);
 
@@ -1740,17 +1749,14 @@ private:
         RGBA accentCol = { kbSkin.accent.r, kbSkin.accent.g, kbSkin.accent.b, kbSkin.accent.a };
 
         cairo_set_line_join(cr, CAIRO_LINE_JOIN_ROUND);
-        drawQuadPath(cr, {tl.x, tl.y + depth}, {tr.x, tr.y + depth}, {br.x, br.y + depth}, {bl.x, bl.y + depth});
+        drawRoundedQuadPath(cr, {tl.x, tl.y + depth}, {tr.x, tr.y + depth},
+                                {br.x, br.y + depth}, {bl.x, bl.y + depth}, 5.5);
         setCol(cr, baseCol);
-        cairo_fill_preserve(cr);
-        cairo_set_line_width(cr, 2.5);
-        cairo_stroke(cr);
+        cairo_fill(cr);
 
-        drawQuadPath(cr, tl, tr, br, bl);
+        drawRoundedQuadPath(cr, tl, tr, br, bl, 5.0);
         setCol(cr, deckCol);
-        cairo_fill_preserve(cr);
-        cairo_set_line_width(cr, 2.0);
-        cairo_stroke(cr);
+        cairo_fill(cr);
 
         constexpr float padU = 0.0028f;
         constexpr float padV = 0.014f;
@@ -1769,7 +1775,7 @@ private:
         float bandLen2 = bandDx * bandDx + bandDy * bandDy;
         if (marquee) {
             cairo_save(cr);
-            drawQuadPath(cr, tl, tr, br, bl);
+            drawRoundedQuadPath(cr, tl, tr, br, bl, 5.0);
             cairo_clip(cr);
             cairo_pattern_t* band = cairo_pattern_create_linear(tl.x, tl.y, br.x, br.y);
             for (int i = 0; i < 24; ++i) {
@@ -1831,7 +1837,7 @@ private:
             if (glow > 0.02f) fill = blend(fill, glowCol, glow * 0.55);
             const KeycapShades shades = keycapShades(fill);
 
-            drawQuadPath(cr, fTL, fTR, fBR, fBL);
+            drawRoundedQuadPath(cr, fTL, fTR, fBR, fBL, 1.6);
             setCol(cr, shades.skirt);
             cairo_fill_preserve(cr);
             if (mq > 0.10f) {
@@ -1843,7 +1849,7 @@ private:
             }
             cairo_stroke(cr);
 
-            drawQuadPath(cr, kTL, kTR, kBR, kBL);
+            drawRoundedQuadPath(cr, kTL, kTR, kBR, kBL, 1.2);
             setCol(cr, shades.top);
             cairo_fill(cr);
             // Light catching the back edge of the top face.
@@ -2451,7 +2457,7 @@ private:
         if (art) cairo_push_group(cr);
         cairo_pattern_t* tailPat = nullptr;
         if (outlineOnly) {
-            setCol(cr, blackOutline);
+            setCol(cr, blackOutline());
         } else if (auto tg = skin.partGradients.find("tail"); tg != skin.partGradients.end()) {
             tailPat = createPartGradient(tg->second, c.x0, c.y0, c.x3, c.y3);
             if (tailPat) cairo_set_source(cr, tailPat);
@@ -2565,7 +2571,7 @@ private:
         };
         earPath();
         if (outlineOnly) {
-            setCol(cr, blackOutline);
+            setCol(cr, blackOutline());
             cairo_set_line_width(cr, BlackOutlineW * 2.0);
             cairo_set_line_join(cr, CAIRO_LINE_JOIN_ROUND);
             cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
@@ -2728,7 +2734,7 @@ private:
 
         if (outlineOnly) {
             buildPath();
-            setCol(cr, blackOutline);
+            setCol(cr, blackOutline());
             cairo_set_line_width(cr, BlackOutlineW * 2.0);
             cairo_set_line_join(cr, CAIRO_LINE_JOIN_ROUND);
             cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
@@ -4281,7 +4287,7 @@ private:
             }
 
             if (whiteOutlineEnabled()) {
-                setCol(cr, blackOutline);
+                setCol(cr, blackOutline());
                 cairo_set_line_width(cr, BlackOutlineW * 1.8);
                 cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
                 cairo_new_path(cr);
@@ -4324,7 +4330,7 @@ private:
                 cairo_fill(cr);
             }
         }
-        if (isClassicBlackRim(skin)) setCol(cr, blackOutline, 0.75);
+        if (isClassicBlackRim(skin)) setCol(cr, classicBlackCrease);
         else setCol(cr, pal.crease);
         cairo_set_line_width(cr, 1.45);
         cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
@@ -4370,7 +4376,7 @@ private:
         double pawR = endW * 0.58;
         if (outlineOnly) {
             if (!whiteOutlineEnabled()) return;
-            setCol(cr, blackOutline);
+            setCol(cr, blackOutline());
             cairo_set_line_width(cr, BlackOutlineW * 2.0);
             cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
             cairo_set_line_join(cr, CAIRO_LINE_JOIN_ROUND);
@@ -4732,6 +4738,10 @@ private:
     static PtD v2KbPointD(double u, double v) {
         Pt p = KeyboardLayout::v2KbPoint((float)u, (float)v);
         return { (double)p.x, (double)p.y };
+    }
+
+    static void drawRoundedQuadPath(cairo_t* cr, Pt tl, Pt tr, Pt br, Pt bl, double radius) {
+        traceRoundedQuadPath(cr, PtD{tl.x, tl.y}, PtD{tr.x, tr.y}, PtD{br.x, br.y}, PtD{bl.x, bl.y}, radius);
     }
 
     /// Exact CoreGraphics-equivalent rounded quad path (tangent circular fillets at all 4 corners).
@@ -5331,7 +5341,7 @@ public:
 
         // Pass 0: crisp sticker-style white outer silhouette rim behind the entire loaf
         if (whiteOutlineEnabled()) {
-            setCol(cr, blackOutline);
+            setCol(cr, blackOutline());
             cairo_set_line_width(cr, lw + 10.6);
             traceBackPaw(); cairo_stroke(cr);
             traceBackDome(); cairo_stroke(cr);
@@ -5469,7 +5479,7 @@ public:
 
         // Pass 0: crisp sticker-style outer white silhouette rim
         if (whiteOutlineEnabled()) {
-            setCol(cr, blackOutline);
+            setCol(cr, blackOutline());
             cairo_set_line_width(cr, whiteRimW);
             if (s < 0.45) { traceV1DragTailPath(cr, s, swing, false); cairo_stroke(cr); }
             traceV1DragBackLeftLegPath(cr, s, swing, false); cairo_stroke(cr);
@@ -5751,7 +5761,7 @@ public:
 
             // Pass 0: crisp sticker-style outer white silhouette rim behind V2 Douni body + head/ears
             if (whiteOutlineEnabled()) {
-                setCol(cr, blackOutline);
+                setCol(cr, blackOutline());
                 cairo_set_line_width(cr, catLW + 9.2);
                 cairo_new_path(cr);
                 cairo_move_to(cr, 716.0, 326.0);
@@ -6377,7 +6387,7 @@ public:
         // Pass 0 (ALL skins): unified sticker-style outer white silhouette rim painted FIRST
         if (whiteOutlineEnabled()) {
             cairo_save(cr);
-            setCol(cr, blackOutline);
+            setCol(cr, blackOutline());
             double whiteRimW = BlackOutlineW * 2.0 + (pal.outline.set ? 2.0 : 0.0);
             cairo_set_line_width(cr, tailW + whiteRimW);
             traceTailCurve();
@@ -8206,7 +8216,7 @@ private:
 
         // Outer white sticker rim around the protruding paw
         if (whiteOutlineEnabled()) {
-            setCol(cr, blackOutline);
+            setCol(cr, blackOutline());
             cairo_set_line_width(cr, lw + 9.0);
             traceArm(false);
             cairo_stroke(cr);
@@ -8300,7 +8310,7 @@ private:
 
         // Outer white sticker rim around the protruding paw
         if (whiteOutlineEnabled()) {
-            setCol(cr, blackOutline);
+            setCol(cr, blackOutline());
             cairo_set_line_width(cr, lw + 8.4);
             traceArm(false);
             cairo_stroke(cr);
