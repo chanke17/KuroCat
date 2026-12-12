@@ -4,7 +4,10 @@
 #pragma once
 #include "SkinSpec.hpp"
 #include <cctype>
+#include <iomanip>
+#include <locale>
 #include <set>
+#include <sstream>
 
 namespace kuro_plugin {
 
@@ -388,6 +391,63 @@ struct PluginSpec {
         return false;
     }
 
+    static bool hasRemoteEsModuleImport(const std::string& html) {
+        size_t pos = 0;
+        while ((pos = html.find("import", pos)) != std::string::npos) {
+            bool leftOk = (pos == 0) || !isIdentChar(html[pos - 1]);
+            size_t j = pos + 6;
+            bool rightOk = (j >= html.size()) || !isIdentChar(html[j]);
+            if (leftOk && rightOk) {
+                while (j < html.size() && std::isspace((unsigned char)html[j])) ++j;
+                if (j < html.size() && html[j] == '(') {
+                    // Dynamic import("https://...") or import(`https://...`) or import('//...')
+                    ++j;
+                    while (j < html.size() && std::isspace((unsigned char)html[j])) ++j;
+                    if (j < html.size() && (html[j] == '"' || html[j] == '\'' || html[j] == '`')) {
+                        ++j;
+                        while (j < html.size() && std::isspace((unsigned char)html[j])) ++j;
+                        std::string head = toLowerAscii(html.substr(j, 8));
+                        if (head.rfind("http://", 0) == 0 || head.rfind("https://", 0) == 0 || head.rfind("//", 0) == 0) {
+                            return true;
+                        }
+                    }
+                } else if (j < html.size() && (html[j] == '"' || html[j] == '\'')) {
+                    // Bare side-effect ES import "https://..." or import '//...'
+                    ++j;
+                    while (j < html.size() && std::isspace((unsigned char)html[j])) ++j;
+                    std::string head = toLowerAscii(html.substr(j, 8));
+                    if (head.rfind("http://", 0) == 0 || head.rfind("https://", 0) == 0 || head.rfind("//", 0) == 0) {
+                        return true;
+                    }
+                } else {
+                    // Static ES import ... from "https://..." (bounded scan to semicolon or newline*2)
+                    size_t limit = std::min(html.size(), j + 256);
+                    size_t semi = html.find(';', j);
+                    if (semi != std::string::npos && semi < limit) limit = semi;
+                    size_t fp = html.find("from", j);
+                    if (fp != std::string::npos && fp < limit) {
+                        bool fLeft = !isIdentChar(html[fp - 1]);
+                        size_t k = fp + 4;
+                        bool fRight = (k < html.size()) && !isIdentChar(html[k]);
+                        if (fLeft && fRight) {
+                            while (k < limit && std::isspace((unsigned char)html[k])) ++k;
+                            if (k < limit && (html[k] == '"' || html[k] == '\'')) {
+                                ++k;
+                                while (k < limit && std::isspace((unsigned char)html[k])) ++k;
+                                std::string head = toLowerAscii(html.substr(k, 8));
+                                if (head.rfind("http://", 0) == 0 || head.rfind("https://", 0) == 0 || head.rfind("//", 0) == 0) {
+                                    return true;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            pos += 6;
+        }
+        return false;
+    }
+
     static bool validatePluginHtml(const std::string& html, bool required, std::string& error) {
         if (html.size() > MaxEntryBytes) {
             error = kuro_i18n::tr("插件入口 HTML 超过 256 KB 上限", "Plugin HTML exceeds the 256 KB limit", "HTML плагина превышает лимит 256 КБ");
@@ -408,6 +468,10 @@ struct PluginSpec {
         }
         if (hasTagWithAttr(lower, "link", "href", true) || hasRemoteCssImport(lower)) {
             error = kuro_i18n::tr("插件安全检查未通过：禁止外部远程样式或资源", "Security check failed: remote stylesheets/resources are not allowed", "Проверка безопасности не пройдена: запрещены удалённые стили и ресурсы");
+            return false;
+        }
+        if (hasRemoteEsModuleImport(html)) {
+            error = kuro_i18n::tr("插件安全检查未通过：禁止远程 ES Module import", "Security check failed: remote ES module import is not allowed", "Проверка безопасности не пройдена: запрещён удалённый ES Module import");
             return false;
         }
         if (containsWord(html, "fetch") || containsWord(html, "XMLHttpRequest") ||
@@ -523,6 +587,25 @@ struct PluginSpec {
         return out;
     }
 
+    static std::string formatJsonNumber(double v) {
+        if (!std::isfinite(v)) return "0";
+        if (std::fabs(v - std::round(v)) < 1e-9 && std::fabs(v) < 1e12) {
+            long long iv = std::llround(v);
+            if (iv == 0) return "0";
+            return std::to_string(iv);
+        }
+        // Strictly locale-independent C formatting so ru_RU.UTF-8 / de_DE.UTF-8 never emit comma decimals!
+        std::ostringstream oss;
+        oss.imbue(std::locale::classic());
+        oss << std::setprecision(6) << v;
+        std::string out = oss.str();
+        // Extra safety belt: normalize any non-dot decimal separator just in case.
+        for (char& ch : out) {
+            if (ch == ',') ch = '.';
+        }
+        return out;
+    }
+
     static std::string serializeConfigJson(const ConfigMap& cfg) {
         std::string out = "{";
         bool first = true;
@@ -534,13 +617,7 @@ struct PluginSpec {
             if (kv.second.kind == ConfigValue::Kind::VBool) {
                 out += kv.second.b ? "true" : "false";
             } else if (kv.second.kind == ConfigValue::Kind::VNumber) {
-                char buf[48];
-                if (std::fabs(kv.second.n - std::round(kv.second.n)) < 1e-9 && std::fabs(kv.second.n) < 1e12) {
-                    std::snprintf(buf, sizeof buf, "%.0f", kv.second.n);
-                } else {
-                    std::snprintf(buf, sizeof buf, "%.6g", kv.second.n);
-                }
-                out += buf;
+                out += formatJsonNumber(kv.second.n);
             } else if (kv.second.kind == ConfigValue::Kind::VString) {
                 out += jsonEscape(kv.second.s);
             } else {

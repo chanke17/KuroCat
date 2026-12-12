@@ -8,6 +8,7 @@ struct InstalledPlugin {
     let spec: PluginSpec
     var enabled: Bool
     var config: [String: PluginConfigValue]
+    var sourceURL: URL
 
     var id: String { spec.manifest.id }
 }
@@ -67,7 +68,8 @@ final class PluginManager {
                 loaded[spec.manifest.id] = InstalledPlugin(
                     spec: spec,
                     enabled: st?.enabled ?? false,
-                    config: merged
+                    config: merged,
+                    sourceURL: url
                 )
             }
         }
@@ -141,13 +143,21 @@ final class PluginManager {
     @discardableResult
     func remove(id: String) -> Bool {
         guard PluginSpec.isValidSlug(id) else { return false }
-        let target = Self.directory.appendingPathComponent("\(id).kuroplugin")
-        let ok = (try? FileManager.default.removeItem(at: target)) != nil
+        var removed = false
+        if let existing = plugin(id: id) {
+            if (try? FileManager.default.removeItem(at: existing.sourceURL)) != nil {
+                removed = true
+            }
+        }
+        let canonical = Self.directory.appendingPathComponent("\(id).kuroplugin")
+        if (try? FileManager.default.removeItem(at: canonical)) != nil {
+            removed = true
+        }
         stateById.removeValue(forKey: id)
         saveState()
         reload()
         onChange?()
-        return ok
+        return removed
     }
 
     func openPluginsFolder() {
@@ -208,14 +218,19 @@ final class PluginManager {
     }
 }
 
+private final class FlippedPluginDocView: NSView {
+    override var isFlipped: Bool { true }
+}
+
 /// Minimalist, clean macOS Plugins Manager window (import / toggle / delete / open folder / browse market).
 final class PluginManagerWindowController: NSWindowController {
-    private let listStack = NSStackView()
+    private let scrollView = NSScrollView(frame: NSRect(x: 18, y: 58, width: 404, height: 254))
+    private let docView = FlippedPluginDocView(frame: NSRect(x: 0, y: 0, width: 388, height: 254))
     private let emptyLabel = NSTextField(labelWithString: "")
-    private var onImportPicked: ((URL) -> Void)?
+    private var onRequestImport: (() -> Void)?
 
-    init(onImportPicked: @escaping (URL) -> Void) {
-        self.onImportPicked = onImportPicked
+    init(onRequestImport: @escaping () -> Void) {
+        self.onRequestImport = onRequestImport
         let win = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 440, height: 360),
             styleMask: [.titled, .closable],
@@ -245,27 +260,13 @@ final class PluginManagerWindowController: NSWindowController {
         header.frame = NSRect(x: 18, y: 322, width: 404, height: 24)
         content.addSubview(header)
 
-        let scroll = NSScrollView(frame: NSRect(x: 18, y: 58, width: 404, height: 254))
-        scroll.hasVerticalScroller = true
-        scroll.borderType = .bezelBorder
-        scroll.drawsBackground = true
-        scroll.backgroundColor = .controlBackgroundColor
-
-        listStack.orientation = .vertical
-        listStack.alignment = .leading
-        listStack.spacing = 6
-        listStack.edgeInsets = NSEdgeInsets(top: 10, left: 10, bottom: 10, right: 10)
-        listStack.translatesAutoresizingMaskIntoConstraints = false
-
-        let docView = NSView(frame: NSRect(x: 0, y: 0, width: 386, height: 250))
-        docView.addSubview(listStack)
-        NSLayoutConstraint.activate([
-            listStack.topAnchor.constraint(equalTo: docView.topAnchor),
-            listStack.leadingAnchor.constraint(equalTo: docView.leadingAnchor),
-            listStack.trailingAnchor.constraint(equalTo: docView.trailingAnchor)
-        ])
-        scroll.documentView = docView
-        content.addSubview(scroll)
+        scrollView.hasVerticalScroller = true
+        scrollView.autohidesScrollers = true
+        scrollView.borderType = .bezelBorder
+        scrollView.drawsBackground = true
+        scrollView.backgroundColor = .controlBackgroundColor
+        scrollView.documentView = docView
+        content.addSubview(scrollView)
 
         emptyLabel.stringValue = L(
             "还没有安装插件。点击下方「浏览插件市场」或导入 .kuroplugin 文件。",
@@ -298,42 +299,45 @@ final class PluginManagerWindowController: NSWindowController {
 
     func refresh() {
         window?.title = L("插件管理", "Plugins", "Плагины")
-        for view in listStack.arrangedSubviews {
-            listStack.removeArrangedSubview(view)
+        for view in docView.subviews {
             view.removeFromSuperview()
         }
         let items = PluginManager.shared.plugins
         emptyLabel.isHidden = !items.isEmpty
-        for plugin in items {
-            let row = NSView()
-            row.translatesAutoresizingMaskIntoConstraints = false
-            NSLayoutConstraint.activate([
-                row.widthAnchor.constraint(equalToConstant: 366),
-                row.heightAnchor.constraint(equalToConstant: 44)
-            ])
+
+        let pad: CGFloat = 10
+        let rowH: CGFloat = 44
+        let gap: CGFloat = 6
+        let contentW = max(366, scrollView.contentSize.width)
+        let totalH = max(scrollView.contentSize.height, pad * 2 + CGFloat(items.count) * rowH + CGFloat(max(0, items.count - 1)) * gap)
+        docView.frame = NSRect(x: 0, y: 0, width: contentW, height: totalH)
+
+        for (index, plugin) in items.enumerated() {
+            let y = pad + CGFloat(index) * (rowH + gap)
+            let row = NSView(frame: NSRect(x: pad, y: y, width: contentW - pad * 2, height: rowH))
 
             let toggle = NSButton(checkboxWithTitle: "\(plugin.spec.manifest.localizedName)  v\(plugin.spec.manifest.version)", target: self, action: #selector(onTogglePlugin(_:)))
             toggle.state = plugin.enabled ? .on : .off
             toggle.identifier = NSUserInterfaceItemIdentifier(plugin.id)
             toggle.font = .systemFont(ofSize: 12.5, weight: .medium)
-            toggle.frame = NSRect(x: 2, y: 20, width: 296, height: 20)
+            toggle.frame = NSRect(x: 2, y: 20, width: max(180, row.bounds.width - 70), height: 20)
             row.addSubview(toggle)
 
             let desc = NSTextField(labelWithString: plugin.spec.manifest.localizedDescription)
             desc.font = .systemFont(ofSize: 10.5)
             desc.textColor = .secondaryLabelColor
             desc.lineBreakMode = .byTruncatingTail
-            desc.frame = NSRect(x: 20, y: 3, width: 280, height: 15)
+            desc.frame = NSRect(x: 20, y: 3, width: max(160, row.bounds.width - 88), height: 15)
             row.addSubview(desc)
 
             let delBtn = NSButton(title: L("删除", "Delete", "Удалить"), target: self, action: #selector(onDeletePlugin(_:)))
             delBtn.bezelStyle = .rounded
             delBtn.controlSize = .small
             delBtn.identifier = NSUserInterfaceItemIdentifier(plugin.id)
-            delBtn.frame = NSRect(x: 304, y: 10, width: 58, height: 22)
+            delBtn.frame = NSRect(x: row.bounds.width - 60, y: 10, width: 58, height: 22)
             row.addSubview(delBtn)
 
-            listStack.addArrangedSubview(row)
+            docView.addSubview(row)
         }
     }
 
@@ -349,20 +353,8 @@ final class PluginManagerWindowController: NSWindowController {
     }
 
     @objc private func onImport() {
-        let panel = NSOpenPanel()
-        panel.title = L("选择 .kuroplugin 插件文件", "Choose a .kuroplugin File", "Выберите файл плагина .kuroplugin")
-        panel.canChooseFiles = true
-        panel.canChooseDirectories = false
-        panel.allowsMultipleSelection = true
-        if let ut = UTType(filenameExtension: "kuroplugin") {
-            panel.allowedContentTypes = [ut, .json]
-        }
-        if panel.runModal() == .OK {
-            for url in panel.urls {
-                onImportPicked?(url)
-            }
-            refresh()
-        }
+        onRequestImport?()
+        refresh()
     }
 
     @objc private func onOpenFolder() {

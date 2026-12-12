@@ -202,6 +202,7 @@ public:
         if (!appFocusPlugin_) {
             appFocusRemaining_ = 0.0f;
             appFocusMood_ = Mood::Normal;
+            lastAppName_.clear();
         }
         if (pomoPlugin_) {
             syncPomodoroConfig();
@@ -283,6 +284,21 @@ public:
         }
     }
 
+    static std::string utf8Truncate(const std::string& s, size_t maxChars) {
+        size_t i = 0, chars = 0;
+        while (i < s.size() && chars < maxChars) {
+            unsigned char c = (unsigned char)s[i];
+            size_t step = 1;
+            if ((c & 0xE0) == 0xC0) step = 2;
+            else if ((c & 0xF0) == 0xE0) step = 3;
+            else if ((c & 0xF8) == 0xF0) step = 4;
+            if (i + step > s.size()) break;
+            i += step;
+            ++chars;
+        }
+        return s.substr(0, i);
+    }
+
     void onAppFocus(double /*nowSec*/, const std::string& appName, const std::string& categoryOverride = "") {
         if (!appFocusPlugin_) return;
         if (appName.empty()) return;
@@ -290,7 +306,7 @@ public:
         lastAppName_ = appName;
         std::string cat = categoryOverride.empty() ? classifyAppCategory(appName) : categoryOverride;
         appFocusMood_ = (cat == "design" || cat == "music") ? Mood::Happy : Mood::Focused;
-        appFocusLabel_ = appName.size() > 28 ? appName.substr(0, 28) : appName;
+        appFocusLabel_ = utf8Truncate(appName, 24);
         appFocusRemaining_ = 2.4f;
     }
 
@@ -498,6 +514,83 @@ public:
 
     const VisualState& visual() const { return visual_; }
     const OverlaySnapshot& overlay() const { return overlay_; }
+
+    /// Content-based hash of the rendered plugin overlay state. Static badges (e.g. idle CapsLock
+    /// or idle Privacy shield) produce a stable hash so Windows/Linux keep 0 FPS idle redraws.
+    uint64_t overlayVisualSignature() const {
+        if (!anyEnabled_ || !overlay_.hasAnyOverlay) return 0;
+        uint64_t h = 14695981039346656037ULL;
+        auto mix = [&](uint64_t v) { h ^= v; h *= 1099511628211ULL; };
+        auto mixStr = [&](const std::string& s) {
+            mix(s.size());
+            for (unsigned char c : s) mix(c);
+        };
+        auto mixCol = [&](const ColorRGB& c) { mix(((uint64_t)c.r << 16) | ((uint64_t)c.g << 8) | c.b); };
+
+        mix(overlay_.showHoverPill ? 1u : 0u);
+        if (overlay_.showHoverPill) mix((uint64_t)overlay_.hoverOpacityPct);
+
+        mix(overlay_.showPrivacyBadge ? 1u : 0u);
+        if (overlay_.showPrivacyBadge) {
+            mix(overlay_.privacyActive ? 1u : 0u);
+            mix(overlay_.privacyRipple ? 1u : 0u);
+            mixStr(overlay_.privacyPosition);
+            mixCol(overlay_.privacyColor);
+        }
+
+        mix(overlay_.showCapsBadge ? 1u : 0u);
+        if (overlay_.showCapsBadge) {
+            mix(overlay_.capsActive ? 1u : 0u);
+            mixStr(overlay_.capsStyle);
+            mixStr(overlay_.capsPosition);
+            mixCol(overlay_.capsColor);
+            mix((uint64_t)std::llround(overlay_.capsScale * 100.0f));
+        }
+
+        mix(overlay_.showPomodoro ? 1u : 0u);
+        if (overlay_.showPomodoro) {
+            mix(overlay_.pomodoroRunning ? 1u : 0u);
+            mix(overlay_.pomodoroBreak ? 1u : 0u);
+            mix(overlay_.pomodoroCompleted ? 1u : 0u);
+            mix(overlay_.pomodoroCompact ? 1u : 0u);
+            mix((uint64_t)std::llround(overlay_.pomodoroProgress * 1000.0f));
+            mix((uint64_t)std::llround(overlay_.pomodoroPulse * 50.0f));
+            mixStr(overlay_.pomodoroTimeText);
+            mixStr(overlay_.pomodoroPhaseText);
+            mixStr(overlay_.pomodoroPosition);
+            mixCol(overlay_.pomodoroColor);
+        }
+
+        mix(overlay_.showComboPill ? 1u : 0u);
+        if (overlay_.showComboPill) {
+            mix((uint64_t)overlay_.comboCount);
+            mix((uint64_t)overlay_.kpm);
+            mix(overlay_.showComboNumber ? 1u : 0u);
+            mix(overlay_.showKpm ? 1u : 0u);
+        }
+
+        mix(overlay_.particles.size());
+        for (const auto& sp : overlay_.particles) {
+            mix((uint64_t)std::llround(sp.x * 4.0f));
+            mix((uint64_t)std::llround(sp.y * 4.0f));
+            mix((uint64_t)std::llround(sp.age * 100.0f));
+        }
+
+        mix(overlay_.showTheaterBubble ? 1u : 0u);
+        if (overlay_.showTheaterBubble) {
+            mix((uint64_t)std::llround(overlay_.theaterAlpha * 100.0f));
+            mix((uint64_t)std::llround(overlay_.theaterCurtainProgress * 100.0f));
+            mixStr(overlay_.theaterText);
+            mixStr(overlay_.theaterTheme);
+        }
+
+        mix(overlay_.showAppFocusPill ? 1u : 0u);
+        if (overlay_.showAppFocusPill) {
+            mix((uint64_t)std::llround(overlay_.appFocusAlpha * 100.0f));
+            mixStr(overlay_.appFocusLabel);
+        }
+        return h == 0 ? 1u : h;
+    }
 
 private:
     bool anyEnabled_ = false;

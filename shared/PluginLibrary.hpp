@@ -30,6 +30,7 @@ struct InstalledPlugin {
     PluginSpec spec;
     bool enabled = false;
     ConfigMap config; // normalized: defaults merged with persisted overrides
+    std::string sourceFileName; // actual filename on disk inside plugins dir
 };
 
 class PluginLibrary {
@@ -110,7 +111,7 @@ public:
                 std::string bytes, err;
                 PluginSpec spec;
                 if (readFileWide(wd + L"\\" + fd.cFileName, bytes, err) && PluginSpec::parse(bytes, spec, err)) {
-                    pushInstalled(std::move(spec));
+                    pushInstalled(std::move(spec), toUtf8(fd.cFileName));
                 }
             } while (FindNextFileW(h, &fd));
             FindClose(h);
@@ -124,7 +125,7 @@ public:
                 PluginSpec spec;
                 std::string err;
                 if (PluginSpec::loadFile(d + "/" + n, spec, err)) {
-                    pushInstalled(std::move(spec));
+                    pushInstalled(std::move(spec), n);
                 }
             }
             closedir(dir);
@@ -221,12 +222,25 @@ public:
 
     bool remove(const std::string& id) {
         if (!PluginSpec::isValidSlug(id)) return false;
-        std::string target = joinPath(directory(), id + ".kuroplugin");
+        std::string fileName = id + ".kuroplugin";
+        if (const auto* inst = find(id); inst && !inst->sourceFileName.empty()
+            && inst->sourceFileName.find('/') == std::string::npos
+            && inst->sourceFileName.find('\\') == std::string::npos
+            && inst->sourceFileName.find("..") == std::string::npos) {
+            fileName = inst->sourceFileName;
+        }
+        std::string target = joinPath(directory(), fileName);
         bool ok = false;
 #ifdef _WIN32
         ok = DeleteFileW(toWide(target).c_str()) != FALSE;
+        if (fileName != id + ".kuroplugin") {
+            ok = (DeleteFileW(toWide(joinPath(directory(), id + ".kuroplugin")).c_str()) != FALSE) || ok;
+        }
 #else
         ok = (unlink(target.c_str()) == 0);
+        if (fileName != id + ".kuroplugin") {
+            ok = (unlink(joinPath(directory(), id + ".kuroplugin").c_str()) == 0) || ok;
+        }
 #endif
         stateById_.erase(id);
         saveState();
@@ -294,11 +308,12 @@ private:
     std::string dirOverride_;
     std::map<std::string, PluginPersistedState> stateById_;
 
-    void pushInstalled(PluginSpec&& spec) {
+    void pushInstalled(PluginSpec&& spec, const std::string& fileName) {
         // Deduplicate by manifest.id (prefer last/canonical file)
         for (auto& existing : plugins) {
             if (existing.spec.manifest.id == spec.manifest.id) {
                 existing.spec = std::move(spec);
+                existing.sourceFileName = fileName;
                 auto it = stateById_.find(existing.spec.manifest.id);
                 existing.enabled = (it != stateById_.end()) ? it->second.enabled : false;
                 existing.config = PluginSpec::normalizeConfig(
@@ -316,6 +331,7 @@ private:
             spec.manifest.defaultConfig,
             it != stateById_.end() ? it->second.config : ConfigMap{});
         item.spec = std::move(spec);
+        item.sourceFileName = fileName;
         plugins.push_back(std::move(item));
     }
 

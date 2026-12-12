@@ -220,7 +220,7 @@ struct RenderedPoseSnapshot {
     int pluginOpacity100 = 100;
     int pluginCover100 = 0;
     int pluginMood = 0;
-    int pluginOverlayTick = 0;
+    uint64_t pluginOverlaySig = 0;
 
     bool operator==(const RenderedPoseSnapshot& o) const {
         return w == o.w && h == o.h &&
@@ -244,7 +244,7 @@ struct RenderedPoseSnapshot {
                music100 == o.music100 && musicPhase20 == o.musicPhase20 && marquee20 == o.marquee20 &&
                skinSwapMs == o.skinSwapMs &&
                pluginOpacity100 == o.pluginOpacity100 && pluginCover100 == o.pluginCover100 &&
-               pluginMood == o.pluginMood && pluginOverlayTick == o.pluginOverlayTick;
+               pluginMood == o.pluginMood && pluginOverlaySig == o.pluginOverlaySig;
     }
 };
 
@@ -6255,8 +6255,9 @@ void tickAndRender(AppState& app) {
                 CatHitZone zone = CatRenderer::hitTest(cp, app.physics, activeSkin(app));
                 app.physics.updateTailHover(&cp);
                 if (app.pluginRuntime.hasActivePlugins()) {
-                    bool hoverCat = (zone == CatHitZone::Head || zone == CatHitZone::Body);
-                    bool hoverAcc = (!hoverCat && cp.y >= 225.0f && cp.y <= 305.0f && cp.x >= 46.0f && cp.x <= 308.0f);
+                    int pZone = CatRenderer::hitTestPluginHoverZone(cp, app.physics, curSkin);
+                    bool hoverCat = (pZone == 1 || pZone == 2);
+                    bool hoverAcc = (pZone == 3 || pZone == 4);
                     app.pluginRuntime.onHover(now, hoverCat, hoverAcc);
                 }
                 if (zone == CatHitZone::Head) {
@@ -6366,8 +6367,7 @@ void tickAndRender(AppState& app) {
     curPose.pluginOpacity100 = (int)std::lround(app.physics.pluginOpacity * 100.0f);
     curPose.pluginCover100 = (int)std::lround(app.physics.pluginFrontPawCoverProgress * 100.0f);
     curPose.pluginMood = app.physics.pluginMood;
-    curPose.pluginOverlayTick = (app.pluginRuntime.hasActivePlugins() && app.pluginRuntime.overlay().hasAnyOverlay)
-        ? (int)std::lround(now * 20.0) : 0;
+    curPose.pluginOverlaySig = app.pluginRuntime.overlayVisualSignature();
 
     if (!app.forceRedraw && curPose == app.lastRenderedPose) {
         return;

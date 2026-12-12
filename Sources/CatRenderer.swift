@@ -271,6 +271,61 @@ enum CatRenderer {
         return .none
     }
 
+    /// Fine-grained hover zone for plugins (`"head"`, `"body"`, `"keyboard"`, `"mouse"`, `"none"`),
+    /// separating keyboard/mouse deck from the cat's own body so `hover-transparent` (`includeKeyboard: false`)
+    /// only fades when hovering the cat itself.
+    static func hitTestPluginHoverZone(point p: CGPoint, physics: CatPhysics) -> String {
+        let skin = CatSettings.shared.activeSkin
+        if skin.renderStyle == .douni || skin.renderStyle == .beagle {
+            let loaf = max(0, min(1, physics.douniLoafBlend.value))
+            let loafS = loaf * loaf * (3.0 - 2.0 * loaf)
+            let scruff = max(0, min(1, physics.scruffDrag.value))
+            if scruff > 0.25 {
+                let d = hypot((p.x - 178) / 118, (p.y - 165) / 96)
+                return d <= 1.0 ? "body" : "none"
+            }
+            let hx = 248 + (162 - 248) * loafS
+            let hy = 124 + (188 - 124) * loafS
+            let hrx = 76 + (92 - 76) * loafS
+            if hypot((p.x - hx) / hrx, (p.y - hy) / 56) <= 1.0 { return "head" }
+            if loafS > 0.55 {
+                return hypot((p.x - 196) / 118, (p.y - 196) / 68) <= 1.0 ? "body" : "none"
+            }
+            if CGRect(x: 24, y: 120, width: 312, height: 158).contains(p) {
+                if p.y >= 198 && p.x < 168 {
+                    return p.x < 96 ? "mouse" : "keyboard"
+                }
+                return "body"
+            }
+            return "none"
+        }
+
+        let shape = skin.shape
+        let cx = CatPhysics.seatAnchor.x + physics.bodyShiftX.value
+        let breath = physics.breathingOffset
+        let headLift: CGFloat = build(skin).headLift
+        let headCenter = CGPoint(x: cx + physics.bodyTilt.value * 42, y: 124 + headLift + physics.headOffsetY.value + breath)
+        if hypot((p.x - headCenter.x) / (44.0 * shape.headScale * shape.cheekFullness),
+                 (p.y - headCenter.y) / (38.0 * shape.headScale)) <= 1.0 {
+            return "head"
+        }
+        // Check keyboard/mouse deck BEFORE body bottom overlap so hovering keys/mouse is classified accurately
+        let kbRect = CGRect(x: 58, y: 232, width: 236, height: 64)
+        if kbRect.contains(p) {
+            return p.x < 118 ? "mouse" : "keyboard"
+        }
+        if hypot((p.x - cx) / (58.0 * shape.bodyWidth), (p.y - 196.0) / 56.0) <= 1.0 {
+            return "body"
+        }
+        if skin.supportsGamepad && physics.holdsGamepad {
+            let y = p.y - physics.gamepad.centerY(physics.time)
+            if abs(p.x - cx) <= KuroRig.gamepadHitHalfWidth && y >= KuroRig.gamepadHitTop && y <= KuroRig.gamepadHitBottom {
+                return "keyboard"
+            }
+        }
+        return "none"
+    }
+
     static func canSplitLayers(physics: CatPhysics, skin: SkinSpec) -> Bool {
         skin.renderStyle != .douni && skin.renderStyle != .beagle && physics.scruffDrag.value <= 0.005 && !physics.holdsGamepad && physics.skinSwap == nil
     }

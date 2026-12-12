@@ -298,6 +298,50 @@ public:
         return CatHitZone::None;
     }
 
+    /// Fine-grained hover zone for plugins: 0 = none, 1 = head, 2 = body, 3 = keyboard, 4 = mouse.
+    static int hitTestPluginHoverZone(Pt p, const CatPhysics& physics, const SkinSpec& skin) {
+        if (skin.renderStyle == SkinRenderStyle::Douni || skin.renderStyle == SkinRenderStyle::Beagle) {
+            float loaf = std::clamp(physics.douniLoafBlend.value, 0.0f, 1.0f);
+            float loafS = loaf * loaf * (3.0f - 2.0f * loaf);
+            float scruff = std::clamp(physics.scruffDrag.value, 0.0f, 1.0f);
+            if (scruff > 0.25f) {
+                return std::hypot((p.x - 178.0f) / 118.0f, (p.y - 165.0f) / 96.0f) <= 1.0f ? 2 : 0;
+            }
+            float hx = 248.0f + (162.0f - 248.0f) * loafS;
+            float hy = 124.0f + (188.0f - 124.0f) * loafS;
+            float hrx = 76.0f + (92.0f - 76.0f) * loafS;
+            if (std::hypot((p.x - hx) / hrx, (p.y - hy) / 56.0f) <= 1.0f) return 1;
+            if (loafS > 0.55f) {
+                return std::hypot((p.x - 196.0f) / 118.0f, (p.y - 196.0f) / 68.0f) <= 1.0f ? 2 : 0;
+            }
+            if (p.x >= 24.0f && p.x <= 336.0f && p.y >= 120.0f && p.y <= 278.0f) {
+                if (p.y >= 198.0f && p.x < 168.0f) return p.x < 96.0f ? 4 : 3;
+                return 2;
+            }
+            return 0;
+        }
+        const Build& b = buildOf(skin);
+        const SkinShape& shape = skin.shape;
+        float cx = CatPhysics::SeatAnchor.x + physics.bodyShiftX.value;
+        float breath = std::sin(physics.time * 2.1f) * 1.6f;
+        Pt headCenter = { cx + physics.bodyTilt.value * 36.0f + physics.headYaw.value * kurorig::HeadShiftPerYaw,
+                          126.0f + b.headLift + physics.headOffsetY.value + physics.headPitch.value * 4.8f + breath * 1.1f };
+        float hdx = (p.x - headCenter.x) / (44.0f * shape.headScale * shape.cheekFullness);
+        float hdy = (p.y - headCenter.y) / (38.0f * shape.headScale);
+        if (hdx * hdx + hdy * hdy <= 1.0f) return 1;
+        if (p.x >= 58.0f && p.x <= 294.0f && p.y >= 232.0f && p.y <= 296.0f) {
+            return p.x < 118.0f ? 4 : 3;
+        }
+        float bdx = (p.x - cx) / (58.0f * shape.bodyWidth);
+        float bdy = (p.y - 196.0f) / 56.0f;
+        if (bdx * bdx + bdy * bdy <= 1.0f) return 2;
+        if (skin.supportsGamepad() && physics.holdsGamepad()) {
+            float y = p.y - physics.gamepad.boardY(physics.time);
+            if (std::fabs(p.x - cx) <= kurorig::GamepadHitHalfWidth && y >= kurorig::GamepadHitTop && y <= kurorig::GamepadHitBottom) return 3;
+        }
+        return 0;
+    }
+
     /// Maps a point in unflipped 360x320 canvas coordinates into cat-local coordinates
     /// by inverting the canvas rotation (+ anti-clipping fitScale) and optional horizontal flip.
     static Pt canvasPointToCatSpace(Pt p, bool flipped, float rotationDeg) {

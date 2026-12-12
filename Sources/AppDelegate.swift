@@ -146,6 +146,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         catView.onLayoutDidChange = { [weak self] in
             self?.pluginHost?.relayoutOverlays()
         }
+        catView.hitTestInteractivePlugin = { [weak self] pt in
+            self?.pluginHost?.hitTestInteractiveOverlay(at: pt) ?? false
+        }
         PluginManager.shared.onChange = { [weak self] in
             guard let self else { return }
             self.pluginHost?.syncWithManager()
@@ -242,6 +245,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         workspaceMusicObservers.forEach { wsnc.removeObserver($0) }
         workspaceMusicObservers.removeAll()
         nowPlaying.stop()
+        pluginHost?.teardownAll()
         // Quitting during launch because a newer copy is running: leave its stats alone.
         if isHandingOverToNewerCopy { return }
         renderTimer?.invalidate()
@@ -782,6 +786,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             || physics.angerIntensity.value > 0.02 || physics.dizzyIntensity.value > 0.02
             || physics.scruffDizzyIntensity.value > 0.02 || physics.mousePressMiddle.value > 0.02
             || wasYawning || physics.isYawning
+            || abs(physics.pluginOpacity - physics.pluginOpacityTarget) > 0.004
+            || abs(physics.pluginFrontPawCoverProgress - ((physics.pluginPrivacyCover && (physics.pluginPrivacyStyle == 1 || physics.pluginPrivacyStyle == 2)) ? 1.0 : 0.0)) > 0.004
             || (!isAsleep && (wasBlinking || physics.isBlinking || physics.musicIntensity > 0.01))
         let isActive = now - lastDirectInput < 0.8 || !input.activeKeys.isEmpty || physics.gamepad.keys != 0
             || mouseStartedMoving || mouseNearPet
@@ -1584,26 +1590,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func importPluginFromPicker() {
-        let panel = NSOpenPanel()
-        panel.title = L("选择 .kuroplugin 插件文件", "Choose a .kuroplugin File", "Выберите файл плагина .kuroplugin")
-        panel.canChooseFiles = true
-        panel.canChooseDirectories = false
-        panel.allowsMultipleSelection = true
-        if let ut = UTType(filenameExtension: "kuroplugin") {
-            panel.allowedContentTypes = [ut, .json]
-        }
-        NSApp.activate(ignoringOtherApps: true)
-        if panel.runModal() == .OK {
-            for url in panel.urls {
-                importPlugin(from: url)
+        let urls: [URL] = runWithOverlayYielding {
+            let panel = NSOpenPanel()
+            panel.title = L("选择 .kuroplugin 插件文件", "Choose a .kuroplugin File", "Выберите файл плагина .kuroplugin")
+            panel.canChooseFiles = true
+            panel.canChooseDirectories = false
+            panel.allowsMultipleSelection = true
+            if let ut = UTType(filenameExtension: "kuroplugin") {
+                panel.allowedContentTypes = [ut, .json]
             }
+            NSApp.activate(ignoringOtherApps: true)
+            return panel.runModal() == .OK ? panel.urls : []
+        }
+        for url in urls {
+            importPlugin(from: url)
         }
     }
 
     @objc private func openPluginManagerWindow() {
         if pluginManagerWindow == nil {
-            let ctrl = PluginManagerWindowController { [weak self] url in
-                self?.importPlugin(from: url)
+            let ctrl = PluginManagerWindowController { [weak self] in
+                self?.importPluginFromPicker()
             }
             releaseOnClose(ctrl.window) { [weak self] in self?.pluginManagerWindow = nil }
             pluginManagerWindow = ctrl
@@ -1634,8 +1641,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             alert.messageText = L("导入插件失败", "Plugin Import Failed", "Ошибка импорта плагина")
             alert.informativeText = err.message
             alert.addButton(withTitle: L("好", "OK", "ОК"))
-            NSApp.activate(ignoringOtherApps: true)
-            alert.runModal()
+            runModalAlert(alert)
         }
     }
 

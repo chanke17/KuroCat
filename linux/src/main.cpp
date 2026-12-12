@@ -427,11 +427,25 @@ static void updateInputShape(LinuxApp& app) {
         gtk_widget_input_shape_combine_region(app.window, nullptr);
         return;
     }
-    if ((app.settings.fullClickThrough && !app.clickThroughTemporarilyUnlocked)
-        || (app.settings.obsCaptureMode > 0 && app.settings.obsHideDesktop)) {
+    if (app.settings.obsCaptureMode > 0 && app.settings.obsHideDesktop) {
         cairo_region_t* empty = cairo_region_create();
         gtk_widget_input_shape_combine_region(app.window, empty);
         cairo_region_destroy(empty);
+        return;
+    }
+    if (app.settings.fullClickThrough && !app.clickThroughTemporarilyUnlocked) {
+        cairo_region_t* reg = cairo_region_create();
+        if (app.pluginRuntime.hasActivePlugins() && app.pluginRuntime.overlay().showPomodoro) {
+            float s = app.settings.scale;
+            const auto& b = app.pluginRuntime.overlay().pomodoroBounds;
+            cairo_rectangle_int_t pBox = {
+                (int)std::floor(b.x * s), (int)std::floor(b.y * s),
+                (int)std::ceil(b.w * s), (int)std::ceil(b.h * s)
+            };
+            cairo_region_union_rectangle(reg, &pBox);
+        }
+        gtk_widget_input_shape_combine_region(app.window, reg);
+        cairo_region_destroy(reg);
         return;
     }
 
@@ -1402,14 +1416,14 @@ static std::string queryActiveAppNameLinux() {
     unsigned char* prop = nullptr;
     Window activeWin = 0;
     if (XGetWindowProperty(dpy, DefaultRootWindow(dpy), activeAtom, 0, 1, False, XA_WINDOW,
-                           &actualType, &actualFormat, &nItems, &bytesAfter, &prop) == Success && prop && nItems >= 1) {
+                           &actualType, &actualFormat, &nItems, &bytesAfter, &prop) == Success && prop && actualFormat == 32 && nItems >= 1) {
         activeWin = *(Window*)prop;
     }
     if (prop) { XFree(prop); prop = nullptr; }
     unsigned long pid = 0;
     if (activeWin != 0) {
         if (XGetWindowProperty(dpy, activeWin, pidAtom, 0, 1, False, XA_CARDINAL,
-                               &actualType, &actualFormat, &nItems, &bytesAfter, &prop) == Success && prop && nItems >= 1) {
+                               &actualType, &actualFormat, &nItems, &bytesAfter, &prop) == Success && prop && actualFormat == 32 && nItems >= 1) {
             pid = *(unsigned long*)prop;
         }
         if (prop) { XFree(prop); prop = nullptr; }
@@ -3843,8 +3857,9 @@ static gboolean onFrameTick(gpointer) {
             CatHitZone zone = CatRenderer::hitTest(cp, g_app->physics, activeSkin(*g_app));
             g_app->physics.updateTailHover(&cp);
             if (g_app->pluginRuntime.hasActivePlugins()) {
-                bool hoverCat = (zone == CatHitZone::Head || zone == CatHitZone::Body);
-                bool hoverAcc = (!hoverCat && cp.y >= 225.0f && cp.y <= 305.0f && cp.x >= 46.0f && cp.x <= 308.0f);
+                int pZone = CatRenderer::hitTestPluginHoverZone(cp, g_app->physics, activeSkin(*g_app));
+                bool hoverCat = (pZone == 1 || pZone == 2);
+                bool hoverAcc = (pZone == 3 || pZone == 4);
                 g_app->pluginRuntime.onHover(now, hoverCat, hoverAcc);
             }
             if (zone == CatHitZone::Head) {
@@ -3960,6 +3975,7 @@ static gboolean onFrameTick(gpointer) {
         bool skinSwapping = false;
         float pluginOpacity = 1.0f, pluginCover = 0.0f;
         int pluginMood = 0;
+        uint64_t pluginOverlaySig = 0;
     };
     static RenderedPoseSnapshot s_lastDrawn;
 
@@ -3975,7 +3991,7 @@ static gboolean onFrameTick(gpointer) {
     auto nearEq = [](float a, float b) { return std::fabs(a - b) <= 0.001f; };
 
     const uint32_t curOutlineRgb = kuro_outline::rgb24OrDefault(st.outlineColor);
-
+    const uint64_t curPluginOverlaySig = g_app->pluginRuntime.overlayVisualSignature();
     bool dirty = !s_lastDrawn.valid || gamepadPoseChanged || ph.holdsGamepad()
         || ph.isSkinSwapping() || s_lastDrawn.skinSwapping != ph.isSkinSwapping()
         || want < 50
@@ -4013,13 +4029,14 @@ static gboolean onFrameTick(gpointer) {
         || !nearEq(s_lastDrawn.pluginOpacity, ph.pluginOpacity)
         || !nearEq(s_lastDrawn.pluginCover, ph.pluginFrontPawCoverProgress)
         || s_lastDrawn.pluginMood != ph.pluginMood
-        || (g_app->pluginRuntime.hasActivePlugins() && g_app->pluginRuntime.overlay().hasAnyOverlay);
+        || s_lastDrawn.pluginOverlaySig != curPluginOverlaySig;
 
     if (dirty) {
         s_lastDrawn.valid = true;
         s_lastDrawn.pluginOpacity = ph.pluginOpacity;
         s_lastDrawn.pluginCover = ph.pluginFrontPawCoverProgress;
         s_lastDrawn.pluginMood = ph.pluginMood;
+        s_lastDrawn.pluginOverlaySig = curPluginOverlaySig;
         s_lastDrawn.winW = winW; s_lastDrawn.winH = winH;
         s_lastDrawn.skinId = curSkin.id; s_lastDrawn.kbSkinId = kbId;
         s_lastDrawn.skinSwapping = ph.isSkinSwapping();

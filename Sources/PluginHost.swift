@@ -144,7 +144,22 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
                 containerView.addSubview(wv)
             }
         }
+        if let toast = toastLabel {
+            toast.removeFromSuperview()
+            containerView.addSubview(toast)
+        }
         relayoutOverlays()
+    }
+
+    /// Hit-tests ONLY interactive plugin WKWebViews (never non-interactive overlays or toastLabel).
+    func hitTestInteractiveOverlay(at pointInContainer: NSPoint) -> Bool {
+        for session in sessionsById.values {
+            guard let wv = session.webView, wv.isInteractiveOverlay, !wv.isHidden else { continue }
+            if wv.frame.contains(pointInContainer) {
+                return true
+            }
+        }
+        return false
     }
 
     func syncWithManager() {
@@ -156,17 +171,32 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
             unmount(id: existingId)
         }
 
-        // Mount newly enabled plugins (or update config on existing)
+        // Mount newly enabled plugins, hot-reload upgraded bundles, or push real config diffs only
         for plugin in enabledPlugins {
             if let existing = sessionsById[plugin.id] {
+                let bundleChanged = existing.plugin.spec.manifest.version != plugin.spec.manifest.version
+                    || existing.plugin.spec.pluginHtml != plugin.spec.pluginHtml
+                    || existing.plugin.spec.manifest.interactiveOverlay != plugin.spec.manifest.interactiveOverlay
+                if bundleChanged {
+                    unmount(id: plugin.id)
+                    mount(plugin: plugin)
+                    continue
+                }
+                let configChanged = (existing.plugin.config != plugin.config)
                 existing.plugin = plugin
-                existing.revision += 1
-                sendToSession(existing, payload: [
-                    "type": "configChange",
-                    "config": PluginManager.shared.configJSON(for: plugin),
-                    "revision": existing.revision
-                ])
-                layoutSession(existing)
+                if configChanged {
+                    existing.revision += 1
+                    if existing.id == "pomodoro-timer" {
+                        reconcilePomodoroConfig(existing)
+                    }
+                    sendToSession(existing, payload: [
+                        "type": "configChange",
+                        "config": PluginManager.shared.configJSON(for: plugin),
+                        "revision": existing.revision
+                    ])
+                    broadcastStateSync(existing, source: "host", configChanged: true)
+                    layoutSession(existing)
+                }
             } else {
                 mount(plugin: plugin)
             }
@@ -255,15 +285,29 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
         ])
     }
 
+    private static func workshopSkinId(for desktopSkinId: String) -> String {
+        switch desktopSkinId {
+        case "builtin:0": return "black"
+        case "builtin:1": return "siamese"
+        case "builtin:2": return "shorthair"
+        case "builtin:3": return "orangeWhite"
+        default: return desktopSkinId
+        }
+    }
+
     func onSkinSwapped(fromId: String, fromName: String, toId: String, toName: String) {
-        currentSkinId = toId
+        let mappedFrom = Self.workshopSkinId(for: fromId)
+        let mappedTo = Self.workshopSkinId(for: toId)
+        currentSkinId = mappedTo
         currentSkinName = toName
         guard !sessionsById.isEmpty else { return }
         let reqId = "swap-\(Int(Date().timeIntervalSince1970 * 1000))"
         dispatchEvent("skinSwap", permission: "events:skin-swap", payload: [
-            "requestId": reqId,
-            "from": ["id": fromId, "name": fromName],
-            "to": ["id": toId, "name": toName]
+            "swapRequestId": reqId,
+            "fromSkinId": mappedFrom,
+            "fromSkinName": fromName,
+            "toSkinId": mappedTo,
+            "toSkinName": toName
         ])
     }
 
@@ -334,6 +378,7 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
         guard let container = containerView, let wv = session.webView else { return }
         let bounds = container.bounds
         if !session.plugin.spec.manifest.interactiveOverlay {
+            wv.pageZoom = 1.0
             wv.frame = bounds
             return
         }
@@ -341,13 +386,17 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
         let compact = session.plugin.config["compact"]?.boolValue ?? false
         let baseW = max(140, min(280, session.widgetWidth > 0 ? session.widgetWidth : (compact ? 192 : 240)))
         let baseH = max(96, min(340, session.widgetHeight > 0 ? session.widgetHeight : (compact ? 132 : 206)))
-        let scale = max(0.55, min(1.0, bounds.width / 520.0))
+        let scale = max(0.60, min(1.0, bounds.width / 460.0))
         let w = min(bounds.width - 12, baseW * scale)
         let h = min(bounds.height - 12, baseH * scale)
         let pad: CGFloat = 8
         let x: CGFloat = (pos == "top-left" || pos == "bottom-left") ? pad : max(pad, bounds.width - w - pad)
-        // AppKit origin is bottom-left!
-        let y: CGFloat = (pos == "bottom-left" || pos == "bottom-right") ? pad : max(pad, bounds.height - h - pad)
+        // Respect containerView.isFlipped (CatCanvasView is flipped: origin top-left, Y downward!)
+        let isTop = (pos == "top-left" || pos == "top-right")
+        let y: CGFloat = container.isFlipped
+            ? (isTop ? pad : max(pad, bounds.height - h - pad))
+            : (isTop ? max(pad, bounds.height - h - pad) : pad)
+        wv.pageZoom = scale
         wv.frame = NSRect(x: x, y: y, width: w, height: h)
     }
 
@@ -536,7 +585,7 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
                 "revision": session.revision,
                 "locale": loc,
                 "permissions": session.plugin.spec.manifest.permissions,
-                "skin": ["id": currentSkinId, "name": currentSkinName],
+                "skin": ["id": Self.workshopSkinId(for: currentSkinId), "name": currentSkinName],
                 "stage": ["width": Int(stageSize.width), "height": Int(stageSize.height)]
             ]
             if let rt = session.pomodoro {
@@ -961,8 +1010,8 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
         case "lap":
             guard rt.mode == "stopwatch", rt.status == "running" else { return }
             let total = rt.accumulatedMs + max(0, nowMs - (rt.startedAtMs ?? nowMs))
-            rt.laps.insert(total, at: 0)
-            if rt.laps.count > 50 { rt.laps.removeLast() }
+            rt.laps.append(total)
+            if rt.laps.count > 50 { rt.laps.removeFirst() }
         default:
             return
         }

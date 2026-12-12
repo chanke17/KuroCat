@@ -272,6 +272,7 @@ final class CatCanvasView: NSView {
     var onDropSkinFiles: (([URL]) -> Void)?
     var onPluginHover: ((Bool, String) -> Void)?
     var onLayoutDidChange: (() -> Void)?
+    var hitTestInteractivePlugin: ((NSPoint) -> Bool)?
 
     /// Extra transparent space reserved above the cat canvas, so the hourly
     /// toast pill (60pt above the head) never gets clipped by the view bounds.
@@ -501,31 +502,14 @@ final class CatCanvasView: NSView {
         let showPill = InputEngine.shared.status.needsAttention
         let zone = CatRenderer.hitTest(point: catPt, physics: physics, showPermissionPill: showPill)
         physics.updateTailHover(canvasPoint: catPt)
-        let zoneStr: String
-        switch zone {
-        case .head: zoneStr = "head"
-        case .body: zoneStr = "body"
-        default:
-            if catPt.y >= 225 && catPt.y <= 305 {
-                if catPt.x >= 46 && catPt.x < 118 { zoneStr = "mouse" }
-                else if catPt.x >= 118 && catPt.x <= 308 { zoneStr = "keyboard" }
-                else { zoneStr = "none" }
-            } else {
-                zoneStr = "none"
-            }
+        if onPluginHover != nil {
+            let zoneStr = CatRenderer.hitTestPluginHoverZone(point: catPt, physics: physics)
+            onPluginHover?(true, zoneStr)
         }
-        onPluginHover?(true, zoneStr)
 
-        // Check whether the cursor sits over an interactive plugin overlay subview (e.g. Pomodoro timer)
+        // Check whether the cursor sits over an interactive plugin overlay (e.g. Pomodoro timer; excludes toastLabel)
         let localInView = convert(win.convertPoint(fromScreen: screenPt), from: nil)
-        let overInteractivePlugin: Bool = {
-            for sub in subviews {
-                if !sub.isHidden && sub.hitTest(localInView) != nil {
-                    return true
-                }
-            }
-            return false
-        }()
+        let overInteractivePlugin = hitTestInteractivePlugin?(localInView) ?? false
 
         // Petting triggers strictly on the cat's head (never on keyboard or torso)!
         if zone == .head {

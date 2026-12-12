@@ -231,20 +231,22 @@ struct PluginSpec {
                 ? L("插件缺少有效的 plugin.html 内容", "Plugin is missing valid plugin.html content", "В плагине отсутствует содержимое plugin.html")
                 : nil
         }
-        let checks: [(String, String)] = [
-            (#"<script\b[^>]*\bsrc\s*="#, L("禁止引用外部脚本 (<script src>)", "External <script src> is not allowed", "Запрещён внешний <script src>")),
-            (#"<link\b[^>]*\bhref\s*=\s*["']?\s*(?:https?:)?//"#, L("禁止外部远程样式或资源", "Remote stylesheets/resources are not allowed", "Запрещены удалённые стили и ресурсы")),
-            (#"@import\s+(?:url\(\s*)?["']?\s*(?:https?:)?//"#, L("禁止外部 CSS @import", "Remote CSS @import is not allowed", "Запрещён удалённый CSS @import")),
-            (#"\b(?:fetch|XMLHttpRequest|WebSocket|EventSource)\b|navigator\.sendBeacon\b"#, L("禁止网络请求 API", "Network request APIs are not allowed", "Запрещены сетевые API")),
-            (#"\beval\s*\(|\bnew\s+Function\s*\("#, L("禁止动态执行代码 (eval / Function)", "Dynamic code execution is not allowed", "Запрещено динамическое выполнение кода")),
-            (#"\b(?:window\.top|top\.document|parent\.document|document\.cookie|document\.domain)\b"#, L("禁止访问跨沙箱宿主上下文", "Cross-sandbox host access is not allowed", "Запрещён доступ к контексту хоста")),
-            (#"<(?:iframe|object|embed)\b"#, L("禁止内嵌子帧或外部对象", "Nested <iframe>/<object>/<embed> is not allowed", "Запрещены <iframe>/<object>/<embed>")),
-            (#"<meta\b[^>]*http-equiv\s*=\s*["']?\s*refresh\b|<base\b"#, L("禁止文档跳转或 <base>", "Meta refresh or <base> is not allowed", "Запрещены meta refresh и <base>")),
-            (#"\b(?:location\.(?:href|assign|replace)|window\.open)\b"#, L("禁止脚本导航或弹窗", "Script navigation or window.open is not allowed", "Запрещена навигация скриптом или window.open"))
+        let checks: [(pattern: String, caseInsensitive: Bool, msg: String)] = [
+            (#"<script\b[^>]*\bsrc\s*="#, true, L("禁止引用外部脚本 (<script src>)", "External <script src> is not allowed", "Запрещён внешний <script src>")),
+            (#"<link\b[^>]*\bhref\s*=\s*["']?\s*(?:https?:)?//"#, true, L("禁止外部远程样式或资源", "Remote stylesheets/resources are not allowed", "Запрещены удалённые стили и ресурсы")),
+            (#"@import\s+(?:url\(\s*)?["']?\s*(?:https?:)?//"#, true, L("禁止外部 CSS @import", "Remote CSS @import is not allowed", "Запрещён удалённый CSS @import")),
+            (#"\bimport(?:\s*\(\s*|\s+[\s\S]{0,256}?\s+from\s*|\s*)["'`]\s*(?:https?:)?//"#, false, L("禁止远程 ES Module import", "Remote ES module import is not allowed", "Запрещён удалённый ES Module import")),
+            (#"\b(?:fetch|XMLHttpRequest|WebSocket|EventSource)\b|navigator\.sendBeacon\b"#, false, L("禁止网络请求 API", "Network request APIs are not allowed", "Запрещены сетевые API")),
+            (#"\beval\s*\(|\bnew\s+Function\s*\("#, false, L("禁止动态执行代码 (eval / Function)", "Dynamic code execution is not allowed", "Запрещено динамическое выполнение кода")),
+            (#"\b(?:window\.top|top\.document|parent\.document|document\.cookie|document\.domain)\b"#, false, L("禁止访问跨沙箱宿主上下文", "Cross-sandbox host access is not allowed", "Запрещён доступ к контексту хоста")),
+            (#"<(?:iframe|object|embed)\b"#, true, L("禁止内嵌子帧或外部对象", "Nested <iframe>/<object>/<embed> is not allowed", "Запрещены <iframe>/<object>/<embed>")),
+            (#"<meta\b[^>]*http-equiv\s*=\s*["']?\s*refresh\b|<base\b"#, true, L("禁止文档跳转或 <base>", "Meta refresh or <base> is not allowed", "Запрещены meta refresh и <base>")),
+            (#"\b(?:location\.(?:href|assign|replace)|window\.open)\b"#, false, L("禁止脚本导航或弹窗", "Script navigation or window.open is not allowed", "Запрещена навигация скриптом или window.open"))
         ]
-        for (pattern, msg) in checks {
-            if html.range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil {
-                return L("插件安全检查未通过：", "Security check failed: ", "Проверка безопасности не пройдена: ") + msg
+        for rule in checks {
+            let opts: String.CompareOptions = rule.caseInsensitive ? [.regularExpression, .caseInsensitive] : [.regularExpression]
+            if html.range(of: rule.pattern, options: opts) != nil {
+                return L("插件安全检查未通过：", "Security check failed: ", "Проверка безопасности не пройдена: ") + rule.msg
             }
         }
         return nil
