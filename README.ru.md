@@ -14,8 +14,10 @@
   <a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <b>Русский</b>
   <br/>
   <a href="https://github.com/chanke17/KuroCat/releases/latest"><b>Скачать</b></a> ·
+  <a href="https://kurocat.cc/en/download/">Центр загрузок</a> ·
   <a href="https://kurocat.cc/en/">Демо в браузере</a> ·
   <a href="https://workshop.kurocat.cc/">Мастерская скинов</a> ·
+  <a href="https://workshop.kurocat.cc/#plugins">Маркет плагинов</a> ·
   <a href="https://kurocat.cc/obs-guide/">Гайд по OBS</a>
 </p>
 
@@ -89,7 +91,7 @@ KuroCat — чёрный кот, который сидит на рабочем �
 
 ## Скачать и запустить
 
-Готовые сборки — в **[GitHub Releases](https://github.com/chanke17/KuroCat/releases/latest)**:
+Готовые сборки — в **[GitHub Releases](https://github.com/chanke17/KuroCat/releases/latest)** или в **[Официальном центре загрузок](https://kurocat.cc/en/download/)**:
 
 ### macOS (Universal: Apple Silicon и Intel · macOS 11+)
 1. Скачайте `KuroCat-macOS-universal.zip`, распакуйте и перетащите `KuroCat.app` в **Программы** (приложение живёт в строке меню, без значка в Dock).
@@ -165,7 +167,8 @@ cmake -B build && cmake --build build --config Release
 
 | Ресурс | Ссылка | Описание |
 | :--- | :--- | :--- |
-| **Официальный сайт** | [kurocat.cc/en/](https://kurocat.cc/en/) · [中文](https://kurocat.cc/) | Интерактивное 2.5D-демо в браузере, загрузки с проверкой SHA-256 и FAQ |
+| **Официальный сайт** | [kurocat.cc/en/](https://kurocat.cc/en/) · [Загрузки](https://kurocat.cc/en/download/) · [中文](https://kurocat.cc/) | Интерактивное 2.5D-демо в браузере, прямые загрузки с проверкой SHA-256 и FAQ |
+| **Маркет плагинов** | [workshop.kurocat.cc/#plugins](https://workshop.kurocat.cc/#plugins) | Лёгкое ядро без лишнего: таймер Помодоро, закрытие глаз на паролях, полупрозрачность при наведении, комбо-эффекты, индикатор Caps Lock и живой тест перетаскиванием в браузере |
 | **Мастерская и галерея скинов** | [workshop.kurocat.cc](https://workshop.kurocat.cc/) | Редактор 2.5D-скинов в браузере + бесплатные скины `.kurocat` и клавиатуры `.kurokb` |
 | **Гайд по OBS** | [kurocat.cc/obs-guide](https://kurocat.cc/obs-guide/) | Захват прозрачного окна, хромакей `#00FF00` и настройка пропуска кликов для игр |
 | **MCP-сервер KuroCat** | [mcp/README.md](mcp/README.md) | MCP-сервер на Node.js без зависимостей: Claude, Cursor и Antigravity могут создавать и устанавливать скины |

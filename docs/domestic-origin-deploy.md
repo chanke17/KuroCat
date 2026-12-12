@@ -1,6 +1,6 @@
 # KuroCat 官网（kurocat.cc）国内源站部署与回滚方案
 
-> **当前状态（2026-12-11）**：首版静态包（`20261211-9fadf8c`）、Let's Encrypt 正式证书（覆盖 `kurocat.cc` 与 `www.kurocat.cc`，到期 2027-03-11）、原生 `systemd` 自动续期（`kurocat-acme-renew.service` + `timer`）及 Cloudflare DNS-only 切流已由协调者在生产生效；本轮更新已将官网版本事实同步至已发布的 **`v1.7.3`**，并在仓库配置、打包脚本与文档中同步修复了 3 条精确 `index.html` 内部重定向循环、补充可复用 `systemd` 模板及关闭 macOS `xattr`/AppleDouble 元数据导出。**新静态包（`20261211-r2`）仅在本地隔离工作区备好，尚未替换至北京生产服务器。**
+> **当前状态（2026-12-12）**：首版静态包（`20261211-9fadf8c`）、Let's Encrypt 正式证书（覆盖 `kurocat.cc` 与 `www.kurocat.cc`，到期 2027-03-11）、原生 `systemd` 自动续期（`kurocat-acme-renew.service` + `timer`）及 Cloudflare DNS-only 切流已由协调者在生产生效。本轮（`v2`）完成官网全面升级：① 中英文首页接入**插件市场**（`https://workshop.kurocat.cc/#plugins`）导航入口与模块化特性展示区；② 彻底移除旧 WorkBuddy 跳转，上线自有北京源站**国内高速下载中心**（`/download/`、`/en/download/` 与 `download-manifest.json`）；③ 补齐 `/downloads/<tag>/<file>` 隔离目录 Nginx 配置与一键 SHA-256 校验同步脚本 [`scripts/sync-domestic-downloads.sh`](../scripts/sync-domestic-downloads.sh)。**新静态部署包仅在本地仓外目录（`/tmp/kuro-homepage-v2-dist/`）备好，尚未替换至北京生产服务器。**
 
 ---
 
@@ -32,16 +32,40 @@
    ```bash
    python3 scripts/homepage/build.py
    ```
-   - 依据 `scripts/homepage/release.json`（当前已同步至 GitHub `v1.7.3` 正式发布元数据，发布日期 `2026-12-04`，含各平台精确字节数与官方 SHA-256）生成 `homepage/index.html`、`homepage/en/index.html` 与中文字体子集 `homepage/assets/fonts/zcool-kuaile-subset.woff2`。
-   - 同步维护的静态事实文档：`homepage/obs-guide/index.html`、`homepage/sitemap.xml`、`homepage/llms.txt`、`homepage/llms-full.txt`。
+   - 依据 `scripts/homepage/release.json`（当前已同步至 GitHub `v1.7.3` 正式发布元数据，发布日期 `2026-12-04`，含各平台精确字节数与官方 SHA-256）生成 `homepage/index.html`、`homepage/en/index.html`、`homepage/download/index.html`、`homepage/en/download/index.html`、`homepage/download/download-manifest.json` 与中文字体子集 `homepage/assets/fonts/zcool-kuaile-subset.woff2`。
+   - 同步维护的静态事实文档：`homepage/obs-guide/index.html`、`homepage/404.html`、`homepage/sitemap.xml`、`homepage/llms.txt`、`homepage/llms-full.txt`。
    - 官网所有渲染资源（CSS、自托管 WOFF2 字体、桌宠 JS/JSON、皮肤 WebP、Favicon、OG 图）全部自托管在 `homepage/` 内，无第三方 CDN 阻塞依赖；`site.js` 中唯一异步外部请求 `api.github.com`（Star 徽章）已增加 3.5 秒超时中止，避免国内网络长挂起。
 2. **生成国内源站部署包（排除 `CNAME`，关闭 macOS `xattr` / AppleDouble 元数据导出）**：
    ```bash
-   bash scripts/homepage/pack-domestic.sh 20261211-r2
+   bash scripts/homepage/pack-domestic.sh 20261212-v2 /tmp/kuro-homepage-v2-dist
    ```
-   - 产物：`dist/kurocat-homepage-domestic-20261211-r2.tar.gz` 与对应 `.sha256` 校验文件（保留旧包 `dist/kurocat-homepage-domestic-20261211.tar.gz` 用于回滚）。
+   - 产物：`/tmp/kuro-homepage-v2-dist/kurocat-homepage-domestic-20261212-v2.tar.gz` 与对应 `.sha256` 校验文件（不提交进 Git 仓库）。
    - 脚本在 macOS `bsdtar` 下显式传入 `--no-xattrs --no-mac-metadata --no-acls --no-fflags` 并设置 `COPYFILE_DISABLE=1`（GNU `tar` 传入 `--no-xattrs --no-acls`），避免旧包在 Linux 解压时产生大量 `LIBARCHIVE.xattr.com.apple.provenance` 警告。
-   - 包含完整站点目录：`/`、`en/`、`obs-guide/`、`assets/`、`pet/`、`site.css`、`legacy.css`、`site.js`、`404.html`、`robots.txt`、`sitemap.xml`、`llms.txt`、`llms-full.txt`、`favicon.ico` 及 IndexNow 校验文件 `adfc0a118a8071782d6de9e7ec8e4d8b.txt`。
+   - 包含完整站点目录：`/`、`en/`、`download/`、`en/download/`、`obs-guide/`、`assets/`、`pet/`、`site.css`、`legacy.css`、`site.js`、`404.html`、`robots.txt`、`sitemap.xml`、`llms.txt`、`llms-full.txt`、`favicon.ico` 及 IndexNow 校验文件 `adfc0a118a8071782d6de9e7ec8e4d8b.txt`。
+
+### 二（续）、自建源站安装包隔离存储与一键同步（替代 WorkBuddy）
+
+为彻底脱离第三方 WorkBuddy 跳转，安装包直接托管在北京源站 `/srv/kurocat-site/downloads/<tag>/`，与静态站点原子发版目录 `/srv/kurocat-site/current`（`/srv/kurocat-site/releases/<id>`）**完全隔离**，确保替换官网静态包或回滚站点时绝不会误删已缓存的大体积安装包：
+
+```bash
+# 1. 在服务器同步 v1.7.3（或未来 v1.8.0）安装包，严格按 download-manifest.json 逐一核对字节数与 SHA-256 后原子落盘：
+sudo bash scripts/sync-domestic-downloads.sh \
+  --manifest /srv/kurocat-site/current/download/download-manifest.json \
+  --dest /srv/kurocat-site/downloads
+
+# 如服务器直连 GitHub 较慢，可在本地拉取后传至 /tmp/kuro-bin 再走 --source-dir（同样严格校验 SHA-256）：
+# sudo bash scripts/sync-domestic-downloads.sh --source-dir /tmp/kuro-bin --dest /srv/kurocat-site/downloads
+
+# 2. 随时仅校验线上已落盘文件完整性（不触发下载）：
+sudo bash scripts/sync-domestic-downloads.sh --verify-only \
+  --manifest /srv/kurocat-site/current/download/download-manifest.json \
+  --dest /srv/kurocat-site/downloads
+```
+
+- **后续发新版（如 `v1.8.0`）三步完成**：
+  1. 更新 `scripts/homepage/release.json` 中的版本号、日期、各平台精确字节数与官方 SHA-256；
+  2. 运行 `python3 scripts/homepage/build.py`（同步更新中英文首页、下载页与 `download-manifest.json`）并打包部署新静态站点；
+  3. 在北京源站运行一次 `sync-domestic-downloads.sh` 同步新版本目录 `/srv/kurocat-site/downloads/v1.8.0/`（旧版本目录自动保留，旧链接不 404）。
 
 ---
 
@@ -174,6 +198,11 @@ sudo nginx -t && sudo systemctl reload nginx
 curl -sS -I --resolve kurocat.cc:443:60.205.218.61 https://kurocat.cc/           # 应为 200
 curl -sS -I --resolve www.kurocat.cc:443:60.205.218.61 https://www.kurocat.cc/    # 应为 301 -> https://kurocat.cc/
 curl -sS -I --resolve kurocat.cc:443:60.205.218.61 https://kurocat.cc/en/         # 应为 200
+curl -sS -I --resolve kurocat.cc:443:60.205.218.61 https://kurocat.cc/download/   # 应为 200
+curl -sS -I --resolve kurocat.cc:443:60.205.218.61 https://kurocat.cc/en/download/ # 应为 200
+curl -sS -I --resolve kurocat.cc:443:60.205.218.61 https://kurocat.cc/download/download-manifest.json # 应为 200，max-age=300
+curl -sS -I --resolve kurocat.cc:443:60.205.218.61 https://kurocat.cc/downloads/v1.7.3/KuroCat-Windows-x64.exe # 应为 200 + Content-Disposition: attachment
+curl -sS -I --resolve kurocat.cc:443:60.205.218.61 https://kurocat.cc/downloads/  # 应为 404（禁止目录遍历）
 curl -sS -I --resolve kurocat.cc:443:60.205.218.61 https://kurocat.cc/obs-guide/  # 应为 200
 curl -sS -I --resolve kurocat.cc:443:60.205.218.61 https://kurocat.cc/sitemap.xml # 应为 200，有效 XML（text/xml; charset=utf-8 或 application/xml）
 curl -sS -I --resolve kurocat.cc:443:60.205.218.61 https://kurocat.cc/robots.txt

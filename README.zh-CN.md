@@ -14,9 +14,10 @@
   <a href="README.md">English</a> · <b>简体中文</b> · <a href="README.ru.md">Русский</a>
   <br/>
   <a href="https://github.com/chanke17/KuroCat/releases/latest"><b>GitHub 下载</b></a> ·
-  <a href="https://kurocat-download.app.workbuddy.host/?sharecode=JVAABIVZ7L">国内高速下载</a> ·
+  <a href="https://kurocat.cc/download/">国内高速下载</a> ·
   <a href="https://kurocat.cc/">官网试玩</a> ·
   <a href="https://workshop.kurocat.cc/">皮肤工坊</a> ·
+  <a href="https://workshop.kurocat.cc/#plugins">插件市场</a> ·
   <a href="https://kurocat.cc/obs-guide/">OBS 直播指南</a>
 </p>
 
@@ -90,7 +91,7 @@ KuroCat 是一只蹲在桌面上、守着小键盘和鼠标的小黑猫。它会
 
 ## 快速安装与使用
 
-前往 **[GitHub Releases](https://github.com/chanke17/KuroCat/releases/latest)**（或 [国内高速直链](https://kurocat-download.app.workbuddy.host/?sharecode=JVAABIVZ7L)）下载对应平台安装包：
+前往 **[官网国内高速下载页](https://kurocat.cc/download/)**（北京自有源站直连）或 **[GitHub Releases](https://github.com/chanke17/KuroCat/releases/latest)** 下载对应平台安装包：
 
 ### macOS (Apple Silicon & Intel 通用 · macOS 11+)
 1. 下载 `KuroCat-macOS-universal.zip` 解压，将 `KuroCat.app` 拖入「应用程序」打开（常驻顶部菜单栏，不占 Dock）。
@@ -167,7 +168,8 @@ cmake -B build && cmake --build build --config Release
 
 | 项目 / 入口 | 链接 | 说明 |
 | :--- | :--- | :--- |
-| **官方网站** | [kurocat.cc](https://kurocat.cc/) · [English](https://kurocat.cc/en/) | 网页内直接试玩 2.5D 桌宠、三端 SHA-256 校验下载 |
+| **官方网站 & 国内下载** | [kurocat.cc](https://kurocat.cc/) · [国内高速下载页](https://kurocat.cc/download/) · [English](https://kurocat.cc/en/) | 网页内直接试玩 2.5D 桌宠、北京源站高速直连与三端 SHA-256 校验下载 |
+| **插件市场** | [workshop.kurocat.cc/#plugins](https://workshop.kurocat.cc/#plugins) | 保持桌宠本体简洁轻盈，按需获取番茄钟、密码捂眼、悬停半透、连击特效、大小写指示等扩展，支持网页端拖拽实时试玩 |
 | **在线皮肤工坊 & 广场** | [workshop.kurocat.cc](https://workshop.kurocat.cc/) | 照片取色捏猫、贝塞尔花纹画板、免费下载社区 `.kurocat` 皮肤与 `.kurokb` 键盘 |
 | **OBS 直播配置指南** | [kurocat.cc/obs-guide](https://kurocat.cc/obs-guide/) | OBS 透明捕获 / `#00FF00` 绿幕抠像、抖音直播伴侣、B 站直播姬教程 |
 | **KuroCat MCP Server** | [mcp/README.md](mcp/README.md) | 零依赖 Node.js MCP Server：让 Claude / Cursor / Antigravity 直接 AI 捏猫与安装皮肤 |

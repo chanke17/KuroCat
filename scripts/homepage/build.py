@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
-"""Render the kurocat.cc homepage (zh + en) from one template.
+"""Render the kurocat.cc homepage and self-hosted download center (zh + en) from templates.
 
     python3 scripts/homepage/build.py
 
-Inputs (this folder): template.html, zh.json, en.json, release.json,
+Inputs (this folder): template.html, download-template.html, zh.json, en.json, release.json,
         fonts/ZCOOLKuaiLe-Regular.ttf, ../../homepage/assets/skins/index.json
 Outputs: homepage/index.html, homepage/en/index.html,
+         homepage/download/index.html, homepage/en/download/index.html,
+         homepage/download/download-manifest.json,
          homepage/assets/fonts/zcool-kuaile-subset.woff2 (only the glyphs the headlines use)
 
 The skin wall comes from homepage/assets/skins/index.json; refresh it (and the images) with
 `node scripts/homepage/render-skins.mjs` whenever the workshop gains skins.
 
-Update release.json when a new version ships; the download links, sizes,
-checksums and JSON-LD version all come from it. The FAQ list in each language
+Update release.json when a new version ships; the download links, sizes, checksums,
+download-manifest.json and JSON-LD version all come from it. The FAQ list in each language
 file feeds both the visible FAQ and the FAQPage JSON-LD, so they stay in sync.
 """
 import hashlib
@@ -25,6 +27,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 OUT = {"zh": ROOT / "homepage" / "index.html", "en": ROOT / "homepage" / "en" / "index.html"}
+DL_OUT = {"zh": ROOT / "homepage" / "download" / "index.html", "en": ROOT / "homepage" / "en" / "download" / "index.html"}
+MANIFEST_OUT = ROOT / "homepage" / "download" / "download-manifest.json"
 
 ASSET_KEYS = {
     "mac": "mac", "win": "win",
@@ -46,23 +50,58 @@ def asset_hash():
     """Cache-busting key: changes whenever any shipped script, style or skin bundle changes."""
     h = hashlib.sha1()
     home = ROOT / "homepage"
-    for name in ("site.css", "site.js", "pet/spec.js", "pet/renderer.js", "pet/web-pet.js", "pet/skins.json",
+    for name in ("site.css", "site.js", "download/download.css", "download/download.js",
+                 "pet/spec.js", "pet/renderer.js", "pet/web-pet.js", "pet/skins.json",
                  "assets/skins/index.json"):
-        h.update((home / name).read_bytes())
+        p = home / name
+        if p.exists():
+            h.update(p.read_bytes())
     return h.hexdigest()[:10]
 
 
 def release_values(rel):
-    v = {"version": rel["version"], "tag": rel["tag"], "date": rel["date"], "mirror": rel["mirror"], "build": asset_hash()}
+    tag = rel["tag"]
+    v = {
+        "version": rel["version"],
+        "tag": tag,
+        "date": rel["date"],
+        "mirror": rel["downloadPage"],
+        "build": asset_hash(),
+    }
     for short, key in ASSET_KEYS.items():
         a = rel["assets"][key]
         v[f"{short}_file"] = a["file"]
         v[f"{short}_size"] = kb(a["bytes"])
         v[f"{short}_sha"] = a["sha256"]
-        v[f"{short}_cn"] = rel["mirrorFile"].format(file=a["file"])
-        v[f"{short}_gh"] = rel["github"].format(file=a["file"])
+        v[f"{short}_cn"] = rel["originFile"].format(tag=tag, file=a["file"])
+        v[f"{short}_gh"] = rel["github"].format(tag=tag, file=a["file"])
         v[f"{short}_ratio"] = f"{(a['bytes'] / 1024) / ELECTRON_MAX_KB:.5f}"
     return v
+
+
+def write_download_manifest(rel):
+    tag = rel["tag"]
+    manifest = {
+        "schemaVersion": 1,
+        "version": rel["version"],
+        "tag": tag,
+        "date": rel["date"],
+        "originPathTemplate": rel["originFile"],
+        "githubUrlTemplate": rel["github"],
+        "releasePageUrl": rel["releasePage"].format(tag=tag),
+        "assets": {},
+    }
+    for key, a in rel["assets"].items():
+        manifest["assets"][key] = {
+            "file": a["file"],
+            "bytes": a["bytes"],
+            "sha256": a["sha256"],
+            "originUrl": rel["originFile"].format(tag=tag, file=a["file"]),
+            "githubUrl": rel["github"].format(tag=tag, file=a["file"]),
+        }
+    MANIFEST_OUT.parent.mkdir(parents=True, exist_ok=True)
+    MANIFEST_OUT.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"wrote {MANIFEST_OUT.relative_to(ROOT)} ({MANIFEST_OUT.stat().st_size} bytes)")
 
 
 def faq_html(items):
@@ -78,12 +117,19 @@ def faq_html(items):
 
 
 WORKSHOP_PLAZA = "https://workshop.kurocat.cc/#plaza"
-# Every string the page sets in the display face: headlines, pills, buttons, card titles of the
-# download panel and the footer headings. Body copy stays on the system stack.
-DISPLAY_KEYS = ("hero_h_a", "hero_h_b", "free", "ribbon", "s1_t", "s2_t", "s3_t", "s4_t", "s5_t",
-                "skins_h", "dl_h", "faq_h", "close_h", "nav_skins", "nav_workshop", "nav_reward", "hero_try", "hero_dl",
-                "s5_link", "skins_ws", "skins_plaza", "dl_cn", "lin_tar", "close_dl", "mac_t", "win_t",
-                "lin_t", "modes_h", "mode_gamepad", "mode_tablet", "mode_music", "foot_c1", "foot_c2", "foot_c3", "foot_c4", "rw_t")
+# Every string the pages set in the display face: headlines, pills, buttons, card titles of the
+# plugin market & download center and the footer headings. Body copy stays on the system stack.
+DISPLAY_KEYS = (
+    "hero_h_a", "hero_h_b", "free", "ribbon", "s1_t", "s2_t", "s3_t", "s4_t", "s5_t",
+    "skins_h", "dl_h", "faq_h", "close_h", "nav_skins", "nav_workshop", "nav_plugins_pill",
+    "nav_reward", "hero_try", "hero_dl", "s5_link", "skins_ws", "skins_plaza", "skins_plugins",
+    "pl_h", "pl1_t", "pl2_t", "pl3_t", "pl4_t", "pl5_t", "pl6_t", "pl6_cta",
+    "dl_cn", "lin_tar", "close_dl", "close_plugins", "mac_t", "win_t", "lin_t",
+    "modes_h", "mode_gamepad", "mode_tablet", "mode_music",
+    "foot_c1", "foot_c2", "foot_c3", "foot_c4", "rw_t",
+    "dlp_nav_home", "dlp_nav_obs", "dlp_h", "dlp_rec_fallback_t", "dlp_rec_btn",
+    "dlp_origin_btn", "dlp_verify_h", "dlp_next_h", "dlp_next_pl_t", "dlp_next_ws_t", "dlp_next_obs_t",
+)
 
 
 def skins_manifest():
@@ -107,7 +153,7 @@ def wall_html(lang, d, skins):
 
 
 def subset_display_font():
-    """Cut ZCOOL KuaiLe down to the glyphs the Chinese headlines use (about 20 KB instead of 1.5 MB)."""
+    """Cut ZCOOL KuaiLe down to the glyphs the Chinese headlines use (about 20-35 KB instead of 1.5 MB)."""
     src = HERE / "fonts" / "ZCOOLKuaiLe-Regular.ttf"
     dst = ROOT / "homepage" / "assets" / "fonts" / "zcool-kuaile-subset.woff2"
     text = set("0123456789")
@@ -170,17 +216,21 @@ def jsonld(lang, d, v):
             "isAccessibleForFree": True,
             "offers": {"@type": "Offer", "price": "0", "priceCurrency": "CNY" if zh else "USD"},
             "url": d["canonical"],
-            "downloadUrl": v["mirror"],
+            "downloadUrl": d["dl_page_canonical"],
             "installUrl": "https://github.com/chanke17/KuroCat/releases/latest",
             "codeRepository": "https://github.com/chanke17/KuroCat",
-            "sameAs": ["https://github.com/chanke17/KuroCat", "https://workshop.kurocat.cc/"],
+            "sameAs": [
+                "https://github.com/chanke17/KuroCat",
+                "https://workshop.kurocat.cc/",
+                "https://workshop.kurocat.cc/#plugins",
+            ],
             "image": d["og_image"],
             "screenshot": [
                 "https://kurocat.cc/assets/preview_siamese.jpg",
                 "https://kurocat.cc/assets/preview_black.jpg",
                 "https://kurocat.cc/assets/preview_orangeWhite.jpg",
             ],
-            "featureList": [strip_tags(d[k]) for k in ("s1_t", "s2_t", "s3_t", "s4_t", "modes_h", "s5_t", "skins_h")],
+            "featureList": [strip_tags(d[k]) for k in ("s1_t", "s2_t", "s3_t", "s4_t", "modes_h", "s5_t", "skins_h", "pl_h")],
             "description": d["meta_desc"],
             "inLanguage": d["html_lang"],
             "author": {"@id": "https://kurocat.cc/#creator"},
@@ -199,9 +249,85 @@ def jsonld(lang, d, v):
     return text.replace("</", "<\\/")
 
 
-def render(lang):
+def dl_jsonld(lang, d, v):
+    zh = lang == "zh"
+    home_url = "https://kurocat.cc/" if zh else "https://kurocat.cc/en/"
+    home_name = "KuroCat 官网" if zh else "KuroCat Official"
+    dl_name = "国内高速下载中心" if zh else "Download Center"
+    graph = [
+        {
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+                {"@type": "ListItem", "position": 1, "name": home_name, "item": home_url},
+                {"@type": "ListItem", "position": 2, "name": dl_name, "item": d["dl_page_canonical"]},
+            ],
+        },
+        {
+            "@type": "WebPage",
+            "@id": f"{d['dl_page_canonical']}#webpage",
+            "url": d["dl_page_canonical"],
+            "name": d["dlp_title"],
+            "description": d["dlp_desc"],
+            "inLanguage": d["html_lang"],
+            "isPartOf": {"@id": "https://kurocat.cc/#website"},
+            "dateModified": v["date"],
+        },
+        {
+            "@type": "SoftwareApplication",
+            "name": "KuroCat",
+            "applicationCategory": "UtilitiesApplication",
+            "operatingSystem": "macOS 11+, Windows 7 SP1, Windows 8, Windows 10, Windows 11, Linux, UnionTech UOS 20, Kylin V10",
+            "softwareVersion": v["version"],
+            "dateModified": v["date"],
+            "license": "https://opensource.org/licenses/MIT",
+            "isAccessibleForFree": True,
+            "offers": {"@type": "Offer", "price": "0", "priceCurrency": "CNY" if zh else "USD"},
+            "downloadUrl": d["dl_page_canonical"],
+            "codeRepository": "https://github.com/chanke17/KuroCat",
+        },
+    ]
+    text = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False, indent=2)
+    return text.replace("</", "<\\/")
+
+
+def dl_i18n_js(d):
+    return json.dumps({
+        "rec_kicker": d["dlp_rec_kicker"],
+        "dl_for": d["js"]["dl_for"],
+        "os_short_mac": d["js"]["os_mac"],
+        "os_short_win": d["js"]["os_win"],
+        "os_short_linux": d["js"]["os_linux"],
+        "os_title_mac": d["mac_t"],
+        "os_title_win": d["win_t"],
+        "os_title_linux": d["lin_t"],
+        "os_desc_mac": d["mac_req"],
+        "os_desc_win": d["win_req"],
+        "os_desc_linux": d["lin_req"],
+        "copied": d["js"]["copied"],
+        "cmd_copied": d["dlp_cmd_copied"],
+        "copy_fail": d["js"]["copy_fail"],
+    }, ensure_ascii=False).replace("</", "<\\/")
+
+
+def substitute(tpl_path, values, lang):
+    tpl = tpl_path.read_text(encoding="utf-8")
+    missing = set()
+
+    def sub(m):
+        key = m.group(1)
+        if key not in values:
+            missing.add(key)
+            return m.group(0)
+        return values[key]
+
+    page = re.sub(r"\{\{\s*(@?[\w.]+)\s*\}\}", sub, tpl)
+    if missing:
+        sys.exit(f"[{lang}:{tpl_path.name}] missing keys: {', '.join(sorted(missing))}")
+    return page
+
+
+def render(lang, rel):
     d = json.loads((HERE / f"{lang}.json").read_text(encoding="utf-8"))
-    rel = json.loads((HERE / "release.json").read_text(encoding="utf-8"))
     v = release_values(rel)
     values = {**v, **{k: val for k, val in d.items() if isinstance(val, str)}}
     if lang == "zh":
@@ -215,31 +341,32 @@ def render(lang):
         f'\n  <link rel="preload" href="{d["base"]}assets/fonts/zcool-kuaile-subset.woff2" as="font" type="font/woff2" crossorigin />'
         if lang == "zh" else ""
     )
+    values["@dlp_font_preload_extra"] = (
+        '\n  <link rel="preload" href="/assets/fonts/zcool-kuaile-subset.woff2" as="font" type="font/woff2" crossorigin />'
+        if lang == "zh" else ""
+    )
     skins = skins_manifest()
     values["@wall_html"] = wall_html(lang, d, skins)
     values["wall_sub"] = d["wall_sub"].replace("{n}", str(len(skins)))
     values["@jsonld"] = jsonld(lang, d, v)
     values["@i18n_js"] = json.dumps(d["js"], ensure_ascii=False).replace("</", "<\\/")
+    values["@dlp_jsonld"] = dl_jsonld(lang, d, v)
+    values["@dlp_i18n_js"] = dl_i18n_js(d)
 
-    tpl = (HERE / "template.html").read_text(encoding="utf-8")
-    missing = set()
-
-    def sub(m):
-        key = m.group(1)
-        if key not in values:
-            missing.add(key)
-            return m.group(0)
-        return values[key]
-
-    page = re.sub(r"\{\{\s*(@?[\w.]+)\s*\}\}", sub, tpl)
-    if missing:
-        sys.exit(f"[{lang}] missing keys: {', '.join(sorted(missing))}")
+    page = substitute(HERE / "template.html", values, lang)
     OUT[lang].parent.mkdir(parents=True, exist_ok=True)
     OUT[lang].write_text(page, encoding="utf-8")
     print(f"wrote {OUT[lang].relative_to(ROOT)} ({len(page) // 1024} KB)")
 
+    dl_page = substitute(HERE / "download-template.html", values, lang)
+    DL_OUT[lang].parent.mkdir(parents=True, exist_ok=True)
+    DL_OUT[lang].write_text(dl_page, encoding="utf-8")
+    print(f"wrote {DL_OUT[lang].relative_to(ROOT)} ({len(dl_page) // 1024} KB)")
+
 
 if __name__ == "__main__":
+    rel = json.loads((HERE / "release.json").read_text(encoding="utf-8"))
     subset_display_font()
+    write_download_manifest(rel)
     for lang in ("zh", "en"):
-        render(lang)
+        render(lang, rel)

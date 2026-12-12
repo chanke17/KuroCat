@@ -3,12 +3,15 @@
 # for the Beijing Alibaba Cloud Linux 4 Nginx origin.
 # Excludes GitHub-Pages-only CNAME and disables macOS extended attributes /
 # AppleDouble metadata export (avoids LIBARCHIVE.xattr.com.apple.provenance warnings on Linux).
+#
+# Usage:
+#   bash scripts/homepage/pack-domestic.sh [stamp] [out_dir]
 
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 STAMP="${1:-$(date +%Y%m%d)}"
-OUT_DIR="${ROOT_DIR}/dist"
+OUT_DIR="${2:-${ROOT_DIR}/dist}"
 ARCHIVE_NAME="kurocat-homepage-domestic-${STAMP}.tar.gz"
 ARCHIVE_PATH="${OUT_DIR}/${ARCHIVE_NAME}"
 SHA_PATH="${ARCHIVE_PATH}.sha256"
