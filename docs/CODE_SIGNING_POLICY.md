@@ -32,8 +32,8 @@ KuroCat reads keyboard, mouse and gamepad input only to animate the desktop cat.
 
 KuroCat makes these network requests:
 
-1. **Update check**: shortly after launch, and whenever you choose "Check for Updates", KuroCat requests the latest release information from the GitHub API (`api.github.com`). If GitHub cannot be reached, it requests `download-manifest.json` from the KuroCat download mirror (`kurocat.cc`). These requests contain no personal data beyond what every HTTP request carries (your IP address and a user agent with the KuroCat version).
-2. **Update download**: only after you click "Update", the installer is downloaded from the mirror (`kurocat.cc`) or GitHub and installed only if its SHA-256 digest matches the one published on GitHub.
+1. **Update check**: shortly after launch, and whenever you choose "Check for Updates", KuroCat requests the latest release information from the GitHub API (`api.github.com`). If GitHub cannot be reached, it requests `version.json` from the KuroCat download mirror (`kurocat-download.app.workbuddy.host`). These requests contain no personal data beyond what every HTTP request carries (your IP address and a user agent with the KuroCat version).
+2. **Update download**: only after you click "Update", the installer is downloaded from GitHub or the mirror and installed only if its SHA-256 digest matches the one published on GitHub.
 3. **Links you open**: menu items such as the Skin Workshop or the website open in your default browser.
 
 This program will not transfer any other information to other networked systems unless specifically requested by the user or the person installing or operating it. GitHub's handling of these requests is covered by the [GitHub Privacy Statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
@@ -72,8 +72,8 @@ KuroCat 读取键盘、鼠标和手柄输入，只用来驱动桌面小猫的动
 
 KuroCat 只会发出以下网络请求：
 
-1. **检查更新**：启动后不久，以及你手动选择「检查更新」时，向 GitHub API（`api.github.com`）获取最新版本信息；GitHub 无法访问时，改为向 KuroCat 下载镜像（`kurocat.cc`）获取 `download-manifest.json`。这些请求除了所有 HTTP 请求都会带的信息（IP 地址，以及包含 KuroCat 版本号的 User-Agent）之外，不包含任何个人数据。
-2. **下载更新**：只有你点击「更新」后，才会从镜像（`kurocat.cc`）或 GitHub 下载安装包，并且只有 SHA-256 与 GitHub 公布的一致时才会安装。
+1. **检查更新**：启动后不久，以及你手动选择「检查更新」时，向 GitHub API（`api.github.com`）获取最新版本信息；GitHub 无法访问时，改为向 KuroCat 下载镜像（`kurocat-download.app.workbuddy.host`）获取 `version.json`。这些请求除了所有 HTTP 请求都会带的信息（IP 地址，以及包含 KuroCat 版本号的 User-Agent）之外，不包含任何个人数据。
+2. **下载更新**：只有你点击「更新」后，才会从 GitHub 或镜像下载安装包，并且只有 SHA-256 与 GitHub 公布的一致时才会安装。
 3. **你打开的链接**：皮肤工坊、官网等菜单项会在默认浏览器中打开。
 
 除非用户或安装、运行本程序的人明确要求，本程序不会向其他联网系统传输任何其他信息。GitHub 对上述请求的处理适用 [GitHub 隐私声明](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)。

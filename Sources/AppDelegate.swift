@@ -2303,10 +2303,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             openUpdatePage()
             return
         }
-        let currentAppURL = Bundle.main.bundleURL
-        guard FileManager.default.isWritableFile(atPath: currentAppURL.deletingLastPathComponent().path) else {
+        let currentAppURL = Bundle.main.bundleURL.standardizedFileURL
+        let parentDir = currentAppURL.deletingLastPathComponent()
+        guard FileManager.default.isWritableFile(atPath: parentDir.path) else {
             // No admin-password escalation: let the user replace the app themselves.
-            let folder = currentAppURL.deletingLastPathComponent().path
+            let folder = parentDir.path
             handleUpdateDownloadFailure(message: L(
                 "没有权限写入应用所在的文件夹：\n\(folder)\n\n是否打开下载页手动下载并替换？",
                 "KuroCat can't write to the folder it's installed in:\n\(folder)\n\nOpen the download page to download and replace it manually?",
@@ -2356,6 +2357,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     return
                 }
                 // Verified bytes from here on.
+                var stagedAppToClean: URL?
                 do {
                     let unzip = Process()
                     unzip.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
@@ -2375,10 +2377,54 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                         throw NSError(domain: "KuroCatUpdate", code: 4)
                     }
 
+                    // Stage into a unique sibling path in the same parent directory so the final
+                    // swap is an atomic same-filesystem rename and copy failures never touch the
+                    // installed app.
+                    let updateToken = UUID().uuidString
+                    let stagedAppURL = parentDir.appendingPathComponent(".KuroCat.staging-\(updateToken).app")
+                    let backupAppURL = parentDir.appendingPathComponent(".KuroCat.backup-\(updateToken).app")
+                    stagedAppToClean = stagedAppURL
+                    try? fm.removeItem(at: stagedAppURL)
+                    try? fm.removeItem(at: backupAppURL)
+
+                    let stageCopy = Process()
+                    stageCopy.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
+                    stageCopy.arguments = [newAppURL.path, stagedAppURL.path]
+                    try stageCopy.run()
+                    stageCopy.waitUntilExit()
+                    guard stageCopy.terminationStatus == 0 else {
+                        throw NSError(domain: "KuroCatUpdate", code: 5)
+                    }
+
+                    // Ensure no inherited quarantine attribute triggers re-approval after self-update.
+                    let stripQuarantine = Process()
+                    stripQuarantine.executableURL = URL(fileURLWithPath: "/usr/bin/xattr")
+                    stripQuarantine.arguments = ["-dr", "com.apple.quarantine", stagedAppURL.path]
+                    stripQuarantine.standardOutput = FileHandle.nullDevice
+                    stripQuarantine.standardError = FileHandle.nullDevice
+                    if (try? stripQuarantine.run()) != nil {
+                        stripQuarantine.waitUntilExit()
+                    }
+
+                    let stagedBinaryPath = stagedAppURL.appendingPathComponent("Contents/MacOS/KuroCat").path
+                    guard fm.isExecutableFile(atPath: stagedBinaryPath),
+                          Self.verifyCodeSignature(of: stagedAppURL) else {
+                        NSLog("[KuroCat] Update rejected: staged bundle verification failed")
+                        throw NSError(domain: "KuroCatUpdate", code: 6)
+                    }
+
                     DispatchQueue.main.async {
-                        self.installDownloadedApp(newAppURL: newAppURL, currentAppURL: currentAppURL, workDir: workDir)
+                        self.installDownloadedApp(
+                            stagedAppURL: stagedAppURL,
+                            backupAppURL: backupAppURL,
+                            currentAppURL: currentAppURL,
+                            workDir: workDir
+                        )
                     }
                 } catch {
+                    if let staged = stagedAppToClean {
+                        try? fm.removeItem(at: staged)
+                    }
                     fail()
                 }
             }.resume()
@@ -2426,35 +2472,91 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    private func installDownloadedApp(newAppURL: URL, currentAppURL: URL, workDir: URL) {
-        func shQuote(_ s: String) -> String {
-            "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'"
-        }
-        let pid = ProcessInfo.processInfo.processIdentifier
-        let dst = shQuote(currentAppURL.path)
-        let src = shQuote(newAppURL.path)
-        let tmp = shQuote(workDir.path)
+    private static func shQuote(_ s: String) -> String {
+        "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'"
+    }
 
-        let script = """
-        while kill -0 \(pid) 2>/dev/null; do sleep 0.2; done
-        rm -rf \(dst).bak
-        if mv \(dst) \(dst).bak && cp -R \(src) \(dst); then
-            rm -rf \(dst).bak
-            open -n \(dst)
-        else
-            mv \(dst).bak \(dst) 2>/dev/null
-            open -n \(dst) 2>/dev/null
+    private static func makeAppSwapScript(
+        pid: Int32,
+        stagedPath: String,
+        backupPath: String,
+        destinationPath: String,
+        workDirPath: String
+    ) -> String {
+        let dst = shQuote(destinationPath)
+        let staged = shQuote(stagedPath)
+        let bak = shQuote(backupPath)
+        let tmp = shQuote(workDirPath)
+
+        return """
+        dst=\(dst)
+        staged=\(staged)
+        bak=\(bak)
+        tmp=\(tmp)
+
+        waited=0
+        while kill -0 \(pid) 2>/dev/null; do
+            sleep 0.2
+            waited=$((waited + 1))
+            if [ "$waited" -ge 150 ]; then
+                rm -rf "$staged" "$tmp" 2>/dev/null || true
+                exit 1
+            fi
+        done
+
+        if [ ! -d "$staged" ] || [ ! -x "$staged/Contents/MacOS/KuroCat" ]; then
+            rm -rf "$staged" "$tmp" 2>/dev/null || true
+            open -n "$dst" 2>/dev/null || open "$dst" 2>/dev/null || true
+            exit 1
         fi
-        rm -rf \(tmp)
+
+        rm -rf "$bak" 2>/dev/null || true
+        if ! mv "$dst" "$bak"; then
+            rm -rf "$staged" "$tmp" 2>/dev/null || true
+            open -n "$dst" 2>/dev/null || open "$dst" 2>/dev/null || true
+            exit 1
+        fi
+
+        if mv "$staged" "$dst"; then
+            rm -rf "$bak" "$tmp" 2>/dev/null || true
+            open -n "$dst" 2>/dev/null || open "$dst" 2>/dev/null || true
+            exit 0
+        fi
+
+        if [ ! -e "$dst" ] && [ -e "$bak" ]; then
+            mv "$bak" "$dst" 2>/dev/null || true
+        fi
+        rm -rf "$staged" "$tmp" 2>/dev/null || true
+        open -n "$dst" 2>/dev/null || open "$dst" 2>/dev/null || true
+        exit 1
         """
+    }
+
+    private func installDownloadedApp(
+        stagedAppURL: URL,
+        backupAppURL: URL,
+        currentAppURL: URL,
+        workDir: URL
+    ) {
+        let script = Self.makeAppSwapScript(
+            pid: ProcessInfo.processInfo.processIdentifier,
+            stagedPath: stagedAppURL.path,
+            backupPath: backupAppURL.path,
+            destinationPath: currentAppURL.path,
+            workDirPath: workDir.path
+        )
         let proc = Process()
         proc.executableURL = URL(fileURLWithPath: "/bin/sh")
         proc.arguments = ["-c", script]
+        proc.standardInput = FileHandle.nullDevice
+        proc.standardOutput = FileHandle.nullDevice
+        proc.standardError = FileHandle.nullDevice
         do {
             InputEngine.shared.flushStats()
             try proc.run()
             NSApp.terminate(nil)
         } catch {
+            try? FileManager.default.removeItem(at: stagedAppURL)
             try? FileManager.default.removeItem(at: workDir)
             isUpdating = false
             handleUpdateDownloadFailure()
