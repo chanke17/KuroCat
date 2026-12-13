@@ -17,3 +17,4 @@ __pycache__/
 
 # Local domestic static deployment tarballs (built by scripts/homepage/pack-domestic.sh)
 dist/
+Thumbs.db
