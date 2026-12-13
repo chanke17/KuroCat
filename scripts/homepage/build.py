@@ -116,6 +116,58 @@ def faq_html(items):
     return "\n".join(out)
 
 
+def memorial_letter_html(paragraphs):
+    out = []
+    last = len(paragraphs) - 1
+    for i, para in enumerate(paragraphs):
+        cls = ' class="memorial-closing"' if i == last else ""
+        out.append(f"        <p{cls}>{para}</p>")
+    return "\n".join(out)
+
+
+def memorial_actions_html(d):
+    tr = d["memorial_tracker"]
+    out = [
+        f'        <a class="memorial-tracker" href="{html.escape(tr["url"])}" target="_blank" rel="noopener noreferrer">',
+        f'          <div class="memorial-tracker-main">',
+        f'            <span class="memorial-tracker-badge"><span class="memorial-live-dot" aria-hidden="true"></span>{html.escape(tr["badge"])}</span>',
+        f'            <strong class="memorial-tracker-title">{html.escape(tr["title"])}</strong>',
+        f'            <span class="memorial-tracker-desc">{html.escape(tr["desc"])}</span>',
+        f'          </div>',
+        f'          <span class="memorial-tracker-cta"><span>{html.escape(tr["cta"])}</span><svg class="i i-xs" aria-hidden="true"><use href="#i-out" /></svg></span>',
+        f'        </a>',
+        '        <ol class="memorial-steps">',
+    ]
+    for step in d["memorial_steps"]:
+        out.append('          <li class="memorial-step">')
+        out.append(
+            f'            <div class="memorial-step-head">'
+            f'<span class="memorial-step-tag">{html.escape(step["tag"])}</span>'
+            f'<h5>{html.escape(step["title"])}</h5>'
+            f'</div>'
+        )
+        if step.get("desc"):
+            out.append(f'            <p class="memorial-step-desc">{step["desc"]}</p>')
+        if step.get("links"):
+            out.append('            <div class="memorial-links">')
+            for link in step["links"]:
+                out.append(
+                    f'              <a class="memorial-link" href="{html.escape(link["url"])}" target="_blank" rel="noopener noreferrer">'
+                    f'<span class="memorial-link-copy">'
+                    f'<strong>{html.escape(link["title"])}</strong>'
+                    f'<small>{html.escape(link["desc"])}</small>'
+                    f'</span>'
+                    f'<svg class="i i-xs memorial-link-ico" aria-hidden="true"><use href="#i-out" /></svg>'
+                    f'</a>'
+                )
+            out.append('            </div>')
+        if step.get("warn"):
+            out.append(f'            <p class="memorial-warn">{html.escape(step["warn"])}</p>')
+        out.append('          </li>')
+    out.append('        </ol>')
+    return "\n".join(out)
+
+
 WORKSHOP_PLAZA = "https://workshop.kurocat.cc/#plaza"
 # Every string the pages set in the display face: headlines, pills, buttons, card titles of the
 # plugin market & download center and the footer headings. Body copy stays on the system stack.
@@ -337,6 +389,8 @@ def render(lang, rel):
                 continue
             values[k] = values[k].replace("，", "，<wbr>")
     values["@faq_html"] = faq_html(d["faq"])
+    values["@memorial_letter_html"] = memorial_letter_html(d["memorial_paragraphs"])
+    values["@memorial_actions_html"] = memorial_actions_html(d)
     values["@font_preload_extra"] = (
         f'\n  <link rel="preload" href="{d["base"]}assets/fonts/zcool-kuaile-subset.woff2" as="font" type="font/woff2" crossorigin />'
         if lang == "zh" else ""

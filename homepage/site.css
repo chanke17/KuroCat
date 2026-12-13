@@ -46,6 +46,7 @@
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
   --u: min(calc(100vw / 1440), calc(100vh / 900));
+  --sky-h: 38px;
   --ease-out: cubic-bezier(.22, 1, .36, 1);
   --pop: cubic-bezier(.34, 1.56, .64, 1);
   --wrap: 1180px;
@@ -55,8 +56,11 @@
   :root {
     --u: min(calc(100vw / 390), calc(100vh / 844));
     --u: min(calc(100vw / 390), calc(100svh / 844));
+    --sky-h: 36px;
   }
 }
+html.sky-dismissed { --sky-h: 0px; }
+html.sky-dismissed .sky-bar { display: none; }
 
 *, *::before, *::after { box-sizing: border-box; }
 html {
@@ -98,6 +102,177 @@ h1, h2, h3, p { margin: 0; }
 .i .fill, .i.fill { fill: currentColor; stroke: none; }
 .i-xs { width: 16px; height: 16px; }
 
+/* ---------- Top memorial airplane banner ---------- */
+.sky-bar {
+  position: relative;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: calc(var(--sky-h) + env(safe-area-inset-top, 0px));
+  padding-top: env(safe-area-inset-top, 0px);
+  background: linear-gradient(180deg, #1A1A1E 0%, #141417 100%);
+  color: var(--cream);
+  border-bottom: 1px solid rgba(247, 179, 41, .28);
+  overflow: hidden;
+  --sky-accent: #F7B329;
+  --sky-wing: #D7D3C5;
+  --sky-rope: rgba(247, 246, 240, .54);
+}
+.sky-lane {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: var(--sky-h);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  position: relative;
+  text-align: left;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 22px, #000 calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 22px, #000 calc(100% - 28px), transparent 100%);
+}
+.sky-lane:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: -3px;
+  border-radius: 4px;
+}
+.sky-flight {
+  display: inline-flex;
+  align-items: center;
+  width: max-content;
+  will-change: transform;
+  animation: skyFly 26s linear infinite;
+}
+.sky-bar:hover .sky-flight,
+.sky-bar:focus-within .sky-flight {
+  animation-play-state: paused;
+}
+.sky-unit {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  padding: 0 clamp(72px, 10vw, 150px);
+}
+.sky-plane {
+  display: block;
+  flex: none;
+  color: var(--cream);
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .45));
+  transition: transform .25s var(--ease-out);
+}
+.sky-tow {
+  display: block;
+  flex: none;
+  margin-left: -2px;
+  margin-right: -1px;
+}
+.sky-banner {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 24px;
+  padding: 0 16px 0 11px;
+  background: linear-gradient(90deg, #25252B 0%, #1E1E23 100%);
+  border: 1px solid rgba(247, 179, 41, .38);
+  border-left: 0;
+  border-right: 0;
+  border-radius: 0 3px 3px 0;
+  color: #F7F6F0;
+  font-family: var(--body);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: .015em;
+  line-height: 1;
+  white-space: nowrap;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 50%, 100% 100%, 0 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07);
+  transition: background-color .25s, border-color .25s, box-shadow .25s, color .25s;
+}
+.sky-ribbon-mark {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 0 0 3px rgba(247, 179, 41, .18);
+  flex: none;
+}
+.sky-bar:hover .sky-banner,
+.sky-lane:focus-visible .sky-banner {
+  background: linear-gradient(90deg, #2E2B24 0%, #24221E 100%);
+  border-color: rgba(247, 179, 41, .78);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 0 12px rgba(247, 179, 41, .16);
+  color: #FFFFFF;
+}
+.sky-bar:hover .sky-plane {
+  transform: translateX(-2px);
+}
+.sky-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--sky-h);
+  padding: 0 12px 0 8px;
+  background: linear-gradient(90deg, rgba(20, 20, 23, 0) 0%, #151518 16%);
+  position: relative;
+  z-index: 2;
+}
+.sky-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 24px;
+  padding: 0 9px 0 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(247, 179, 41, .44);
+  background: rgba(247, 179, 41, .13);
+  color: #F9D983;
+  font-family: var(--body);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  transition: background-color .2s, border-color .2s, color .2s;
+}
+.sky-cta .i { width: 13px; height: 13px; stroke-width: 2.2; }
+.sky-cta:hover,
+.sky-bar:hover .sky-cta {
+  background: rgba(247, 179, 41, .24);
+  border-color: rgba(247, 179, 41, .8);
+  color: #FFF4D2;
+}
+.sky-cta:focus-visible,
+.sky-close:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+.sky-close {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: rgba(247, 246, 240, .58);
+  display: grid;
+  place-items: center;
+  transition: background-color .2s, color .2s;
+}
+.sky-close .i { width: 13px; height: 13px; }
+.sky-close:hover {
+  background: rgba(247, 246, 240, .14);
+  color: #FFFFFF;
+}
+@keyframes skyFly {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+
 /* ---------- The stage: glow + side vignette + flat base, seamless top and bottom ---------- */
 .scene {
   position: relative;
@@ -108,7 +283,11 @@ h1, h2, h3, p { margin: 0; }
     linear-gradient(90deg, var(--stage-edge) 0%, transparent 24%, transparent 76%, var(--stage-edge) 100%),
     var(--stage);
 }
-.hero { overflow: hidden; --gw: 48%; --gh: 60%; --gx: 50%; --gy: 50%; }
+.hero {
+  min-height: max(calc(100vh - var(--sky-h, 0px)), 620px);
+  overflow: hidden;
+  --gw: 48%; --gh: 60%; --gx: 50%; --gy: 50%;
+}
 .s2 { --gw: 44%; --gh: 62%; --gx: 72%; --gy: 58%; }
 .s3 { --gw: 44%; --gh: 60%; --gx: 28%; --gy: 50%; }
 .s4 { --gw: 44%; --gh: 62%; --gx: 72%; --gy: 55%; }
@@ -716,16 +895,327 @@ h1, h2, h3, p { margin: 0; }
 .modal img { display: block; margin: 16px auto; border-radius: 16px; width: 260px; max-width: 100%; height: auto; }
 .modal-foot { font-size: 14px; color: #5A5B50; }
 
+/* ---------- Memorial modal (Jackie Liang) ---------- */
+.memorial-modal {
+  padding: 0;
+  width: 100%;
+  max-width: min(720px, calc(100vw - 28px));
+  max-height: min(90vh, 860px);
+  max-height: min(90svh, 860px);
+  border-radius: 20px;
+  background: #FAF9F5;
+  color: #1A1A1D;
+  border: 1px solid rgba(22, 22, 24, .12);
+  box-shadow: 0 32px 90px -18px rgba(0, 0, 0, .58);
+  overflow: hidden;
+}
+.memorial-modal::backdrop {
+  background: rgba(14, 14, 17, .68);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+.memorial-shell {
+  display: flex;
+  flex-direction: column;
+  max-height: min(90vh, 860px);
+  max-height: min(90svh, 860px);
+}
+.memorial-head {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 24px 15px;
+  background: #FAF9F5;
+  border-bottom: 1px solid #E5E1D6;
+}
+.memorial-head-copy { min-width: 0; }
+.memorial-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: .07em;
+  color: #8A6410;
+}
+.memorial-kicker-bar {
+  width: 14px;
+  height: 2px;
+  border-radius: 99px;
+  background: #C89216;
+  flex: none;
+}
+.memorial-head h3 {
+  font-family: var(--body);
+  font-weight: 700;
+  font-size: clamp(19px, 2.3vw, 23px);
+  line-height: 1.32;
+  letter-spacing: -.01em;
+  color: #141416;
+}
+.memorial-x {
+  flex: none;
+  background: #EFECE2;
+  color: #2A2A2D;
+  transition: background-color .2s, color .2s;
+}
+.memorial-x:hover {
+  background: #E2DDD0;
+  color: #111113;
+}
+.memorial-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 20px 26px 22px;
+  scrollbar-width: thin;
+  scrollbar-color: #C7C2B4 transparent;
+}
+.memorial-letter p {
+  font-size: 15.5px;
+  line-height: 1.85;
+  color: #262629;
+  margin-bottom: 14px;
+}
+.memorial-letter p:last-child { margin-bottom: 0; }
+.memorial-letter strong {
+  font-weight: 700;
+  color: #111113;
+}
+.memorial-letter .memorial-closing {
+  margin-top: 18px;
+  padding: 12px 15px;
+  border-left: 3px solid #C89216;
+  background: #F3EFE4;
+  border-radius: 0 10px 10px 0;
+  color: #161618;
+  font-weight: 500;
+}
+.memorial-actions {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid #E2DDD0;
+}
+.memorial-actions-head { margin-bottom: 11px; }
+.memorial-actions-head h4 {
+  margin: 0;
+  font-family: var(--body);
+  font-size: 17.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #141416;
+}
+.memorial-actions-head p {
+  margin-top: 3px;
+  font-size: 13px;
+  color: #626056;
+}
+.memorial-tracker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 13px 16px;
+  border-radius: 13px;
+  background: #17171B;
+  color: #F7F6F0;
+  text-decoration: none;
+  border: 1px solid rgba(247, 179, 41, .42);
+  box-shadow: 0 10px 24px -16px rgba(0, 0, 0, .55);
+  transition: transform .22s var(--ease-out), border-color .22s, background-color .22s;
+}
+.memorial-tracker:hover {
+  transform: translateY(-2px);
+  border-color: rgba(247, 179, 41, .85);
+  background: #1D1D22;
+}
+.memorial-tracker-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.memorial-tracker-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  color: #F8CE65;
+}
+.memorial-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #F7B329;
+  box-shadow: 0 0 0 3px rgba(247, 179, 41, .22);
+  flex: none;
+  animation: blink 1.8s ease-in-out infinite;
+}
+.memorial-tracker-title {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #FFFFFF;
+}
+.memorial-tracker-desc {
+  font-size: 13px;
+  line-height: 1.45;
+  color: #C9C7BC;
+}
+.memorial-tracker-cta {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: var(--amber);
+  color: #161618;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.memorial-steps {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 9px;
+}
+.memorial-step {
+  padding: 11px 14px;
+  border-radius: 13px;
+  background: #FFFFFF;
+  border: 1px solid #E5E1D6;
+}
+.memorial-step-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px 9px;
+}
+.memorial-step-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #EFECE2;
+  color: #3E3C35;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.memorial-step-head h5 {
+  margin: 0;
+  font-family: var(--body);
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #18181B;
+}
+.memorial-step-desc {
+  margin-top: 6px;
+  font-size: 13.5px;
+  line-height: 1.62;
+  color: #45443E;
+}
+.memorial-tag {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: #F4EFE0;
+  color: #7D5909;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.memorial-links {
+  margin-top: 8px;
+  display: grid;
+  gap: 6px;
+}
+.memorial-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: 9px;
+  background: #FAF9F5;
+  border: 1px solid #E4E0D4;
+  text-decoration: none;
+  color: #18181B;
+  transition: border-color .2s, background-color .2s;
+}
+.memorial-link:hover {
+  border-color: #161618;
+  background: #F3F0E6;
+}
+.memorial-link-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.memorial-link-copy strong {
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #161618;
+}
+.memorial-link-copy small {
+  font-size: 12px;
+  line-height: 1.4;
+  color: #5E5C52;
+}
+.memorial-link-ico {
+  flex: none;
+  color: #5E5C52;
+}
+.memorial-link:hover .memorial-link-ico { color: #161618; }
+.memorial-warn {
+  margin-top: 7px;
+  padding: 7px 11px;
+  border-radius: 8px;
+  background: #FEF3F2;
+  border: 1px solid #F6D0CD;
+  color: #8E2520;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
 /* ---------- Small screens: copy on top, cat in the lower half ---------- */
 @media (max-width: 819px), (max-aspect-ratio: 4/5) {
   .scene { min-height: max(86vh, 580px); min-height: max(86svh, 580px); }
-  .hero { min-height: max(100vh, 620px); min-height: max(100svh, 620px); }
+  .hero {
+    min-height: max(calc(100vh - var(--sky-h, 0px)), 600px);
+    min-height: max(calc(100svh - var(--sky-h, 0px)), 600px);
+  }
+
+  .sky-unit { padding: 0 56px; }
+  .sky-plane { width: 34px; height: 18px; }
+  .sky-tow { width: 22px; height: 18px; }
+  .sky-banner { height: 22px; font-size: 12px; padding: 0 13px 0 9px; gap: 6px; }
+  .sky-actions { padding: 0 8px 0 6px; gap: 4px; }
+  .sky-cta { height: 22px; padding: 0 7px 0 9px; font-size: 11.5px; }
+  .sky-close { width: 22px; height: 22px; }
 
   .nav {
-    top: calc(14 * var(--u) + env(safe-area-inset-top, 0px));
+    top: calc(14 * var(--u));
     height: auto; min-height: 40px;
     padding: 0 calc(14 * var(--u));
     gap: 6px;
+  }
+  html.sky-dismissed .nav {
+    top: calc(14 * var(--u) + env(safe-area-inset-top, 0px));
   }
   .brand { font-size: clamp(18px, calc(21 * var(--u)), 24px); gap: 6px; min-height: 38px; flex-shrink: 0; }
   .brand-mark { width: 24px; height: 24px; }
@@ -873,6 +1363,13 @@ h1, h2, h3, p { margin: 0; }
 
   .modal { padding: 22px 20px; max-width: calc(100vw - 32px); }
   .modal-x { width: 40px; height: 40px; }
+  .memorial-modal { padding: 0; max-width: calc(100vw - 20px); border-radius: 16px; }
+  .memorial-head { padding: 16px 16px 14px; gap: 12px; }
+  .memorial-body { padding: 16px 16px 22px; }
+  .memorial-letter p { font-size: 14.5px; line-height: 1.8; }
+  .memorial-tracker { flex-direction: column; align-items: flex-start; gap: 12px; padding: 14px 15px; }
+  .memorial-tracker-cta { align-self: flex-start; }
+  .memorial-step { padding: 13px 14px; }
 }
 @media (max-width: 390px) {
   .pill { padding: 0 10px; font-size: 12.5px; }
@@ -884,4 +1381,28 @@ h1, h2, h3, p { margin: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
   .reveal .story > * { opacity: 1; transform: none; filter: none; }
+  .sky-lane {
+    justify-content: center;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .sky-flight {
+    width: auto;
+    max-width: 100%;
+    transform: none !important;
+  }
+  .sky-unit {
+    padding: 0 10px;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .sky-unit-dup { display: none; }
+  .sky-banner {
+    min-width: 0;
+    overflow: hidden;
+  }
+  .sky-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }

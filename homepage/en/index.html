@@ -39,15 +39,20 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png" />
 
   <link rel="preload" href="../assets/fonts/sour-gummy-900-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="../site.css?v=aae3eeecec" />
+  <link rel="stylesheet" href="../site.css?v=7a3225a134" />
   <script>
     document.documentElement.classList.add('js');
+    try {
+      if (sessionStorage.getItem('kuro-sky-dismissed') === '1') {
+        document.documentElement.classList.add('sky-dismissed');
+      }
+    } catch (e) {}
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       document.documentElement.classList.add('intro');
       setTimeout(function () { document.documentElement.classList.remove('intro'); }, 4000);
     }
     window.KUROCAT_ASSET_BASE = "../";
-    window.KUROCAT_BUILD = "aae3eeecec";
+    window.KUROCAT_BUILD = "7a3225a134";
   </script>
   <script type="application/ld+json">
 {
@@ -269,7 +274,38 @@
     <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 3 2.2 6.2L20.5 11l-6.3 2.2L12 19.5l-2.2-6.3L3.5 11l6.3-1.8L12 3Z"/></symbol>
     <symbol id="i-caps" viewBox="0 0 24 24"><path d="M12 4.5 5 12h4.2v4h5.6v-4H19l-7-7.5ZM7 19.5h10"/></symbol>
     <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v4M15 3v4M7 7h10v4a5 5 0 0 1-10 0V7ZM12 16v5"/></symbol>
+    <symbol id="i-plane" viewBox="0 0 44 22">
+      <line x1="2.2" y1="5.2" x2="2.2" y2="16.8" stroke="var(--sky-accent, #F7B329)" stroke-width="1.8" stroke-linecap="round"/>
+      <circle cx="4.1" cy="11" r="1.35" fill="var(--sky-accent, #F7B329)" stroke="none"/>
+      <path d="M5 10.5c2-2.1 6-2.9 12-2.9l14.5.9 3.7-5.1c.4-.5 1-.7 1.6-.5l1.6.5c.5.2.7.7.5 1.2l-2.4 5.2 2.7.8c.6.2.8.8.4 1.3-.2.2-.5.3-.8.3l-3.3.1-7 1.4-12 .4c-6 0-9.9-.9-11.4-2.3-.4-.4-.4-.9-.1-1.3Z" fill="currentColor" stroke="none"/>
+      <path d="M10.8 9.2c1.4-.7 3.4-1 5.4-.9.5 0 .8.4.7.8-.1.4-.4.7-.9.7h-4.9c-.6 0-.8-.4-.3-.6Z" fill="#161618" fill-opacity=".75" stroke="none"/>
+      <path d="M16.2 11.2 23.2 17.4c.5.4.2 1.2-.5 1.2h-3.1c-.4 0-.8-.2-1.1-.5L12.8 12c-.4-.4-.1-1 .4-1h2.2c.3 0 .6.1.8.2Z" fill="var(--sky-wing, #D7D3C5)" stroke="none"/>
+      <circle cx="41.4" cy="11.4" r="1.2" fill="none" stroke="var(--sky-accent, #F7B329)" stroke-width="1.2"/>
+    </symbol>
+    <symbol id="i-tow" viewBox="0 0 32 22">
+      <line x1="0" y1="11.4" x2="17" y2="11.4" stroke="var(--sky-rope, rgba(247,246,240,.54))" stroke-width="1.2"/>
+      <path d="M17 11.4 30.6 3.8M17 11.4 30.6 19" fill="none" stroke="var(--sky-rope, rgba(247,246,240,.46))" stroke-width="1.05"/>
+      <line x1="30.8" y1="3.2" x2="30.8" y2="19.6" stroke="var(--sky-accent, #F7B329)" stroke-width="1.8" stroke-linecap="round"/>
+    </symbol>
   </svg>
+
+  <!-- Top memorial airplane banner -->
+  <aside class="sky-bar" id="skyBar" aria-label="Announcement: Stop Asian Hate — Click to read about Jackie Liang (梁杰财)">
+    <button class="sky-lane" type="button" data-open-memorial aria-haspopup="dialog" aria-controls="memorialDialog" aria-label="Announcement: Stop Asian Hate — Click to read about Jackie Liang (梁杰财)">
+      <span class="sky-flight">
+        <span class="sky-unit">
+          <svg class="sky-plane" viewBox="0 0 44 22" width="40" height="20" aria-hidden="true"><use href="#i-plane" /></svg><svg class="sky-tow" viewBox="0 0 32 22" width="28" height="20" aria-hidden="true"><use href="#i-tow" /></svg><span class="sky-banner"><span class="sky-ribbon-mark" aria-hidden="true"></span><span class="sky-text">Stop Asian Hate — Click to read about Jackie Liang (梁杰财)</span></span>
+        </span>
+        <span class="sky-unit sky-unit-dup" aria-hidden="true">
+          <svg class="sky-plane" viewBox="0 0 44 22" width="40" height="20"><use href="#i-plane" /></svg><svg class="sky-tow" viewBox="0 0 32 22" width="28" height="20"><use href="#i-tow" /></svg><span class="sky-banner"><span class="sky-ribbon-mark"></span><span class="sky-text">Stop Asian Hate — Click to read about Jackie Liang (梁杰财)</span></span>
+        </span>
+      </span>
+    </button>
+    <div class="sky-actions">
+      <button class="sky-cta" type="button" data-open-memorial aria-haspopup="dialog" aria-controls="memorialDialog"><span>Read more</span><svg class="i i-xs" aria-hidden="true"><use href="#i-chevron" /></svg></button>
+      <button class="sky-close" type="button" id="dismissSkyBar" aria-label="Dismiss announcement for this session"><svg class="i i-xs" aria-hidden="true"><use href="#i-close" /></svg></button>
+    </div>
+  </aside>
 
   <!-- The live cat rides this fixed layer through the whole story -->
   <div class="cat-layer" id="catLayer">
@@ -752,12 +788,74 @@
     <p class="modal-foot">KuroCat is free forever and MIT open source. Thank you for every kind gesture.</p>
   </dialog>
 
+  <dialog class="modal memorial-modal" id="memorialDialog" aria-labelledby="memorialTitle">
+    <div class="memorial-shell">
+      <header class="memorial-head">
+        <div class="memorial-head-copy">
+          <p class="memorial-kicker"><span class="memorial-kicker-bar" aria-hidden="true"></span>STOP ASIAN HATE · #JusticeForJacky</p>
+          <h3 id="memorialTitle">Stop Asian Hate · Remember Jackie Liang (梁杰财)</h3>
+        </div>
+        <button class="modal-x memorial-x" type="button" id="closeMemorialBtn" aria-label="Close Jackie Liang memorial and action guide dialog"><svg class="i i-xs" aria-hidden="true"><use href="#i-close" /></svg></button>
+      </header>
+      <div class="memorial-body" id="memorialBody">
+        <article class="memorial-letter">
+        <p>Hello everyone. Thank you for noticing this banner and taking a moment to read. I would like to tell you about Jackie Liang (梁杰财):</p>
+        <p>Mr. Jackie Liang (Jie Cai Liang) came from Guangdong, China. At 42 years old, he worked as a chef at a Cantonese restaurant in New York. Even while working 11 hours a day, he still spent his spare time studying English. Holding on to hope for a better future, he carried his family on his shoulders — an ordinary person who loved life, just like you and me.</p>
+        <p>Around 9:30 PM EST on November 25, Jackie was taking the New York D train home after work as usual. In a nearly empty subway car, three minors approached, provoked, verbally abused him, and knocked off his hat. Trying to avoid conflict, Jackie got off early at the Fort Hamilton Parkway station in Brooklyn. Two of the youths chased him onto the platform, knocked him to the ground, and repeatedly punched and kicked him while he could no longer defend himself. Surveillance footage showed the youngest assailant <strong>even leaping into the air to stomp on the unconscious Jackie’s head and neck</strong>. The entire assault lasted less than one minute.</p>
+        <p>A life in its prime — full of love and hope for living — was cut short in an instant.</p>
+        <p>Even harder to accept is that because the assailant who stomped on his head and neck was just days shy of turning 13 at the time of the attack, New York State law allows him to be tried only in Family Court — where even upon conviction, <strong>the maximum sentence is only 18 months</strong>.</p>
+        <p>I want to use whatever small voice I have so that more people see and care about this case. I know many readers are far away and may feel this happened on the other side of the world. We often say “that’s just something far away,” yet if we look away today because of an ocean between us, tomorrow we grow used to turning away from a slightly nearer city or a slightly unfamiliar community. Growing numb to cruelty at a distance slowly lowers the whole world’s threshold for basic decency. As Lu Xun once wrote: <strong>“The endless distance and countless people all concern me.”</strong></p>
+        <p>Even if we never leave home our entire lives, we are still ordinary people who hope to live in a world where decency is protected and wrongdoing is held to account. When that most basic moral order is shattered in plain sight and brushed aside by an absurd loophole, no one who is trying to live an honest life can truly remain an outsider.</p>
+        <p class="memorial-closing">Our outrage, our voices, and our actions matter. Even a single share — letting one more person remember Jackie Liang’s name — stands up for our community across the ocean and defends the moral bottom line we hold inside.</p>
+        </article>
+        <section class="memorial-actions" aria-labelledby="memorialActionsTitle">
+          <div class="memorial-actions-head">
+            <h4 id="memorialActionsTitle">What You Can Do</h4>
+            <p>Stay informed, verify updates, and take lawful, meaningful action.</p>
+          </div>
+        <a class="memorial-tracker" href="https://asianlivesmatter.news/" target="_blank" rel="noopener noreferrer">
+          <div class="memorial-tracker-main">
+            <span class="memorial-tracker-badge"><span class="memorial-live-dot" aria-hidden="true"></span>PINNED · LIVE CASE TRACKER</span>
+            <strong class="memorial-tracker-title">Asian Lives Matter News (Open-Source Tracker)</strong>
+            <span class="memorial-tracker-desc">Continuously aggregates verified news coverage, official statements, and court hearing timelines.</span>
+          </div>
+          <span class="memorial-tracker-cta"><span>Open Live Tracker</span><svg class="i i-xs" aria-hidden="true"><use href="#i-out" /></svg></span>
+        </a>
+        <ol class="memorial-steps">
+          <li class="memorial-step">
+            <div class="memorial-step-head"><span class="memorial-step-tag">Step 1</span><h5>Sign the Petition &amp; File an Official Complaint</h5></div>
+            <div class="memorial-links">
+              <a class="memorial-link" href="https://www.change.org/p/justice-for-jie-cai-liang-request-a-different-presiding-judge" target="_blank" rel="noopener noreferrer"><span class="memorial-link-copy"><strong>Change.org Petition: Request a Different Presiding Judge (Judge Craig Walker)</strong><small>Open to all nationalities — only your name and email are required</small></span><svg class="i i-xs memorial-link-ico" aria-hidden="true"><use href="#i-out" /></svg></a>
+              <a class="memorial-link" href="https://cjc.ny.gov" target="_blank" rel="noopener noreferrer"><span class="memorial-link-copy"><strong>NY State Commission on Judicial Conduct Online Complaint (cjc.ny.gov)</strong><small>Anyone can submit — no attorney or U.S. citizenship required</small></span><svg class="i i-xs memorial-link-ico" aria-hidden="true"><use href="#i-out" /></svg></a>
+            </div>
+          </li>
+          <li class="memorial-step">
+            <div class="memorial-step-head"><span class="memorial-step-tag">Step 2</span><h5>Follow Key Dates &amp; Speak Out Across Platforms</h5></div>
+            <p class="memorial-step-desc">Watch the December 14 court hearing, the CJC complaint review, and New York juvenile felony reform proposals. Share verified updates on Weibo, Xiaohongshu, X, and Reddit using <span class="memorial-tag">#JusticeForJacky</span>.</p>
+          </li>
+          <li class="memorial-step">
+            <div class="memorial-step-head"><span class="memorial-step-tag">Step 3</span><h5>Use Only the Official Fundraiser (Beware of Scams)</h5></div>
+            <div class="memorial-links">
+              <a class="memorial-link" href="https://www.gofundme.com/f/help-liang-jiecais-family-after-the-brutal-brooklyn-subway" target="_blank" rel="noopener noreferrer"><span class="memorial-link-copy"><strong>Official GoFundMe Campaign</strong><small>Organized by cousin Jiming Wu (吴继明) · Accepts Visa / Mastercard</small></span><svg class="i i-xs memorial-link-ico" aria-hidden="true"><use href="#i-out" /></svg></a>
+            </div>
+            <p class="memorial-warn">Scam alert: Never send money to personal QR codes or unofficial “proxy donation” channels on WeChat, Douyin, or Xiaohongshu.</p>
+          </li>
+          <li class="memorial-step">
+            <div class="memorial-step-head"><span class="memorial-step-tag">Step 4</span><h5>Check In on Loved Ones Overseas</h5></div>
+            <p class="memorial-step-desc">Reach out to family and friends in North America and elsewhere to remind them of late-night transit safety: travel with companions when possible, stand with your back to the wall away from the tracks, and move toward crowds or the train operator cab if provoked.</p>
+          </li>
+        </ol>
+        </section>
+      </div>
+    </div>
+  </dialog>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>window.KURO_I18N = {"dl_for": "Download for {os}", "os_mac": "macOS", "os_win": "Windows", "os_linux": "Linux", "copied": "SHA-256 copied", "copy_fail": "Copy failed, please select it manually", "float_on": "Let it follow you", "float_off": "Bring it back", "cap_desk": "Type, shake the mouse, or press and drag the cat", "cap_type": "Hold 3 keys for a back foot, 4 for the tail", "cap_hunt": "Shake the mouse fast to trigger hunting eyes", "cap_pet": "Stroke its head with the cursor, or press and drag", "cap_sleep": "zZ… frame rate drops once it is asleep", "cap_obs": "Green-screen mode: key out #00FF00 in your streaming app", "typed_try": "meow meow, hello there", "your_os": "Your system", "kb_mods": {"mac": ["control", "option", "cmd"], "other": ["Ctrl", "Alt", "Win"]}, "mode_gamepad_d": "Xbox, PlayStation and Switch layouts; every press pops up a badge", "mode_tablet_d": "A tablet pen switches it to a pen grip automatically", "mode_music_d": "Headphones go on by themselves while music plays, notes drift to the beat"};</script>
-  <script src="../pet/spec.js?v=aae3eeecec"></script>
-  <script src="../pet/renderer.js?v=aae3eeecec"></script>
-  <script src="../pet/web-pet.js?v=aae3eeecec"></script>
-  <script src="../site.js?v=aae3eeecec" defer></script>
+  <script src="../pet/spec.js?v=7a3225a134"></script>
+  <script src="../pet/renderer.js?v=7a3225a134"></script>
+  <script src="../pet/web-pet.js?v=7a3225a134"></script>
+  <script src="../site.js?v=7a3225a134" defer></script>
 </body>
 </html>

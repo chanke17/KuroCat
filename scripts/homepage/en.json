@@ -327,5 +327,71 @@
   "dlp_next_ws_a": "Open Skin Workshop",
   "dlp_next_obs_t": "Add to OBS / streaming apps in 3 minutes",
   "dlp_next_obs_d": "Step-by-step transparent window capture and #00FF00 green-screen guide with gaming click-through tips.",
-  "dlp_next_obs_a": "Read OBS Guide"
+  "dlp_next_obs_a": "Read OBS Guide",
+  "sky_aria": "Announcement: Stop Asian Hate — Click to read about Jackie Liang (梁杰财)",
+  "sky_text": "Stop Asian Hate — Click to read about Jackie Liang (梁杰财)",
+  "sky_cta": "Read more",
+  "sky_close_aria": "Dismiss announcement for this session",
+  "memorial_kicker": "STOP ASIAN HATE · #JusticeForJacky",
+  "memorial_title": "Stop Asian Hate · Remember Jackie Liang (梁杰财)",
+  "memorial_close_aria": "Close Jackie Liang memorial and action guide dialog",
+  "memorial_actions_title": "What You Can Do",
+  "memorial_actions_sub": "Stay informed, verify updates, and take lawful, meaningful action.",
+  "memorial_paragraphs": [
+    "Hello everyone. Thank you for noticing this banner and taking a moment to read. I would like to tell you about Jackie Liang (梁杰财):",
+    "Mr. Jackie Liang (Jie Cai Liang) came from Guangdong, China. At 42 years old, he worked as a chef at a Cantonese restaurant in New York. Even while working 11 hours a day, he still spent his spare time studying English. Holding on to hope for a better future, he carried his family on his shoulders — an ordinary person who loved life, just like you and me.",
+    "Around 9:30 PM EST on November 25, Jackie was taking the New York D train home after work as usual. In a nearly empty subway car, three minors approached, provoked, verbally abused him, and knocked off his hat. Trying to avoid conflict, Jackie got off early at the Fort Hamilton Parkway station in Brooklyn. Two of the youths chased him onto the platform, knocked him to the ground, and repeatedly punched and kicked him while he could no longer defend himself. Surveillance footage showed the youngest assailant <strong>even leaping into the air to stomp on the unconscious Jackie’s head and neck</strong>. The entire assault lasted less than one minute.",
+    "A life in its prime — full of love and hope for living — was cut short in an instant.",
+    "Even harder to accept is that because the assailant who stomped on his head and neck was just days shy of turning 13 at the time of the attack, New York State law allows him to be tried only in Family Court — where even upon conviction, <strong>the maximum sentence is only 18 months</strong>.",
+    "I want to use whatever small voice I have so that more people see and care about this case. I know many readers are far away and may feel this happened on the other side of the world. We often say “that’s just something far away,” yet if we look away today because of an ocean between us, tomorrow we grow used to turning away from a slightly nearer city or a slightly unfamiliar community. Growing numb to cruelty at a distance slowly lowers the whole world’s threshold for basic decency. As Lu Xun once wrote: <strong>“The endless distance and countless people all concern me.”</strong>",
+    "Even if we never leave home our entire lives, we are still ordinary people who hope to live in a world where decency is protected and wrongdoing is held to account. When that most basic moral order is shattered in plain sight and brushed aside by an absurd loophole, no one who is trying to live an honest life can truly remain an outsider.",
+    "Our outrage, our voices, and our actions matter. Even a single share — letting one more person remember Jackie Liang’s name — stands up for our community across the ocean and defends the moral bottom line we hold inside."
+  ],
+  "memorial_tracker": {
+    "badge": "PINNED · LIVE CASE TRACKER",
+    "title": "Asian Lives Matter News (Open-Source Tracker)",
+    "desc": "Continuously aggregates verified news coverage, official statements, and court hearing timelines.",
+    "cta": "Open Live Tracker",
+    "url": "https://asianlivesmatter.news/"
+  },
+  "memorial_steps": [
+    {
+      "tag": "Step 1",
+      "title": "Sign the Petition & File an Official Complaint",
+      "links": [
+        {
+          "title": "Change.org Petition: Request a Different Presiding Judge (Judge Craig Walker)",
+          "desc": "Open to all nationalities — only your name and email are required",
+          "url": "https://www.change.org/p/justice-for-jie-cai-liang-request-a-different-presiding-judge"
+        },
+        {
+          "title": "NY State Commission on Judicial Conduct Online Complaint (cjc.ny.gov)",
+          "desc": "Anyone can submit — no attorney or U.S. citizenship required",
+          "url": "https://cjc.ny.gov"
+        }
+      ]
+    },
+    {
+      "tag": "Step 2",
+      "title": "Follow Key Dates & Speak Out Across Platforms",
+      "desc": "Watch the December 14 court hearing, the CJC complaint review, and New York juvenile felony reform proposals. Share verified updates on Weibo, Xiaohongshu, X, and Reddit using <span class=\"memorial-tag\">#JusticeForJacky</span>."
+    },
+    {
+      "tag": "Step 3",
+      "title": "Use Only the Official Fundraiser (Beware of Scams)",
+      "links": [
+        {
+          "title": "Official GoFundMe Campaign",
+          "desc": "Organized by cousin Jiming Wu (吴继明) · Accepts Visa / Mastercard",
+          "url": "https://www.gofundme.com/f/help-liang-jiecais-family-after-the-brutal-brooklyn-subway"
+        }
+      ],
+      "warn": "Scam alert: Never send money to personal QR codes or unofficial “proxy donation” channels on WeChat, Douyin, or Xiaohongshu."
+    },
+    {
+      "tag": "Step 4",
+      "title": "Check In on Loved Ones Overseas",
+      "desc": "Reach out to family and friends in North America and elsewhere to remind them of late-night transit safety: travel with companions when possible, stand with your back to the wall away from the tracks, and move toward crowds or the train operator cab if provoked."
+    }
+  ]
 }
