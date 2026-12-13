@@ -378,8 +378,31 @@ def substitute(tpl_path, values, lang):
     return page
 
 
-def render(lang, rel):
-    d = json.loads((HERE / f"{lang}.json").read_text(encoding="utf-8"))
+def memorial_pane_html(pane_lang, d, is_active):
+    hidden = "" if is_active else " hidden"
+    html_lang = d["html_lang"]
+    letter = memorial_letter_html(d["memorial_paragraphs"])
+    actions = memorial_actions_html(d)
+    actions_title = html.escape(d["memorial_actions_title"])
+    actions_sub = html.escape(d["memorial_actions_sub"])
+    return (
+        f'        <div class="memorial-pane" data-memorial-pane="{pane_lang}" lang="{html_lang}"{hidden}>\n'
+        f'          <article class="memorial-letter">\n'
+        f'{letter}\n'
+        f'          </article>\n'
+        f'          <section class="memorial-actions" aria-labelledby="memorialActionsTitle-{pane_lang}">\n'
+        f'            <div class="memorial-actions-head">\n'
+        f'              <h4 id="memorialActionsTitle-{pane_lang}">{actions_title}</h4>\n'
+        f'              <p>{actions_sub}</p>\n'
+        f'            </div>\n'
+        f'{actions}\n'
+        f'          </section>\n'
+        f'        </div>'
+    )
+
+
+def render(lang, rel, all_langs):
+    d = all_langs[lang]
     v = release_values(rel)
     values = {**v, **{k: val for k, val in d.items() if isinstance(val, str)}}
     if lang == "zh":
@@ -389,8 +412,15 @@ def render(lang, rel):
                 continue
             values[k] = values[k].replace("，", "，<wbr>")
     values["@faq_html"] = faq_html(d["faq"])
-    values["@memorial_letter_html"] = memorial_letter_html(d["memorial_paragraphs"])
-    values["@memorial_actions_html"] = memorial_actions_html(d)
+    values["memorial_default_lang"] = lang
+    values["memorial_title_zh"] = html.escape(all_langs["zh"]["memorial_title"])
+    values["memorial_title_en"] = html.escape(all_langs["en"]["memorial_title"])
+    values["memorial_zh_pressed"] = "true" if lang == "zh" else "false"
+    values["memorial_en_pressed"] = "true" if lang == "en" else "false"
+    values["@memorial_panes_html"] = "\n".join(
+        memorial_pane_html(p_lang, all_langs[p_lang], p_lang == lang)
+        for p_lang in ("zh", "en")
+    )
     values["@font_preload_extra"] = (
         f'\n  <link rel="preload" href="{d["base"]}assets/fonts/zcool-kuaile-subset.woff2" as="font" type="font/woff2" crossorigin />'
         if lang == "zh" else ""
@@ -420,7 +450,11 @@ def render(lang, rel):
 
 if __name__ == "__main__":
     rel = json.loads((HERE / "release.json").read_text(encoding="utf-8"))
+    all_langs = {
+        lang: json.loads((HERE / f"{lang}.json").read_text(encoding="utf-8"))
+        for lang in ("zh", "en")
+    }
     subset_display_font()
     write_download_manifest(rel)
     for lang in ("zh", "en"):
-        render(lang, rel)
+        render(lang, rel, all_langs)

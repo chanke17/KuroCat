@@ -476,26 +476,23 @@
     <p class="modal-foot">{{rw_f}}</p>
   </dialog>
 
-  <dialog class="modal memorial-modal" id="memorialDialog" aria-labelledby="memorialTitle">
+  <dialog class="modal memorial-modal" id="memorialDialog" aria-labelledby="memorialTitle" data-default-lang="{{memorial_default_lang}}">
     <div class="memorial-shell">
       <header class="memorial-head">
         <div class="memorial-head-copy">
           <p class="memorial-kicker"><span class="memorial-kicker-bar" aria-hidden="true"></span>{{memorial_kicker}}</p>
-          <h3 id="memorialTitle">{{memorial_title}}</h3>
+          <h3 id="memorialTitle" data-title-zh="{{memorial_title_zh}}" data-title-en="{{memorial_title_en}}">{{memorial_title}}</h3>
         </div>
-        <button class="modal-x memorial-x" type="button" id="closeMemorialBtn" aria-label="{{memorial_close_aria}}"><svg class="i i-xs" aria-hidden="true"><use href="#i-close" /></svg></button>
+        <div class="memorial-head-ctrl">
+          <div class="memorial-lang-switch" role="group" aria-label="{{memorial_lang_aria}}">
+            <button type="button" data-memorial-set-lang="zh" aria-pressed="{{memorial_zh_pressed}}">中文</button>
+            <button type="button" data-memorial-set-lang="en" aria-pressed="{{memorial_en_pressed}}">EN</button>
+          </div>
+          <button class="modal-x memorial-x" type="button" id="closeMemorialBtn" aria-label="{{memorial_close_aria}}"><svg class="i i-xs" aria-hidden="true"><use href="#i-close" /></svg></button>
+        </div>
       </header>
       <div class="memorial-body" id="memorialBody">
-        <article class="memorial-letter">
-{{@memorial_letter_html}}
-        </article>
-        <section class="memorial-actions" aria-labelledby="memorialActionsTitle">
-          <div class="memorial-actions-head">
-            <h4 id="memorialActionsTitle">{{memorial_actions_title}}</h4>
-            <p>{{memorial_actions_sub}}</p>
-          </div>
-{{@memorial_actions_html}}
-        </section>
+{{@memorial_panes_html}}
       </div>
     </div>
   </dialog>

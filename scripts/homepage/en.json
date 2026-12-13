@@ -334,6 +334,7 @@
   "sky_close_aria": "Dismiss announcement for this session",
   "memorial_kicker": "STOP ASIAN HATE · #JusticeForJacky",
   "memorial_title": "Stop Asian Hate · Remember Jackie Liang (梁杰财)",
+  "memorial_lang_aria": "Switch modal reading language",
   "memorial_close_aria": "Close Jackie Liang memorial and action guide dialog",
   "memorial_actions_title": "What You Can Do",
   "memorial_actions_sub": "Stay informed, verify updates, and take lawful, meaningful action.",
@@ -357,7 +358,7 @@
   "memorial_steps": [
     {
       "tag": "Step 1",
-      "title": "Sign the Petition & File an Official Complaint",
+      "title": "Sign the Petition & File an Official Complaint (Hold the Justice System Accountable)",
       "links": [
         {
           "title": "Change.org Petition: Request a Different Presiding Judge (Judge Craig Walker)",
