@@ -38,7 +38,7 @@ KuroCat is a black cat that sits on your desktop in front of a tiny keyboard and
 
 | | KuroCat | Electron / web-based pets |
 | :--- | :--- | :--- |
-| **Size** | **~1.6 MB** single dependency-free Windows `.exe` | 80 MB – 150 MB+ (bundled Chromium) |
+| **Size** | **~1.7 MB** single dependency-free Windows `.exe` | 80 MB – 150 MB+ (bundled Chromium) |
 | **Resources** | Native Swift / C++17, adaptive 30/20/10 fps idle throttling | Heavy background renderer process |
 | **In-game input** | **True NKRO hardware capture**, works in DirectX / Vulkan games | Often blocked by IME, game focus, or UAC |
 | **Animation** | Live2D-style spherical head tracking, hunting boba eyes, long-cat drag | Static sprite swaps |
@@ -111,7 +111,7 @@ open KuroCat.app
 </details>
 
 ### Windows (Windows 7 SP1 / 8 / 10 / 11 x64)
-1. Download the single-file `KuroCat-Windows-x64.exe` (~**1.6 MB**, zero external runtime dependencies). Double-click to run; lives in the system tray.
+1. Download the single-file `KuroCat-Windows-x64.exe` (~**1.7 MB**, zero external runtime dependencies). Double-click to run; lives in the system tray.
 2. While **Full Click-Through** is active, exit or open the menu anytime via:
    - Global hotkey: **`Ctrl + Alt + Shift + P`**;
    - Temporary unlock: hold **`Alt`** and right-click / drag the cat;
