@@ -51,6 +51,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var pluginManagerWindow: PluginManagerWindowController?
     private var lastPluginSkinId: String = ""
     private var lastPluginSkinName: String = ""
+    private var pendingOpenURLs: [URL] = []
     private var gamepadPicker: NSPopUpButton?
     private var gamepadPromptID: String?
     private var postponedGamepads = Set<String>()
@@ -133,13 +134,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self?.wakeToActive()
         }
         catView.onDropSkinFiles = { [weak self] urls in
-            for url in urls { self?.importDroppedFile(from: url) }
+            self?.importDroppedURLs(urls, fromDressingRoom: false)
         }
         let host = PluginHost(containerView: catView, physics: catView.physics)
         self.pluginHost = host
         let initialSkin = CatSettings.shared.activeSkin
         self.lastPluginSkinId = initialSkin.id
         self.lastPluginSkinName = initialSkin.name
+        host.syncCurrentSkin(id: initialSkin.id, name: initialSkin.name)
         catView.onPluginHover = { [weak self] inside, zone in
             self?.pluginHost?.onMouseHover(pointerInside: inside, zone: zone)
         }
@@ -178,7 +180,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 }
                 let label = CatSettings.shared.showKeyBadges ? InputEngine.layoutBadge(for: key, nativeCode: nativeCode) : nil
                 self.overlayWindow.catView.physics.triggerKeyDown(key, badgeLabel: label)
-                self.pluginHost?.onTypingBeat(isLeft: key.prefersLeftPaw, suppressPrivacy: false)
+                if !key.isModifierKey {
+                    self.pluginHost?.onTypingBeat(isLeft: key.prefersLeftPaw, suppressPrivacy: false)
+                }
                 KeySoundEngine.shared.keyDown(wide: KeySoundEngine.isWide(key))
                 self.wakeToActive()
             }
@@ -232,6 +236,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // Auto-check GitHub Releases for updates shortly after launch
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in
             self?.checkForUpdates(manual: false)
+        }
+
+        if !pendingOpenURLs.isEmpty {
+            let queued = pendingOpenURLs
+            pendingOpenURLs.removeAll()
+            DispatchQueue.main.async { [weak self] in
+                self?.importDroppedURLs(queued, fromDressingRoom: false)
+            }
         }
     }
 
@@ -358,6 +370,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func handleScreenOrSystemWake() {
         screensAsleep = false
+        lastPasswordFocusCheck = -.infinity
         lastFrameTime = CACurrentMediaTime()
         wakeToActive(immediateRedraw: true)
     }
@@ -732,7 +745,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let skin = CatSettings.shared.activeSkin
         if let host = pluginHost, host.hasActiveSessions {
             host.onPasswordFocusChanged(physics.passwordFieldFocused)
-            host.onCapsLockChanged(NSEvent.modifierFlags.contains(.capsLock))
+            if host.needsCapsLockSignal {
+                host.onCapsLockChanged(PluginHost.currentSystemCapsLockState())
+            }
             if skin.id != lastPluginSkinId {
                 host.onSkinSwapped(fromId: lastPluginSkinId, fromName: lastPluginSkinName, toId: skin.id, toName: skin.name)
                 lastPluginSkinId = skin.id
@@ -1565,20 +1580,114 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private static let websiteURLString = "https://kurocat.cc"
 
     func application(_ application: NSApplication, open urls: [URL]) {
-        for url in urls {
-            importDroppedFile(from: url)
+        guard !urls.isEmpty else { return }
+        if overlayWindow == nil {
+            pendingOpenURLs.append(contentsOf: urls)
+            return
         }
+        importDroppedURLs(urls, fromDressingRoom: false)
     }
 
-    private func importDroppedFile(from url: URL) {
-        let ext = url.pathExtension.lowercased()
-        if ext == "kuroplugin" {
-            importPlugin(from: url)
-        } else if KeyboardSkinSpec.looksLikeKeyboardJSON(url) {
-            importKeyboardSkin(from: url)
-        } else if ext == "kurocat" {
-            importSkin(from: url)
+    private func importSkinQuiet(from url: URL) -> DropItemResult {
+        var res = DropItemResult(kind: .skin, status: .failed, fileName: url.lastPathComponent)
+        do {
+            let id = try SkinLibrary.shared.importFile(url)
+            CatSettings.shared.overrideSkinIris = false
+            CatSettings.shared.customSkin = id
+            let skin = SkinLibrary.shared.skin(id: id)
+            let skinName = skin?.name ?? L("新皮肤", "new skin", "новый скин")
+            var message = L("已换上「\(skinName)」", "Now wearing “\(skinName)”", "Надет скин «\(skinName)»")
+            if let author = skin?.author, !author.isEmpty {
+                message += L("（作者：\(author)）", " (by \(author))", " (автор: \(author))")
+            }
+            if let sk = skin, SkinLibrary.shared.skins.filter({ $0.name == sk.name }).count > 1 {
+                message += L(" · 存在同名皮肤，已附加短编号区分", " · A skin with the same name exists, so a short ID was added", " · Скин с таким именем уже есть, добавлен короткий номер")
+            }
+            res.status = .succeeded
+            res.displayName = skinName
+            res.detail = message
+        } catch {
+            res.status = .failed
+            res.detail = error.localizedDescription
         }
+        return res
+    }
+
+    private func importKeyboardSkinQuiet(from url: URL) -> DropItemResult {
+        var res = DropItemResult(kind: .keyboard, status: .failed, fileName: url.lastPathComponent)
+        do {
+            let id = try KeyboardSkinLibrary.shared.importFile(url)
+            CatSettings.shared.customKeyboard = id
+            let kb = KeyboardSkinLibrary.shared.skin(id: id)
+            let kbName = kb?.name ?? L("新键盘", "new keyboard", "новая клавиатура")
+            var message = L("已换上键盘皮肤「\(kbName)」", "Now using keyboard skin “\(kbName)”", "Установлен скин клавиатуры «\(kbName)»")
+            if let author = kb?.author, !author.isEmpty {
+                message += L("（作者：\(author)）", " (by \(author))", " (автор: \(author))")
+            }
+            res.status = .succeeded
+            res.displayName = kbName
+            res.detail = message
+        } catch {
+            res.status = .failed
+            res.detail = error.localizedDescription
+        }
+        return res
+    }
+
+    private func importPluginQuiet(from url: URL) -> DropItemResult {
+        var res = DropItemResult(kind: .plugin, status: .failed, fileName: url.lastPathComponent)
+        switch PluginManager.shared.importFileEx(at: url, autoEnable: true) {
+        case .success(let outcome):
+            res.status = (outcome.action == .updated) ? .updated : .succeeded
+            res.displayName = outcome.spec.manifest.localizedName
+            res.previousVersion = outcome.previousVersion
+            res.newVersion = outcome.newVersion
+        case .failure(let err):
+            res.status = .failed
+            res.detail = err.message
+        }
+        return res
+    }
+
+    private func importDroppedURLs(_ urls: [URL], fromDressingRoom: Bool) {
+        guard !urls.isEmpty else { return }
+        let summary = KuroDropRouter.routeBatch(
+            urls: urls,
+            onSkin: { self.importSkinQuiet(from: $0) },
+            onKeyboard: { self.importKeyboardSkinQuiet(from: $0) },
+            onPlugin: { self.importPluginQuiet(from: $0) }
+        )
+
+        if summary.skinCount > 0 || summary.keyboardCount > 0 || summary.pluginInstalledCount > 0 || summary.pluginUpdatedCount > 0 {
+            wakeToActive(immediateRedraw: true)
+            dressingRoom?.refresh()
+            settingsWindow?.refresh()
+            skinManagerWindow?.refresh()
+            pluginManagerWindow?.refresh()
+        }
+
+        let fb = KuroDropRouter.formatBatchFeedback(summary)
+        guard fb.severity != .silent, !fb.message.isEmpty else { return }
+
+        let roomVisible = fromDressingRoom || (dressingRoom?.isVisible == true)
+        if fb.shouldShowModal {
+            if roomVisible, let room = dressingRoom {
+                room.setStatus(fb.message, kind: 2)
+                return
+            }
+            let alert = NSAlert()
+            alert.alertStyle = .warning
+            alert.messageText = fb.title
+            alert.informativeText = fb.message
+            alert.addButton(withTitle: L("知道了", "OK", "Понятно"))
+            runModalAlert(alert)
+            return
+        }
+
+        if roomVisible, let room = dressingRoom {
+            room.setStatus((summary.succeededCount > 0 ? "✓ " : "") + fb.message, kind: summary.succeededCount > 0 ? 1 : 0)
+        }
+        overlayWindow?.catView.showToast(text: fb.message)
     }
 
     // MARK: - Plugins (.kuroplugin v1)
@@ -1602,8 +1711,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             NSApp.activate(ignoringOtherApps: true)
             return panel.runModal() == .OK ? panel.urls : []
         }
-        for url in urls {
-            importPlugin(from: url)
+        if !urls.isEmpty {
+            importDroppedURLs(urls, fromDressingRoom: false)
         }
     }
 
@@ -1629,22 +1738,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         PluginManager.shared.openPluginMarket()
     }
 
-    private func importPlugin(from url: URL) {
-        switch PluginManager.shared.importFile(at: url, autoEnable: true) {
-        case .success(let spec):
-            let name = spec.manifest.localizedName
-            overlayWindow.catView.showToast(text: L("已启用插件「\(name)」", "Plugin enabled: \(name)", "Плагин включён: \(name)"))
-            wakeToActive(immediateRedraw: true)
-        case .failure(let err):
-            let alert = NSAlert()
-            alert.alertStyle = .warning
-            alert.messageText = L("导入插件失败", "Plugin Import Failed", "Ошибка импорта плагина")
-            alert.informativeText = err.message
-            alert.addButton(withTitle: L("好", "OK", "ОК"))
-            runModalAlert(alert)
-        }
-    }
-
     @objc private func openSkinWorkshop() {
         if let url = URL(string: Self.skinWorkshopURLString) {
             NSWorkspace.shared.open(url)
@@ -1666,7 +1759,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func showDressingRoom() {
         if dressingRoom == nil {
             let controller = DressingRoomWindowController()
-            controller.onImport = { [weak self] url in self?.importSkin(from: url) }
+            controller.onImport = { [weak self] url in self?.importDroppedURLs([url], fromDressingRoom: true) }
+            controller.onImportBatch = { [weak self] urls in self?.importDroppedURLs(urls, fromDressingRoom: true) }
             releaseOnClose(controller.window) { [weak self] in self?.dressingRoom = nil }
             dressingRoom = controller
         }

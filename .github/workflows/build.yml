@@ -143,6 +143,9 @@ jobs:
 
       - name: Test plugin format, library, and runtime (shared/Plugin*.hpp)
         run: c++ -std=c++17 -O2 -Wall -Wextra -I shared tests/plugin-format/plugin_test.cpp -o "$RUNNER_TEMP/plugin_test" && "$RUNNER_TEMP/plugin_test"
+
+      - name: Test unified asset drop router and plugin upgrades (shared/AssetDrop.hpp)
+        run: c++ -std=c++17 -O2 -Wall -Wextra -I shared tests/asset-drop/asset_drop_test.cpp -o "$RUNNER_TEMP/asset_drop_test" && "$RUNNER_TEMP/asset_drop_test"
       - name: Import stable signing certificate
         env:
           P12_BASE64: ${{ secrets.MACOS_SIGN_P12_BASE64 }}

@@ -33,6 +33,23 @@ struct InstalledPlugin {
     std::string sourceFileName; // actual filename on disk inside plugins dir
 };
 
+enum class PluginImportAction {
+    Failed = 0,
+    Installed = 1,
+    Updated = 2
+};
+
+struct PluginImportOutcome {
+    bool ok = false;
+    PluginImportAction action = PluginImportAction::Failed;
+    std::string pluginId;
+    std::string displayName;
+    std::string previousVersion;
+    std::string newVersion;
+    bool wasDisabled = false;
+    std::string error;
+};
+
 class PluginLibrary {
 public:
     std::vector<InstalledPlugin> plugins;
@@ -181,42 +198,135 @@ public:
         return saveState();
     }
 
-    bool importBytes(const std::string& bytes, std::string& idOut, std::string& error, bool autoEnable = true) {
+    bool importBytesEx(const std::string& bytes, PluginImportOutcome& out, bool autoEnable = true) {
+        out = PluginImportOutcome{};
         PluginSpec spec;
-        if (!PluginSpec::parse(bytes, spec, error)) return false;
+        if (!PluginSpec::parse(bytes, spec, out.error)) {
+            out.action = PluginImportAction::Failed;
+            return false;
+        }
         if (!ensureDirectory()) {
-            error = kuro_i18n::tr("无法创建插件文件夹", "Couldn't create the plugins folder", "Не удалось создать папку плагинов");
+            out.error = kuro_i18n::tr("无法创建插件文件夹", "Couldn't create the plugins folder", "Не удалось создать папку плагинов");
+            out.action = PluginImportAction::Failed;
             return false;
         }
-        std::string target = joinPath(directory(), spec.manifest.id + ".kuroplugin");
+
+        const std::string& id = spec.manifest.id;
+        const InstalledPlugin* existing = find(id);
+        const bool isUpdate = (existing != nullptr);
+        const std::string prevVersion = isUpdate ? existing->spec.manifest.version : std::string{};
+        const bool prevEnabled = isUpdate ? existing->enabled : false;
+        const std::string prevSourceFile = isUpdate ? existing->sourceFileName : std::string{};
+        ConfigMap prevConfig;
+        if (isUpdate) {
+            prevConfig = existing->config;
+        } else if (auto it = stateById_.find(id); it != stateById_.end()) {
+            prevConfig = it->second.config;
+        }
+
+        const std::string canonicalFile = id + ".kuroplugin";
+        const std::string target = joinPath(directory(), canonicalFile);
         if (!writeFileAtomic(target, bytes)) {
-            error = kuro_i18n::tr("保存插件失败（磁盘已满或没有权限？）", "Couldn't save the plugin (disk full or no permission?)", "Не удалось сохранить плагин (диск заполнен или нет прав?)");
+            out.error = kuro_i18n::tr("保存插件失败（磁盘已满或没有权限？）", "Couldn't save the plugin (disk full or no permission?)", "Не удалось сохранить плагин (диск заполнен или нет прав?)");
+            out.action = PluginImportAction::Failed;
             return false;
         }
-        idOut = spec.manifest.id;
-        auto& st = stateById_[idOut];
-        if (autoEnable) st.enabled = true;
-        st.config = PluginSpec::normalizeConfig(spec.manifest.settingsSchema, spec.manifest.defaultConfig, st.config);
+
+        // Remove stale custom-named duplicate if an older manually copied file had the same manifest.id.
+        if (isUpdate && !prevSourceFile.empty() && prevSourceFile != canonicalFile
+            && prevSourceFile.find('/') == std::string::npos
+            && prevSourceFile.find('\\') == std::string::npos
+            && prevSourceFile.find("..") == std::string::npos) {
+            std::string stalePath = joinPath(directory(), prevSourceFile);
+#ifdef _WIN32
+            DeleteFileW(toWide(stalePath).c_str());
+#else
+            unlink(stalePath.c_str());
+#endif
+        }
+
+        auto& st = stateById_[id];
+        if (autoEnable) {
+            st.enabled = true;
+        } else if (!isUpdate) {
+            st.enabled = false;
+        } else {
+            st.enabled = prevEnabled;
+        }
+        st.config = PluginSpec::normalizeConfig(spec.manifest.settingsSchema, spec.manifest.defaultConfig, prevConfig);
         saveState();
         reload();
+
+        out.ok = true;
+        out.action = isUpdate ? PluginImportAction::Updated : PluginImportAction::Installed;
+        out.pluginId = id;
+        out.displayName = spec.manifest.localizedName();
+        out.previousVersion = prevVersion;
+        out.newVersion = spec.manifest.version;
+        out.wasDisabled = isUpdate && !prevEnabled;
+        out.error.clear();
         return true;
     }
 
-    bool importFile(const std::string& pathUtf8, std::string& idOut, std::string& error, bool autoEnable = true) {
+    bool importBytes(const std::string& bytes, std::string& idOut, std::string& error, bool autoEnable = true) {
+        PluginImportOutcome out;
+        if (!importBytesEx(bytes, out, autoEnable)) {
+            error = out.error;
+            return false;
+        }
+        idOut = out.pluginId;
+        error.clear();
+        return true;
+    }
+
+    bool importFileEx(const std::string& pathUtf8, PluginImportOutcome& out, bool autoEnable = true) {
+        out = PluginImportOutcome{};
         std::string bytes;
 #ifdef _WIN32
-        if (!readFileWide(toWide(pathUtf8), bytes, error)) return false;
+        if (!readFileWide(toWide(pathUtf8), bytes, out.error)) {
+            out.action = PluginImportAction::Failed;
+            return false;
+        }
 #else
-        if (!readFilePosix(pathUtf8, bytes, error)) return false;
+        if (!readFilePosix(pathUtf8, bytes, out.error)) {
+            out.action = PluginImportAction::Failed;
+            return false;
+        }
 #endif
-        return importBytes(bytes, idOut, error, autoEnable);
+        return importBytesEx(bytes, out, autoEnable);
+    }
+
+    bool importFile(const std::string& pathUtf8, std::string& idOut, std::string& error, bool autoEnable = true) {
+        PluginImportOutcome out;
+        if (!importFileEx(pathUtf8, out, autoEnable)) {
+            error = out.error;
+            return false;
+        }
+        idOut = out.pluginId;
+        error.clear();
+        return true;
     }
 
 #ifdef _WIN32
-    bool importFileWide(const std::wstring& path, std::string& idOut, std::string& error, bool autoEnable = true) {
+    bool importFileWideEx(const std::wstring& path, PluginImportOutcome& out, bool autoEnable = true) {
+        out = PluginImportOutcome{};
         std::string bytes;
-        if (!readFileWide(path, bytes, error)) return false;
-        return importBytes(bytes, idOut, error, autoEnable);
+        if (!readFileWide(path, bytes, out.error)) {
+            out.action = PluginImportAction::Failed;
+            return false;
+        }
+        return importBytesEx(bytes, out, autoEnable);
+    }
+
+    bool importFileWide(const std::wstring& path, std::string& idOut, std::string& error, bool autoEnable = true) {
+        PluginImportOutcome out;
+        if (!importFileWideEx(path, out, autoEnable)) {
+            error = out.error;
+            return false;
+        }
+        idOut = out.pluginId;
+        error.clear();
+        return true;
     }
 #endif
 

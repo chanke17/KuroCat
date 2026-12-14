@@ -78,10 +78,12 @@ private struct RenderedPose {
     let toastProgress: CGFloat
     let showPermissionPill: Bool
     let permissionPillText: String
+    let dropHoverState: DropHoverState
 
     init(physics: CatPhysics, settings: CatSettings, skin: SkinSpec, size: CGSize,
          showPermissionPill: Bool, permissionPillText: String,
-         toastActive: Bool = false, toastProgress: CGFloat = 0) {
+         toastActive: Bool = false, toastProgress: CGFloat = 0,
+         dropHoverState: DropHoverState = DropHoverState()) {
         let coat = settings.coatTheme
         let tabletActive = physics.isTabletActive
         let kbTheme = settings.keyboardTheme
@@ -189,6 +191,7 @@ private struct RenderedPose {
         self.toastProgress = toastProgress
         self.showPermissionPill = showPermissionPill
         self.permissionPillText = showPermissionPill ? permissionPillText : ""
+        self.dropHoverState = dropHoverState
     }
 
     func foregroundDiffers(from previous: RenderedPose) -> Bool {
@@ -245,7 +248,8 @@ private struct RenderedPose {
             || abs(toastProgress - previous.toastProgress) > 0.004
             || showPermissionPill != previous.showPermissionPill
             || permissionPillText != previous.permissionPillText
-            || trackpadActive != previous.trackpadActive {
+            || trackpadActive != previous.trackpadActive
+            || dropHoverState != previous.dropHoverState {
             return true
         }
         let scale = max(appearance.foreground.size.width / CatPhysics.canvasSize.width,
@@ -270,6 +274,9 @@ final class CatCanvasView: NSView {
     var onUserInteraction: (() -> Void)?
     /// A `.kurocat` / `.kurokb` / `.kuroplugin` dropped onto the cat is imported right away.
     var onDropSkinFiles: (([URL]) -> Void)?
+    /// Decoupled drag-hover state exposed for the visual layer (only mutated during active OS drags).
+    private(set) var dropHoverState = DropHoverState()
+    var onDropHoverStateChanged: ((DropHoverState) -> Void)?
     var onPluginHover: ((Bool, String) -> Void)?
     var onLayoutDidChange: (() -> Void)?
     var hitTestInteractivePlugin: ((NSPoint) -> Bool)?
@@ -355,7 +362,8 @@ final class CatCanvasView: NSView {
         let pillText = status.permissionPillText
         let currentPose = RenderedPose(physics: physics, settings: settings, skin: skin, size: bounds.size,
                                        showPermissionPill: showPill, permissionPillText: pillText,
-                                       toastActive: toastActive, toastProgress: toastProgress)
+                                       toastActive: toastActive, toastProgress: toastProgress,
+                                       dropHoverState: dropHoverState)
 
         if physics.sleepiness >= 0.95,
            CatRenderer.canSplitLayers(physics: physics, skin: skin),
@@ -425,7 +433,8 @@ final class CatCanvasView: NSView {
         let current = RenderedPose(physics: physics, settings: settings, skin: settings.activeSkin, size: bounds.size,
                                    showPermissionPill: status.needsAttention,
                                    permissionPillText: status.permissionPillText,
-                                   toastActive: toastActive, toastProgress: toastProgress)
+                                   toastActive: toastActive, toastProgress: toastProgress,
+                                   dropHoverState: dropHoverState)
         return current.visiblyDiffers(from: previous)
     }
 
@@ -451,6 +460,12 @@ final class CatCanvasView: NSView {
     func updateHoverAndClickThrough() {
         guard let win = window else { return }
         if forceClickThroughForModal {
+            if lastHoverWasInside || lastHoverCanvasPt != nil {
+                lastHoverWasInside = false
+                lastHoverCanvasPt = nil
+                physics.updateTailHover(canvasPoint: nil)
+                onPluginHover?(false, "none")
+            }
             if !win.ignoresMouseEvents {
                 win.ignoresMouseEvents = true
             }
@@ -458,6 +473,12 @@ final class CatCanvasView: NSView {
             return
         }
         if isDraggingOrResizing {
+            if lastHoverWasInside || lastHoverCanvasPt != nil {
+                lastHoverWasInside = false
+                lastHoverCanvasPt = nil
+                physics.updateTailHover(canvasPoint: nil)
+                onPluginHover?(false, "none")
+            }
             if win.ignoresMouseEvents {
                 win.ignoresMouseEvents = false
             }
@@ -481,6 +502,11 @@ final class CatCanvasView: NSView {
         lastHoverWasInside = true
 
         if CatSettings.shared.isEditMode {
+            if lastHoverCanvasPt != nil {
+                lastHoverCanvasPt = nil
+                physics.updateTailHover(canvasPoint: nil)
+            }
+            onPluginHover?(false, "none")
             let editHit = CatRenderer.hitTestEditOverlay(point: pt)
             let shouldIgnore = (editHit < 0)
             if win.ignoresMouseEvents != shouldIgnore {
@@ -783,16 +809,46 @@ final class CatCanvasView: NSView {
         needsDisplay = true
     }
 
+    private func updateDropHoverState(_ newState: DropHoverState) {
+        guard dropHoverState != newState else { return }
+        dropHoverState = newState
+        onDropHoverStateChanged?(newState)
+        needsDisplay = true
+        if newState.active { onUserInteraction?() }
+    }
+
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
-        SkinDropView.fileURLs(from: sender, kurocatOnly: true).isEmpty ? [] : .copy
+        let optionHeld = NSEvent.modifierFlags.contains(.option)
+        if CatSettings.shared.fullClickThrough && !optionHeld {
+            updateDropHoverState(DropHoverState())
+            return []
+        }
+        let urls = SkinDropView.fileURLs(from: sender, kurocatOnly: false)
+        let hover = KuroDropRouter.buildHoverState(urls: urls)
+        updateDropHoverState(hover)
+        return hover.hasSupportedAsset ? .copy : []
     }
 
     override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
-        draggingEntered(sender)
+        let optionHeld = NSEvent.modifierFlags.contains(.option)
+        if CatSettings.shared.fullClickThrough && !optionHeld {
+            updateDropHoverState(DropHoverState())
+            return []
+        }
+        return dropHoverState.hasSupportedAsset ? .copy : draggingEntered(sender)
+    }
+
+    override func draggingExited(_ sender: NSDraggingInfo?) {
+        updateDropHoverState(DropHoverState())
+    }
+
+    override func draggingEnded(_ sender: NSDraggingInfo) {
+        updateDropHoverState(DropHoverState())
     }
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
-        let urls = SkinDropView.fileURLs(from: sender, kurocatOnly: true)
+        let urls = SkinDropView.fileURLs(from: sender, kurocatOnly: false)
+        updateDropHoverState(DropHoverState())
         guard !urls.isEmpty else { return false }
         // Import after the drag session ends so an error alert never blocks the drag source.
         DispatchQueue.main.async { [weak self] in self?.onDropSkinFiles?(urls) }
@@ -1091,10 +1147,7 @@ final class SkinDropView: NSView {
         let objects = info.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true])
         let urls = (objects as? [URL]) ?? []
         if !kurocatOnly { return urls }
-        return urls.filter { url in
-            let ext = url.pathExtension.lowercased()
-            return ext == "kurocat" || ext == "kurokb" || ext == "kuroplugin" || (ext == "json" && KeyboardSkinSpec.looksLikeKeyboardJSON(url))
-        }
+        return urls.filter { KuroDropRouter.sniffAssetKind(url: $0) != .unsupported }
     }
 
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
@@ -1178,6 +1231,7 @@ private final class PillButton: NSButton {
 /// 「换装间」: import `.kurocat` skins with drag & drop or a file picker.
 final class DressingRoomWindowController: NSWindowController {
     var onImport: ((URL) -> Void)?
+    var onImportBatch: (([URL]) -> Void)?
     private let preview = SkinPreviewView(frame: NSRect(x: 22, y: 22, width: 150, height: 134))
     private let nameLabel = NSTextField(labelWithString: "")
     private let authorLabel = NSTextField(labelWithString: "")
@@ -1221,7 +1275,14 @@ final class DressingRoomWindowController: NSWindowController {
         content.addSubview(hint)
 
         let drop = SkinDropView(frame: NSRect(x: 22, y: 172, width: 400, height: 150))
-        drop.onFiles = { [weak self] urls in urls.forEach { self?.onImport?($0) } }
+        drop.onFiles = { [weak self] urls in
+            guard let self else { return }
+            if let batch = self.onImportBatch {
+                batch(urls)
+            } else {
+                urls.forEach { self.onImport?($0) }
+            }
+        }
         drop.onClick = { [weak self] in self?.chooseFile() }
         content.addSubview(drop)
 

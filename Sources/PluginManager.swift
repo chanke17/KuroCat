@@ -13,6 +13,19 @@ struct InstalledPlugin {
     var id: String { spec.manifest.id }
 }
 
+enum PluginImportAction {
+    case installed
+    case updated
+}
+
+struct PluginImportOutcome {
+    let spec: PluginSpec
+    let action: PluginImportAction
+    let previousVersion: String
+    let newVersion: String
+    let wasDisabled: Bool
+}
+
 final class PluginManager {
     static let shared = PluginManager()
     static let marketURLString = "https://workshop.kurocat.cc/#plugins"
@@ -77,7 +90,16 @@ final class PluginManager {
     }
 
     @discardableResult
-    func importFile(at url: URL, autoEnable: Bool = true) -> Result<PluginSpec, PluginError> {
+    func importFileEx(at url: URL, autoEnable: Bool = true) -> Result<PluginImportOutcome, PluginError> {
+        if let attrs = try? FileManager.default.attributesOfItem(atPath: url.path),
+           let fileSize = attrs[.size] as? NSNumber,
+           fileSize.intValue > PluginSpec.maxBundleBytes {
+            return .failure(PluginError(message: L(
+                "插件文件超过 512 KB 上限",
+                "The plugin file exceeds the 512 KB limit",
+                "Файл плагина превышает лимит 512 КБ"
+            )))
+        }
         let data: Data
         do {
             data = try Data(contentsOf: url)
@@ -89,25 +111,58 @@ final class PluginManager {
         case .success(let parsed): spec = parsed
         case .failure(let err): return .failure(err)
         }
+
+        let existing = plugin(id: spec.manifest.id)
+        let isUpdate = (existing != nil)
+        let prevVersion = existing?.spec.manifest.version ?? ""
+        let prevEnabled = existing?.enabled ?? false
+        let prevConfig = existing?.config ?? stateById[spec.manifest.id]?.config ?? [:]
+        let prevSourceURL = existing?.sourceURL
+        let canonicalName = "\(spec.manifest.id).kuroplugin"
+        let target = Self.directory.appendingPathComponent(canonicalName)
+
         do {
             try FileManager.default.createDirectory(at: Self.directory, withIntermediateDirectories: true)
-            let target = Self.directory.appendingPathComponent("\(spec.manifest.id).kuroplugin")
             try data.write(to: target, options: .atomic)
         } catch {
             return .failure(PluginError(message: L("无法保存插件到插件目录", "Couldn't save plugin to the plugins folder", "Не удалось сохранить плагин в папку плагинов")))
         }
+
+        // Remove stale manually-copied duplicate with non-canonical filename after atomic write succeeds.
+        if let prevURL = prevSourceURL, prevURL.lastPathComponent != canonicalName {
+            try? FileManager.default.removeItem(at: prevURL)
+        }
+
         var entry = stateById[spec.manifest.id] ?? PersistedEntry(enabled: autoEnable, config: [:])
-        if autoEnable { entry.enabled = true }
+        if autoEnable {
+            entry.enabled = true
+        } else if isUpdate {
+            entry.enabled = prevEnabled
+        }
         entry.config = PluginSpec.normalizeConfig(
             schema: spec.manifest.settingsSchema,
             defaults: spec.manifest.defaultConfig,
-            patch: entry.config
+            patch: prevConfig
         )
         stateById[spec.manifest.id] = entry
         saveState()
         reload()
         onChange?()
-        return .success(spec)
+        return .success(PluginImportOutcome(
+            spec: spec,
+            action: isUpdate ? .updated : .installed,
+            previousVersion: prevVersion,
+            newVersion: spec.manifest.version,
+            wasDisabled: isUpdate && !prevEnabled
+        ))
+    }
+
+    @discardableResult
+    func importFile(at url: URL, autoEnable: Bool = true) -> Result<PluginSpec, PluginError> {
+        switch importFileEx(at: url, autoEnable: autoEnable) {
+        case .success(let outcome): return .success(outcome.spec)
+        case .failure(let err): return .failure(err)
+        }
     }
 
     @discardableResult

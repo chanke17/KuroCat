@@ -49,6 +49,11 @@ public:
     bool isPassword() const { return password_ && bus_ && !g_dbus_connection_is_closed(bus_); }
     bool suppressKeyVisuals() const { return (pending_ || password_) && bus_ && !g_dbus_connection_is_closed(bus_); }
 
+    /// Clears stale password focus when the OS active window changes to a non-AT-SPI app.
+    void clearOnWindowChange() {
+        if (password_ || pending_) clear();
+    }
+
 private:
     struct RoleRequest {
         PasswordFocus* monitor;
@@ -111,6 +116,9 @@ private:
             return;
         }
 
+        if (self.sender_ != sender || self.path_ != path) {
+            self.password_ = false;
+        }
         self.sender_ = sender;
         self.path_ = path;
         self.pending_ = true;

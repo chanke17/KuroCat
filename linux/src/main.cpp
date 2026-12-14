@@ -3,6 +3,7 @@
 #include <gdk/gdkx.h>
 #include <X11/Xatom.h>
 #include <X11/XKBlib.h>
+#include <X11/Xutil.h>
 #ifdef None
 #undef None
 #endif
@@ -12,6 +13,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <limits.h>
+#include <memory>
 #include <string>
 #include <thread>
 #include <atomic>
@@ -31,6 +33,7 @@
 #include "PasswordFocus.hpp"
 #include "../../shared/MusicPlayers.hpp"
 #include "../../shared/PluginRuntime.hpp"
+#include "../../shared/AssetDrop.hpp"
 #include "PluginOverlay.hpp"
 
 #include <sys/stat.h>
@@ -92,6 +95,13 @@ struct LinuxApp {
     kuro_plugin::PluginLibrary plugins;
     kuro_plugin::PluginRuntime pluginRuntime;
     double lastPluginAppCheck = 0.0;
+    bool pluginAppFocusDirty = true;
+    bool x11AppFocusFilterInstalled = false;
+    Atom x11NetActiveAtom = 0;
+    kuro_drop::DropHoverState dropHoverState;
+    GdkDragContext* activeDragCtx = nullptr;
+    bool dragHoverQueried = false;
+    bool dragPendingDrop = false;
     std::string lastPluginSkinId;
     std::string lastPluginSkinName;
     GtkWidget* dressingRoom = nullptr;   // 「换装间」 import window (nullptr when closed)
@@ -1252,15 +1262,6 @@ static KeyboardSkinSpec activeKeyboardSkin(const LinuxApp& app) {
     return KeyboardSkinSpec::builtInTheme((int)app.settings.keyboardTheme);
 }
 
-static bool hasSuffixCI(const std::string& s, const char* suffix) {
-    size_t slen = std::strlen(suffix);
-    if (s.size() < slen) return false;
-    for (size_t i = 0; i < slen; ++i) {
-        if (std::tolower((unsigned char)s[s.size() - slen + i]) != std::tolower((unsigned char)suffix[i])) return false;
-    }
-    return true;
-}
-
 static void showMessage(GtkMessageType type, const char* title, const std::string& detail) {
     GtkWindow* parent = g_app && g_app->dressingRoom ? GTK_WINDOW(g_app->dressingRoom) : nullptr;
     GtkWidget* dlg = gtk_message_dialog_new(parent, GTK_DIALOG_MODAL, type, GTK_BUTTONS_NONE, "%s", title);
@@ -1386,27 +1387,217 @@ static bool importKeyboardSkinFile(LinuxApp& app, const std::string& path) {
     return true;
 }
 
-static bool importPluginFile(LinuxApp& app, const std::string& path) {
-    std::string idOut, err;
-    if (!app.plugins.importFile(path, idOut, err, true)) {
-        showMessage(GTK_MESSAGE_ERROR,
-                    T("导入插件失败", "Plugin Import Failed", "Ошибка импорта плагина"), err);
-        return false;
+/// Non-blocking desktop notification via org.freedesktop.Notifications (zero extra deps; uses GIO).
+static void showDesktopNotification(const std::string& title, const std::string& body) {
+    if (body.empty()) return;
+    struct NotifyPayload {
+        std::string title;
+        std::string body;
+    };
+    auto* payload = new NotifyPayload{ title.empty() ? std::string("KuroCat") : title, body };
+    g_bus_get(G_BUS_TYPE_SESSION, nullptr, +[](GObject*, GAsyncResult* res, gpointer userData) {
+        std::unique_ptr<NotifyPayload> p(static_cast<NotifyPayload*>(userData));
+        GDBusConnection* bus = g_bus_get_finish(res, nullptr);
+        if (!bus) return;
+        GVariantBuilder hints;
+        g_variant_builder_init(&hints, G_VARIANT_TYPE("a{sv}"));
+        const char* actions[] = { nullptr };
+        GVariant* params = g_variant_new(
+            "(susss^as@a{sv}i)",
+            "KuroCat",
+            (guint32)0,
+            "kurocat",
+            p->title.c_str(),
+            p->body.c_str(),
+            actions,
+            g_variant_builder_end(&hints),
+            (gint32)3500
+        );
+        g_dbus_connection_call(
+            bus,
+            "org.freedesktop.Notifications",
+            "/org/freedesktop/Notifications",
+            "org.freedesktop.Notifications",
+            "Notify",
+            params,
+            G_VARIANT_TYPE("(u)"),
+            G_DBUS_CALL_FLAGS_NONE,
+            1500,
+            nullptr,
+            +[](GObject* src, GAsyncResult* callRes, gpointer) {
+                GVariant* reply = g_dbus_connection_call_finish(G_DBUS_CONNECTION(src), callRes, nullptr);
+                if (reply) g_variant_unref(reply);
+            },
+            nullptr
+        );
+        g_object_unref(bus);
+    }, payload);
+}
+
+/// Authoritative CapsLock query: uses XKB indicator state on X11 (zero stale state) and GDK keymap fallback.
+static bool querySystemCapsLockLinux() {
+    GdkDisplay* gdpy = gdk_display_get_default();
+    if (!gdpy) return false;
+    if (GDK_IS_X11_DISPLAY(gdpy)) {
+        if (Display* dpy = GDK_DISPLAY_XDISPLAY(gdpy)) {
+            unsigned int state = 0;
+            gdk_x11_display_error_trap_push(gdpy);
+            Status st = XkbGetIndicatorState(dpy, XkbUseCoreKbd, &state);
+            int err = gdk_x11_display_error_trap_pop(gdpy);
+            if (err == 0 && st == Success) {
+                return (state & 1u) != 0;
+            }
+        }
     }
+    if (GdkKeymap* km = gdk_keymap_get_for_display(gdpy)) {
+        return gdk_keymap_get_caps_lock_state(km) != FALSE;
+    }
+    return false;
+}
+
+static GdkFilterReturn onRootActiveWindowXEvent(GdkXEvent* gxevent, GdkEvent*, gpointer) {
+    if (!g_app || !gxevent) return GDK_FILTER_CONTINUE;
+    XEvent* xev = static_cast<XEvent*>(gxevent);
+    if (xev->type == PropertyNotify && g_app->x11NetActiveAtom != 0 &&
+        xev->xproperty.atom == g_app->x11NetActiveAtom) {
+        g_app->pluginAppFocusDirty = true;
+        g_app->passwordFocus.clearOnWindowChange();
+    }
+    return GDK_FILTER_CONTINUE;
+}
+
+static void updateX11AppFocusHook(LinuxApp& app) {
+    const bool wantHook = app.pluginRuntime.needsAppFocusSignal();
+    GdkDisplay* gdpy = gdk_display_get_default();
+    if (!gdpy || !GDK_IS_X11_DISPLAY(gdpy)) return;
+    GdkScreen* screen = gdk_display_get_default_screen(gdpy);
+    GdkWindow* rootGdk = screen ? gdk_screen_get_root_window(screen) : nullptr;
+    if (!rootGdk) return;
+
+    if (wantHook && !app.x11AppFocusFilterInstalled) {
+        Display* dpy = GDK_DISPLAY_XDISPLAY(gdpy);
+        if (!dpy) return;
+        app.x11NetActiveAtom = XInternAtom(dpy, "_NET_ACTIVE_WINDOW", True);
+        if (app.x11NetActiveAtom == 0) return;
+        gdk_x11_display_error_trap_push(gdpy);
+        XWindowAttributes attrs{};
+        if (XGetWindowAttributes(dpy, DefaultRootWindow(dpy), &attrs)) {
+            XSelectInput(dpy, DefaultRootWindow(dpy), attrs.your_event_mask | PropertyChangeMask);
+        } else {
+            XSelectInput(dpy, DefaultRootWindow(dpy), PropertyChangeMask);
+        }
+        gdk_x11_display_error_trap_pop_ignored(gdpy);
+        gdk_window_add_filter(rootGdk, onRootActiveWindowXEvent, nullptr);
+        app.x11AppFocusFilterInstalled = true;
+    } else if (!wantHook && app.x11AppFocusFilterInstalled) {
+        gdk_window_remove_filter(rootGdk, onRootActiveWindowXEvent, nullptr);
+        app.x11AppFocusFilterInstalled = false;
+    }
+}
+
+static void syncPluginRuntimeAndSignals(LinuxApp& app) {
     app.pluginRuntime.syncWithLibrary(app.plugins);
-    updateInputShape(app);
-    if (app.drawArea) gtk_widget_queue_draw(app.drawArea);
-    if (!kuro_plugin::PluginRuntime::isNativelySupported(idOut)) {
-        const auto* inst = app.plugins.find(idOut);
-        std::string pname = inst ? inst->spec.manifest.localizedName(app.settings.language) : idOut;
-        showMessage(GTK_MESSAGE_INFO,
-                    T("KuroCat 插件", "KuroCat Plugins", "Плагины KuroCat"),
-                    pname + "\n\n" + T(
-                        "已保存至本地插件库。Linux 端原生加速官方插件；自定义 HTML 浮层目前在 macOS 上完整运行。",
-                        "Saved to your local plugins folder. Linux natively runs official plugins; custom HTML overlays currently run on macOS.",
-                        "Сохранено в локальной папке плагинов. Linux нативно запускает официальные плагины; пользовательские HTML-оверлеи сейчас доступны на macOS."));
+    updateX11AppFocusHook(app);
+    if (app.pluginRuntime.needsCapsSignal()) {
+        app.pluginRuntime.onCapsLock(querySystemCapsLockLinux());
     }
-    return true;
+    if (app.pluginRuntime.needsAppFocusSignal()) {
+        app.pluginAppFocusDirty = true;
+    } else {
+        app.pluginAppFocusDirty = false;
+    }
+}
+
+static void importSkinQuiet(LinuxApp& app, const std::string& path, kuro_drop::DropItemResult& res) {
+    std::string id, error;
+    if (!app.skins.importFile(path, id, error)) {
+        res.status = kuro_drop::DropItemStatus::Failed;
+        res.detail = error;
+        return;
+    }
+    selectCustomSkin(app, id);
+    const SkinSpec* s = app.skins.find(id);
+    const std::string skinName = s ? s->name : std::string(T("新皮肤", "new skin", "новый скин"));
+    std::string msg = TS("✓ 已换上「" + skinName + "」", "✓ Now wearing \"" + skinName + "\"", "✓ Надет скин «" + skinName + "»");
+    if (s && !s->author.empty()) {
+        msg += TS("（作者：" + s->author + "）", " (by " + s->author + ")", " (автор: " + s->author + ")");
+    }
+    res.status = kuro_drop::DropItemStatus::Succeeded;
+    res.displayName = skinName;
+    res.detail = msg;
+}
+
+static void importKeyboardQuiet(LinuxApp& app, const std::string& path, kuro_drop::DropItemResult& res) {
+    std::string id, error;
+    if (!app.kbLibrary.importFile(path, id, error)) {
+        res.status = kuro_drop::DropItemStatus::Failed;
+        res.detail = error;
+        return;
+    }
+    selectCustomKeyboard(app, id);
+    const KeyboardSkinSpec* kb = app.kbLibrary.find(id);
+    const std::string kbName = kb ? kb->name : std::string(T("新键盘", "new keyboard", "новая клавиатура"));
+    std::string msg = TS("✓ 已换上键盘皮肤「" + kbName + "」", "✓ Now using keyboard skin \"" + kbName + "\"", "✓ Установлен скин клавиатуры «" + kbName + "»");
+    if (kb && !kb->author.empty()) {
+        msg += TS("（作者：" + kb->author + "）", " (by " + kb->author + ")", " (автор: " + kb->author + ")");
+    }
+    res.status = kuro_drop::DropItemStatus::Succeeded;
+    res.displayName = kbName;
+    res.detail = msg;
+}
+
+static void importPluginQuiet(LinuxApp& app, const std::string& path, kuro_drop::DropItemResult& res) {
+    kuro_plugin::PluginImportOutcome outcome;
+    if (!app.plugins.importFileEx(path, outcome, true)) {
+        res.status = kuro_drop::DropItemStatus::Failed;
+        res.detail = outcome.error;
+        return;
+    }
+    syncPluginRuntimeAndSignals(app);
+    updateInputShape(app);
+    res.status = (outcome.action == kuro_plugin::PluginImportAction::Updated)
+        ? kuro_drop::DropItemStatus::Updated
+        : kuro_drop::DropItemStatus::Succeeded;
+    const auto* inst = app.plugins.find(outcome.pluginId);
+    res.displayName = inst ? inst->spec.manifest.localizedName(app.settings.language) : outcome.displayName;
+    res.previousVersion = outcome.previousVersion;
+    res.newVersion = outcome.newVersion;
+    res.thirdPartyHtmlNote = !kuro_plugin::PluginRuntime::isNativelySupported(outcome.pluginId);
+}
+
+static void importDroppedPaths(LinuxApp& app, const std::vector<std::string>& paths, bool fromDressingRoom) {
+    if (paths.empty()) return;
+    const int lang = app.settings.language;
+    auto summary = kuro_drop::routeBatchUtf8(
+        paths,
+        [&](const std::string& p, kuro_drop::DropItemResult& r) { importSkinQuiet(app, p, r); },
+        [&](const std::string& p, kuro_drop::DropItemResult& r) { importKeyboardQuiet(app, p, r); },
+        [&](const std::string& p, kuro_drop::DropItemResult& r) { importPluginQuiet(app, p, r); },
+        lang
+    );
+
+    if (summary.succeededCount > 0) {
+        if (app.drawArea) gtk_widget_queue_draw(app.drawArea);
+        refreshDressingRoom(app);
+    }
+
+    auto fb = kuro_drop::formatBatchFeedback(summary, lang);
+    if (fb.severity == kuro_drop::FeedbackSeverity::Silent || fb.message.empty()) return;
+
+    bool roomOpen = fromDressingRoom || (app.dressingRoom != nullptr);
+    if (fb.shouldShowModal) {
+        if (roomOpen && app.dressingRoom) {
+            setDressingStatus(app, fb.message, 2);
+            return;
+        }
+        showMessage(GTK_MESSAGE_ERROR, fb.title.c_str(), fb.message);
+        return;
+    }
+    if (roomOpen && app.dressingRoom) {
+        setDressingStatus(app, fb.message, summary.succeededCount > 0 ? 1 : 0);
+    } else {
+        showDesktopNotification(fb.title, fb.message);
+    }
 }
 
 static void choosePluginFile() {
@@ -1416,18 +1607,27 @@ static void choosePluginFile() {
         GTK_FILE_CHOOSER_ACTION_OPEN,
         T("取消", "Cancel", "Отмена"), GTK_RESPONSE_CANCEL,
         T("导入", "Import", "Импорт"), GTK_RESPONSE_ACCEPT, nullptr);
+    gtk_file_chooser_set_select_multiple(GTK_FILE_CHOOSER(chooser), TRUE);
     GtkFileFilter* filter = gtk_file_filter_new();
-    gtk_file_filter_set_name(filter, T("KuroCat 插件 (*.kuroplugin)", "KuroCat Plugin (*.kuroplugin)", "Плагин KuroCat (*.kuroplugin)"));
+    gtk_file_filter_set_name(filter, T("KuroCat 插件 (*.kuroplugin, *.json)", "KuroCat Plugin (*.kuroplugin, *.json)", "Плагин KuroCat (*.kuroplugin, *.json)"));
     gtk_file_filter_add_pattern(filter, "*.kuroplugin");
+    gtk_file_filter_add_pattern(filter, "*.json");
     gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(chooser), filter);
+    std::vector<std::string> selected;
     if (gtk_dialog_run(GTK_DIALOG(chooser)) == GTK_RESPONSE_ACCEPT) {
-        gchar* filename = gtk_file_chooser_get_filename(GTK_FILE_CHOOSER(chooser));
-        if (filename && g_app) {
-            importPluginFile(*g_app, filename);
-            g_free(filename);
+        GSList* list = gtk_file_chooser_get_filenames(GTK_FILE_CHOOSER(chooser));
+        for (GSList* it = list; it != nullptr; it = it->next) {
+            if (it->data) {
+                selected.emplace_back(static_cast<char*>(it->data));
+                g_free(it->data);
+            }
         }
+        g_slist_free(list);
     }
     gtk_widget_destroy(chooser);
+    if (!selected.empty() && g_app) {
+        importDroppedPaths(*g_app, selected, false);
+    }
 }
 
 static std::string queryActiveAppNameLinux() {
@@ -1437,7 +1637,7 @@ static std::string queryActiveAppNameLinux() {
     if (!dpy) return {};
     Atom activeAtom = XInternAtom(dpy, "_NET_ACTIVE_WINDOW", True);
     Atom pidAtom = XInternAtom(dpy, "_NET_WM_PID", True);
-    if (activeAtom == 0 || pidAtom == 0) return {};
+    if (activeAtom == 0) return {};
 
     gdk_x11_display_error_trap_push(gdpy);
     Atom actualType = 0;
@@ -1450,70 +1650,169 @@ static std::string queryActiveAppNameLinux() {
         activeWin = *(Window*)prop;
     }
     if (prop) { XFree(prop); prop = nullptr; }
+
     unsigned long pid = 0;
+    std::string classFallback;
     if (activeWin != 0) {
-        if (XGetWindowProperty(dpy, activeWin, pidAtom, 0, 1, False, XA_CARDINAL,
+        if (pidAtom != 0 &&
+            XGetWindowProperty(dpy, activeWin, pidAtom, 0, 1, False, XA_CARDINAL,
                                &actualType, &actualFormat, &nItems, &bytesAfter, &prop) == Success && prop && actualFormat == 32 && nItems >= 1) {
             pid = *(unsigned long*)prop;
         }
         if (prop) { XFree(prop); prop = nullptr; }
+        // Privacy red line: only inspect WM_CLASS res_class (application ID, never window title).
+        XClassHint ch{};
+        if (XGetClassHint(dpy, activeWin, &ch)) {
+            if (ch.res_class && ch.res_class[0]) classFallback = ch.res_class;
+            else if (ch.res_name && ch.res_name[0]) classFallback = ch.res_name;
+            if (ch.res_name) XFree(ch.res_name);
+            if (ch.res_class) XFree(ch.res_class);
+        }
     }
-    if (gdk_x11_display_error_trap_pop(gdpy) != 0 || pid == 0 || (pid_t)pid == getpid()) return {};
+    if (gdk_x11_display_error_trap_pop(gdpy) != 0) return {};
+    if (pid != 0 && (pid_t)pid == getpid()) return {};
+    if (g_app && g_app->window) {
+        if (GdkWindow* gw = gtk_widget_get_window(g_app->window)) {
+            if (GDK_IS_X11_WINDOW(gw) && activeWin == gdk_x11_window_get_xid(gw)) return {};
+        }
+    }
 
-    std::ifstream f("/proc/" + std::to_string(pid) + "/comm");
-    std::string name;
-    if (std::getline(f, name)) {
-        while (!name.empty() && (name.back() == '\n' || name.back() == '\r')) name.pop_back();
+    if (pid != 0) {
+        std::ifstream f("/proc/" + std::to_string(pid) + "/comm");
+        std::string name;
+        if (std::getline(f, name)) {
+            while (!name.empty() && (name.back() == '\n' || name.back() == '\r')) name.pop_back();
+            if (!name.empty()) return name;
+        }
     }
-    return name;
-}
-
-static bool importDroppedFile(LinuxApp& app, const std::string& path, bool strictExt = false) {
-    if (hasSuffixCI(path, ".kuroplugin")) {
-        return importPluginFile(app, path);
-    }
-    if (KeyboardSkinLibrary::looksLikeKeyboardFile(path)) {
-        return importKeyboardSkinFile(app, path);
-    }
-    if (hasSuffixCI(path, ".kurocat") || !strictExt) {
-        return importSkinFile(app, path);
-    }
-    return false;
+    return classFallback;
 }
 
 struct DropBatch {
-    gchar** uris = nullptr;
-    bool strictExt = false;
+    std::vector<std::string> paths;
+    bool fromDressingRoom = false;
 };
 
-static void onDragDataReceived(GtkWidget*, GdkDragContext*, gint, gint,
-                               GtkSelectionData* data, guint, guint, gpointer userData) {
+static std::vector<std::string> extractPathsFromSelection(GtkSelectionData* data) {
+    std::vector<std::string> paths;
     gchar** uris = gtk_selection_data_get_uris(data);
-    if (!uris) return;
-    auto* batch = new DropBatch{ uris, userData != nullptr };
+    if (!uris) return paths;
+    for (int i = 0; uris[i] && i < 64; ++i) {
+        gchar* file = g_filename_from_uri(uris[i], nullptr, nullptr);
+        if (file) {
+            paths.emplace_back(file);
+            g_free(file);
+        }
+    }
+    g_strfreev(uris);
+    return paths;
+}
+
+static void setCatDropHoverState(LinuxApp& app, const kuro_drop::DropHoverState& st) {
+    if (app.dropHoverState == st) return;
+    app.dropHoverState = st;
+    if (app.drawArea) gtk_widget_queue_draw(app.drawArea);
+}
+
+static gboolean onCatDragMotion(GtkWidget* widget, GdkDragContext* ctx, gint, gint, guint time, gpointer) {
+    if (!g_app) return FALSE;
+    if (ctx != g_app->activeDragCtx) {
+        g_app->activeDragCtx = ctx;
+        g_app->dragHoverQueried = false;
+        g_app->dragPendingDrop = false;
+        kuro_drop::DropHoverState initial;
+        initial.active = true;
+        initial.assetKind = kuro_drop::AssetKind::Unsupported;
+        initial.fileCount = 0;
+        initial.hasSupportedAsset = true;
+        setCatDropHoverState(*g_app, initial);
+    }
+    if (!g_app->dragHoverQueried) {
+        g_app->dragHoverQueried = true;
+        GdkAtom target = gtk_drag_dest_find_target(widget, ctx, nullptr);
+        if (target != GDK_NONE) {
+            gtk_drag_get_data(widget, ctx, target, time);
+        }
+    }
+    gdk_drag_status(ctx, g_app->dropHoverState.hasSupportedAsset ? GDK_ACTION_COPY : (GdkDragAction)0, time);
+    return TRUE;
+}
+
+static void onCatDragLeave(GtkWidget*, GdkDragContext*, guint, gpointer) {
+    if (!g_app || g_app->dragPendingDrop) return;
+    g_app->activeDragCtx = nullptr;
+    g_app->dragHoverQueried = false;
+    setCatDropHoverState(*g_app, kuro_drop::DropHoverState{});
+}
+
+static gboolean onCatDragDrop(GtkWidget* widget, GdkDragContext* ctx, gint, gint, guint time, gpointer) {
+    if (!g_app) return FALSE;
+    GdkAtom target = gtk_drag_dest_find_target(widget, ctx, nullptr);
+    if (target == GDK_NONE) {
+        g_app->activeDragCtx = nullptr;
+        g_app->dragHoverQueried = false;
+        setCatDropHoverState(*g_app, kuro_drop::DropHoverState{});
+        return FALSE;
+    }
+    g_app->dragPendingDrop = true;
+    gtk_drag_get_data(widget, ctx, target, time);
+    return TRUE;
+}
+
+static void onCatDragDataReceived(GtkWidget*, GdkDragContext* ctx, gint, gint,
+                                  GtkSelectionData* data, guint, guint time, gpointer) {
+    if (!g_app) return;
+    auto paths = extractPathsFromSelection(data);
+    if (!g_app->dragPendingDrop) {
+        // Hover sniff response during drag-motion: populate DropHoverState without finishing the drag.
+        if (ctx == g_app->activeDragCtx && !paths.empty()) {
+            setCatDropHoverState(*g_app, kuro_drop::buildHoverState(paths));
+        }
+        return;
+    }
+    g_app->dragPendingDrop = false;
+    g_app->activeDragCtx = nullptr;
+    g_app->dragHoverQueried = false;
+    setCatDropHoverState(*g_app, kuro_drop::DropHoverState{});
+    gtk_drag_finish(ctx, !paths.empty(), FALSE, time);
+    if (paths.empty()) return;
+
+    auto* batch = new DropBatch{ std::move(paths), false };
     g_idle_add(+[](gpointer p) -> gboolean {
         auto* b = static_cast<DropBatch*>(p);
-        for (int i = 0; b->uris[i] && g_app; ++i) {
-            gchar* file = g_filename_from_uri(b->uris[i], nullptr, nullptr);
-            if (file) {
-                importDroppedFile(*g_app, file, b->strictExt);
-                g_free(file);
-            }
-        }
-        g_strfreev(b->uris);
+        if (g_app) importDroppedPaths(*g_app, b->paths, b->fromDressingRoom);
         delete b;
         return G_SOURCE_REMOVE;
     }, batch);
 }
 
-// GTK finishes the drop itself (GTK_DEST_DEFAULT_ALL); the import (which may show a modal error
-// dialog) runs from an idle callback so the drag source is never left waiting.
-static void enableSkinDrop(GtkWidget* widget, bool gtkHighlight = true, bool strictExt = false) {
+static void onDressingDragDataReceived(GtkWidget*, GdkDragContext*, gint, gint,
+                                       GtkSelectionData* data, guint, guint, gpointer) {
+    auto paths = extractPathsFromSelection(data);
+    if (paths.empty()) return;
+    auto* batch = new DropBatch{ std::move(paths), true };
+    g_idle_add(+[](gpointer p) -> gboolean {
+        auto* b = static_cast<DropBatch*>(p);
+        if (g_app) importDroppedPaths(*g_app, b->paths, b->fromDressingRoom);
+        delete b;
+        return G_SOURCE_REMOVE;
+    }, batch);
+}
+
+static void enableCatWindowDrop(GtkWidget* widget) {
+    gtk_drag_dest_set(widget, (GtkDestDefaults)0, nullptr, 0, GDK_ACTION_COPY);
+    gtk_drag_dest_add_uri_targets(widget);
+    g_signal_connect(widget, "drag-motion", G_CALLBACK(onCatDragMotion), nullptr);
+    g_signal_connect(widget, "drag-leave", G_CALLBACK(onCatDragLeave), nullptr);
+    g_signal_connect(widget, "drag-drop", G_CALLBACK(onCatDragDrop), nullptr);
+    g_signal_connect(widget, "drag-data-received", G_CALLBACK(onCatDragDataReceived), nullptr);
+}
+
+static void enableSkinDrop(GtkWidget* widget, bool gtkHighlight = true, bool /*strictExt*/ = false) {
     gtk_drag_dest_set(widget, gtkHighlight ? GTK_DEST_DEFAULT_ALL : (GtkDestDefaults)(GTK_DEST_DEFAULT_MOTION | GTK_DEST_DEFAULT_DROP),
                       nullptr, 0, GDK_ACTION_COPY);
     gtk_drag_dest_add_uri_targets(widget);
-    g_signal_connect(widget, "drag-data-received", G_CALLBACK(onDragDataReceived),
-                     (gpointer)(intptr_t)(strictExt ? 1 : 0));
+    g_signal_connect(widget, "drag-data-received", G_CALLBACK(onDressingDragDataReceived), nullptr);
 }
 
 static void chooseKeyboardSkinFile() {
@@ -3133,7 +3432,7 @@ static void showPopupMenu(LinuxApp& app, GdkEventButton* evt) {
                 const char* pid = (const char*)g_object_get_data(G_OBJECT(item), "plugin-id");
                 if (pid && g_app) {
                     g_app->plugins.setEnabled(pid, gtk_check_menu_item_get_active(item));
-                    g_app->pluginRuntime.syncWithLibrary(g_app->plugins);
+                    syncPluginRuntimeAndSignals(*g_app);
                     updateInputShape(*g_app);
                     if (g_app->drawArea) gtk_widget_queue_draw(g_app->drawArea);
                 }
@@ -3150,7 +3449,7 @@ static void showPopupMenu(LinuxApp& app, GdkEventButton* evt) {
                     const char* pid = (const char*)g_object_get_data(G_OBJECT(item), "plugin-id");
                     if (pid && g_app) {
                         g_app->plugins.remove(pid);
-                        g_app->pluginRuntime.syncWithLibrary(g_app->plugins);
+                        syncPluginRuntimeAndSignals(*g_app);
                         updateInputShape(*g_app);
                         if (g_app->drawArea) gtk_widget_queue_draw(g_app->drawArea);
                     }
@@ -3534,7 +3833,9 @@ static guint desiredFrameIntervalMs(const LinuxApp& app) {
         || app.physics.dizzyIntensity.value > 0.02f
         || app.physics.angerIntensity.value > 0.02f
         || app.physics.petHeadIntensity > 0.02f || app.physics.petBodyIntensity > 0.02f
-        || app.physics.isSkinSwapping();
+        || app.physics.isSkinSwapping()
+        || app.pluginRuntime.hasActiveAnimation()
+        || app.dropHoverState.active;
     if (busy) return 33;
     // Headphone nod/sway is continuous motion: keep it at 30fps instead of the 20fps idle rate (#52).
     if (app.physics.musicIntensity > 0.01f || app.physics.isMusicPlaying) return 33;
@@ -3875,7 +4176,7 @@ static gboolean onFrameTick(gpointer) {
     const int winW = g_app->winW * cursorScale, winH = g_app->winH * cursorScale;
 
     // Petting detection using global cursor position (works in Smart AND Full Click-Through modes!)
-    if (!obsHidden && g_app->input.hasExactCursorPosition() &&
+    if (!obsHidden && !g_app->settings.isEditMode && g_app->input.hasExactCursorPosition() &&
         !g_app->isDragging && !g_app->isRotating && g_app->activeResizeCorner < 0 && winW > 0 && winH > 0) {
         Pt cur = g_app->input.lastCursorPos;
         if (cur.x >= winX && cur.x <= winX + winW && cur.y >= winY && cur.y <= winY + winH) {
@@ -3915,7 +4216,7 @@ static gboolean onFrameTick(gpointer) {
             g_app->physics.updateTailHover(nullptr);
             if (g_app->pluginRuntime.hasActivePlugins()) g_app->pluginRuntime.onHover(now, false, false);
         }
-    } else if (obsHidden || !g_app->input.hasExactCursorPosition()) {
+    } else {
         g_app->physics.updateTailHover(nullptr);
         g_app->hasLastHover = false;
         if (g_app->pluginRuntime.hasActivePlugins()) g_app->pluginRuntime.onHover(now, false, false);
@@ -3928,12 +4229,8 @@ static gboolean onFrameTick(gpointer) {
     g_app->physics.setPasswordFieldFocused(g_app->passwordFocus.isPassword());
     if (g_app->pluginRuntime.hasActivePlugins()) {
         g_app->pluginRuntime.onPasswordFocus(g_app->physics.passwordFieldFocused);
-        if (g_app->pluginRuntime.needsCapsPolling()) {
-            if (GdkDisplay* gdpy = gdk_display_get_default()) {
-                if (GdkKeymap* km = gdk_keymap_get_for_display(gdpy)) {
-                    g_app->pluginRuntime.onCapsLock(gdk_keymap_get_caps_lock_state(km) != FALSE);
-                }
-            }
+        if (g_app->pluginRuntime.needsCapsSignal()) {
+            g_app->pluginRuntime.onCapsLock(querySystemCapsLockLinux());
         }
         if (curSkin.id != g_app->lastPluginSkinId) {
             if (!g_app->lastPluginSkinId.empty()) {
@@ -3942,10 +4239,14 @@ static gboolean onFrameTick(gpointer) {
             g_app->lastPluginSkinId = curSkin.id;
             g_app->lastPluginSkinName = curSkin.name;
         }
-        if (g_app->pluginRuntime.needsAppFocusPolling() && now - g_app->lastPluginAppCheck >= 0.45) {
-            g_app->lastPluginAppCheck = now;
-            std::string appName = queryActiveAppNameLinux();
-            if (!appName.empty()) g_app->pluginRuntime.onAppFocus(now, appName);
+        if (g_app->pluginRuntime.needsAppFocusSignal()) {
+            const bool fallbackDue = !g_app->x11AppFocusFilterInstalled && (now - g_app->lastPluginAppCheck >= 2.5);
+            if ((g_app->pluginAppFocusDirty && (now - g_app->lastPluginAppCheck >= 0.08)) || fallbackDue) {
+                g_app->pluginAppFocusDirty = false;
+                g_app->lastPluginAppCheck = now;
+                std::string appName = queryActiveAppNameLinux();
+                if (!appName.empty()) g_app->pluginRuntime.onAppFocus(now, appName);
+            }
         }
         bool hadPomo = g_app->pluginRuntime.overlay().showPomodoro;
         g_app->pluginRuntime.tick(now, dt);
@@ -4006,6 +4307,7 @@ static gboolean onFrameTick(gpointer) {
         float pluginOpacity = 1.0f, pluginCover = 0.0f;
         int pluginMood = 0;
         uint64_t pluginOverlaySig = 0;
+        kuro_drop::DropHoverState dropHoverState;
     };
     static RenderedPoseSnapshot s_lastDrawn;
 
@@ -4059,7 +4361,8 @@ static gboolean onFrameTick(gpointer) {
         || !nearEq(s_lastDrawn.pluginOpacity, ph.pluginOpacity)
         || !nearEq(s_lastDrawn.pluginCover, ph.pluginFrontPawCoverProgress)
         || s_lastDrawn.pluginMood != ph.pluginMood
-        || s_lastDrawn.pluginOverlaySig != curPluginOverlaySig;
+        || s_lastDrawn.pluginOverlaySig != curPluginOverlaySig
+        || s_lastDrawn.dropHoverState != g_app->dropHoverState;
 
     if (dirty) {
         s_lastDrawn.valid = true;
@@ -4067,6 +4370,7 @@ static gboolean onFrameTick(gpointer) {
         s_lastDrawn.pluginCover = ph.pluginFrontPawCoverProgress;
         s_lastDrawn.pluginMood = ph.pluginMood;
         s_lastDrawn.pluginOverlaySig = curPluginOverlaySig;
+        s_lastDrawn.dropHoverState = g_app->dropHoverState;
         s_lastDrawn.winW = winW; s_lastDrawn.winH = winH;
         s_lastDrawn.skinId = curSkin.id; s_lastDrawn.kbSkinId = kbId;
         s_lastDrawn.skinSwapping = ph.isSkinSwapping();
@@ -4200,13 +4504,17 @@ int main(int argc, char** argv) {
     app.skins.reload();
     app.kbLibrary.reload();
     app.plugins.reload();
-    app.pluginRuntime.syncWithLibrary(app.plugins);
+    syncPluginRuntimeAndSignals(app);
+    std::vector<std::string> cliImportFiles;
     for (int i = 1; i < argc; ++i) {
         if (!argv[i] || argv[i][0] == '-') continue;
         std::string arg = argv[i];
-        if (hasSuffixCI(arg, ".kuroplugin") || KeyboardSkinLibrary::looksLikeKeyboardFile(arg) || hasSuffixCI(arg, ".kurocat")) {
-            importDroppedFile(app, arg, true);
+        if (kuro_drop::sniffAssetKindFile(arg) != kuro_drop::AssetKind::Unsupported) {
+            cliImportFiles.push_back(std::move(arg));
         }
+    }
+    if (!cliImportFiles.empty()) {
+        importDroppedPaths(app, cliImportFiles, false);
     }
     if (isAutoStartEnabled()) {
         // Keep Exec path updated if user moved portable kurocat binary
@@ -4227,7 +4535,12 @@ int main(int argc, char** argv) {
         auto label = app.settings.showKeyBadges ? layoutKeyBadge(k, keycode) : std::string{};
         app.physics.triggerKeyDown(k, app.settings, activeSkin(app).typingStyle, &app.input, label);
         if (app.pluginRuntime.hasActivePlugins()) {
-            app.pluginRuntime.onTypingBeat(nowSeconds(), prefersViewerLeftPaw(k), false);
+            if (!isModifierKey(k)) {
+                app.pluginRuntime.onTypingBeat(nowSeconds(), prefersViewerLeftPaw(k), false);
+            }
+            if (k == PhysicalKey::CapsLock && app.pluginRuntime.needsCapsSignal()) {
+                app.pluginRuntime.onCapsLock(querySystemCapsLockLinux());
+            }
         }
         app.keySound.keyDown(isWideKeySound(k));
     };
@@ -4281,7 +4594,7 @@ int main(int argc, char** argv) {
         return FALSE;
     }), nullptr);
     g_signal_connect(app.window, "destroy", G_CALLBACK(gtk_main_quit), nullptr);
-    enableSkinDrop(app.window, true, true); // .kurocat / .kurokb / keyboard.json dropped onto the cat is imported and worn right away
+    enableCatWindowDrop(app.window); // unified KuroDropRouter + live DropHoverState on cat window
     g_signal_connect(app.window, "realize", G_CALLBACK(+[](GtkWidget* w, gpointer) {
         updateInputShape(*g_app);
         if (GdkWindow* gw = gtk_widget_get_window(w)) {
@@ -4336,6 +4649,16 @@ int main(int argc, char** argv) {
     startAsyncUpdateCheck(false, 2500);
 
     gtk_main();
+    if (app.x11AppFocusFilterInstalled) {
+        if (GdkDisplay* gdpy = gdk_display_get_default()) {
+            if (GdkScreen* scr = gdk_display_get_default_screen(gdpy)) {
+                if (GdkWindow* rootGdk = gdk_screen_get_root_window(scr)) {
+                    gdk_window_remove_filter(rootGdk, onRootActiveWindowXEvent, nullptr);
+                }
+            }
+        }
+        app.x11AppFocusFilterInstalled = false;
+    }
     stopMusicPoller();
     CatSettings::saveStats(app.statsDay, app.input.totalKeystrokesToday, app.physics.totalPetSessions);
     app.input.stop();

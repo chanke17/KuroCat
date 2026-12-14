@@ -424,6 +424,249 @@ static void testAuditP2AndP3Regressions() {
     rmdir(tmpDir.c_str());
 }
 
+static void testEngineHardeningAndAllSevenPlugins() {
+    std::string tmpDir = "/tmp/kurocat_plugin_v181_test_" + std::to_string((long)getpid()) + "_" + std::to_string(std::rand());
+    PluginLibrary lib;
+    lib.setDirectoryOverride(tmpDir);
+    PluginRuntime rt;
+    std::string idOut, err;
+
+    // 1. Pomodoro: paused duration refresh, cosmetic patch preserves pause progress, revision bump & persistence
+    std::string pomoBundle = makeValidBundle(
+        "pomodoro-timer",
+        R"(["events:typing-rhythm","cat:visual-state","overlay:render"])",
+        "<div>pomo</div>", "1", "\"interactiveOverlay\":true,",
+        R"({"supported":true})",
+        R"({"mode":"pomodoro","focusMinutes":25,"breakMinutes":5,"countdownMinutes":20,"accentColor":"#B45309","compact":false})",
+        R"([
+            {"key":"mode","type":"select","label":"模式","labelEn":"Mode","options":[
+                {"value":"pomodoro","label":"番茄","labelEn":"Pomodoro"},
+                {"value":"countdown","label":"倒计时","labelEn":"Countdown"},
+                {"value":"stopwatch","label":"秒表","labelEn":"Stopwatch"}
+            ]},
+            {"key":"focusMinutes","type":"number","label":"专注","labelEn":"Focus","min":1,"max":720,"step":1},
+            {"key":"breakMinutes","type":"number","label":"休息","labelEn":"Break","min":1,"max":120,"step":1},
+            {"key":"countdownMinutes","type":"number","label":"倒计时","labelEn":"Countdown","min":1,"max":720,"step":1},
+            {"key":"accentColor","type":"color","label":"颜色","labelEn":"Color"},
+            {"key":"compact","type":"boolean","label":"紧凑","labelEn":"Compact"}
+        ])"
+    );
+    assert(lib.importBytes(pomoBundle, idOut, err, true));
+    rt.syncWithLibrary(lib);
+    assert(rt.pomodoroStatus() == PomoStatus::Idle);
+    assert(std::fabs(rt.pomodoroRemainingSec() - 1500.0) < 1e-6);
+
+    // Start, tick 10s, then pause
+    rt.togglePomodoro();
+    assert(rt.pomodoroStatus() == PomoStatus::Running);
+    uint64_t revStart = rt.stateRevision("pomodoro-timer");
+    assert(revStart >= 1);
+    for (int i = 0; i < 100; ++i) rt.tick(1.0 + i * 0.1, 0.1f);
+    rt.togglePomodoro();
+    assert(rt.pomodoroStatus() == PomoStatus::Paused);
+    double remWhenPaused = rt.pomodoroRemainingSec();
+    assert(remWhenPaused < 1491.0 && remWhenPaused > 1488.0);
+
+    // Cosmetic patch while paused MUST preserve remaining time
+    ConfigMap cosmeticPatch;
+    cosmeticPatch["accentColor"] = ConfigValue::makeString("#0EA5E9");
+    cosmeticPatch["compact"] = ConfigValue::makeBool(true);
+    assert(rt.patchPluginConfig(lib, "pomodoro-timer", cosmeticPatch));
+    assert(rt.stateRevision("pomodoro-timer") > revStart);
+    assert(rt.lastStateSync().pluginId == "pomodoro-timer" && rt.lastStateSync().configChanged);
+    assert(std::fabs(rt.pomodoroRemainingSec() - remWhenPaused) < 1e-6);
+
+    // Duration patch while paused MUST immediately refresh duration & remaining time!
+    ConfigMap durPatch;
+    durPatch["focusMinutes"] = ConfigValue::makeNumber(40.0);
+    durPatch["breakMinutes"] = ConfigValue::makeNumber(10.0);
+    durPatch["countdownMinutes"] = ConfigValue::makeNumber(15.0);
+    uint64_t revBefore = rt.stateRevision("pomodoro-timer");
+    assert(rt.patchPluginConfig(lib, "pomodoro-timer", durPatch));
+    assert(rt.stateRevision("pomodoro-timer") == revBefore + 1);
+    assert(std::fabs(rt.pomodoroDurationSec() - 2400.0) < 1e-6);
+    assert(std::fabs(rt.pomodoroRemainingSec() - 2400.0) < 1e-6);
+
+    // Persistence across fresh PluginLibrary + PluginRuntime restart
+    PluginLibrary libReload;
+    libReload.setDirectoryOverride(tmpDir);
+    libReload.reload();
+    PluginRuntime rtReload;
+    rtReload.syncWithLibrary(libReload);
+    assert(std::fabs(rtReload.pomodoroDurationSec() - 2400.0) < 1e-6);
+    assert(std::fabs(rtReload.pomodoroRemainingSec() - 2400.0) < 1e-6);
+    assert(std::fabs(libReload.configFor("pomodoro-timer").at("breakMinutes").asNumber() - 10.0) < 1e-6);
+    assert(std::fabs(libReload.configFor("pomodoro-timer").at("countdownMinutes").asNumber() - 15.0) < 1e-6);
+
+    // 2. CapsLock: signal gating + capsLockKnown + hideWhenOff/badgePosition/badgeStyle keys
+    assert(!rt.needsCapsSignal());
+    std::string capsBundle = makeValidBundle(
+        "caps-lock-indicator",
+        R"(["events:capslock","overlay:render"])",
+        "<div>caps</div>", "1", "",
+        R"({"supported":true})",
+        R"({"hideWhenOff":true,"badgePosition":"top-right","badgeStyle":"pill","accentColor":"#F59E0B"})",
+        R"([
+            {"key":"hideWhenOff","type":"boolean","label":"关闭时隐藏","labelEn":"Hide when off"},
+            {"key":"badgePosition","type":"select","label":"位置","labelEn":"Pos","options":[
+                {"value":"top-left","label":"左上","labelEn":"Top Left"},
+                {"value":"top-right","label":"右上","labelEn":"Top Right"}
+            ]},
+            {"key":"badgeStyle","type":"select","label":"样式","labelEn":"Style","options":[
+                {"value":"pill","label":"胶囊","labelEn":"Pill"},
+                {"value":"keycap","label":"键帽","labelEn":"Keycap"}
+            ]},
+            {"key":"accentColor","type":"color","label":"颜色","labelEn":"Color"}
+        ])"
+    );
+    assert(lib.importBytes(capsBundle, idOut, err, true));
+    rt.syncWithLibrary(lib);
+    assert(rt.needsCapsSignal());
+    assert(!rt.capsLockKnown());
+    rt.onCapsLock(false);
+    assert(rt.capsLockKnown() && !rt.capsLockActive());
+    rt.tick(1.0, 0.016f);
+    assert(!rt.overlay().showCapsBadge); // hideWhenOff == true
+    rt.onCapsLock(true);
+    rt.tick(1.1, 0.016f);
+    assert(rt.overlay().showCapsBadge && rt.overlay().capsActive);
+    assert(rt.overlay().capsPosition == "top-right" && rt.overlay().capsStyle == "pill");
+
+    // 3. app-focus-mood: strict native capability gating + Normal mood on browser/other + showBadge=false
+    assert(!rt.needsAppFocusSignal());
+    std::string unauthAppBundle = makeValidBundle(
+        "app-focus-mood",
+        R"(["cat:visual-state","overlay:render"])",
+        "<div>app</div>", "1", "",
+        R"({"supported":true})",
+        R"({"showBadge":true})",
+        R"([{"key":"showBadge","type":"boolean","label":"显示","labelEn":"Show"}])"
+    );
+    assert(lib.importBytes(unauthAppBundle, idOut, err, true));
+    rt.syncWithLibrary(lib);
+    assert(!rt.needsAppFocusSignal()); // webPreview.supported=true has NO native capability -> gated off!
+
+    std::string authAppBundle = makeValidBundle(
+        "app-focus-mood",
+        R"(["cat:visual-state","overlay:render"])",
+        "<div>app</div>", "1", "",
+        R"({"supported":false,"reason":"仅桌面端","reasonEn":"Desktop only","requiredNativeCapabilities":["os:active-window-process"]})",
+        R"({"showBadge":false})",
+        R"([{"key":"showBadge","type":"boolean","label":"显示","labelEn":"Show"}])"
+    );
+    assert(lib.importBytes(authAppBundle, idOut, err, true));
+    rt.syncWithLibrary(lib);
+    assert(rt.needsAppFocusSignal());
+    // Upgrade preserved previous showBadge=true; now patch showBadge=false via patchPluginConfig
+    assert(lib.configFor("app-focus-mood").at("showBadge").asBool() == true);
+    ConfigMap hideBadgePatch;
+    hideBadgePatch["showBadge"] = ConfigValue::makeBool(false);
+    assert(rt.patchPluginConfig(lib, "app-focus-mood", hideBadgePatch));
+    rt.onAppFocus(2.0, "Xcode");
+    rt.tick(2.1, 0.016f);
+    assert(rt.visual().mood == Mood::Focused);
+    assert(!rt.overlay().showAppFocusPill); // showBadge == false respected!
+    rt.onAppFocus(3.0, "Figma");
+    rt.tick(3.1, 0.016f);
+    assert(rt.visual().mood == Mood::Happy);
+    rt.onAppFocus(4.0, "Safari");
+    rt.tick(4.1, 0.016f);
+    assert(rt.visual().mood == Mood::Normal); // browser/other restores calm neutral mood!
+
+    // 4. hover-transparent: restoreDelayMs=0 at nowSec=0.0 restores cleanly + hasActiveAnimation settles to false
+    std::string hoverBundle = makeValidBundle(
+        "hover-transparent",
+        R"(["events:hover","cat:visual-state","overlay:render"])",
+        "<div>hover</div>", "1", "",
+        R"({"supported":true})",
+        R"({"hoverOpacity":0.3,"restoreDelayMs":0,"transitionMs":100,"showIndicator":true})",
+        R"([
+            {"key":"hoverOpacity","type":"number","label":"透明度","labelEn":"Opacity","min":0.15,"max":0.85,"step":0.05},
+            {"key":"restoreDelayMs","type":"number","label":"延迟","labelEn":"Delay","min":0,"max":800,"step":10},
+            {"key":"transitionMs","type":"number","label":"过渡","labelEn":"Transition","min":60,"max":800,"step":10},
+            {"key":"showIndicator","type":"boolean","label":"显示","labelEn":"Show"}
+        ])"
+    );
+    assert(lib.importBytes(hoverBundle, idOut, err, true));
+    rt.syncWithLibrary(lib);
+    rt.onHover(0.0, true, false);
+    assert(rt.hasActiveAnimation());
+    for (int i = 0; i < 40; ++i) rt.tick(0.0, 0.02f);
+    assert(rt.visual().opacity < 0.35f);
+    // Leave at nowSec == 0.0 with restoreDelayMs == 0 -> must restore to 1.0f!
+    rt.onHover(0.0, false, false);
+    for (int i = 0; i < 60; ++i) rt.tick(0.0, 0.02f);
+    assert(std::fabs(rt.visual().opacity - 1.0f) < 1e-4f);
+
+    // 5. typing-combo-fx disable clears beat timestamps (no stale KPM on re-enable)
+    std::string comboBundle = makeValidBundle(
+        "typing-combo-fx",
+        R"(["events:typing-rhythm","cat:visual-state","overlay:render"])",
+        "<div>combo</div>", "1", "",
+        R"({"supported":true})",
+        R"({"comboTimeoutSec":3,"particleCount":8,"showComboCounter":true,"showKpm":true})",
+        R"([
+            {"key":"comboTimeoutSec","type":"number","label":"超时","labelEn":"Timeout","min":1.5,"max":6,"step":0.5},
+            {"key":"particleCount","type":"number","label":"粒子","labelEn":"Particles","min":4,"max":24,"step":1},
+            {"key":"showComboCounter","type":"boolean","label":"连击","labelEn":"Combo"},
+            {"key":"showKpm","type":"boolean","label":"KPM","labelEn":"KPM"}
+        ])"
+    );
+    assert(lib.importBytes(comboBundle, idOut, err, true));
+    rt.syncWithLibrary(lib);
+    rt.onTypingBeat(10.0, true, false);
+    rt.onTypingBeat(10.1, false, false);
+    rt.tick(10.2, 0.016f);
+    assert(rt.overlay().showComboPill && rt.overlay().comboCount == 2 && rt.overlay().kpm > 0);
+    assert(lib.setEnabled("typing-combo-fx", false));
+    rt.syncWithLibrary(lib);
+    assert(lib.setEnabled("typing-combo-fx", true));
+    rt.syncWithLibrary(lib);
+    rt.tick(10.5, 0.016f);
+    assert(!rt.overlay().showComboPill && rt.overlay().comboCount == 0 && rt.overlay().kpm == 0);
+
+    // 6. skin-swap-theater disable mid-sparkle clears orphaned particles
+    assert(lib.setEnabled("typing-combo-fx", false));
+    std::string theaterBundle = makeValidBundle(
+        "skin-swap-theater",
+        R"(["events:skin-swap","cat:visual-state","overlay:render"])",
+        "<div>theater</div>", "1", "",
+        R"({"supported":true})",
+        R"({"transitionStyle":"sparkle","durationSec":4,"bubbleTheme":"warm"})",
+        R"([
+            {"key":"transitionStyle","type":"select","label":"转场","labelEn":"Style","options":[
+                {"value":"curtain","label":"幕布","labelEn":"Curtain"},
+                {"value":"sparkle","label":"星光","labelEn":"Sparkle"},
+                {"value":"pop","label":"弹跳","labelEn":"Pop"}
+            ]},
+            {"key":"durationSec","type":"number","label":"时长","labelEn":"Duration","min":2,"max":8,"step":1},
+            {"key":"bubbleTheme","type":"select","label":"主题","labelEn":"Theme","options":[
+                {"value":"warm","label":"暖","labelEn":"Warm"},
+                {"value":"dark","label":"暗","labelEn":"Dark"}
+            ]}
+        ])"
+    );
+    assert(lib.importBytes(theaterBundle, idOut, err, true));
+    rt.syncWithLibrary(lib);
+    rt.onSkinSwap(20.0, "Black", "Tabby");
+    rt.tick(20.1, 0.016f);
+    assert(rt.overlay().showTheaterBubble && !rt.overlay().particles.empty());
+    assert(lib.setEnabled("skin-swap-theater", false));
+    rt.syncWithLibrary(lib);
+    rt.tick(20.2, 0.016f);
+    assert(!rt.overlay().showTheaterBubble && rt.overlay().particles.empty());
+
+    // Cleanup
+    lib.remove("pomodoro-timer");
+    lib.remove("caps-lock-indicator");
+    lib.remove("app-focus-mood");
+    lib.remove("hover-transparent");
+    lib.remove("typing-combo-fx");
+    lib.remove("skin-swap-theater");
+    std::remove((tmpDir + "/plugins-state.json").c_str());
+    rmdir(tmpDir.c_str());
+}
+
 static void testOfficialWorkshopPluginsIfPresent(const char* workshopDir) {
     if (!workshopDir || !workshopDir[0]) return;
     const char* slugs[] = {
@@ -463,6 +706,7 @@ int main(int argc, char** argv) {
     testLibraryPersistenceAndRuntime();
     testLocaleIndependentJsonNumbers();
     testAuditP2AndP3Regressions();
+    testEngineHardeningAndAllSevenPlugins();
     if (argc >= 2) {
         testOfficialWorkshopPluginsIfPresent(argv[1]);
     }

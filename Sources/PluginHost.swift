@@ -124,6 +124,22 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
     private var currentSkinName = "KuroCat"
 
     var hasActiveSessions: Bool { !sessionsById.isEmpty }
+    var needsCapsLockSignal: Bool {
+        sessionsById.values.contains { $0.plugin.spec.manifest.hasPermission("events:capslock") }
+    }
+    var needsAppFocusSignal: Bool {
+        sessionsById.values.contains { wantsAppFocus($0.plugin.spec.manifest) }
+    }
+
+    /// Queries the authoritative macOS HID session CapsLock state immediately (works even when background/click-through).
+    static func currentSystemCapsLockState() -> Bool {
+        CGEventSource.flagsState(.combinedSessionState).contains(.maskAlphaShift)
+    }
+
+    func syncCurrentSkin(id: String, name: String) {
+        currentSkinId = Self.workshopSkinId(for: id)
+        currentSkinName = name
+    }
 
     init(containerView: NSView, physics: CatPhysics) {
         self.containerView = containerView
@@ -200,6 +216,13 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
             } else {
                 mount(plugin: plugin)
             }
+        }
+
+        if !sessionsById.values.contains(where: { $0.plugin.spec.manifest.hasPermission("events:typing-rhythm") }) {
+            typingTimestamps.removeAll()
+        }
+        if !needsCapsLockSignal {
+            lastCapsOn = nil
         }
 
         updateAppObserverIfNeeded()
@@ -350,10 +373,6 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
 
         let html = buildSandboxedHTML(rawHtml: plugin.spec.pluginHtml, sessionId: session.sessionId)
         webView.loadHTMLString(html, baseURL: nil)
-
-        if plugin.id == "pomodoro-timer" {
-            ensurePomodoroTimer()
-        }
     }
 
     private func unmount(id: String) {
@@ -597,7 +616,8 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
 
             // Push initial authorized states
             if session.plugin.spec.manifest.hasPermission("events:capslock") {
-                let caps = lastCapsOn ?? NSEvent.modifierFlags.contains(.capsLock)
+                let caps = Self.currentSystemCapsLockState()
+                lastCapsOn = caps
                 sendToSession(session, payload: [
                     "type": "event",
                     "event": "capsLock",
@@ -611,7 +631,9 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
                     "payload": ["active": lastPasswordFocused]
                 ])
             }
-            if wantsAppFocus(session.plugin.spec.manifest), let front = NSWorkspace.shared.frontmostApplication {
+            if wantsAppFocus(session.plugin.spec.manifest),
+               let front = NSWorkspace.shared.frontmostApplication,
+               front.processIdentifier != ProcessInfo.processInfo.processIdentifier {
                 sendAppFocus(to: session, app: front)
             }
             return
@@ -753,8 +775,7 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
     // MARK: - Desktop-Exclusive App Focus Event
 
     private func wantsAppFocus(_ manifest: PluginManifest) -> Bool {
-        manifest.id == "app-focus-mood"
-            || manifest.hasNativeCapability("os:active-window-process")
+        manifest.hasNativeCapability("os:active-window-process")
             || manifest.hasNativeCapability("os:frontmost-app-bundle-id")
     }
 
@@ -767,7 +788,8 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
                 queue: .main
             ) { [weak self] note in
                 guard let self = self,
-                      let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication else { return }
+                      let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
+                      app.processIdentifier != ProcessInfo.processInfo.processIdentifier else { return }
                 for session in self.sessionsById.values where session.isLive && self.wantsAppFocus(session.plugin.spec.manifest) {
                     self.sendAppFocus(to: session, app: app)
                 }
@@ -796,16 +818,16 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
 
     private static func classifyAppCategory(name: String, bundleId: String) -> String {
         let s = (name + " " + bundleId).lowercased()
-        for kw in ["xcode", "vscode", "visual studio", "cursor", "terminal", "iterm", "alacritty", "kitty", "zed", "clion", "pycharm", "intellij", "sublime", "warp"] {
+        for kw in ["xcode", "vscode", "visual studio", "cursor", "windsurf", "terminal", "iterm", "alacritty", "kitty", "wezterm", "ghostty", "zed", "clion", "pycharm", "goland", "webstorm", "rider", "intellij", "sublime", "warp"] {
             if s.contains(kw) { return "code" }
         }
-        for kw in ["figma", "photoshop", "illustrator", "sketch", "blender", "pixelmator", "affinity", "procreate", "aseprite", "clip studio"] {
+        for kw in ["figma", "photoshop", "illustrator", "sketch", "blender", "krita", "gimp", "inkscape", "pixelmator", "affinity", "procreate", "aseprite", "clip studio", "clipstudio"] {
             if s.contains(kw) { return "design" }
         }
-        for kw in ["music", "spotify", "netease", "qqmusic", "logic", "garageband", "ableton", "vlc", "iina"] {
+        for kw in ["music", "spotify", "netease", "cloudmusic", "qqmusic", "soda", "logic", "garageband", "ableton", "vlc", "iina", "foobar"] {
             if s.contains(kw) { return "music" }
         }
-        for kw in ["safari", "chrome", "firefox", "arc", "edge", "brave"] {
+        for kw in ["safari", "chrome", "firefox", "arc", "edge", "brave", "vivaldi", "opera"] {
             if s.contains(kw) { return "browser" }
         }
         return "other"
@@ -848,8 +870,18 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
             rt.durationMs = target
             rt.remainingMs = target
             if rt.status == "completed" { rt.status = "idle"; rt.completionHandled = false }
+        } else if rt.status == "paused" {
+            // Immediately refresh paused remaining time when configured phase duration changes,
+            // while keeping elapsed pause progress intact for purely cosmetic config tweaks.
+            let target = pomodoroTargetMs(cfg: session.plugin.config, mode: mode, phase: rt.phase)
+            if abs(target - rt.durationMs) > 1.0 {
+                rt.durationMs = target
+                rt.remainingMs = target
+            }
         }
-        applyPomodoroMood(session, nowMs: Date().timeIntervalSince1970 * 1000.0)
+        let nowMs = Date().timeIntervalSince1970 * 1000.0
+        applyPomodoroMood(session, nowMs: nowMs)
+        updatePomodoroTimerCadence(session, nowMs: nowMs)
     }
 
     private func applyPomodoroMood(_ session: PluginSession, nowMs: Double) {
@@ -1016,8 +1048,20 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
             return
         }
         applyPomodoroMood(session, nowMs: nowMs)
+        updatePomodoroTimerCadence(session, nowMs: nowMs)
         session.revision += 1
         broadcastStateSync(session, source: "command", configChanged: false)
+    }
+
+    private func updatePomodoroTimerCadence(_ session: PluginSession, nowMs: Double) {
+        guard let rt = session.pomodoro else { return }
+        let needsTick = (rt.status == "running") || (rt.celebrateUntilMs > nowMs)
+        if needsTick {
+            ensurePomodoroTimer()
+        } else {
+            pomoTimer?.invalidate()
+            pomoTimer = nil
+        }
     }
 
     private func ensurePomodoroTimer() {
@@ -1025,10 +1069,12 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
         pomoTimer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
             guard let self = self, let session = self.sessionsById["pomodoro-timer"] else { return }
             guard session.isLive else { return }
-            if self.settlePomodoro(session, nowMs: Date().timeIntervalSince1970 * 1000.0, allowNotify: true) {
+            let nowMs = Date().timeIntervalSince1970 * 1000.0
+            if self.settlePomodoro(session, nowMs: nowMs, allowNotify: true) {
                 session.revision += 1
                 self.broadcastStateSync(session, source: "tick", configChanged: false)
             }
+            self.updatePomodoroTimerCadence(session, nowMs: nowMs)
         }
     }
 

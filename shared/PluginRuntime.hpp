@@ -12,6 +12,15 @@ namespace kuro_plugin {
 
 enum class PrivacyStyle : int { Off = 0, Paws = 1, Peek = 2, ClosedEyes = 3 };
 enum class Mood : int { Normal = 0, Focused = 1, Happy = 2, Excited = 3 };
+enum class PomoStatus : int { Idle = 0, Running = 1, Paused = 2, Completed = 3 };
+
+struct StateSyncEvent {
+    std::string pluginId;
+    uint64_t revision = 0;
+    bool configChanged = false;
+    std::string source;
+    ConfigMap config;
+};
 
 struct ColorRGB {
     uint8_t r = 180, g = 83, b = 9;
@@ -131,35 +140,49 @@ public:
         if (s.find("code") != std::string::npos || s.find("cursor") != std::string::npos ||
             s.find("xcode") != std::string::npos || s.find("clion") != std::string::npos ||
             s.find("idea") != std::string::npos || s.find("pycharm") != std::string::npos ||
+            s.find("goland") != std::string::npos || s.find("webstorm") != std::string::npos ||
+            s.find("rider") != std::string::npos || s.find("windsurf") != std::string::npos ||
             s.find("devenv") != std::string::npos || s.find("terminal") != std::string::npos ||
             s.find("iterm") != std::string::npos || s.find("alacritty") != std::string::npos ||
             s.find("kitty") != std::string::npos || s.find("wezterm") != std::string::npos ||
+            s.find("ghostty") != std::string::npos || s.find("warp") != std::string::npos ||
             s.find("zed") != std::string::npos || s.find("nvim") != std::string::npos ||
             s.find("vim") != std::string::npos || s.find("sublime") != std::string::npos ||
-            s.find("windowsterminal") != std::string::npos || s.find("powershell") != std::string::npos) {
+            s.find("windowsterminal") != std::string::npos || s.find("powershell") != std::string::npos ||
+            s == "wt" || s == "cmd") {
             return "code";
         }
         if (s.find("figma") != std::string::npos || s.find("photoshop") != std::string::npos ||
             s.find("illustrator") != std::string::npos || s.find("blender") != std::string::npos ||
             s.find("krita") != std::string::npos || s.find("gimp") != std::string::npos ||
             s.find("inkscape") != std::string::npos || s.find("aseprite") != std::string::npos ||
-            s.find("clipstudio") != std::string::npos || s.find("sai") != std::string::npos ||
-            s.find("sketch") != std::string::npos || s.find("procreate") != std::string::npos) {
+            s.find("clipstudio") != std::string::npos || s.find("clip studio") != std::string::npos ||
+            s.find("sai") != std::string::npos || s.find("affinity") != std::string::npos ||
+            s.find("pixelmator") != std::string::npos || s.find("sketch") != std::string::npos ||
+            s.find("procreate") != std::string::npos) {
             return "design";
         }
         if (s.find("spotify") != std::string::npos || s.find("music") != std::string::npos ||
-            s.find("cloudmusic") != std::string::npos || s.find("qqmusic") != std::string::npos ||
+            s.find("cloudmusic") != std::string::npos || s.find("netease") != std::string::npos ||
+            s.find("qqmusic") != std::string::npos || s.find("soda") != std::string::npos ||
             s.find("foobar") != std::string::npos || s.find("vlc") != std::string::npos ||
+            s.find("iina") != std::string::npos || s.find("garageband") != std::string::npos ||
             s.find("ableton") != std::string::npos || s.find("logic") != std::string::npos) {
             return "music";
         }
         if (s.find("chrome") != std::string::npos || s.find("firefox") != std::string::npos ||
             s.find("safari") != std::string::npos || s.find("msedge") != std::string::npos ||
             s.find("edge") != std::string::npos || s.find("arc") != std::string::npos ||
-            s.find("brave") != std::string::npos) {
+            s.find("brave") != std::string::npos || s.find("vivaldi") != std::string::npos ||
+            s.find("opera") != std::string::npos) {
             return "browser";
         }
         return "other";
+    }
+
+    static bool hasAppFocusCapability(const InstalledPlugin& p) {
+        return p.spec.manifest.hasNativeCapability("os:active-window-process")
+            || p.spec.manifest.hasNativeCapability("os:frontmost-app-bundle-id");
     }
 
     void syncWithLibrary(const PluginLibrary& lib) {
@@ -190,31 +213,94 @@ public:
             targetOpacity_ = 1.0f;
             hoveringCat_ = false;
             hoveringAccessory_ = false;
+            hoverRestorePending_ = false;
+            hoverRestoreAtSec_ = 0.0;
+        } else if (hoverPlugin_->spec.manifest.hasPermission("events:hover")) {
+            bool includeKb = cfgBool(*hoverPlugin_, "includeKeyboard", false);
+            bool hit = hoveringCat_ || (includeKb && hoveringAccessory_);
+            if (hit) {
+                hoverRestorePending_ = false;
+                targetOpacity_ = (float)std::clamp(cfgNum(*hoverPlugin_, "hoverOpacity", 0.30), 0.15, 0.85);
+            }
+        }
+        if (!capsPlugin_) {
+            capsLockKnown_ = false;
         }
         if (!comboPlugin_) {
             comboCount_ = 0;
-            particles_.clear();
+            lastBeatSec_ = 0.0;
+            beatTimestamps_.clear();
+            if (!theaterPlugin_) particles_.clear();
         }
         if (!theaterPlugin_) {
             theaterRemaining_ = 0.0f;
             theaterCurtainAge_ = 0.0f;
+            theaterText_.clear();
+            if (!comboPlugin_) particles_.clear();
         }
         if (!appFocusPlugin_) {
             appFocusRemaining_ = 0.0f;
             appFocusMood_ = Mood::Normal;
             lastAppName_.clear();
+            appFocusLabel_.clear();
         }
         if (pomoPlugin_) {
             syncPomodoroConfig();
         } else {
+            pomoStatus_ = PomoStatus::Idle;
             pomoRunning_ = false;
+            pomoCompleted_ = false;
+            pomoBreak_ = false;
+            pomoPulse_ = 0.0f;
             pomoCelebrateRemaining_ = 0.0f;
         }
     }
 
+    /// Applies a config patch through PluginLibrary (persisting to plugins-state.json),
+    /// reconciles runtime state immediately, and emits a revision-bumped StateSyncEvent.
+    bool patchPluginConfig(PluginLibrary& lib, const std::string& pluginId, const ConfigMap& patch,
+                           const std::string& source = "host") {
+        if (!lib.patchConfig(pluginId, patch)) return false;
+        syncWithLibrary(lib);
+        uint64_t rev = ++revisionById_[pluginId];
+        lastStateSync_ = StateSyncEvent{};
+        lastStateSync_.pluginId = pluginId;
+        lastStateSync_.revision = rev;
+        lastStateSync_.configChanged = true;
+        lastStateSync_.source = source;
+        lastStateSync_.config = lib.configFor(pluginId);
+        return true;
+    }
+
+    uint64_t stateRevision(const std::string& pluginId) const {
+        auto it = revisionById_.find(pluginId);
+        return it != revisionById_.end() ? it->second : 0;
+    }
+    const StateSyncEvent& lastStateSync() const { return lastStateSync_; }
+
     bool hasActivePlugins() const { return anyEnabled_; }
-    bool needsAppFocusPolling() const { return appFocusPlugin_ != nullptr; }
-    bool needsCapsPolling() const { return capsPlugin_ != nullptr; }
+    bool needsAppFocusSignal() const { return appFocusPlugin_ != nullptr && hasAppFocusCapability(*appFocusPlugin_); }
+    bool needsAppFocusPolling() const { return needsAppFocusSignal(); }
+    bool needsCapsSignal() const { return capsPlugin_ != nullptr && capsPlugin_->spec.manifest.hasPermission("events:capslock"); }
+    bool needsCapsPolling() const { return needsCapsSignal(); }
+    bool needsPrivacySignal() const { return privacyPlugin_ != nullptr && privacyPlugin_->spec.manifest.hasPermission("events:password-state"); }
+    bool capsLockKnown() const { return capsLockKnown_; }
+    bool capsLockActive() const { return capsLockActive_; }
+    PomoStatus pomodoroStatus() const { return pomoStatus_; }
+    double pomodoroRemainingSec() const { return pomoRemainingSec_; }
+    double pomodoroDurationSec() const { return pomoDurationSec_; }
+    const std::string& pomodoroMode() const { return pomoMode_; }
+
+    /// True only while a transient plugin animation is actively moving (never true for static idle badges).
+    bool hasActiveAnimation() const {
+        if (!anyEnabled_) return false;
+        if (hoverPlugin_ && (std::fabs(currentOpacity_ - targetOpacity_) > 0.004f || hoverRestorePending_)) return true;
+        if (!particles_.empty()) return true;
+        if (theaterPlugin_ && theaterRemaining_ > 0.0f) return true;
+        if (appFocusPlugin_ && appFocusRemaining_ > 0.0f) return true;
+        if (pomoPlugin_ && (pomoPulse_ > 0.01f || pomoCelebrateRemaining_ > 0.0f)) return true;
+        return false;
+    }
 
     void onHover(double nowSec, bool hoveringCat, bool hoveringAccessory) {
         hoveringCat_ = hoveringCat;
@@ -223,11 +309,13 @@ public:
         bool includeKb = cfgBool(*hoverPlugin_, "includeKeyboard", false);
         bool hit = hoveringCat || (includeKb && hoveringAccessory);
         if (hit) {
+            hoverRestorePending_ = false;
             hoverRestoreAtSec_ = 0.0;
             targetOpacity_ = (float)std::clamp(cfgNum(*hoverPlugin_, "hoverOpacity", 0.30), 0.15, 0.85);
         } else {
             double delaySec = std::clamp(cfgNum(*hoverPlugin_, "restoreDelayMs", 150.0), 0.0, 800.0) / 1000.0;
-            if (hoverRestoreAtSec_ <= 0.0 && targetOpacity_ < 0.999f) {
+            if (!hoverRestorePending_ && (targetOpacity_ < 0.999f || currentOpacity_ < 0.999f)) {
+                hoverRestorePending_ = true;
                 hoverRestoreAtSec_ = nowSec + delaySec;
             }
         }
@@ -239,6 +327,7 @@ public:
 
     void onCapsLock(bool active) {
         capsLockActive_ = active;
+        capsLockKnown_ = true;
     }
 
     void onTypingBeat(double nowSec, bool isLeft, bool suppressPrivacy) {
@@ -260,9 +349,11 @@ public:
                 beatTimestamps_.pop_front();
             }
 
-            int count = (int)std::clamp(cfgNum(*comboPlugin_, "particleCount", 12.0), 4.0, 24.0);
-            std::string theme = cfgStr(*comboPlugin_, "theme", "starlight");
-            spawnComboParticles(count, theme, isLeft);
+            if (comboPlugin_->spec.manifest.hasPermission("overlay:render")) {
+                int count = (int)std::clamp(cfgNum(*comboPlugin_, "particleCount", 12.0), 4.0, 24.0);
+                std::string theme = cfgStr(*comboPlugin_, "theme", "starlight");
+                spawnComboParticles(count, theme, isLeft);
+            }
         }
     }
 
@@ -273,8 +364,10 @@ public:
         theaterRemaining_ = dur;
         theaterCurtainAge_ = 0.001f;
         std::string style = cfgStr(*theaterPlugin_, "transitionStyle", "curtain");
-        if (style == "pop") pendingBounce_ = true;
-        if (style == "sparkle") spawnComboParticles(14, "starlight", (int)(nowSec * 10) % 2 == 0);
+        if (style == "pop" && theaterPlugin_->spec.manifest.hasPermission("cat:visual-state")) pendingBounce_ = true;
+        if (style == "sparkle" && theaterPlugin_->spec.manifest.hasPermission("overlay:render")) {
+            spawnComboParticles(14, "starlight", (int)(nowSec * 10) % 2 == 0);
+        }
         if (kuro_i18n::currentLanguage() == kuro_i18n::LANG_ZH) {
             theaterText_ = toName.empty() ? "交班完成，新喵上岗！" : (toName + " 上岗交班啦！");
         } else if (kuro_i18n::currentLanguage() == kuro_i18n::LANG_RU) {
@@ -300,12 +393,19 @@ public:
     }
 
     void onAppFocus(double /*nowSec*/, const std::string& appName, const std::string& categoryOverride = "") {
-        if (!appFocusPlugin_) return;
+        if (!needsAppFocusSignal()) return;
         if (appName.empty()) return;
         if (appName == lastAppName_) return;
         lastAppName_ = appName;
         std::string cat = categoryOverride.empty() ? classifyAppCategory(appName) : categoryOverride;
-        appFocusMood_ = (cat == "design" || cat == "music") ? Mood::Happy : Mood::Focused;
+        if (cat == "design" || cat == "music") {
+            appFocusMood_ = Mood::Happy;
+        } else if (cat == "code") {
+            appFocusMood_ = Mood::Focused;
+        } else {
+            // Browser / other apps restore calm neutral mood so focused mood never sticks permanently.
+            appFocusMood_ = Mood::Normal;
+        }
         appFocusLabel_ = utf8Truncate(appName, 24);
         appFocusRemaining_ = 2.4f;
     }
@@ -330,32 +430,38 @@ public:
 
     void togglePomodoro() {
         if (!pomoPlugin_) return;
-        if (pomoCompleted_) {
+        if (pomoStatus_ == PomoStatus::Completed || pomoCompleted_) {
             resetPomodoro();
+            pomoStatus_ = PomoStatus::Running;
             pomoRunning_ = true;
+            bumpPluginRevision("pomodoro-timer", "command", false);
             return;
         }
-        pomoRunning_ = !pomoRunning_;
+        if (pomoStatus_ == PomoStatus::Running) {
+            pomoStatus_ = PomoStatus::Paused;
+            pomoRunning_ = false;
+            pomoCelebrateRemaining_ = 0.0f;
+        } else {
+            pomoStatus_ = PomoStatus::Running;
+            pomoRunning_ = true;
+        }
+        bumpPluginRevision("pomodoro-timer", "command", false);
     }
 
     void resetPomodoro() {
         if (!pomoPlugin_) return;
+        pomoStatus_ = PomoStatus::Idle;
         pomoRunning_ = false;
         pomoCompleted_ = false;
         pomoBreak_ = false;
         pomoCelebrateRemaining_ = 0.0f;
         pomoElapsedSec_ = 0.0;
         std::string mode = cfgStr(*pomoPlugin_, "mode", "pomodoro");
-        if (mode == "stopwatch") {
-            pomoDurationSec_ = 0.0;
-            pomoRemainingSec_ = 0.0;
-        } else if (mode == "countdown") {
-            pomoDurationSec_ = std::clamp(cfgNum(*pomoPlugin_, "countdownMinutes", 25.0), 1.0, 720.0) * 60.0;
-            pomoRemainingSec_ = pomoDurationSec_;
-        } else {
-            pomoDurationSec_ = std::clamp(cfgNum(*pomoPlugin_, "focusMinutes", 25.0), 1.0, 720.0) * 60.0;
-            pomoRemainingSec_ = pomoDurationSec_;
-        }
+        pomoMode_ = mode;
+        double target = pomodoroTargetSec(*pomoPlugin_, mode, false);
+        pomoDurationSec_ = target;
+        pomoRemainingSec_ = target;
+        bumpPluginRevision("pomodoro-timer", "command", false);
     }
 
     void tick(double nowSec, float dt) {
@@ -368,8 +474,9 @@ public:
 
         // 1. hover-transparent
         if (hoverPlugin_) {
-            if (hoverRestoreAtSec_ > 0.0 && nowSec >= hoverRestoreAtSec_) {
+            if (hoverRestorePending_ && nowSec >= hoverRestoreAtSec_) {
                 targetOpacity_ = 1.0f;
+                hoverRestorePending_ = false;
                 hoverRestoreAtSec_ = 0.0;
             }
             float transSec = (float)std::clamp(cfgNum(*hoverPlugin_, "transitionMs", 220.0), 60.0, 800.0) / 1000.0f;
@@ -379,7 +486,8 @@ public:
             if (hoverPlugin_->spec.manifest.hasPermission("cat:visual-state")) {
                 visual_.opacity = std::clamp(currentOpacity_, 0.12f, 1.0f);
             }
-            if (cfgBool(*hoverPlugin_, "showIndicator", true) && currentOpacity_ < 0.96f) {
+            if (hoverPlugin_->spec.manifest.hasPermission("overlay:render") &&
+                cfgBool(*hoverPlugin_, "showIndicator", true) && currentOpacity_ < 0.96f) {
                 overlay_.showHoverPill = true;
                 overlay_.hoverOpacityPct = (int)std::round(currentOpacity_ * 100.0f);
                 overlay_.hasAnyOverlay = true;
@@ -387,19 +495,19 @@ public:
         }
 
         // 2. paw-cover-privacy
-        if (privacyPlugin_ && privacyPlugin_->spec.manifest.hasPermission("cat:visual-state")) {
+        if (privacyPlugin_ && privacyPlugin_->spec.manifest.hasPermission("events:password-state")) {
             bool active = passwordFocused_;
             std::string styleStr = cfgStr(*privacyPlugin_, "coverStyle", "paws");
             PrivacyStyle st = PrivacyStyle::Paws;
             if (styleStr == "peek") st = PrivacyStyle::Peek;
             else if (styleStr == "closedEyes") st = PrivacyStyle::ClosedEyes;
-            if (active) {
+            if (active && privacyPlugin_->spec.manifest.hasPermission("cat:visual-state")) {
                 visual_.privacyCover = true;
                 visual_.privacyStyle = st;
                 visual_.earFold = std::max(visual_.earFold, st == PrivacyStyle::ClosedEyes ? 0.18f : 0.36f);
             }
             bool hideWhenIdle = cfgBool(*privacyPlugin_, "hideWhenIdle", false);
-            if (active || !hideWhenIdle) {
+            if (privacyPlugin_->spec.manifest.hasPermission("overlay:render") && (active || !hideWhenIdle)) {
                 overlay_.showPrivacyBadge = true;
                 overlay_.privacyActive = active;
                 overlay_.privacyRipple = active && cfgBool(*privacyPlugin_, "showShieldRipple", true);
@@ -410,13 +518,20 @@ public:
         }
 
         // 3. caps-lock-indicator
-        if (capsPlugin_ && capsPlugin_->spec.manifest.hasPermission("overlay:render")) {
-            bool showWhenOff = cfgBool(*capsPlugin_, "showWhenOff", true);
+        if (capsPlugin_ && capsPlugin_->spec.manifest.hasPermission("events:capslock") &&
+            capsPlugin_->spec.manifest.hasPermission("overlay:render")) {
+            bool showWhenOff = hasCfgKey(*capsPlugin_, "hideWhenOff")
+                ? !cfgBool(*capsPlugin_, "hideWhenOff", false)
+                : cfgBool(*capsPlugin_, "showWhenOff", true);
             if (capsLockActive_ || showWhenOff) {
                 overlay_.showCapsBadge = true;
                 overlay_.capsActive = capsLockActive_;
-                overlay_.capsStyle = cfgStr(*capsPlugin_, "style", "keycap");
-                overlay_.capsPosition = cfgStr(*capsPlugin_, "position", "bottom-left");
+                overlay_.capsStyle = hasCfgKey(*capsPlugin_, "badgeStyle")
+                    ? cfgStr(*capsPlugin_, "badgeStyle", "keycap")
+                    : cfgStr(*capsPlugin_, "style", "keycap");
+                overlay_.capsPosition = hasCfgKey(*capsPlugin_, "badgePosition")
+                    ? cfgStr(*capsPlugin_, "badgePosition", "bottom-left")
+                    : cfgStr(*capsPlugin_, "position", "bottom-left");
                 overlay_.capsColor = parseHexColorRGB(cfgStr(*capsPlugin_, "accentColor", "#D97706"), {217, 119, 6});
                 overlay_.capsScale = (float)std::clamp(cfgNum(*capsPlugin_, "scale", 1.0), 0.8, 1.5);
                 overlay_.hasAnyOverlay = true;
@@ -447,7 +562,8 @@ public:
             }
             bool showCombo = cfgBool(*comboPlugin_, "showComboCounter", true);
             bool showKpm = cfgBool(*comboPlugin_, "showKpm", true);
-            if ((comboCount_ > 0 && showCombo) || (kpm > 0 && showKpm)) {
+            if (comboPlugin_->spec.manifest.hasPermission("overlay:render") &&
+                ((comboCount_ > 0 && showCombo) || (kpm > 0 && showKpm))) {
                 overlay_.showComboPill = true;
                 overlay_.comboCount = comboCount_;
                 overlay_.kpm = kpm;
@@ -479,30 +595,35 @@ public:
             theaterCurtainAge_ += dt;
             float fadeIn = std::min(1.0f, (theaterDuration_ - theaterRemaining_) / 0.22f);
             float fadeOut = std::min(1.0f, theaterRemaining_ / 0.45f);
-            overlay_.showTheaterBubble = true;
-            overlay_.theaterAlpha = std::clamp(std::min(fadeIn, fadeOut), 0.0f, 1.0f);
-            overlay_.theaterText = theaterText_;
-            overlay_.theaterTheme = cfgStr(*theaterPlugin_, "bubbleTheme", "warm");
-            if (cfgStr(*theaterPlugin_, "transitionStyle", "curtain") == "curtain" && theaterCurtainAge_ < 0.85f) {
-                overlay_.theaterCurtainProgress = std::clamp(1.0f - theaterCurtainAge_ / 0.85f, 0.0f, 1.0f);
+            if (theaterPlugin_->spec.manifest.hasPermission("overlay:render")) {
+                overlay_.showTheaterBubble = true;
+                overlay_.theaterAlpha = std::clamp(std::min(fadeIn, fadeOut), 0.0f, 1.0f);
+                overlay_.theaterText = theaterText_;
+                overlay_.theaterTheme = cfgStr(*theaterPlugin_, "bubbleTheme", "warm");
+                if (cfgStr(*theaterPlugin_, "transitionStyle", "curtain") == "curtain" && theaterCurtainAge_ < 0.85f) {
+                    overlay_.theaterCurtainProgress = std::clamp(1.0f - theaterCurtainAge_ / 0.85f, 0.0f, 1.0f);
+                }
+                overlay_.hasAnyOverlay = true;
             }
             if (theaterPlugin_->spec.manifest.hasPermission("cat:visual-state")) {
                 promoteMood(Mood::Happy);
             }
-            overlay_.hasAnyOverlay = true;
         }
 
         // 7. app-focus-mood
-        if (appFocusPlugin_) {
+        if (appFocusPlugin_ && hasAppFocusCapability(*appFocusPlugin_)) {
             if (appFocusPlugin_->spec.manifest.hasPermission("cat:visual-state") && appFocusMood_ != Mood::Normal) {
                 promoteMood(appFocusMood_);
             }
             if (appFocusRemaining_ > 0.0f) {
                 appFocusRemaining_ = std::max(0.0f, appFocusRemaining_ - dt);
-                overlay_.showAppFocusPill = true;
-                overlay_.appFocusAlpha = std::clamp(appFocusRemaining_ / 0.45f, 0.0f, 1.0f);
-                overlay_.appFocusLabel = appFocusLabel_;
-                overlay_.hasAnyOverlay = true;
+                if (appFocusPlugin_->spec.manifest.hasPermission("overlay:render") &&
+                    cfgBool(*appFocusPlugin_, "showBadge", true)) {
+                    overlay_.showAppFocusPill = true;
+                    overlay_.appFocusAlpha = std::clamp(appFocusRemaining_ / 0.45f, 0.0f, 1.0f);
+                    overlay_.appFocusLabel = appFocusLabel_;
+                    overlay_.hasAnyOverlay = true;
+                }
             }
         }
 
@@ -607,14 +728,17 @@ private:
     bool hoveringAccessory_ = false;
     float currentOpacity_ = 1.0f;
     float targetOpacity_ = 1.0f;
+    bool hoverRestorePending_ = false;
     double hoverRestoreAtSec_ = 0.0;
 
     // Privacy & Caps state
     bool passwordFocused_ = false;
     bool capsLockActive_ = false;
+    bool capsLockKnown_ = false;
 
     // Pomodoro state
     std::string pomoMode_ = "pomodoro";
+    PomoStatus pomoStatus_ = PomoStatus::Idle;
     bool pomoRunning_ = false;
     bool pomoBreak_ = false;
     bool pomoCompleted_ = false;
@@ -623,6 +747,9 @@ private:
     double pomoElapsedSec_ = 0.0;
     float pomoPulse_ = 0.0f;
     float pomoCelebrateRemaining_ = 0.0f;
+
+    std::map<std::string, uint64_t> revisionById_;
+    StateSyncEvent lastStateSync_;
 
     // Typing combo & particles
     int comboCount_ = 0;
@@ -647,6 +774,9 @@ private:
     VisualState visual_;
     OverlaySnapshot overlay_;
 
+    static bool hasCfgKey(const InstalledPlugin& p, const char* key) {
+        return p.config.find(key) != p.config.end();
+    }
     static bool cfgBool(const InstalledPlugin& p, const char* key, bool def) {
         auto it = p.config.find(key);
         return it != p.config.end() ? it->second.asBool(def) : def;
@@ -658,6 +788,27 @@ private:
     static std::string cfgStr(const InstalledPlugin& p, const char* key, const char* def) {
         auto it = p.config.find(key);
         return it != p.config.end() ? it->second.asString(def) : std::string(def);
+    }
+
+    void bumpPluginRevision(const std::string& id, const std::string& source, bool configChanged) {
+        uint64_t rev = ++revisionById_[id];
+        lastStateSync_ = StateSyncEvent{};
+        lastStateSync_.pluginId = id;
+        lastStateSync_.revision = rev;
+        lastStateSync_.configChanged = configChanged;
+        lastStateSync_.source = source;
+        if (id == "pomodoro-timer" && pomoPlugin_) lastStateSync_.config = pomoPlugin_->config;
+    }
+
+    static double pomodoroTargetSec(const InstalledPlugin& p, const std::string& mode, bool isBreak) {
+        if (mode == "stopwatch") return 0.0;
+        if (mode == "countdown") {
+            return std::clamp(cfgNum(p, "countdownMinutes", 25.0), 1.0, 720.0) * 60.0;
+        }
+        if (isBreak) {
+            return std::clamp(cfgNum(p, "breakMinutes", 5.0), 1.0, 120.0) * 60.0;
+        }
+        return std::clamp(cfgNum(p, "focusMinutes", 25.0), 1.0, 720.0) * 60.0;
     }
 
     void promoteMood(Mood m) {
@@ -678,13 +829,19 @@ private:
         if (mode != pomoMode_) {
             pomoMode_ = mode;
             resetPomodoro();
-        } else if (!pomoRunning_ && !pomoCompleted_) {
-            if (mode == "countdown") {
-                double target = std::clamp(cfgNum(*pomoPlugin_, "countdownMinutes", 25.0), 1.0, 720.0) * 60.0;
-                pomoDurationSec_ = target;
-                pomoRemainingSec_ = target;
-            } else if (mode == "pomodoro") {
-                double target = std::clamp(cfgNum(*pomoPlugin_, pomoBreak_ ? "breakMinutes" : "focusMinutes", pomoBreak_ ? 5.0 : 25.0), 1.0, 720.0) * 60.0;
+        } else if (pomoStatus_ == PomoStatus::Idle || pomoStatus_ == PomoStatus::Completed) {
+            double target = pomodoroTargetSec(*pomoPlugin_, mode, pomoBreak_);
+            pomoDurationSec_ = target;
+            pomoRemainingSec_ = target;
+            if (pomoStatus_ == PomoStatus::Completed) {
+                pomoStatus_ = PomoStatus::Idle;
+                pomoCompleted_ = false;
+            }
+        } else if (pomoStatus_ == PomoStatus::Paused) {
+            // Immediately refresh paused duration & remaining time when duration config changes,
+            // while preserving remaining time when only cosmetic settings (color/compact/position) change.
+            double target = pomodoroTargetSec(*pomoPlugin_, mode, pomoBreak_);
+            if (std::fabs(target - pomoDurationSec_) > 0.5) {
                 pomoDurationSec_ = target;
                 pomoRemainingSec_ = target;
             }
@@ -697,7 +854,7 @@ private:
             pomoCelebrateRemaining_ = std::max(0.0f, pomoCelebrateRemaining_ - dt);
         }
 
-        if (pomoRunning_) {
+        if (pomoStatus_ == PomoStatus::Running) {
             if (pomoMode_ == "stopwatch") {
                 pomoElapsedSec_ += dt;
             } else {
@@ -707,14 +864,16 @@ private:
                     pendingBounce_ = true;
                     if (pomoMode_ == "countdown") {
                         pomoRemainingSec_ = 0.0;
+                        pomoStatus_ = PomoStatus::Completed;
                         pomoRunning_ = false;
                         pomoCompleted_ = true;
                     } else {
                         pomoBreak_ = !pomoBreak_;
-                        double target = std::clamp(cfgNum(*pomoPlugin_, pomoBreak_ ? "breakMinutes" : "focusMinutes", pomoBreak_ ? 5.0 : 25.0), 1.0, 720.0) * 60.0;
+                        double target = pomodoroTargetSec(*pomoPlugin_, "pomodoro", pomoBreak_);
                         pomoDurationSec_ = target;
                         pomoRemainingSec_ = target;
                     }
+                    bumpPluginRevision("pomodoro-timer", "tick", false);
                 }
             }
         }

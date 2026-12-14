@@ -24,6 +24,7 @@ SWIFT_SOURCES=(
     "$ROOT/Sources/InputEngine.swift"
     "$ROOT/Sources/CatPhysics.swift"
     "$ROOT/Sources/PluginSpec.swift"
+    "$ROOT/Sources/AssetDrop.swift"
     "$ROOT/Sources/PluginManager.swift"
     "$ROOT/Sources/PluginHost.swift"
     "$ROOT/Sources/BeagleAtlas.swift"

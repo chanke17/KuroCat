@@ -140,6 +140,20 @@ enum PhysicalKey: String, Hashable, CaseIterable {
         }
     }
 
+    /// Pure modifier / lock keys excluded from typing-combo rhythm & KPM counters.
+    var isModifierKey: Bool {
+        switch self {
+        case .leftShift, .rightShift,
+             .leftControl, .rightControl,
+             .leftOption, .rightOption,
+             .leftCommand, .rightCommand,
+             .capsLock, .fn:
+            return true
+        default:
+            return false
+        }
+    }
+
     /// Map USB HID Keyboard/Keypad Usage ID (Page 0x07) -> PhysicalKey
     static func fromHIDUsage(_ usage: UInt32) -> PhysicalKey? {
         switch usage {

@@ -122,6 +122,20 @@ inline bool prefersViewerLeftPaw(PhysicalKey k) {
     }
 }
 
+/// Pure modifier / lock keys excluded from typing-combo rhythm & KPM counters.
+inline bool isModifierKey(PhysicalKey k) {
+    switch (k) {
+        case PhysicalKey::LeftShift: case PhysicalKey::RightShift:
+        case PhysicalKey::LeftControl: case PhysicalKey::RightControl:
+        case PhysicalKey::LeftOption: case PhysicalKey::RightOption:
+        case PhysicalKey::LeftCommand: case PhysicalKey::RightCommand:
+        case PhysicalKey::CapsLock: case PhysicalKey::Fn:
+            return true;
+        default:
+            return false;
+    }
+}
+
 /// Map Linux kernel evdev keycode (also X11 evdev keycode - 8) -> PhysicalKey.
 inline PhysicalKey mapLinuxEvdevKey(uint16_t code) {
     switch (code) {
