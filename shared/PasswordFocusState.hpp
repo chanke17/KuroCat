@@ -1,6 +1,6 @@
 // Platform-independent AT-SPI / X11 active-window focus state machine for Linux PasswordFocus.
 // Header-only, C++17, zero external deps (so macOS/Windows/Linux C++ unit tests can verify
-// window-ID deduplication, authoritative GetState verification, and generation isolation).
+// window-ID deduplication, authoritative GetState verification, bounded retries, and generation isolation).
 #pragma once
 #include <cstddef>
 #include <cstdint>
@@ -14,6 +14,24 @@ enum class WindowChangeAction {
     VerifyFocus = 2  // Active/pending target exists across window change -> verify ATSPI_STATE_FOCUSED via GetState
 };
 
+enum class VerifyStateOutcome {
+    Focused = 0,     // Authoritative GetState() returned ATSPI_STATE_FOCUSED == 1
+    NotFocused = 1,  // Authoritative GetState() returned ATSPI_STATE_FOCUSED == 0
+    Failed = 2,      // Transient IPC timeout / malformed reply (unknown focus state)
+    TargetGone = 3   // Target object or D-Bus owner vanished (NameHasNoOwner / ServiceUnknown / UnknownObject / UnknownInterface)
+};
+
+enum class VerifyNextAction {
+    None = 0,        // Stale reply ignored, or settled (confirmed / cleared / bounded retry limit reached)
+    QueryRole = 1,   // Focused confirmed while role not yet confirmed -> chain GetRole under nextGen
+    RetryState = 2   // Transient Failed within MaxRetries -> schedule bounded GetState retry under nextGen
+};
+
+enum class RoleFailureAction {
+    None = 0,        // Stale reply ignored, or settled (cleared / retry limit reached preserving confirmed password)
+    RetryRole = 1    // Transient failure within MaxRetries -> schedule bounded GetRole retry under retryGen
+};
+
 class PasswordFocusState {
 public:
     // From upstream GNOME/at-spi2-core atspi/atspi-constants.h:
@@ -25,6 +43,7 @@ public:
     // (word = bit / 32, mask = 1u << (bit % 32); see atspi/atspi-misc.c _atspi_dbus_set_state).
     static constexpr uint32_t PasswordTextRole = 40;
     static constexpr uint32_t FocusedStateBit = 12;
+    static constexpr unsigned MaxRetries = 3;
 
     static bool stateBitSetContains(const uint32_t* words, size_t wordCount, uint32_t stateBit) {
         if (!words) return false;
@@ -39,6 +58,8 @@ public:
     bool isVerifying() const { return verifying_; }
     bool isRoleConfirmed() const { return roleConfirmed_; }
     unsigned generation() const { return generation_; }
+    unsigned verifyRetries() const { return verifyRetries_; }
+    unsigned roleRetries() const { return roleRetries_; }
     const std::string& sender() const { return sender_; }
     const std::string& path() const { return path_; }
     uint64_t lastActiveWindow() const { return lastActiveWindow_; }
@@ -52,6 +73,8 @@ public:
         verifying_ = false;
         roleConfirmed_ = false;
         password_ = false;
+        verifyRetries_ = 0;
+        roleRetries_ = 0;
     }
 
     /// Captures the initial baseline active X11 window without disturbing existing AT-SPI state.
@@ -69,14 +92,17 @@ public:
     /// Records a newly focused AT-SPI accessible object and returns the generation token
     /// for its asynchronous GetRole call.
     unsigned onFocusGained(const std::string& sender, const std::string& path) {
-        if (sender_ != sender || path_ != path) {
+        const bool sameTarget = (sender_ == sender && path_ == path);
+        if (!sameTarget) {
             password_ = false;
+            roleConfirmed_ = false;
         }
         sender_ = sender;
         path_ = path;
-        roleConfirmed_ = false;
         pending_ = true;
         verifying_ = false;
+        verifyRetries_ = 0;
+        roleRetries_ = 0;
         return ++generation_;
     }
 
@@ -92,38 +118,107 @@ public:
         if (!sender_.empty() && sender_ == sender) clear();
     }
 
-    /// Applies an asynchronous GetRole reply if its generation still matches and we are awaiting a role.
+    /// Applies an authoritative GetRole reply (valid `(u)` response) if generation matches and awaiting role.
     bool onRoleResult(unsigned replyGeneration, uint32_t role) {
         if (replyGeneration != generation_ || verifying_ || !pending_) return false;
         roleConfirmed_ = true;
         password_ = (role == PasswordTextRole);
         pending_ = false;
+        roleRetries_ = 0;
         return true;
+    }
+
+    /// Handles a failed/timed-out GetRole IPC without fabricating role=0.
+    /// - Stale failures (generation mismatch or not awaiting role) are ignored.
+    /// - TargetGone clears immediately.
+    /// - Transient failures schedule bounded retries up to MaxRetries under a fresh generation.
+    /// - When retries are exhausted: preserves confirmed password protection if `roleConfirmed_ && password_`
+    ///   was already confirmed for this target; otherwise clears so an unconfirmed normal input does not
+    ///   permanently suppress key visuals.
+    RoleFailureAction onRoleFailed(unsigned replyGeneration,
+                                   bool targetGone,
+                                   unsigned* retryGenOut = nullptr) {
+        if (retryGenOut) *retryGenOut = 0;
+        if (replyGeneration != generation_ || verifying_ || !pending_) {
+            return RoleFailureAction::None;
+        }
+        if (targetGone) {
+            clear();
+            return RoleFailureAction::None;
+        }
+        if (roleRetries_ < MaxRetries) {
+            ++roleRetries_;
+            const unsigned retryGen = ++generation_;
+            if (retryGenOut) *retryGenOut = retryGen;
+            return RoleFailureAction::RetryRole;
+        }
+        if (roleConfirmed_ && password_) {
+            pending_ = false;
+            return RoleFailureAction::None;
+        }
+        clear();
+        return RoleFailureAction::None;
     }
 
     /// Applies an asynchronous Accessible.GetState() verification reply after an active-window change.
     /// - Stale replies (generation mismatch or no longer verifying) are discarded.
-    /// - If the saved target no longer has ATSPI_STATE_FOCUSED (or the IPC failed/timed out),
-    ///   clears all password protection immediately.
-    /// - If the saved target is still focused:
-    ///   - when role was already confirmed, preserves `password_` and clears `verifying_`/`pending_`;
-    ///   - when role was not yet confirmed, clears `verifying_`, keeps `pending_ = true`, and sets
-    ///     `*needRoleOut = true` so the caller chains GetRole under the same generation.
-    bool onVerifyStateResult(unsigned replyGeneration, bool hasFocusedState, bool* needRoleOut = nullptr) {
-        if (needRoleOut) *needRoleOut = false;
-        if (replyGeneration != generation_ || !verifying_) return false;
-        if (!hasFocusedState) {
-            clear();
-            return true;
+    /// - NotFocused / TargetGone clear all password protection immediately.
+    /// - Focused confirms focus, clears verifying_, and requests chained GetRole if role is not yet confirmed.
+    /// - Failed (timeout / malformed reply) preserves password_, (sender_, path_), and verifying_ and schedules
+    ///   bounded retries up to MaxRetries under a fresh generation; if retries are exhausted and the target was
+    ///   already a confirmed password field, stops retrying while preserving protection and target until a
+    ///   subsequent focus-loss/deactivate/owner-vanished or next window change.
+    VerifyNextAction onVerifyStateResult(unsigned replyGeneration,
+                                         VerifyStateOutcome outcome,
+                                         unsigned* nextGenOut = nullptr) {
+        if (nextGenOut) *nextGenOut = 0;
+        if (replyGeneration != generation_ || !verifying_) {
+            return VerifyNextAction::None;
         }
-        verifying_ = false;
-        if (roleConfirmed_) {
-            pending_ = false;
-        } else {
-            pending_ = true;
-            if (needRoleOut) *needRoleOut = true;
+        switch (outcome) {
+            case VerifyStateOutcome::Focused:
+                verifying_ = false;
+                verifyRetries_ = 0;
+                if (roleConfirmed_) {
+                    pending_ = false;
+                    return VerifyNextAction::None;
+                }
+                pending_ = true;
+                roleRetries_ = 0;
+                if (nextGenOut) *nextGenOut = generation_;
+                return VerifyNextAction::QueryRole;
+
+            case VerifyStateOutcome::NotFocused:
+            case VerifyStateOutcome::TargetGone:
+                clear();
+                return VerifyNextAction::None;
+
+            case VerifyStateOutcome::Failed:
+                if (verifyRetries_ < MaxRetries) {
+                    ++verifyRetries_;
+                    const unsigned retryGen = ++generation_;
+                    if (nextGenOut) *nextGenOut = retryGen;
+                    return VerifyNextAction::RetryState;
+                }
+                if (roleConfirmed_ && password_) {
+                    verifying_ = false;
+                    pending_ = false;
+                    return VerifyNextAction::None;
+                }
+                clear();
+                return VerifyNextAction::None;
         }
-        return true;
+        return VerifyNextAction::None;
+    }
+
+    /// Validates whether a scheduled GetState retry timer is still current and allowed to dispatch IPC.
+    bool shouldRunScheduledVerifyRetry(unsigned retryGeneration) const {
+        return retryGeneration == generation_ && verifying_ && !sender_.empty() && !path_.empty();
+    }
+
+    /// Validates whether a scheduled GetRole retry timer is still current and allowed to dispatch IPC.
+    bool shouldRunScheduledRoleRetry(unsigned retryGeneration) const {
+        return retryGeneration == generation_ && pending_ && !verifying_ && !sender_.empty() && !path_.empty();
     }
 
     /// Handles an X11 `_NET_ACTIVE_WINDOW` change notification, deduplicated by actual Window ID.
@@ -131,7 +226,8 @@ public:
     ///   or confirmed AT-SPI state is never disturbed.
     /// - When the active window changes while a password/pending target is tracked, keeps
     ///   existing protection (`password_`, `suppressKeyVisuals()`) intact during authoritative
-    ///   verification, bumps `generation_`, sets `verifying_ = true`, and returns `VerifyFocus`.
+    ///   verification, resets `verifyRetries_`, bumps `generation_`, sets `verifying_ = true`,
+    ///   and returns `VerifyFocus`.
     /// - Otherwise clears any non-password target and returns `Cleared` (or `Ignored` on idle
     ///   baseline capture).
     WindowChangeAction onActiveWindowChanged(uint64_t newWinId, unsigned* verifyGenOut = nullptr) {
@@ -145,6 +241,7 @@ public:
         const bool hasTarget = !sender_.empty() && !path_.empty();
         if (hasTarget && (password_ || pending_ || verifying_)) {
             verifying_ = true;
+            verifyRetries_ = 0;
             const unsigned gen = ++generation_;
             if (verifyGenOut) *verifyGenOut = gen;
             return WindowChangeAction::VerifyFocus;
@@ -166,6 +263,8 @@ private:
     bool roleConfirmed_ = false;
     bool pending_ = false;
     bool verifying_ = false;
+    unsigned verifyRetries_ = 0;
+    unsigned roleRetries_ = 0;
     uint64_t lastActiveWindow_ = 0;
     bool hasActiveWindow_ = false;
 };
