@@ -555,11 +555,13 @@ public:
         if (overlay_.pomodoroResetBtn.contains(lx, ly)) {
             pomoDrawerOpen_ = false;
             resetPomodoro();
+            refreshPomodoroDrawerBounds();
             return true;
         }
 
         if (overlay_.pomodoroModeBtn.contains(lx, ly)) {
             cyclePomodoroMode(library);
+            refreshPomodoroDrawerBounds();
             return true;
         }
 
@@ -572,31 +574,37 @@ public:
             } else {
                 pomoDrawerOpen_ = false;
             }
+            refreshPomodoroDrawerBounds();
             return true;
         }
 
         if (overlay_.pomodoroToggleBtn.contains(lx, ly)) {
             pomoDrawerOpen_ = false;
             togglePomodoro();
+            refreshPomodoroDrawerBounds();
             return true;
         }
 
         if (pomoDrawerOpen_ && overlay_.pomodoroDrawerBounds.contains(lx, ly)) {
             if (pomoMode_ == "pomodoro" && overlay_.pomodoroTargetToggleBtn.contains(lx, ly)) {
                 pomoEditBreak_ = !pomoEditBreak_;
+                refreshPomodoroDrawerBounds();
                 return true;
             }
             if (overlay_.pomodoroMinusBtn.contains(lx, ly)) {
                 applyPomodoroMinutes(currentPomodoroEditMinutes() - 5, library);
+                refreshPomodoroDrawerBounds();
                 return true;
             }
             if (overlay_.pomodoroPlusBtn.contains(lx, ly)) {
                 applyPomodoroMinutes(currentPomodoroEditMinutes() + 5, library);
+                refreshPomodoroDrawerBounds();
                 return true;
             }
             for (int i = 0; i < 4; ++i) {
                 if (overlay_.pomodoroPresetBtns[i].contains(lx, ly)) {
                     applyPomodoroMinutes(overlay_.pomodoroPresets[i], library);
+                    refreshPomodoroDrawerBounds();
                     return true;
                 }
             }
@@ -606,11 +614,13 @@ public:
         if (overlay_.pomodoroBounds.contains(lx, ly)) {
             pomoDrawerOpen_ = false;
             togglePomodoro();
+            refreshPomodoroDrawerBounds();
             return true;
         }
 
         if (pomoDrawerOpen_) {
             pomoDrawerOpen_ = false;
+            refreshPomodoroDrawerBounds();
         }
         return false;
     }
@@ -1121,6 +1131,55 @@ private:
             ConfigMap patch;
             patch["mode"] = ConfigValue::makeString(nextMode);
             patchPluginConfig(*library, "pomodoro-timer", patch, "overlay");
+        }
+    }
+
+    void refreshPomodoroDrawerBounds() {
+        if (!overlay_.showPomodoro) return;
+        overlay_.pomodoroMode = pomoMode_;
+        overlay_.pomodoroDrawerOpen = (pomoMode_ != "stopwatch") && pomoDrawerOpen_;
+        overlay_.pomodoroEditBreak = (pomoMode_ == "pomodoro") ? pomoEditBreak_ : false;
+        overlay_.pomodoroEditMinutes = currentPomodoroEditMinutes();
+        if (pomoMode_ == "pomodoro" && pomoEditBreak_) {
+            overlay_.pomodoroPresets[0] = 5;
+            overlay_.pomodoroPresets[1] = 10;
+            overlay_.pomodoroPresets[2] = 15;
+            overlay_.pomodoroPresets[3] = 30;
+        } else {
+            overlay_.pomodoroPresets[0] = 15;
+            overlay_.pomodoroPresets[1] = 25;
+            overlay_.pomodoroPresets[2] = 45;
+            overlay_.pomodoroPresets[3] = 60;
+        }
+        if (overlay_.pomodoroDrawerOpen) {
+            const auto& b = overlay_.pomodoroBounds;
+            bool isLeft = (overlay_.pomodoroPosition == "top-left" || overlay_.pomodoroPosition == "bottom-left");
+            bool isBottom = (overlay_.pomodoroPosition == "bottom-left" || overlay_.pomodoroPosition == "bottom-right");
+            float dw = 148.0f;
+            float dh = 56.0f;
+            float dx = isLeft ? b.x : (b.x + b.w - dw);
+            dx = std::clamp(dx, 6.0f, 360.0f - dw - 6.0f);
+            float dy = isBottom ? (b.y - dh - 5.0f) : (b.y + b.h + 5.0f);
+            dy = std::clamp(dy, 6.0f, 320.0f - dh - 6.0f);
+            overlay_.pomodoroDrawerBounds = {dx, dy, dw, dh};
+            if (pomoMode_ == "pomodoro") {
+                overlay_.pomodoroTargetToggleBtn = {dx + 6.0f, dy + 6.0f, 44.0f, 20.0f};
+                overlay_.pomodoroMinusBtn = {dx + 54.0f, dy + 6.0f, 26.0f, 20.0f};
+                overlay_.pomodoroPlusBtn = {dx + 116.0f, dy + 6.0f, 26.0f, 20.0f};
+            } else {
+                overlay_.pomodoroTargetToggleBtn = {};
+                overlay_.pomodoroMinusBtn = {dx + 6.0f, dy + 6.0f, 32.0f, 20.0f};
+                overlay_.pomodoroPlusBtn = {dx + 110.0f, dy + 6.0f, 32.0f, 20.0f};
+            }
+            for (int i = 0; i < 4; ++i) {
+                overlay_.pomodoroPresetBtns[i] = {dx + 6.0f + i * 35.0f, dy + 30.0f, 31.0f, 20.0f};
+            }
+        } else {
+            overlay_.pomodoroDrawerBounds = {};
+            overlay_.pomodoroTargetToggleBtn = {};
+            overlay_.pomodoroMinusBtn = {};
+            overlay_.pomodoroPlusBtn = {};
+            for (int i = 0; i < 4; ++i) overlay_.pomodoroPresetBtns[i] = {};
         }
     }
 

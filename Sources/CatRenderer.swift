@@ -9,12 +9,6 @@ enum CatHitZone {
     case permissionPill
 }
 
-struct DropHoverState: Equatable {
-    var active: Bool = false
-    var assetKind: String = "unknown"
-    var fileCount: Int = 0
-}
-
 enum CatRenderer {
     static let catBlack = NSColor(calibratedRed: 0.085, green: 0.085, blue: 0.095, alpha: 1.0)
     private static let blackOutlineWidth: CGFloat = 1.8
@@ -1289,8 +1283,8 @@ enum CatRenderer {
         cornerWidth: 24, cornerHeight: 24, transform: nil
     )
 
-    private static func dropHoverBadgeEntry(label: String, isAccessory: Bool) -> DropHoverBadgeCacheEntry? {
-        let key = "\(isAccessory ? 1 : 0)|\(label)"
+    private static func dropHoverBadgeEntry(label: String, accentR: CGFloat, accentG: CGFloat, accentB: CGFloat, styleTag: String) -> DropHoverBadgeCacheEntry? {
+        let key = "\(styleTag)|\(label)"
         if let hit = dropHoverBadgeCache[key] { return hit }
         if dropHoverBadgeCache.count >= 16 { dropHoverBadgeCache.removeAll(keepingCapacity: true) }
 
@@ -1319,9 +1313,6 @@ enum CatRenderer {
         bctx.translateBy(x: 0, y: CGFloat(pxH))
         bctx.scaleBy(x: scale, y: -scale)
 
-        let accentR: CGFloat = isAccessory ? 0.08 : 0.96
-        let accentG: CGFloat = isAccessory ? 0.72 : 0.62
-        let accentB: CGFloat = isAccessory ? 0.65 : 0.04
         let pill = CGRect(x: pad, y: pad, width: pillW, height: pillH)
         let pillPath = CGPath(roundedRect: pill, cornerWidth: pillH * 0.5, cornerHeight: pillH * 0.5, transform: nil)
 
@@ -1344,24 +1335,26 @@ enum CatRenderer {
         return entry
     }
 
-    static func drawDropHoverOverlay(ctx: CGContext, state: DropHoverState, phase: CGFloat = 0) {
-        guard state.active else { return }
+    static func drawDropHoverOverlay(ctx: CGContext, active: Bool, kindTag: String, fileCount: Int, hasSupportedAsset: Bool = true, phase: CGFloat = 0) {
+        guard active else { return }
         ctx.saveGState()
         defer { ctx.restoreGState() }
 
-        let isAccessory = (state.assetKind == "accessory")
-        let accentR: CGFloat = isAccessory ? 0.08 : 0.96
-        let accentG: CGFloat = isAccessory ? 0.72 : 0.62
-        let accentB: CGFloat = isAccessory ? 0.65 : 0.04
+        let isAccessory = (kindTag == "accessory")
+        let isUnsupported = (kindTag == "unsupported" && !hasSupportedAsset)
+        let accentR: CGFloat = isUnsupported ? 0.58 : (isAccessory ? 0.08 : 0.96)
+        let accentG: CGFloat = isUnsupported ? 0.64 : (isAccessory ? 0.72 : 0.62)
+        let accentB: CGFloat = isUnsupported ? 0.72 : (isAccessory ? 0.65 : 0.04)
+        let styleTag = isUnsupported ? "u" : (isAccessory ? "a" : "s")
 
-        // Soft warm/teal perimeter glow rim (crisp cat center + <0.25 ms/frame on 2x Retina)
-        ctx.setStrokeColor(red: accentR, green: accentG, blue: accentB, alpha: 0.12)
+        // Soft perimeter glow rim (crisp cat center + ~0.30 ms/frame on 2x Retina)
+        ctx.setStrokeColor(red: accentR, green: accentG, blue: accentB, alpha: isUnsupported ? 0.09 : 0.12)
         ctx.setLineWidth(8.0)
         ctx.addPath(dropHoverBoxPath)
         ctx.strokePath()
 
         // Rounded dashed highlight border
-        ctx.setStrokeColor(red: accentR, green: accentG, blue: accentB, alpha: 0.90)
+        ctx.setStrokeColor(red: accentR, green: accentG, blue: accentB, alpha: isUnsupported ? 0.72 : 0.90)
         ctx.setLineWidth(2.2)
         ctx.setLineCap(.round)
         ctx.setLineDash(phase: phase, lengths: [8, 6])
@@ -1369,9 +1362,9 @@ enum CatRenderer {
         ctx.strokePath()
         ctx.setLineDash(phase: 0, lengths: [])
 
-        // Compact centered bottom pill badge (pre-baked 2x CGImage cache -> <0.1 ms/frame)
+        // Compact centered bottom pill badge (pre-baked 2x CGImage cache)
         var label: String
-        switch state.assetKind {
+        switch kindTag {
         case "plugin":
             label = L("松手安装插件", "Drop to install plugin", "Отпустите для установки плагина")
         case "skin":
@@ -1380,14 +1373,18 @@ enum CatRenderer {
             label = L("松手更换键盘皮肤", "Drop to apply keyboard", "Отпустите для смены клавиатуры")
         case "accessory":
             label = L("配饰拖放即将支持", "Accessory drop coming soon", "Аксессуары скоро появятся")
+        case "unsupported":
+            label = hasSupportedAsset
+                ? L("松手导入文件", "Drop to import", "Отпустите для импорта")
+                : L("不支持的文件格式", "Unsupported file type", "Неподдерживаемый формат")
         default:
             label = L("松手导入文件", "Drop to import", "Отпустите для импорта")
         }
-        if state.fileCount > 1 {
-            label += " ×\(state.fileCount)"
+        if fileCount > 1 && !isUnsupported {
+            label += " ×\(fileCount)"
         }
 
-        if let badge = dropHoverBadgeEntry(label: label, isAccessory: isAccessory) {
+        if let badge = dropHoverBadgeEntry(label: label, accentR: accentR, accentG: accentG, accentB: accentB, styleTag: styleTag) {
             let drawRect = CGRect(
                 x: 180.0 - badge.size.width * 0.5,
                 y: 296.0 - badge.size.height,

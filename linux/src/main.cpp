@@ -447,12 +447,21 @@ static void updateInputShape(LinuxApp& app) {
         cairo_region_t* reg = cairo_region_create();
         if (app.pluginRuntime.hasActivePlugins() && app.pluginRuntime.overlay().showPomodoro) {
             float s = app.settings.scale;
-            const auto& b = app.pluginRuntime.overlay().pomodoroBounds;
+            const auto& ov = app.pluginRuntime.overlay();
+            const auto& b = ov.pomodoroBounds;
             cairo_rectangle_int_t pBox = {
                 (int)std::floor(b.x * s), (int)std::floor(b.y * s),
                 (int)std::ceil(b.w * s), (int)std::ceil(b.h * s)
             };
             cairo_region_union_rectangle(reg, &pBox);
+            if (ov.pomodoroDrawerOpen && ov.pomodoroDrawerBounds.w > 0.0f && ov.pomodoroDrawerBounds.h > 0.0f) {
+                const auto& d = ov.pomodoroDrawerBounds;
+                cairo_rectangle_int_t dBox = {
+                    (int)std::floor(d.x * s), (int)std::floor(d.y * s),
+                    (int)std::ceil(d.w * s), (int)std::ceil(d.h * s)
+                };
+                cairo_region_union_rectangle(reg, &dBox);
+            }
         }
         gtk_widget_input_shape_combine_region(app.window, reg);
         cairo_region_destroy(reg);
@@ -495,12 +504,21 @@ static void updateInputShape(LinuxApp& app) {
         }
     }
     if (app.pluginRuntime.hasActivePlugins() && app.pluginRuntime.overlay().showPomodoro) {
-        const auto& b = app.pluginRuntime.overlay().pomodoroBounds;
+        const auto& ov = app.pluginRuntime.overlay();
+        const auto& b = ov.pomodoroBounds;
         cairo_rectangle_int_t pBox = {
             (int)std::floor(b.x * s), (int)std::floor(b.y * s),
             (int)std::ceil(b.w * s), (int)std::ceil(b.h * s)
         };
         cairo_region_union_rectangle(reg, &pBox);
+        if (ov.pomodoroDrawerOpen && ov.pomodoroDrawerBounds.w > 0.0f && ov.pomodoroDrawerBounds.h > 0.0f) {
+            const auto& d = ov.pomodoroDrawerBounds;
+            cairo_rectangle_int_t dBox = {
+                (int)std::floor(d.x * s), (int)std::floor(d.y * s),
+                (int)std::ceil(d.w * s), (int)std::ceil(d.h * s)
+            };
+            cairo_region_union_rectangle(reg, &dBox);
+        }
     }
     gtk_widget_input_shape_combine_region(app.window, reg);
     cairo_region_destroy(reg);
@@ -3580,6 +3598,9 @@ static gboolean onDraw(GtkWidget* widget, cairo_t* cr, gpointer) {
     if (g_app && g_app->pluginRuntime.hasActivePlugins() && g_app->pluginRuntime.overlay().hasAnyOverlay) {
         kuro_linux_plugin_ui::drawOverlays(cr, g_app->pluginRuntime.overlay());
     }
+    if (g_app && g_app->dropHoverState.active) {
+        drawDropHoverOverlay(cr, g_app->dropHoverState);
+    }
     cairo_restore(cr);
     return FALSE;
 }
@@ -3676,9 +3697,15 @@ static gboolean onButtonPress(GtkWidget*, GdkEventButton* evt, gpointer) {
                 (float)(evt->x / (double)g_app->winW * CatPhysics::CanvasWidth),
                 (float)(evt->y / (double)g_app->winH * CatPhysics::CanvasHeight)
             };
-            if (g_app->pluginRuntime.handleClick(rawCp.x, rawCp.y)) {
+            bool wasDrawerOpen = g_app->pluginRuntime.overlay().pomodoroDrawerOpen;
+            if (g_app->pluginRuntime.handleClick(rawCp.x, rawCp.y, &g_app->plugins)) {
+                updateInputShape(*g_app);
                 gtk_widget_queue_draw(g_app->drawArea);
                 return TRUE;
+            }
+            if (wasDrawerOpen != g_app->pluginRuntime.overlay().pomodoroDrawerOpen) {
+                updateInputShape(*g_app);
+                gtk_widget_queue_draw(g_app->drawArea);
             }
         }
         g_app->isDragging = true;
@@ -3785,6 +3812,31 @@ static gboolean onButtonRelease(GtkWidget*, GdkEventButton* evt, gpointer) {
 
 static gboolean onScrollEvent(GtkWidget*, GdkEventScroll* evt, gpointer) {
     if (!g_app) return FALSE;
+    if (g_app->pluginRuntime.hasActivePlugins() && g_app->winW > 0 && g_app->winH > 0) {
+        Pt rawCp = {
+            (float)(evt->x / (double)g_app->winW * CatPhysics::CanvasWidth),
+            (float)(evt->y / (double)g_app->winH * CatPhysics::CanvasHeight)
+        };
+        if (g_app->pluginRuntime.hitTestInteractive(rawCp.x, rawCp.y)) {
+            bool shiftHeld = (evt->state & GDK_SHIFT_MASK) != 0;
+            int deltaSteps = 0;
+            if (evt->direction == GDK_SCROLL_UP) deltaSteps = 1;
+            else if (evt->direction == GDK_SCROLL_DOWN) deltaSteps = -1;
+            else if (shiftHeld && evt->direction == GDK_SCROLL_LEFT) deltaSteps = 1;
+            else if (shiftHeld && evt->direction == GDK_SCROLL_RIGHT) deltaSteps = -1;
+            else if (evt->direction == GDK_SCROLL_SMOOTH) {
+                double d = (shiftHeld && std::fabs(evt->delta_x) > std::fabs(evt->delta_y))
+                    ? evt->delta_x : evt->delta_y;
+                if (d < -0.01) deltaSteps = 1;
+                else if (d > 0.01) deltaSteps = -1;
+            }
+            if (deltaSteps != 0 && g_app->pluginRuntime.handleWheel(rawCp.x, rawCp.y, deltaSteps, shiftHeld, &g_app->plugins)) {
+                gtk_widget_queue_draw(g_app->drawArea);
+                return TRUE;
+            }
+            return TRUE;
+        }
+    }
     bool altHeld = (evt->state & GDK_MOD1_MASK) != 0;
     if (g_app->settings.fullClickThrough && !altHeld) return FALSE;
     double step = 0.0;
@@ -4249,6 +4301,7 @@ static gboolean onFrameTick(gpointer) {
             }
         }
         bool hadPomo = g_app->pluginRuntime.overlay().showPomodoro;
+        bool hadPomoDrawer = g_app->pluginRuntime.overlay().pomodoroDrawerOpen;
         g_app->pluginRuntime.tick(now, dt);
         const auto& pv = g_app->pluginRuntime.visual();
         g_app->physics.pluginOpacity = pv.opacity;
@@ -4257,7 +4310,10 @@ static gboolean onFrameTick(gpointer) {
         g_app->physics.pluginEarFold = pv.earFold;
         g_app->physics.pluginMood = (int)pv.mood;
         if (pv.bounceTriggered) g_app->physics.triggerPluginBounce();
-        if (hadPomo != g_app->pluginRuntime.overlay().showPomodoro) updateInputShape(*g_app);
+        if (hadPomo != g_app->pluginRuntime.overlay().showPomodoro
+            || hadPomoDrawer != g_app->pluginRuntime.overlay().pomodoroDrawerOpen) {
+            updateInputShape(*g_app);
+        }
     } else {
         g_app->physics.pluginOpacity = 1.0f;
         g_app->physics.pluginPrivacyCover = false;

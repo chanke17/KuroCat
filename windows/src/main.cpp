@@ -6643,6 +6643,10 @@ void tickAndRender(AppState& app) {
             kuro_win_plugin_ui::drawOverlays(g, app.pluginRuntime.overlay());
             g.Flush(Gdiplus::FlushIntentionSync);
         }
+        if (app.dropHoverState.active) {
+            drawDropHoverOverlay(g, app.dropHoverState);
+            g.Flush(Gdiplus::FlushIntentionSync);
+        }
     }
     if (app.settings.obsCaptureMode == 2) {
         InvalidateRect(app.hwnd, nullptr, FALSE);
@@ -6903,7 +6907,7 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                         (float)(cur.x - wr.left) / (float)w * CatPhysics::CanvasWidth,
                         (float)(cur.y - wr.top)  / (float)h * CatPhysics::CanvasHeight
                     };
-                    if (app->pluginRuntime.handleClick(rawCp.x, rawCp.y)) {
+                    if (app->pluginRuntime.handleClick(rawCp.x, rawCp.y, &app->plugins)) {
                         app->forceRedraw = true;
                         return 0;
                     }
@@ -7031,6 +7035,31 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 
         case WM_MOUSEWHEEL:
             if (app && hwnd == app->hwnd) {
+                if (app->pluginRuntime.hasActivePlugins()) {
+                    RECT wr = catCanvasRect(hwnd);
+                    int w = wr.right - wr.left;
+                    int h = wr.bottom - wr.top;
+                    if (w > 0 && h > 0) {
+                        POINT cur = {};
+                        GetCursorPos(&cur);
+                        Pt rawCp = {
+                            (float)(cur.x - wr.left) / (float)w * CatPhysics::CanvasWidth,
+                            (float)(cur.y - wr.top)  / (float)h * CatPhysics::CanvasHeight
+                        };
+                        if (app->pluginRuntime.hitTestInteractive(rawCp.x, rawCp.y)) {
+                            short wheelDelta = GET_WHEEL_DELTA_WPARAM(wParam);
+                            if (wheelDelta != 0) {
+                                int steps = (wheelDelta > 0) ? 1 : -1;
+                                bool shiftHeld = (GetKeyState(VK_SHIFT) & 0x8000) != 0;
+                                if (app->pluginRuntime.handleWheel(rawCp.x, rawCp.y, steps, shiftHeld, &app->plugins)) {
+                                    app->forceRedraw = true;
+                                    return 0;
+                                }
+                            }
+                            return 0;
+                        }
+                    }
+                }
                 bool altHeld = (GetAsyncKeyState(VK_MENU) & 0x8000) != 0;
                 if (app->settings.obsCaptureMode == 2 || !app->settings.fullClickThrough || altHeld) {
                     short wheelDelta = GET_WHEEL_DELTA_WPARAM(wParam);

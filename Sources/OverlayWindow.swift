@@ -2,6 +2,20 @@ import Foundation
 import AppKit
 import UniformTypeIdentifiers
 
+extension CatRenderer {
+    static func drawDropHoverOverlay(ctx: CGContext, state: DropHoverState, phase: CGFloat = 0) {
+        guard state.active else { return }
+        drawDropHoverOverlay(
+            ctx: ctx,
+            active: state.active,
+            kindTag: state.assetKind.rawValue,
+            fileCount: state.fileCount,
+            hasSupportedAsset: state.hasSupportedAsset,
+            phase: phase
+        )
+    }
+}
+
 private struct RenderedPose {
     struct ForegroundAppearance: Equatable {
         let coat: CatCoatTheme
@@ -389,6 +403,9 @@ final class CatCanvasView: NSView {
                 ctx.draw(fgImage, in: CGRect(origin: .zero, size: CatPhysics.canvasSize))
                 ctx.restoreGState()
                 CatRenderer.drawOverlays(in: ctx, showPermissionPill: showPill, permissionPillText: pillText)
+                if dropHoverState.active {
+                    CatRenderer.drawDropHoverOverlay(ctx: ctx, state: dropHoverState)
+                }
                 if toastActive, let text = toastText {
                     drawToastPill(in: ctx, text: text, alpha: toastProgress)
                 }
@@ -403,6 +420,9 @@ final class CatCanvasView: NSView {
         cachedForegroundPose = nil
         CatRenderer.draw(in: ctx, physics: physics, showPermissionPill: showPill,
                          permissionPillText: pillText)
+        if dropHoverState.active {
+            CatRenderer.drawDropHoverOverlay(ctx: ctx, state: dropHoverState)
+        }
         if toastActive, let text = toastText {
             drawToastPill(in: ctx, text: text, alpha: toastProgress)
         }
