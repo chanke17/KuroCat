@@ -923,18 +923,119 @@ static std::string extractVersionFromHtml(const std::string& html) {
     return "";
 }
 
-static std::string fetchUrlBody(const char* url) {
-    // Constant URLs only (no user/remote input), so plain single quotes are safe here.
-    std::string cmd = std::string("curl -fsSL --max-time 8 -A KuroCat/") + APP_VERSION +
-        " -H 'Accept: application/vnd.github+json' '" + url +
-        "' 2>/dev/null || wget -qO- --timeout=8 --header='Accept: application/vnd.github+json' '" + url + "' 2>/dev/null";
+static constexpr size_t UPDATE_MAX_SHA256SUMS_BYTES = 64u * 1024u;
+static constexpr size_t UPDATE_MAX_METADATA_BYTES = 2u * 1024u * 1024u;
+
+static std::string shQuote(const std::string& s) {
+    std::string out = "'";
+    for (char c : s) {
+        if (c == '\'') out += "'\\''";
+        else out += c;
+    }
+    return out + "'";
+}
+
+static std::string fetchUrlBody(const std::string& url, bool acceptGitHubJson = false,
+                                size_t maxBytes = UPDATE_MAX_METADATA_BYTES) {
+    std::string qUrl = shQuote(url);
+    std::string curlAccept = acceptGitHubJson ? " -H 'Accept: application/vnd.github+json'" : "";
+    std::string wgetAccept = acceptGitHubJson ? " --header='Accept: application/vnd.github+json'" : "";
+    std::string cmd = std::string("if command -v curl >/dev/null 2>&1; then ") +
+        "curl -fsSL --proto '=https' --max-time 8 -A KuroCat/" + APP_VERSION + curlAccept + " " + qUrl + " 2>/dev/null; " +
+        "elif command -v wget >/dev/null 2>&1; then " +
+        "wget -qO- --https-only --timeout=8 -U KuroCat/" + APP_VERSION + wgetAccept + " " + qUrl + " 2>/dev/null; fi";
     std::string body;
+    bool overflow = false;
     if (FILE* fp = popen(cmd.c_str(), "r")) {
         char buf[1024];
-        while (size_t n = std::fread(buf, 1, sizeof(buf), fp)) body.append(buf, n);
-        pclose(fp);
+        while (size_t n = std::fread(buf, 1, sizeof(buf), fp)) {
+            if (body.size() + n > maxBytes) {
+                overflow = true;
+                body.clear();
+                break;
+            }
+            body.append(buf, n);
+        }
+        int rc = pclose(fp);
+        if (overflow || rc != 0) body.clear();
     }
     return body;
+}
+
+/// Extracts the Location header value from the final HTTP 301/302 header block produced by
+/// `curl -D -` or `wget --max-redirect=0 -S --spider`.
+static std::string extractRedirectLocationFromHeaders(const std::string& headers) {
+    bool inRedirectBlock = false;
+    std::string location;
+    size_t pos = 0;
+    while (pos <= headers.size()) {
+        size_t nl = headers.find('\n', pos);
+        size_t lineEnd = (nl == std::string::npos) ? headers.size() : nl;
+        std::string line = headers.substr(pos, lineEnd - pos);
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+
+        size_t s = 0;
+        while (s < line.size() && (line[s] == ' ' || line[s] == '\t')) ++s;
+        std::string trimmed = line.substr(s);
+
+        if (trimmed.size() >= 9 && trimmed.compare(0, 5, "HTTP/") == 0) {
+            size_t sp = trimmed.find(' ');
+            int code = 0;
+            if (sp != std::string::npos) {
+                while (sp < trimmed.size() && trimmed[sp] == ' ') ++sp;
+                if (sp + 3 <= trimmed.size() &&
+                    std::isdigit(static_cast<unsigned char>(trimmed[sp])) &&
+                    std::isdigit(static_cast<unsigned char>(trimmed[sp + 1])) &&
+                    std::isdigit(static_cast<unsigned char>(trimmed[sp + 2]))) {
+                    code = (trimmed[sp] - '0') * 100 + (trimmed[sp + 1] - '0') * 10 + (trimmed[sp + 2] - '0');
+                }
+            }
+            inRedirectBlock = (code == 301 || code == 302);
+            location.clear();
+        } else if (inRedirectBlock && location.empty() && trimmed.size() > 9) {
+            const char* key = "location:";
+            bool match = true;
+            for (size_t i = 0; i < 9; ++i) {
+                if (std::tolower(static_cast<unsigned char>(trimmed[i])) != key[i]) {
+                    match = false;
+                    break;
+                }
+            }
+            if (match) {
+                size_t vStart = 9;
+                while (vStart < trimmed.size() && (trimmed[vStart] == ' ' || trimmed[vStart] == '\t')) ++vStart;
+                size_t vEnd = trimmed.size();
+                while (vEnd > vStart && (trimmed[vEnd - 1] == ' ' || trimmed[vEnd - 1] == '\t')) --vEnd;
+                location = trimmed.substr(vStart, vEnd - vStart);
+            }
+        }
+
+        if (nl == std::string::npos) break;
+        pos = nl + 1;
+    }
+    return inRedirectBlock ? location : std::string();
+}
+
+/// Fetches the HTTP 301/302 Location header without following redirects (avoids downloading HTML).
+static std::string fetchRedirectLocation(const std::string& url) {
+    std::string qUrl = shQuote(url);
+    std::string cmd = std::string("if command -v curl >/dev/null 2>&1; then ") +
+        "curl -sS --proto '=https' --max-time 5 -A KuroCat/" + APP_VERSION + " -D - -o /dev/null " + qUrl + " 2>/dev/null; " +
+        "elif command -v wget >/dev/null 2>&1; then " +
+        "wget --https-only --max-redirect=0 --timeout=5 -U KuroCat/" + APP_VERSION + " -S --spider " + qUrl + " 2>&1; fi";
+    std::string headers;
+    constexpr size_t MAX_HEADER_BYTES = 32u * 1024u;
+    if (FILE* fp = popen(cmd.c_str(), "r")) {
+        char buf[1024];
+        while (size_t n = std::fread(buf, 1, sizeof(buf), fp)) {
+            if (headers.size() < MAX_HEADER_BYTES) {
+                size_t take = std::min(n, MAX_HEADER_BYTES - headers.size());
+                headers.append(buf, take);
+            }
+        }
+        pclose(fp);
+    }
+    return extractRedirectLocationFromHeaders(headers);
 }
 
 static void startInAppUpdate();
@@ -956,14 +1057,31 @@ static void startAsyncUpdateCheck(bool manual, int delayMs = 0) {
         // Release notes are display-only text from the mirror's download-manifest.json (they never decide what
         // gets installed), so they are shown whichever source supplied the version below.
         std::string mirrorManifestUrl = std::string("https://") + kuro_update::MIRROR_HOST + kuro_update::MIRROR_MANIFEST_PATH;
-        std::string mirrorBody = fetchUrlBody(mirrorManifestUrl.c_str());
+        std::string mirrorBody = fetchUrlBody(mirrorManifestUrl, false);
         res->notesZh = extractFirstJsonField(mirrorBody, { "changelog_zh", "notes_zh" });
         res->notesEn = extractFirstJsonField(mirrorBody, { "changelog_en", "notes_en" });
         res->notes = extractFirstJsonField(mirrorBody, { "changelog", "notes", "release_notes", "body" });
 
-        // 1) GitHub Releases: version + the SHA-256 digest GitHub computed for our asset.
+        // 1) GitHub Releases API: version + the SHA-256 digest GitHub computed for our asset.
         std::string apiUrl = std::string("https://") + kuro_update::GITHUB_API_HOST + kuro_update::GITHUB_API_LATEST_PATH;
-        kuro_update::ReleaseAsset rel = kuro_update::parseGitHubRelease(fetchUrlBody(apiUrl.c_str()), UPDATE_ASSET_NAME);
+        kuro_update::ReleaseAsset rel = kuro_update::parseGitHubRelease(fetchUrlBody(apiUrl, true), UPDATE_ASSET_NAME);
+        // 1b) Rate-limit-proof authoritative fallback when api.github.com fails (403/429/5xx) or
+        //     lacks a verifiable digest: resolve latest tag via github.com 302 Location, then
+        //     verify via the official SHA256SUMS.txt uploaded to the GitHub Release.
+        std::string webTag;
+        if (!rel.verifiable) {
+            std::string latestWebUrl = std::string("https://") + kuro_update::GITHUB_HOST + kuro_update::GITHUB_RELEASES_LATEST_PATH;
+            webTag = kuro_update::parseReleaseTagFromLocation(fetchRedirectLocation(latestWebUrl));
+            if (!webTag.empty()) {
+                std::string sumsUrl = std::string("https://") + kuro_update::GITHUB_HOST + "/" +
+                    kuro_update::GITHUB_OWNER_REPO + "/releases/download/" + webTag + "/" + kuro_update::SHA256SUMS_FILENAME;
+                std::string sumsBody = fetchUrlBody(sumsUrl, false, UPDATE_MAX_SHA256SUMS_BYTES);
+                kuro_update::ReleaseAsset webRel = kuro_update::buildReleaseAssetFromSha256Sums(webTag, sumsBody, UPDATE_ASSET_NAME);
+                if (webRel.verifiable) {
+                    rel = webRel;
+                }
+            }
+        }
         if (rel.ok) {
             res->ok = true;
             res->latestTag = rel.tag;
@@ -981,11 +1099,11 @@ static void startAsyncUpdateCheck(bool manual, int delayMs = 0) {
                 res->notes.clear();
             }
         } else {
-            // 2) GitHub unreachable (common in mainland China): the mirror may still tell us a newer
-            //    version exists, but without a GitHub digest we only offer the download page.
+            // 2) GitHub API & SHA256SUMS.txt unavailable: the mirror may still tell us a newer
+            //    version exists, but without an official GitHub digest we only offer the download page.
             std::string tag = kuro_update::extractMirrorTag(mirrorBody);
             if (tag.empty()) {
-                tag = extractVersionFromHtml(fetchUrlBody(UPDATE_MIRROR_PAGE_URL));
+                tag = extractVersionFromHtml(fetchUrlBody(UPDATE_MIRROR_PAGE_URL, false));
                 res->notesZh.clear();
                 res->notesEn.clear();
                 res->notes.clear();
@@ -995,6 +1113,15 @@ static void startAsyncUpdateCheck(bool manual, int delayMs = 0) {
                 res->latestTag = tag;
                 res->releaseUrl = UPDATE_MIRROR_PAGE_URL;
                 res->hasUpdate = isSemVerNewer(tag, APP_VERSION);
+            } else if (!webTag.empty()) {
+                res->notesZh.clear();
+                res->notesEn.clear();
+                res->notes.clear();
+                res->ok = true;
+                res->latestTag = webTag;
+                res->releaseUrl = std::string("https://") + kuro_update::GITHUB_HOST + "/" +
+                    kuro_update::GITHUB_OWNER_REPO + "/releases/tag/" + webTag;
+                res->hasUpdate = isSemVerNewer(webTag, APP_VERSION);
             }
         }
 
@@ -1076,15 +1203,6 @@ static void startAsyncUpdateCheck(bool manual, int delayMs = 0) {
             return G_SOURCE_REMOVE;
         }, res);
     }).detach();
-}
-
-static std::string shQuote(const std::string& s) {
-    std::string out = "'";
-    for (char c : s) {
-        if (c == '\'') out += "'\\''";
-        else out += c;
-    }
-    return out + "'";
 }
 
 /// Writes a per-user launcher (~/.local/share/applications overrides /usr/share/applications for

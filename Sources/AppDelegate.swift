@@ -2006,7 +2006,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private static let updateMirrorPageURLString = "https://kurocat.cc/download/"
     private static let updateMirrorVersionJSONURLString = "https://kurocat.cc/download/download-manifest.json"
     private static let githubLatestReleaseAPIURLString = "https://api.github.com/repos/chanke17/KuroCat/releases/latest"
+    private static let githubLatestReleaseWebURLString = "https://github.com/chanke17/KuroCat/releases/latest"
+    private static let sha256SumsFilename = "SHA256SUMS.txt"
     private static let macAssetName = "KuroCat-macOS-universal.zip"
+    private static let maxSha256SumsBytes = 64 * 1024
     private static let maxUpdateDownloadBytes = 256 * 1024 * 1024
 
 
@@ -2124,6 +2127,109 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         s.range(of: #"^[0-9a-f]{64}$"#, options: .regularExpression) != nil
     }
 
+    private static func isSafeAssetFilename(_ name: String) -> Bool {
+        guard !name.isEmpty, !name.contains("..") else { return false }
+        for b in name.utf8 {
+            if b == 0x2F || b == 0x5C || b <= 0x20 || b == 0x7F { return false }
+        }
+        return true
+    }
+
+    /// Parses the 301/302 Location header from https://github.com/chanke17/KuroCat/releases/latest.
+    /// Mirrors `kuro_update::parseReleaseTagFromLocation` in shared/UpdateVerify.hpp.
+    private static func parseReleaseTagFromLocation(_ location: String) -> String? {
+        let trimmed = location.trimmingCharacters(in: CharacterSet(charactersIn: " \t\r\n"))
+        guard !trimmed.isEmpty else { return nil }
+
+        let path: String
+        if trimmed.hasPrefix("/") {
+            guard !trimmed.hasPrefix("//") else { return nil }
+            path = trimmed
+        } else {
+            let expectedOrigin = "https://github.com"
+            guard trimmed.count > expectedOrigin.count else { return nil }
+            let splitIdx = trimmed.index(trimmed.startIndex, offsetBy: expectedOrigin.count)
+            guard trimmed[splitIdx] == "/",
+                  trimmed[..<splitIdx].lowercased() == expectedOrigin else { return nil }
+            path = String(trimmed[splitIdx...])
+        }
+
+        let tagPrefix = "/chanke17/KuroCat/releases/tag/"
+        guard path.hasPrefix(tagPrefix) else { return nil }
+        var rest = String(path.dropFirst(tagPrefix.count))
+        if let cutIdx = rest.firstIndex(where: { $0 == "?" || $0 == "#" }) {
+            rest = String(rest[..<cutIdx])
+        }
+        if rest.hasSuffix("/") {
+            rest.removeLast()
+        }
+        return isSafeVersionTag(rest) ? rest : nil
+    }
+
+    /// Parses standard SHA256SUMS.txt (`<64-hex>  <filename>` or `<64-hex> *<filename>`).
+    /// Mirrors `kuro_update::parseSha256Sums` in shared/UpdateVerify.hpp.
+    private static func parseSha256Sums(_ body: String, assetName: String) -> String? {
+        guard isSafeAssetFilename(assetName) else { return nil }
+        var matchedHash: String?
+        for rawLine in body.split(separator: "\n", omittingEmptySubsequences: false) {
+            var bytes = Array(rawLine.utf8)
+            if bytes.last == 0x0D { bytes.removeLast() }
+            var firstNonWs = 0
+            while firstNonWs < bytes.count && (bytes[firstNonWs] == 0x20 || bytes[firstNonWs] == 0x09) {
+                firstNonWs += 1
+            }
+            if firstNonWs >= bytes.count || bytes[firstNonWs] == 0x23 { continue }
+            guard bytes.count > 66,
+                  bytes[64] == 0x20,
+                  bytes[65] == 0x20 || bytes[65] == 0x2A else { continue }
+
+            var hexBytes = [UInt8]()
+            hexBytes.reserveCapacity(64)
+            var validHex = true
+            for i in 0..<64 {
+                var b = bytes[i]
+                if b >= 0x41 && b <= 0x46 { b += 0x20 } // 'A'..'F' -> 'a'..'f'
+                if (b >= 0x30 && b <= 0x39) || (b >= 0x61 && b <= 0x66) {
+                    hexBytes.append(b)
+                } else {
+                    validHex = false
+                    break
+                }
+            }
+            guard validHex, let hex = String(bytes: hexBytes, encoding: .ascii), isLowerHex64(hex) else { continue }
+            guard let fname = String(bytes: bytes[66...], encoding: .utf8),
+                  isSafeAssetFilename(fname), fname == assetName else { continue }
+            if let existing = matchedHash, existing != hex {
+                return nil
+            }
+            matchedHash = hex
+        }
+        return matchedHash
+    }
+
+    private static func buildUpdateInfoFromSha256Sums(tag: String, sha256SumsBody: String, assetName: String) -> UpdateInfo? {
+        guard isSafeVersionTag(tag), let sha = parseSha256Sums(sha256SumsBody, assetName: assetName) else { return nil }
+        return UpdateInfo(
+            tag: tag,
+            pageURL: URL(string: "https://github.com/chanke17/KuroCat/releases/tag/\(tag)"),
+            sha256: sha,
+            githubAssetURL: URL(string: "https://github.com/chanke17/KuroCat/releases/download/\(tag)/\(assetName)"),
+            mirrorAssetURL: URL(string: "https://kurocat.cc/downloads/\(tag)/\(assetName)")
+        )
+    }
+
+    private final class NoRedirectSessionDelegate: NSObject, URLSessionTaskDelegate {
+        func urlSession(
+            _ session: URLSession,
+            task: URLSessionTask,
+            willPerformHTTPRedirection response: HTTPURLResponse,
+            newRequest request: URLRequest,
+            completionHandler: @escaping (URLRequest?) -> Void
+        ) {
+            completionHandler(nil)
+        }
+    }
+
     private func parseGitHubRelease(from data: Data) -> UpdateInfo? {
         guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let tag = json["tag_name"] as? String, Self.isSafeVersionTag(tag) else { return nil }
@@ -2205,6 +2311,85 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }.resume()
     }
 
+    private func fetchGitHubLatestTagViaRedirect(completion: @escaping (String?) -> Void) {
+        guard let url = URL(string: Self.githubLatestReleaseWebURLString) else {
+            completion(nil)
+            return
+        }
+        let config = URLSessionConfiguration.ephemeral
+        config.requestCachePolicy = .reloadIgnoringLocalCacheData
+        config.timeoutIntervalForRequest = 5
+        config.timeoutIntervalForResource = 5
+        let delegate = NoRedirectSessionDelegate()
+        let session = URLSession(configuration: config, delegate: delegate, delegateQueue: nil)
+        var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 5)
+        req.setValue("KuroCat/\(currentAppVersion)", forHTTPHeaderField: "User-Agent")
+
+        session.dataTask(with: req) { _, response, error in
+            defer { session.finishTasksAndInvalidate() }
+            guard error == nil, let http = response as? HTTPURLResponse,
+                  http.statusCode == 301 || http.statusCode == 302,
+                  let location = http.value(forHTTPHeaderField: "Location") else {
+                completion(nil)
+                return
+            }
+            completion(Self.parseReleaseTagFromLocation(location))
+        }.resume()
+    }
+
+    private func fetchGitHubSha256Sums(tag: String, completion: @escaping (UpdateInfo?) -> Void) {
+        guard Self.isSafeVersionTag(tag),
+              let url = URL(string: "https://github.com/chanke17/KuroCat/releases/download/\(tag)/\(Self.sha256SumsFilename)") else {
+            completion(nil)
+            return
+        }
+        var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 8)
+        req.setValue("KuroCat/\(currentAppVersion)", forHTTPHeaderField: "User-Agent")
+
+        URLSession.shared.dataTask(with: req) { data, response, error in
+            guard error == nil, let http = response as? HTTPURLResponse,
+                  (200..<300).contains(http.statusCode),
+                  http.url?.scheme?.lowercased() == "https",
+                  let data, data.count <= Self.maxSha256SumsBytes,
+                  let body = String(data: data, encoding: .utf8) else {
+                completion(nil)
+                return
+            }
+            completion(Self.buildUpdateInfoFromSha256Sums(tag: tag, sha256SumsBody: body, assetName: Self.macAssetName))
+        }.resume()
+    }
+
+    private func fetchAuthoritativeGitHubUpdate(completion: @escaping (UpdateInfo?, String?) -> Void) {
+        fetchUpdateEndpoint(Self.githubLatestReleaseAPIURLString, githubJSON: true, parse: parseGitHubRelease) { [weak self] apiInfo in
+            guard let self else {
+                completion(nil, nil)
+                return
+            }
+            if let apiInfo, apiInfo.sha256 != nil {
+                completion(apiInfo, apiInfo.tag)
+                return
+            }
+            // Rate-limit-proof authoritative fallback: github.com/releases/latest 302 Location -> SHA256SUMS.txt.
+            self.fetchGitHubLatestTagViaRedirect { [weak self] webTag in
+                guard let self else {
+                    completion(apiInfo, webTag)
+                    return
+                }
+                guard let webTag else {
+                    completion(apiInfo, nil)
+                    return
+                }
+                self.fetchGitHubSha256Sums(tag: webTag) { webInfo in
+                    if let webInfo {
+                        completion(webInfo, webTag)
+                    } else {
+                        completion(apiInfo, webTag)
+                    }
+                }
+            }
+        }
+    }
+
     private func checkForUpdates(manual: Bool) {
         if isCheckingUpdates {
             if manual { pendingManualUpdateCheck = true }
@@ -2229,28 +2414,52 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
 
-        // 1) GitHub Releases (version + checksum). 2) Mirror download-manifest.json, then mirror page (notify only).
-        // The mirror's download-manifest.json is always read too, but only for display-only release notes.
-        fetchUpdateEndpoint(Self.githubLatestReleaseAPIURLString, githubJSON: true, parse: parseGitHubRelease) { [weak self] github in
+        // 1) Authoritative GitHub Releases (REST API -> rate-limit-proof 302 Location + SHA256SUMS.txt).
+        // 2) Mirror download-manifest.json (display-only release notes, and notify-only fallback if GitHub is unavailable).
+        let group = DispatchGroup()
+        var githubResult: UpdateInfo?
+        var fallbackWebTag: String?
+        var mirrorResult: UpdateInfo?
+
+        group.enter()
+        fetchAuthoritativeGitHubUpdate { info, webTag in
+            githubResult = info
+            fallbackWebTag = webTag
+            group.leave()
+        }
+
+        group.enter()
+        fetchUpdateEndpoint(Self.updateMirrorVersionJSONURLString, parse: parseMirrorVersion) { mirror in
+            mirrorResult = mirror
+            group.leave()
+        }
+
+        group.notify(queue: DispatchQueue.global(qos: .utility)) { [weak self] in
             guard let self else { return }
-            self.fetchUpdateEndpoint(Self.updateMirrorVersionJSONURLString, parse: self.parseMirrorVersion) { [weak self] mirror in
-                guard let self else { return }
-                if var github {
-                    // Notes in the mirror may describe a different release than GitHub's latest.
-                    if let mirror, mirror.tag == github.tag {
-                        github.notesZh = mirror.notesZh
-                        github.notesEn = mirror.notesEn
-                        github.notes = mirror.notes
-                    }
-                    finish(github)
-                    return
+            if var github = githubResult {
+                // Notes in the mirror may describe a different release than GitHub's latest.
+                if let mirror = mirrorResult, mirror.tag == github.tag {
+                    github.notesZh = mirror.notesZh
+                    github.notesEn = mirror.notesEn
+                    github.notes = mirror.notes
                 }
-                if let mirror {
-                    finish(mirror)
-                    return
-                }
-                self.fetchUpdateEndpoint(Self.updateMirrorPageURLString, parse: self.parseMirrorVersion) { page in
+                finish(github)
+                return
+            }
+            if let mirror = mirrorResult {
+                finish(mirror)
+                return
+            }
+            self.fetchUpdateEndpoint(Self.updateMirrorPageURLString, parse: self.parseMirrorVersion) { page in
+                if let page {
                     finish(page)
+                } else if let webTag = fallbackWebTag {
+                    finish(UpdateInfo(
+                        tag: webTag,
+                        pageURL: URL(string: "https://github.com/chanke17/KuroCat/releases/tag/\(webTag)")
+                    ))
+                } else {
+                    finish(nil)
                 }
             }
         }

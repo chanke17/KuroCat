@@ -109,6 +109,7 @@ constexpr double FRAME_INTERVAL = 1.0 / 60.0;
 constexpr const wchar_t* UPDATE_PAGE_URL = L"https://github.com/chanke17/KuroCat/releases/latest";
 constexpr const wchar_t* UPDATE_MIRROR_PAGE_URL = L"https://kurocat.cc/download/";
 constexpr const char* UPDATE_ASSET_NAME = "KuroCat-Windows-x64.exe";
+constexpr size_t UPDATE_MAX_SHA256SUMS_BYTES = 64u * 1024u;
 constexpr size_t UPDATE_MAX_DOWNLOAD_BYTES = 256u * 1024u * 1024u;
 constexpr UINT WM_TRAYICON = WM_APP + 1;
 constexpr UINT WM_WAKE_EXISTING = WM_APP + 2;
@@ -846,9 +847,10 @@ std::string extractVersionFromHtml(const std::string& html) {
 }
 
 /// GET over HTTPS on an existing connection. Returns "" on any non-2xx status or when the body
-/// exceeds UPDATE_MAX_DOWNLOAD_BYTES. WinHTTP follows HTTPS->HTTPS redirects by default (GitHub
-/// release downloads redirect to release-assets.githubusercontent.com) and refuses HTTPS->HTTP.
-std::string fetchHttpsPath(HINTERNET hConnect, const std::wstring& path, bool acceptGitHubJson = false) {
+/// exceeds maxBytes. WinHTTP follows HTTPS->HTTPS redirects by default (GitHub release downloads
+/// redirect to release-assets.githubusercontent.com) and refuses HTTPS->HTTP.
+std::string fetchHttpsPath(HINTERNET hConnect, const std::wstring& path, bool acceptGitHubJson = false,
+                           size_t maxBytes = UPDATE_MAX_DOWNLOAD_BYTES) {
     std::string body;
     HINTERNET hRequest = WinHttpOpenRequest(hConnect, L"GET", path.c_str(), nullptr, WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE);
     if (hRequest) {
@@ -864,7 +866,7 @@ std::string fetchHttpsPath(HINTERNET hConnect, const std::wstring& path, bool ac
                     std::vector<char> buf(avail);
                     DWORD readBytes = 0;
                     if (WinHttpReadData(hRequest, buf.data(), avail, &readBytes) && readBytes > 0) {
-                        if (body.size() + readBytes > UPDATE_MAX_DOWNLOAD_BYTES) { body.clear(); break; }
+                        if (body.size() + readBytes > maxBytes) { body.clear(); break; }
                         body.append(buf.data(), readBytes);
                     } else {
                         break;
@@ -875,6 +877,41 @@ std::string fetchHttpsPath(HINTERNET hConnect, const std::wstring& path, bool ac
         WinHttpCloseHandle(hRequest);
     }
     return body;
+}
+
+/// Issues a non-redirecting HTTPS GET and returns the raw Location header for HTTP 301/302.
+/// Uses a compact 5s timeout so offline/blocked users do not wait through double long timeouts.
+std::string fetchHttpsRedirectLocation(HINTERNET hConnect, const std::wstring& path) {
+    std::string location;
+    HINTERNET hRequest = WinHttpOpenRequest(hConnect, L"GET", path.c_str(), nullptr, WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE);
+    if (hRequest) {
+        WinHttpSetTimeouts(hRequest, 5000, 5000, 5000, 5000);
+        DWORD disableFlag = WINHTTP_DISABLE_REDIRECTS;
+        if (WinHttpSetOption(hRequest, WINHTTP_OPTION_DISABLE_FEATURE, &disableFlag, sizeof(disableFlag)) &&
+            WinHttpSendRequest(hRequest, WINHTTP_NO_ADDITIONAL_HEADERS, 0, WINHTTP_NO_REQUEST_DATA, 0, 0, 0) &&
+            WinHttpReceiveResponse(hRequest, nullptr)) {
+            DWORD statusCode = 0, statusSize = sizeof(statusCode);
+            if (WinHttpQueryHeaders(hRequest, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
+                                    WINHTTP_HEADER_NAME_BY_INDEX, &statusCode, &statusSize, WINHTTP_NO_HEADER_INDEX) &&
+                (statusCode == 301 || statusCode == 302)) {
+                DWORD locBytes = 0;
+                WinHttpQueryHeaders(hRequest, WINHTTP_QUERY_LOCATION, WINHTTP_HEADER_NAME_BY_INDEX,
+                                    WINHTTP_NO_OUTPUT_BUFFER, &locBytes, WINHTTP_NO_HEADER_INDEX);
+                if (GetLastError() == ERROR_INSUFFICIENT_BUFFER && locBytes >= sizeof(wchar_t) && locBytes <= 4096) {
+                    std::wstring locW(locBytes / sizeof(wchar_t), L'\0');
+                    if (WinHttpQueryHeaders(hRequest, WINHTTP_QUERY_LOCATION, WINHTTP_HEADER_NAME_BY_INDEX,
+                                            &locW[0], &locBytes, WINHTTP_NO_HEADER_INDEX)) {
+                        size_t wlen = locBytes / sizeof(wchar_t);
+                        if (wlen < locW.size()) locW.resize(wlen);
+                        while (!locW.empty() && locW.back() == L'\0') locW.pop_back();
+                        location = wideToUtf8(locW);
+                    }
+                }
+            }
+        }
+        WinHttpCloseHandle(hRequest);
+    }
+    return location;
 }
 
 HINTERNET openWinHttpSession(const std::wstring& ua) {
@@ -947,31 +984,52 @@ DWORD WINAPI updateCheckThreadProc(LPVOID param) {
             res->notesEn = utf8ToWide(extractFirstJsonStringField(mirrorBody, { "changelog_en", "notes_en" }));
             res->notes = utf8ToWide(extractFirstJsonStringField(mirrorBody, { "changelog", "notes", "release_notes", "body" }));
         }
-        // 1) GitHub Releases: version + the SHA-256 digest GitHub computed for our asset.
+        // 1) GitHub Releases API: version + the SHA-256 digest GitHub computed for our asset.
+        kuro_update::ReleaseAsset rel;
         if (HINTERNET hConnect = WinHttpConnect(hSession, utf8ToWide(kuro_update::GITHUB_API_HOST).c_str(), INTERNET_DEFAULT_HTTPS_PORT, 0)) {
             std::string body = fetchHttpsPath(hConnect, utf8ToWide(kuro_update::GITHUB_API_LATEST_PATH), true);
-            kuro_update::ReleaseAsset rel = kuro_update::parseGitHubRelease(body, UPDATE_ASSET_NAME);
-            if (rel.ok) {
-                res->ok = true;
-                res->latestTag = utf8ToWide(rel.tag);
-                res->releaseUrl = utf8ToWide(rel.pageUrl);
-                // Notes in the mirror's download-manifest.json may describe a different release than GitHub's latest.
-                if (kuro_update::extractMirrorTag(mirrorBody) != rel.tag) {
-                    res->notesZh.clear();
-                    res->notesEn.clear();
-                    res->notes.clear();
-                }
-                res->hasUpdate = isSemVerNewer(res->latestTag, APP_VERSION);
-                if (rel.verifiable) {
-                    res->sha256 = rel.sha256;
-                    res->githubPath = rel.githubPath;
-                    res->mirrorPath = rel.mirrorPath;
-                }
-            }
+            rel = kuro_update::parseGitHubRelease(body, UPDATE_ASSET_NAME);
             WinHttpCloseHandle(hConnect);
         }
-        // 2) GitHub unreachable (common in mainland China): the mirror may still tell us a newer
-        //    version exists, but without a GitHub digest we only offer the download page.
+        // 1b) Rate-limit-proof authoritative fallback when api.github.com fails (403/429/5xx) or
+        //     lacks a verifiable digest: resolve latest tag via github.com 302 Location, then
+        //     verify via the official SHA256SUMS.txt uploaded to the GitHub Release.
+        std::string webTag;
+        if (!rel.verifiable) {
+            if (HINTERNET hGitHub = WinHttpConnect(hSession, utf8ToWide(kuro_update::GITHUB_HOST).c_str(), INTERNET_DEFAULT_HTTPS_PORT, 0)) {
+                std::string loc = fetchHttpsRedirectLocation(hGitHub, utf8ToWide(kuro_update::GITHUB_RELEASES_LATEST_PATH));
+                webTag = kuro_update::parseReleaseTagFromLocation(loc);
+                if (!webTag.empty()) {
+                    std::string sumsPath = std::string("/") + kuro_update::GITHUB_OWNER_REPO +
+                        "/releases/download/" + webTag + "/" + kuro_update::SHA256SUMS_FILENAME;
+                    std::string sumsBody = fetchHttpsPath(hGitHub, utf8ToWide(sumsPath), false, UPDATE_MAX_SHA256SUMS_BYTES);
+                    kuro_update::ReleaseAsset webRel = kuro_update::buildReleaseAssetFromSha256Sums(webTag, sumsBody, UPDATE_ASSET_NAME);
+                    if (webRel.verifiable) {
+                        rel = webRel;
+                    }
+                }
+                WinHttpCloseHandle(hGitHub);
+            }
+        }
+        if (rel.ok) {
+            res->ok = true;
+            res->latestTag = utf8ToWide(rel.tag);
+            res->releaseUrl = utf8ToWide(rel.pageUrl);
+            // Notes in the mirror's download-manifest.json may describe a different release than GitHub's latest.
+            if (kuro_update::extractMirrorTag(mirrorBody) != rel.tag) {
+                res->notesZh.clear();
+                res->notesEn.clear();
+                res->notes.clear();
+            }
+            res->hasUpdate = isSemVerNewer(res->latestTag, APP_VERSION);
+            if (rel.verifiable) {
+                res->sha256 = rel.sha256;
+                res->githubPath = rel.githubPath;
+                res->mirrorPath = rel.mirrorPath;
+            }
+        }
+        // 2) GitHub API & SHA256SUMS.txt unavailable: the mirror may still tell us a newer
+        //    version exists, but without an official GitHub digest we only offer the download page.
         if (!res->ok && hMirror) {
             std::string tag = kuro_update::extractMirrorTag(mirrorBody);
             if (tag.empty()) {
@@ -986,6 +1044,16 @@ DWORD WINAPI updateCheckThreadProc(LPVOID param) {
                 res->releaseUrl = UPDATE_MIRROR_PAGE_URL;
                 res->hasUpdate = isSemVerNewer(res->latestTag, APP_VERSION);
             }
+        }
+        if (!res->ok && !webTag.empty()) {
+            res->notesZh.clear();
+            res->notesEn.clear();
+            res->notes.clear();
+            res->ok = true;
+            res->latestTag = utf8ToWide(webTag);
+            res->releaseUrl = utf8ToWide(std::string("https://") + kuro_update::GITHUB_HOST + "/" +
+                kuro_update::GITHUB_OWNER_REPO + "/releases/tag/" + webTag);
+            res->hasUpdate = isSemVerNewer(res->latestTag, APP_VERSION);
         }
         if (hMirror) WinHttpCloseHandle(hMirror);
         WinHttpCloseHandle(hSession);
