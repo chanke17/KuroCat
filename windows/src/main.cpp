@@ -98,7 +98,7 @@ __CRT_UUID_DECL(IAudioMeterInformation, 0xc02216f6, 0x8c67, 0x4b5b,
 
 namespace {
 
-constexpr const wchar_t* APP_VERSION = L"1.8.0";
+constexpr const wchar_t* APP_VERSION = L"1.8.1";
 constexpr const wchar_t* VERSION_PROP = L"KuroCatVersion"; // set on the tray owner window so newer builds can take over older ones
 constexpr const wchar_t* TRAY_OWNER_CLASS = L"KuroCatTrayOwnerClass";
 constexpr const wchar_t* OVERLAY_CLASS = L"KuroCatOverlayWindowClass";
@@ -5791,15 +5791,15 @@ void showChangelogWindow(AppState& app) {
         ? (L"Добро пожаловать в KuroCat v" + std::wstring(APP_VERSION))
         : (L"\u6B22\u8FCE\u4F7F\u7528 KuroCat v" + std::wstring(APP_VERSION) + L"\uFF01\u672C\u6B21\u6838\u5FC3\u5347\u7EA7\uFF1A");
     std::wstring body = pickLang(lang,
-        L"• 插件市场（.kuroplugin v1）：右键/托盘新增「插件」子菜单，支持导入、启用/停用与管理 .kuroplugin 插件（轻量原生运行时支持番茄钟、密码捂眼、悬停半透、连击特效等官方插件），零新增依赖且未安装插件时零额外开销。\n\n"
-        L"• 圆角键盘与自定义描边色：Windows 键盘与键帽升级为与 macOS 一致的抗锯齿圆角轮廓；「设置 → 外观」新增 5 枚精选对比色点与系统颜色选择器，支持自定义小猫外描边颜色。\n\n"
-        L"• 稳定性与渲染修复：加固跨屏拖动时的鼠标捕获恢复防止脱手（#123）、修复自定义皮肤抬头与打字时脖子/肩部/手腕出现白色空块接缝（#125），并完成全端精简清理。",
-        L"• Plugin Market (.kuroplugin v1): Added a Plugins menu to import, toggle, and manage .kuroplugin extensions with a lightweight native runtime for official plugins (Pomodoro, privacy paw cover, hover fade, combo FX, etc.)—no extra dependencies and zero overhead when none are installed.\n\n"
-        L"• Rounded Keyboard & Selectable Outline Color: Upgraded the Windows keyboard and keycaps to smooth rounded quads matching macOS, and added 5 contrast presets plus a native color picker in Settings → Appearance for the cat outline.\n\n"
-        L"• Stability & Rendering Fixes: Hardened cross-monitor drag capture recovery (#123), eliminated custom-skin white seam blocks at neck/shoulders/wrists (#125), and performed cross-platform codebase cleanup.",
-        L"• Магазин плагинов (.kuroplugin v1): добавлено меню «Плагины» для импорта, включения/отключения и управления плагинами .kuroplugin с лёгкой нативной поддержкой официальных плагинов (помодоро, прикрытие глаз на паролях, прозрачность при наведении, эффекты комбо) без лишних зависимостей и нагрузки.\n\n"
-        L"• Скруглённая клавиатура и цвет обводки: клавиатура и клавиши Windows получили сглаженные скруглённые контуры как на macOS; в «Настройки → Внешний вид» добавлены 5 контрастных пресетов и системная палитра для цвета обводки.\n\n"
-        L"• Стабильность и рендеринг: усилено восстановление захвата мыши при перетаскивании между мониторами (#123), устранены белые стыки на шее, плечах и запястьях кастомных скинов (#125) и выполнена очистка кодовой базы."
+        L"• 拖放直装 `.kuroplugin` 插件：直接将 `.kuroplugin` / `.kuroplugin.json`（及皮肤、键盘主题）拖到小猫身上即可安装，支持文件头嗅探、覆盖升级保留配置、悬停接收光环与管理员权限下 UIPI 拖放放行。\n\n"
+        L"• 7 款官方插件深度打磨：原生番茄钟新增原位极简调时抽屉（支持焦点/休息切换、快速预设、模式循环）与悬停滚轮直调（±1分 / Shift ±5分）并实时持久化；全面升级连击粒子、Caps Lock 3 风格、隐私捂眼、悬停半透、换肤剧场与前台应用心情并补齐全局防碰撞。\n\n"
+        L"• 运行时加固与端内更新源同步：前台应用检测改用纯事件驱动且禁用时零开销，修复切窗后捂眼残留，端内更新同步至 `kurocat.cc` 国内高速源。",
+        L"• Drag-and-Drop `.kuroplugin` Installation: Drop `.kuroplugin` / `.kuroplugin.json` (plus skins and keyboard themes) directly onto KuroCat with header sniffing, config-preserving upgrades, a drop-hover ring, and UIPI drag-drop allowance.\n\n"
+        L"• All 7 Official Plugins Polished: Native Pomodoro adds an inline time-adjustment drawer (focus/break toggle, quick presets, mode cycle) and hover mouse-wheel tuning (±1m / Shift ±5m) with live persistence; upgraded combo FX, 3 Caps Lock styles, privacy paw cover, hover fade, skin swap theater, and app focus mood with global anti-collision.\n\n"
+        L"• Runtime Hardening & Mirror Sync: Event-driven foreground app detection with zero idle overhead, immediate paw-cover reset on window switch, and in-app updater synced to `kurocat.cc`.",
+        L"• Установка `.kuroplugin` перетаскиванием: перетащите `.kuroplugin` / `.kuroplugin.json` (скины и темы клавиатуры) прямо на кота — определение по заголовку, сохранение настроек при обновлении, подсветка при наведении и пропуск UIPI.\n\n"
+        L"• Доработка 7 официальных плагинов: нативный помодоро получил встроенную панель настройки времени и регулировку колесом мыши (±1 мин / Shift ±5 мин) с сохранением; обновлены эффекты комбо, 3 стиля Caps Lock, прикрытие глаз, прозрачность, театр смены скинов и настроение по активному окну с защитой от наложения.\n\n"
+        L"• Усиление среды и зеркало обновлений: событийное отслеживание активного окна без лишней нагрузки, сброс прикрытия глаз при смене окна и синхронизация обновлений с `kurocat.cc`."
     );
     showUpdateResultWindow(
         app, UpdateDialogKind::UpToDate, title, heading, body, false, false,
@@ -7593,7 +7593,7 @@ static LONG WINAPI kuroCrashFilter(EXCEPTION_POINTERS* ep) {
             char line[384] = {};
             int len = std::snprintf(
                 line, sizeof(line),
-                "%04u-%02u-%02u %02u:%02u:%02u.%03u v1.8.0 code=0x%08lX addr=0x%016llX mod=%s rva=0x%llX\r\n",
+                "%04u-%02u-%02u %02u:%02u:%02u.%03u v1.8.1 code=0x%08lX addr=0x%016llX mod=%s rva=0x%llX\r\n",
                 st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond, st.wMilliseconds,
                 static_cast<unsigned long>(code), static_cast<unsigned long long>(addrVal),
                 modUtf8, static_cast<unsigned long long>(rva));

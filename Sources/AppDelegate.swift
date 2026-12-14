@@ -94,7 +94,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var lastAnnouncedHour: Int = -1
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.8.0"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.8.1"
     }
 
     private var currentAppVersion: String { Self.currentVersion }
@@ -2022,9 +2022,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         CatSettings.shared.lastSeenChangelogVersion = currentAppVersion
         let title = L("KuroCat v\(currentAppVersion) 更新日志", "What's New in KuroCat v\(currentAppVersion)", "Что нового в KuroCat v\(currentAppVersion)")
         let message = L(
-            "• 插件市场（.kuroplugin v1）：右键/菜单栏新增「插件」子菜单，支持导入、启用/停用与管理 .kuroplugin 插件（内置沙箱宿主支持番茄钟、密码捂眼、悬停半透、连击特效等官方与合规第三方插件），未安装插件时零额外开销。\n\n• 自定义描边色：「设置 → 外观」新增 5 枚精选对比色点与系统颜色选择器，开启描边后可自由切换小猫外描边颜色。\n\n• 稳定性与渲染修复：修复停止播放后耳机滞留不摘的问题（#130）、修复自定义皮肤抬头与打字时脖子/肩部/手腕出现白色空块接缝（#125），并完成全端精简清理。",
-            "• Plugin Market (.kuroplugin v1): Added a Plugins menu to import, toggle, and manage .kuroplugin extensions in a sandboxed host (Pomodoro, privacy paw cover, hover fade, combo FX, and compliant third-party plugins) with zero overhead when no plugins are installed.\n\n• Selectable Outline Color: Added 5 contrast presets and a native color picker in Settings → Appearance to customize the cat's outer outline color.\n\n• Stability & Rendering Fixes: Fixed stale Now Playing headphone state after playback stops (#130), eliminated custom-skin white seam blocks at neck/shoulders/wrists (#125), and performed cross-platform codebase cleanup.",
-            "• Магазин плагинов (.kuroplugin v1): добавлено меню «Плагины» для импорта, включения/отключения и управления плагинами .kuroplugin в изолированной среде (помодоро, прикрытие глаз на паролях, прозрачность при наведении, эффекты комбо и сторонние плагины) без лишней нагрузки, если плагины не установлены.\n\n• Выбор цвета обводки: в «Настройки → Внешний вид» добавлены 5 контрастных пресетов и системная палитра для цвета контура кота.\n\n• Стабильность и рендеринг: исправлено залипание наушников после остановки воспроизведения в Now Playing (#130), устранены белые стыки на шее, плечах и запястьях кастомных скинов (#125) и выполнена очистка кодовой базы."
+            "• 拖放直装 `.kuroplugin` 插件：直接把 `.kuroplugin` / `.kuroplugin.json`（及皮肤、键盘主题）拖到小猫身上即可安装，支持文件头嗅探、覆盖升级保留配置与悬停接收光环，并已注册 macOS 文件关联（双击/拖到图标也可打开）。\n\n• 7 款官方插件深度打磨：番茄钟支持原位调时与多模式无缝切换及配置持久化；前台应用心情切换改为纯事件驱动（禁用时零开销）；Caps Lock 与隐私捂眼状态同步、悬停半透与连击/换肤剧场体验全面加固。\n\n• 端内更新源同步：端内更新与镜像校验全面对齐 `kurocat.cc` 国内高速源。",
+            "• Drag-and-Drop `.kuroplugin` Installation: Drop `.kuroplugin` / `.kuroplugin.json` (plus skins and keyboard themes) directly onto KuroCat to install, with header sniffing, config-preserving upgrades, a drop-hover ring, and macOS document association.\n\n• All 7 Official Plugins Polished: Pomodoro timer gains inline time tuning, mode switching, and reliable persistence; App Focus Mood is now strictly event-driven (zero overhead when disabled); Caps Lock, privacy paw cover, hover fade, combo FX, and skin swap theater are hardened end-to-end.\n\n• In-App Update Mirror Sync: Aligned in-app updates and verification with the `kurocat.cc` domestic mirror.",
+            "• Установка `.kuroplugin` перетаскиванием: перетащите `.kuroplugin` / `.kuroplugin.json` (а также скины и темы клавиатуры) прямо на кота — поддерживается определение формата, обновление с сохранением настроек, подсветка при наведении и ассоциация файлов macOS.\n\n• Доработка всех 7 официальных плагинов: помодоро получил быструю настройку времени и сохранение конфигурации; смена настроения по активному приложению полностью событийная (нулевая нагрузка при отключении); усилены индикатор Caps Lock, прикрытие глаз, прозрачность, комбо и театр смены скинов.\n\n• Синхронизация зеркала обновлений: встроенное обновление полностью синхронизировано с `kurocat.cc`."
         )
         presentNonModalUpdatePrompt(
             title: title,

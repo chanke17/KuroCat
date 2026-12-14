@@ -48,7 +48,7 @@
 #include <fcntl.h>
 #include <glib-unix.h>
 
-#define KUROCAT_VERSION_STR "1.8.0"
+#define KUROCAT_VERSION_STR "1.8.1"
 static constexpr const char* APP_VERSION = KUROCAT_VERSION_STR;
 // Other KuroCat builds scan installed binaries for this marker (see readBinaryVersion) to find the
 // newest copy WITHOUT executing it. Always derived from KUROCAT_VERSION_STR.
@@ -3206,15 +3206,15 @@ static void showChangelogDialog() {
     auto tr = [&](const char* zh, const char* eng, const char* ru) -> const char* { return kuro_i18n::pick(lang, zh, eng, ru); };
     std::string heading = std::string(tr("✨ KuroCat v", "✨ What's New in KuroCat v", "✨ Что нового в KuroCat v")) + APP_VERSION + (lang == kuro_i18n::LANG_ZH ? " 更新日志" : "");
     std::string body = tr(
-        "• 插件市场（.kuroplugin v1）：右键/托盘新增「插件」子菜单，支持导入、启用/停用与管理 .kuroplugin 插件（轻量原生运行时支持番茄钟、密码捂眼、悬停半透、连击特效等官方插件），零新增依赖且未安装插件时零额外开销。\n\n"
-        "• 圆角键盘与自定义描边色：Linux 键盘与键帽升级为与 macOS 一致的抗锯齿圆角轮廓；「设置 → 外观」新增 5 枚精选对比色点与系统颜色选择器，支持自定义小猫外描边颜色。\n\n"
-        "• 稳定性与渲染修复：新增最小授权 udev uaccess 规则并修复 Wayland 下 evdev 权限提示与免重启重试（#124）、修复自定义皮肤抬头与打字时脖子/肩部/手腕出现白色空块接缝（#125），并完成全端精简清理。",
-        "• Plugin Market (.kuroplugin v1): Added a Plugins menu to import, toggle, and manage .kuroplugin extensions with a lightweight native runtime for official plugins (Pomodoro, privacy paw cover, hover fade, combo FX, etc.)—no extra dependencies and zero overhead when none are installed.\n\n"
-        "• Rounded Keyboard & Selectable Outline Color: Upgraded the Linux keyboard and keycaps to smooth rounded quads matching macOS, and added 5 contrast presets plus a native color picker in Settings → Appearance for the cat outline.\n\n"
-        "• Stability & Rendering Fixes: Added minimal udev uaccess rules with clear Wayland evdev status hints and restart-free retry (#124), eliminated custom-skin white seam blocks at neck/shoulders/wrists (#125), and performed cross-platform codebase cleanup.",
-        "• Магазин плагинов (.kuroplugin v1): добавлено меню «Плагины» для импорта, включения/отключения и управления плагинами .kuroplugin с лёгкой нативной поддержкой официальных плагинов (помодоро, прикрытие глаз на паролях, прозрачность при наведении, эффекты комбо) без лишних зависимостей и нагрузки.\n\n"
-        "• Скруглённая клавиатура и цвет обводки: клавиатура и клавиши Linux получили сглаженные скруглённые контуры как на macOS; в «Настройки → Внешний вид» добавлены 5 контрастных пресетов и системная палитра для цвета обводки.\n\n"
-        "• Стабильность и рендеринг: добавлено минимальное правило udev uaccess, исправлено отображение статуса evdev в Wayland и повтор без перезапуска (#124), устранены белые стыки на шее, плечах и запястьях кастомных скинов (#125) и выполнена очистка кодовой базы."
+        "• 拖放直装 `.kuroplugin` 插件：直接将 `.kuroplugin` / `.kuroplugin.json`（及皮肤、键盘主题）拖到小猫身上即可安装，支持文件头嗅探、覆盖升级保留配置与悬停接收光环。\n\n"
+        "• 7 款官方插件深度打磨：原生番茄钟新增原位极简调时抽屉（支持专注/休息切换、快速预设、模式循环）与悬停滚轮直调（±1分 / Shift ±5分）并实时持久化；全面升级连击粒子、Caps Lock 3 风格、隐私捂眼、悬停半透、换肤剧场与前台应用心情并补齐全局防碰撞。\n\n"
+        "• 运行时加固与端内更新源同步：X11 前台应用检测改用事件驱动且禁用时零开销，修复切窗后捂眼残留，端内更新同步至 `kurocat.cc` 国内高速源。",
+        "• Drag-and-Drop `.kuroplugin` Installation: Drop `.kuroplugin` / `.kuroplugin.json` (plus skins and keyboard themes) directly onto KuroCat with header sniffing, config-preserving upgrades, and a drop-hover ring.\n\n"
+        "• All 7 Official Plugins Polished: Native Pomodoro adds an inline time-adjustment drawer (focus/break toggle, quick presets, mode cycle) and hover mouse-wheel tuning (±1m / Shift ±5m) with live persistence; upgraded combo FX, 3 Caps Lock styles, privacy paw cover, hover fade, skin swap theater, and app focus mood with global anti-collision.\n\n"
+        "• Runtime Hardening & Mirror Sync: Event-driven X11 foreground app detection with zero idle overhead, immediate paw-cover reset on window switch, and in-app updater synced to `kurocat.cc`.",
+        "• Установка `.kuroplugin` перетаскиванием: перетащите `.kuroplugin` / `.kuroplugin.json` (скины и темы клавиатуры) прямо на кота — определение по заголовку, сохранение настроек при обновлении и подсветка при наведении.\n\n"
+        "• Доработка 7 официальных плагинов: нативный помодоро получил встроенную панель настройки времени и регулировку колесом мыши (±1 мин / Shift ±5 мин) с сохранением; обновлены эффекты комбо, 3 стиля Caps Lock, прикрытие глаз, прозрачность, театр смены скинов и настроение по активному окну с защитой от наложения.\n\n"
+        "• Усиление среды и зеркало обновлений: событийное отслеживание активного окна X11 без лишней нагрузки, сброс прикрытия глаз при смене окна и синхронизация обновлений с `kurocat.cc`."
     );
     GtkWidget* dlg = gtk_message_dialog_new(
         nullptr, GTK_DIALOG_DESTROY_WITH_PARENT, GTK_MESSAGE_INFO, GTK_BUTTONS_NONE,

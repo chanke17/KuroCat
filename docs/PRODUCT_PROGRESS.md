@@ -3,7 +3,7 @@
 > **所有 AI Agent 与开发者在修改代码、回退提交或发版前，必须先完整阅读本文档！**  
 > 每次完成功能改动、Bug 修复或版本发布后，必须同步更新本文档对应条目。
 
-最后更新：2026-12-13（当前最新线上版本：`v1.8.0`）
+最后更新：2026-12-14（当前最新线上版本：`v1.8.1`）
 
 ---
 
@@ -103,6 +103,14 @@
 ---
 
 ## 三、历史版本更新与 Bug 修复全量记录
+
+### `v1.8.1`（2026-12-14）
+
+- **三端统一拖放安装 `.kuroplugin` 插件与接收光环（#148 / #147，三端）**：新增统一跨端资产拖放路由 `KuroDropRouter`（`shared/AssetDrop.hpp`、`Sources/AssetDrop.swift`），支持将 `.kuroplugin` / `.kuroplugin.json`（以及 `.kurocat`、`.kurokb`、预留 `.kuroacc`）直接拖到小猫身上安装：轻量文件头嗅探（≤ 4 KB）、单批 16 文件上限、512 KB 插件硬上限、原子覆盖升级自动保留/迁移用户配置（校验失败绝不破坏健康插件）、非阻塞单文件/批量合并提示与无依赖三端零空闲开销悬停接收光环（`DropHoverState` / `drawDropHoverOverlay`）；同步注册 macOS `Resources/Info.plist` `.kuroplugin` 文件类型与冷启动 `application(_:open:)` 队列，并放行 Windows 管理员权限下 UIPI 拖放消息（`WM_DROPFILES` / `WM_COPYDATA` / `0x0049`）与非提权 `IDropTarget`。新增 `tests/asset-drop/asset_drop_test.cpp` 并接入 CI。
+- **全部 7 款官方插件深度打磨、原生番茄钟原位调时与全局防碰撞（#147 / #148，三端）**：
+  - **番茄钟（`pomodoro-timer`）**：Windows / Linux 原生层新增原位极简调时抽屉（支持专注/休息切换、`-5m`/`+5m` 步进、`15/25/45/60m` 与 `5/10/15/30m` 快捷预设、专注→倒计时→正计时模式循环）与悬停滚轮直调（±1 分钟 / Shift ±5 分钟），修改配置即刻实时生效（含暂停态）并写入 `plugins-state.json` 持久化，同时保持静态空闲 0 FPS 重绘；macOS `pomoTimer` 空闲/暂停零唤醒并修复配置同步。
+  - **其余 6 款官方插件**：统一对齐视觉与运行时加固——连击特效（`typing-combo-fx`，4 种粒子几何、≤64 粒子软上限、30/50 里程碑辉光及全端一致修饰键过滤）、Caps Lock 指示器（`caps-lock-indicator`，3 种视觉风格、默认静默与系统权威状态同步）、隐私捂眼（`paw-cover-privacy`，切窗/唤醒立即复位杜绝捂眼滞留、实色隐私护盾与双层波纹）、悬停半透（`hover-transparent`，低干扰右下角胶囊、编辑/拖拽/弹窗/OBS 隐藏自动清空）、换肤剧场（`skin-swap-theater`，深棕丝绒幕布 + 暖金内框、启动同步初始皮肤）、前台应用心情（`app-focus-mood`，严格权限门控 + 三端纯事件驱动且禁用时零开销、绝不读取窗口标题、右下角语义色点），并补齐全局角落防碰撞堆叠。
+- **官网与文档同步（#143 / #144 / #145 / #146）**：端内更新镜像与隐私文档对齐 `kurocat.cc`、官网上线顶部「Stop Asian Hate · 记住梁杰财（Jackie Liang）」飞机拖横幅与双语行动指南弹窗，并补齐 OS 元数据 `.gitignore`。
 
 ### `v1.8.0`（2026-12-12）
 
