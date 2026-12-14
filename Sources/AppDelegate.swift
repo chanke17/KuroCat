@@ -94,7 +94,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var lastAnnouncedHour: Int = -1
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.8.1"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.8.2"
     }
 
     private var currentAppVersion: String { Self.currentVersion }
@@ -2025,9 +2025,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         CatSettings.shared.lastSeenChangelogVersion = currentAppVersion
         let title = L("KuroCat v\(currentAppVersion) 更新日志", "What's New in KuroCat v\(currentAppVersion)", "Что нового в KuroCat v\(currentAppVersion)")
         let message = L(
-            "• 拖放直装 `.kuroplugin` 插件：直接把 `.kuroplugin` / `.kuroplugin.json`（及皮肤、键盘主题）拖到小猫身上即可安装，支持文件头嗅探、覆盖升级保留配置与悬停接收光环，并已注册 macOS 文件关联（双击/拖到图标也可打开）。\n\n• 7 款官方插件深度打磨：番茄钟支持原位调时与多模式无缝切换及配置持久化；前台应用心情切换改为纯事件驱动（禁用时零开销）；Caps Lock 与隐私捂眼状态同步、悬停半透与连击/换肤剧场体验全面加固。\n\n• 端内更新源同步：端内更新与镜像校验全面对齐 `kurocat.cc` 国内高速源。",
-            "• Drag-and-Drop `.kuroplugin` Installation: Drop `.kuroplugin` / `.kuroplugin.json` (plus skins and keyboard themes) directly onto KuroCat to install, with header sniffing, config-preserving upgrades, a drop-hover ring, and macOS document association.\n\n• All 7 Official Plugins Polished: Pomodoro timer gains inline time tuning, mode switching, and reliable persistence; App Focus Mood is now strictly event-driven (zero overhead when disabled); Caps Lock, privacy paw cover, hover fade, combo FX, and skin swap theater are hardened end-to-end.\n\n• In-App Update Mirror Sync: Aligned in-app updates and verification with the `kurocat.cc` domestic mirror.",
-            "• Установка `.kuroplugin` перетаскиванием: перетащите `.kuroplugin` / `.kuroplugin.json` (а также скины и темы клавиатуры) прямо на кота — поддерживается определение формата, обновление с сохранением настроек, подсветка при наведении и ассоциация файлов macOS.\n\n• Доработка всех 7 официальных плагинов: помодоро получил быструю настройку времени и сохранение конфигурации; смена настроения по активному приложению полностью событийная (нулевая нагрузка при отключении); усилены индикатор Caps Lock, прикрытие глаз, прозрачность, комбо и театр смены скинов.\n\n• Синхронизация зеркала обновлений: встроенное обновление полностью синхронизировано с `kurocat.cc`."
+            "• 端内更新彻底摆脱 GitHub API 限流：新增不限流的 GitHub 官方 `releases/latest` 302 跳转 + `SHA256SUMS.txt` 官方哈希校验回退通道，即使 `api.github.com` 返回 403/429 仍可优先走 `kurocat.cc` 国内高速源完成完整哈希验签并原地升级。\n\n• 大小写不敏感卷插件覆盖升级防误删：在 APFS/NTFS 上覆盖升级仅大小写不同的 `.kuroplugin` 插件时，先隔离备份并校验底层文件同一性（`fileResourceIdentifier` / inode），确保新写入的插件包绝不被旧路径清理逻辑误删。\n\n• 跨端隐私与稳定性加固：同步优化 Linux X11 活跃窗口去重与 AT-SPI 密码框焦点权威复核，进一步提升多端日常稳定性。",
+            "• Rate-Limit-Proof In-App Updates: Added a GitHub web `releases/latest` 302 redirect + `SHA256SUMS.txt` fallback so in-app updates keep working with full GitHub SHA-256 verification and `kurocat.cc` mirror-first downloads even when `api.github.com` returns 403/429 rate limits.\n\n• Case-Insensitive Volume Plugin Upgrade Protection: Safely stages case-only alias bundles and verifies underlying file identity (`fileResourceIdentifier` / inode) before stale-file cleanup on APFS/NTFS so upgraded plugins are never deleted.\n\n• Cross-Platform Stability Hardening: Includes Linux X11 `_NET_ACTIVE_WINDOW` deduplication and authoritative AT-SPI password-focus state verification.",
+            "• Обновления без лимитов GitHub API: добавлен резервный канал через редирект 302 `releases/latest` и проверку `SHA256SUMS.txt`, позволяющий безопасно обновляться через зеркало `kurocat.cc` с полной проверкой SHA-256 даже при ошибках 403/429 от `api.github.com`.\n\n• Защита обновлений плагинов на томах без учёта регистра: на APFS/NTFS при замене `.kuroplugin` с тем же именем в другом регистре старый файл безопасно изолируется, а перед очисткой проверяется идентичность файла.\n\n• Повышение стабильности на всех платформах: добавлена дедупликация смены активного окна X11 и авторитетная проверка фокуса полей пароля через AT-SPI на Linux."
         )
         presentNonModalUpdatePrompt(
             title: title,

@@ -48,7 +48,7 @@
 #include <fcntl.h>
 #include <glib-unix.h>
 
-#define KUROCAT_VERSION_STR "1.8.1"
+#define KUROCAT_VERSION_STR "1.8.2"
 static constexpr const char* APP_VERSION = KUROCAT_VERSION_STR;
 // Other KuroCat builds scan installed binaries for this marker (see readBinaryVersion) to find the
 // newest copy WITHOUT executing it. Always derived from KUROCAT_VERSION_STR.
@@ -3374,15 +3374,15 @@ static void showChangelogDialog() {
     auto tr = [&](const char* zh, const char* eng, const char* ru) -> const char* { return kuro_i18n::pick(lang, zh, eng, ru); };
     std::string heading = std::string(tr("✨ KuroCat v", "✨ What's New in KuroCat v", "✨ Что нового в KuroCat v")) + APP_VERSION + (lang == kuro_i18n::LANG_ZH ? " 更新日志" : "");
     std::string body = tr(
-        "• 拖放直装 `.kuroplugin` 插件：直接将 `.kuroplugin` / `.kuroplugin.json`（及皮肤、键盘主题）拖到小猫身上即可安装，支持文件头嗅探、覆盖升级保留配置与悬停接收光环。\n\n"
-        "• 7 款官方插件深度打磨：原生番茄钟新增原位极简调时抽屉（支持专注/休息切换、快速预设、模式循环）与悬停滚轮直调（±1分 / Shift ±5分）并实时持久化；全面升级连击粒子、Caps Lock 3 风格、隐私捂眼、悬停半透、换肤剧场与前台应用心情并补齐全局防碰撞。\n\n"
-        "• 运行时加固与端内更新源同步：X11 前台应用检测改用事件驱动且禁用时零开销，修复切窗后捂眼残留，端内更新同步至 `kurocat.cc` 国内高速源。",
-        "• Drag-and-Drop `.kuroplugin` Installation: Drop `.kuroplugin` / `.kuroplugin.json` (plus skins and keyboard themes) directly onto KuroCat with header sniffing, config-preserving upgrades, and a drop-hover ring.\n\n"
-        "• All 7 Official Plugins Polished: Native Pomodoro adds an inline time-adjustment drawer (focus/break toggle, quick presets, mode cycle) and hover mouse-wheel tuning (±1m / Shift ±5m) with live persistence; upgraded combo FX, 3 Caps Lock styles, privacy paw cover, hover fade, skin swap theater, and app focus mood with global anti-collision.\n\n"
-        "• Runtime Hardening & Mirror Sync: Event-driven X11 foreground app detection with zero idle overhead, immediate paw-cover reset on window switch, and in-app updater synced to `kurocat.cc`.",
-        "• Установка `.kuroplugin` перетаскиванием: перетащите `.kuroplugin` / `.kuroplugin.json` (скины и темы клавиатуры) прямо на кота — определение по заголовку, сохранение настроек при обновлении и подсветка при наведении.\n\n"
-        "• Доработка 7 официальных плагинов: нативный помодоро получил встроенную панель настройки времени и регулировку колесом мыши (±1 мин / Shift ±5 мин) с сохранением; обновлены эффекты комбо, 3 стиля Caps Lock, прикрытие глаз, прозрачность, театр смены скинов и настроение по активному окну с защитой от наложения.\n\n"
-        "• Усиление среды и зеркало обновлений: событийное отслеживание активного окна X11 без лишней нагрузки, сброс прикрытия глаз при смене окна и синхронизация обновлений с `kurocat.cc`."
+        "• 端内更新彻底摆脱 GitHub API 限流：新增不限流的 GitHub 官方 `releases/latest` 302 跳转 + `SHA256SUMS.txt` 官方哈希校验回退通道，即使 `api.github.com` 返回 403/429 仍可优先走 `kurocat.cc` 国内高速源完成完整哈希验签并原地升级。\n\n"
+        "• Linux 密码框焦点 AT-SPI 权威复核与 X11 切窗去重：在 `_NET_ACTIVE_WINDOW` 切换时严格过滤同窗口重复通知，对竞态或滞后事件通过 AT-SPI `GetState` 权威复核 `ATSPI_STATE_FOCUSED`（含有限 IPC 重试），防止误清密码保护或捂眼残留。\n\n"
+        "• 大小写不敏感卷插件覆盖升级防误删：基于 `(st_dev, st_ino)` 校验底层文件同一性并在覆盖前安全隔离旧别名，避免升级后误删新插件。",
+        "• Rate-Limit-Proof In-App Updates: Added a GitHub web `releases/latest` 302 redirect + `SHA256SUMS.txt` fallback so in-app updates keep working with full GitHub SHA-256 verification and `kurocat.cc` mirror-first downloads even when `api.github.com` returns 403/429 rate limits.\n\n"
+        "• Linux X11 Focus Deduplication & Authoritative AT-SPI Password Focus: Deduplicates repeated `_NET_ACTIVE_WINDOW` notifications and verifies `ATSPI_STATE_FOCUSED` via AT-SPI `GetState` with bounded IPC retries to prevent race-condition drops or sticky password cover.\n\n"
+        "• Case-Insensitive Volume Plugin Upgrade Protection: Verifies underlying `(st_dev, st_ino)` identity and safely stages case-only aliases before stale cleanup so upgraded plugins are never deleted.",
+        "• Обновления без лимитов GitHub API: добавлен резервный канал через редирект 302 `releases/latest` и `SHA256SUMS.txt`, позволяющий безопасно обновляться через `kurocat.cc` с полной проверкой SHA-256 даже при ошибках 403/429 от `api.github.com`.\n\n"
+        "• Дедупликация окон X11 и проверка фокуса пароля AT-SPI: фильтрация повторных уведомлений `_NET_ACTIVE_WINDOW` и авторитетная проверка `ATSPI_STATE_FOCUSED` через AT-SPI `GetState` с ограниченными повторами при сбоях IPC.\n\n"
+        "• Защита обновлений плагинов: проверка `(st_dev, st_ino)` и безопасное резервное переименование исключают случайное удаление обновлённого плагина на томах без учёта регистра."
     );
     GtkWidget* dlg = gtk_message_dialog_new(
         nullptr, GTK_DIALOG_DESTROY_WITH_PARENT, GTK_MESSAGE_INFO, GTK_BUTTONS_NONE,

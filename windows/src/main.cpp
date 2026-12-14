@@ -98,7 +98,7 @@ __CRT_UUID_DECL(IAudioMeterInformation, 0xc02216f6, 0x8c67, 0x4b5b,
 
 namespace {
 
-constexpr const wchar_t* APP_VERSION = L"1.8.1";
+constexpr const wchar_t* APP_VERSION = L"1.8.2";
 constexpr const wchar_t* VERSION_PROP = L"KuroCatVersion"; // set on the tray owner window so newer builds can take over older ones
 constexpr const wchar_t* TRAY_OWNER_CLASS = L"KuroCatTrayOwnerClass";
 constexpr const wchar_t* OVERLAY_CLASS = L"KuroCatOverlayWindowClass";
@@ -5859,15 +5859,15 @@ void showChangelogWindow(AppState& app) {
         ? (L"Добро пожаловать в KuroCat v" + std::wstring(APP_VERSION))
         : (L"\u6B22\u8FCE\u4F7F\u7528 KuroCat v" + std::wstring(APP_VERSION) + L"\uFF01\u672C\u6B21\u6838\u5FC3\u5347\u7EA7\uFF1A");
     std::wstring body = pickLang(lang,
-        L"• 拖放直装 `.kuroplugin` 插件：直接将 `.kuroplugin` / `.kuroplugin.json`（及皮肤、键盘主题）拖到小猫身上即可安装，支持文件头嗅探、覆盖升级保留配置、悬停接收光环与管理员权限下 UIPI 拖放放行。\n\n"
-        L"• 7 款官方插件深度打磨：原生番茄钟新增原位极简调时抽屉（支持焦点/休息切换、快速预设、模式循环）与悬停滚轮直调（±1分 / Shift ±5分）并实时持久化；全面升级连击粒子、Caps Lock 3 风格、隐私捂眼、悬停半透、换肤剧场与前台应用心情并补齐全局防碰撞。\n\n"
-        L"• 运行时加固与端内更新源同步：前台应用检测改用纯事件驱动且禁用时零开销，修复切窗后捂眼残留，端内更新同步至 `kurocat.cc` 国内高速源。",
-        L"• Drag-and-Drop `.kuroplugin` Installation: Drop `.kuroplugin` / `.kuroplugin.json` (plus skins and keyboard themes) directly onto KuroCat with header sniffing, config-preserving upgrades, a drop-hover ring, and UIPI drag-drop allowance.\n\n"
-        L"• All 7 Official Plugins Polished: Native Pomodoro adds an inline time-adjustment drawer (focus/break toggle, quick presets, mode cycle) and hover mouse-wheel tuning (±1m / Shift ±5m) with live persistence; upgraded combo FX, 3 Caps Lock styles, privacy paw cover, hover fade, skin swap theater, and app focus mood with global anti-collision.\n\n"
-        L"• Runtime Hardening & Mirror Sync: Event-driven foreground app detection with zero idle overhead, immediate paw-cover reset on window switch, and in-app updater synced to `kurocat.cc`.",
-        L"• Установка `.kuroplugin` перетаскиванием: перетащите `.kuroplugin` / `.kuroplugin.json` (скины и темы клавиатуры) прямо на кота — определение по заголовку, сохранение настроек при обновлении, подсветка при наведении и пропуск UIPI.\n\n"
-        L"• Доработка 7 официальных плагинов: нативный помодоро получил встроенную панель настройки времени и регулировку колесом мыши (±1 мин / Shift ±5 мин) с сохранением; обновлены эффекты комбо, 3 стиля Caps Lock, прикрытие глаз, прозрачность, театр смены скинов и настроение по активному окну с защитой от наложения.\n\n"
-        L"• Усиление среды и зеркало обновлений: событийное отслеживание активного окна без лишней нагрузки, сброс прикрытия глаз при смене окна и синхронизация обновлений с `kurocat.cc`."
+        L"• 端内更新彻底摆脱 GitHub API 限流：新增不限流的 GitHub 官方 `releases/latest` 302 跳转 + `SHA256SUMS.txt` 官方哈希校验回退通道，即使 `api.github.com` 返回 403/429 仍可优先走 `kurocat.cc` 国内高速源完成完整哈希验签并原地升级。\n\n"
+        L"• NTFS 大小写不敏感卷插件覆盖升级防误删：覆盖升级仅大小写不同的 `.kuroplugin` 插件时，先隔离备份并基于文件句柄索引（`GetFileInformationByHandle`）校验底层文件同一性，确保新写入插件绝不被清理逻辑误删。\n\n"
+        L"• 跨端隐私与稳定性加固：同步补齐三端校验契约与回归测试，进一步提升日常稳定性。",
+        L"• Rate-Limit-Proof In-App Updates: Added a GitHub web `releases/latest` 302 redirect + `SHA256SUMS.txt` fallback so in-app updates keep working with full GitHub SHA-256 verification and `kurocat.cc` mirror-first downloads even when `api.github.com` returns 403/429 rate limits.\n\n"
+        L"• NTFS Case-Insensitive Plugin Upgrade Protection: Safely stages case-only alias `.kuroplugin` bundles and verifies underlying file identity via `GetFileInformationByHandle` before stale-file cleanup so upgraded plugins are never deleted.\n\n"
+        L"• Cross-Platform Stability Hardening: Aligned cross-platform verification contracts and regression tests for improved day-to-day reliability.",
+        L"• Обновления без лимитов GitHub API: добавлен резервный канал через редирект 302 `releases/latest` и `SHA256SUMS.txt`, позволяющий безопасно обновляться через `kurocat.cc` с полной проверкой SHA-256 даже при ошибках 403/429 от `api.github.com`.\n\n"
+        L"• Защита обновлений плагинов на NTFS: при замене `.kuroplugin` с тем же именем в другом регистре старый файл безопасно изолируется, а перед очисткой проверяется идентичность файла через `GetFileInformationByHandle`.\n\n"
+        L"• Повышение стабильности на всех платформах: синхронизированы проверки обновлений и регрессионные тесты."
     );
     showUpdateResultWindow(
         app, UpdateDialogKind::UpToDate, title, heading, body, false, false,
@@ -7661,7 +7661,7 @@ static LONG WINAPI kuroCrashFilter(EXCEPTION_POINTERS* ep) {
             char line[384] = {};
             int len = std::snprintf(
                 line, sizeof(line),
-                "%04u-%02u-%02u %02u:%02u:%02u.%03u v1.8.1 code=0x%08lX addr=0x%016llX mod=%s rva=0x%llX\r\n",
+                "%04u-%02u-%02u %02u:%02u:%02u.%03u v1.8.2 code=0x%08lX addr=0x%016llX mod=%s rva=0x%llX\r\n",
                 st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond, st.wMilliseconds,
                 static_cast<unsigned long>(code), static_cast<unsigned long long>(addrVal),
                 modUtf8, static_cast<unsigned long long>(rva));

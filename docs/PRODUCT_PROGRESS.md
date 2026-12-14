@@ -3,7 +3,7 @@
 > **所有 AI Agent 与开发者在修改代码、回退提交或发版前，必须先完整阅读本文档！**  
 > 每次完成功能改动、Bug 修复或版本发布后，必须同步更新本文档对应条目。
 
-最后更新：2026-12-14（当前最新线上版本：`v1.8.1`）
+最后更新：2026-12-14（当前最新线上版本：`v1.8.2`）
 
 ---
 
@@ -103,6 +103,14 @@
 ---
 
 ## 三、历史版本更新与 Bug 修复全量记录
+
+### `v1.8.2`（2026-12-14）
+
+- **端内更新彻底摆脱 `api.github.com` 403/429 限流（#153，三端 + 发布流水线）**：
+  - 发布流水线（`.github/workflows/build.yml`）在打包后自动生成并校验涵盖全部 7 份官方构建产物的 `SHA256SUMS.txt` 并随 GitHub Release 一并上传；
+  - 共享校验层（`shared/UpdateVerify.hpp`）与三端更新器（`Sources/AppDelegate.swift`、`windows/src/main.cpp`、`linux/src/main.cpp`）新增不限流 GitHub 官方回退通道：当 `api.github.com/repos/chanke17/KuroCat/releases/latest` 因 403/429 限流或异常失败时，自动向 `https://github.com/chanke17/KuroCat/releases/latest` 发起禁止跟随跳转的 HTTPS 请求解析 301/302 `Location` 标签，再拉取对应官方 `SHA256SUMS.txt`（64 KB 上限、严格格式与冲突拒绝）获取权威 SHA-256，依旧优先从 `kurocat.cc` 国内镜像下载并在哈希验签通过后原地升级（GitHub 全链路不可达时降级至 `kurocat.cc/download/download-manifest.json` 仅提示不自动安装），完整补齐 `tests/update-verify/update_verify_test.cpp`。
+- **大小写不敏感卷插件覆盖升级防误删（#152，三端）**：在 `Sources/PluginManager.swift` 与 `shared/PluginLibrary.hpp` 新增跨平台底层文件同一性校验（macOS `fileResourceIdentifierKey` / inode、POSIX `(st_dev, st_ino)`、Windows `GetFileInformationByHandle`），在 APFS / NTFS 上覆盖升级仅大小写不同的 `.kuroplugin` 别名文件时先安全隔离至 `.casebak` 临时备份（写入失败可回滚）并在清理旧路径前强制校验非同一底层文件，彻底杜绝新写入插件被误删。
+- **Linux X11 切窗去重与密码框焦点 AT-SPI 权威复核（#152，Linux）**：抽出纯 C++17 `shared/PasswordFocusState.hpp` 状态机，`linux/src/main.cpp` 精确读取 `_NET_ACTIVE_WINDOW` `Window` ID 并过滤同窗口重复/瞬态失败通知；`linux/src/PasswordFocus.hpp` 在真正切窗撞上 AT-SPI `GetRole` 在途或宽限期事件时，通过 AT-SPI `GetState` 权威复核 `ATSPI_STATE_FOCUSED`（并区分瞬态 IPC 失败与真实失焦，带有限重试），兼顾防漏判密码保护与切窗及时复位；同步扩充 `tests/plugin-format/plugin_test.cpp` 回归测试。
 
 ### `v1.8.1`（2026-12-14）
 
