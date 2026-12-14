@@ -757,6 +757,22 @@ static void testCaseInsensitiveUpgradeAndSameFileProtection() {
 
 static void testLinuxPasswordFocusWindowDedupAndRequery() {
     using namespace kuro_focus;
+
+    // 0. Verify ATSPI_STATE_FOCUSED (bit 12) bitset decoding matches at-spi2-core wire layout ("au")
+    static_assert(PasswordFocusState::FocusedStateBit == 12, "ATSPI_STATE_FOCUSED must be bit 12");
+    {
+        const uint32_t focusedWords[2] = { 1u << 12, 0u };
+        const uint32_t unfocusedWords[2] = { 0x0FFFu, 0xFFFFFFFFu };
+        const uint32_t hiBitWords[2] = { 0u, 1u << 5 }; // bit 37
+        assert(PasswordFocusState::stateBitSetContains(focusedWords, 2, PasswordFocusState::FocusedStateBit));
+        assert(!PasswordFocusState::stateBitSetContains(unfocusedWords, 2, PasswordFocusState::FocusedStateBit));
+        assert(PasswordFocusState::stateBitSetContains(hiBitWords, 2, 37));
+        assert(!PasswordFocusState::stateBitSetContains(hiBitWords, 2, PasswordFocusState::FocusedStateBit));
+        assert(!PasswordFocusState::stateBitSetContains(focusedWords, 1, 37));
+        assert(!PasswordFocusState::stateBitSetContains(nullptr, 2, PasswordFocusState::FocusedStateBit));
+        assert(!PasswordFocusState::stateBitSetContains(focusedWords, 0, PasswordFocusState::FocusedStateBit));
+    }
+
     PasswordFocusState st;
 
     // 1. Seed initial active window W100 without disrupting state
@@ -764,62 +780,135 @@ static void testLinuxPasswordFocusWindowDedupAndRequery() {
     assert(st.hasActiveWindow() && st.lastActiveWindow() == 100);
 
     // 2. Focus enters password box in W100; async GetRole is in-flight (pending_ == true)
-    unsigned gen1 = st.onFocusGained(":1.50", "/org/a11y/pw1", 1000);
-    assert(st.isPending() && st.suppressKeyVisuals() && !st.isPassword());
+    unsigned gen1 = st.onFocusGained(":1.50", "/org/a11y/pw1");
+    assert(st.isPending() && st.suppressKeyVisuals() && !st.isPassword() && !st.isVerifying());
 
     // 3. Duplicate / late _NET_ACTIVE_WINDOW PropertyNotify for the SAME window W100 -> IGNORED!
-    unsigned reqGen = 0;
-    assert(st.onActiveWindowChanged(100, 1005, &reqGen) == WindowChangeAction::Ignored);
-    assert(st.isPending() && st.generation() == gen1);
-    // In-flight GetRole reply now arrives and succeeds!
+    unsigned vGen = 0;
+    assert(st.onActiveWindowChanged(100, &vGen) == WindowChangeAction::Ignored);
+    assert(st.isPending() && st.generation() == gen1 && !st.isVerifying());
+    // In-flight GetRole reply now arrives and confirms password role
     assert(st.onRoleResult(gen1, PasswordFocusState::PasswordTextRole));
-    assert(st.isPassword() && !st.isPending());
+    assert(st.isPassword() && st.isRoleConfirmed() && !st.isPending() && !st.isVerifying());
 
-    // 4. Another duplicate PropertyNotify for W100 does NOT drop confirmed password state
-    assert(st.onActiveWindowChanged(100, 1500, &reqGen) == WindowChangeAction::Ignored);
-    assert(st.isPassword());
+    // 4. Another duplicate PropertyNotify for W100 does NOT disturb confirmed password state
+    assert(st.onActiveWindowChanged(100, &vGen) == WindowChangeAction::Ignored);
+    assert(st.isPassword() && !st.isVerifying() && st.generation() == gen1);
 
-    // 5. Genuine switch to W200 AFTER FocusRaceGraceMs (e.g. non-AT-SPI xterm) -> CLEARED!
-    assert(st.onActiveWindowChanged(200, 1500, &reqGen) == WindowChangeAction::Cleared);
+    // 5. Exact QA scenario: initial W100 -> switch to W200 password box; AT-SPI focus + GetRole=40
+    //    complete FIRST, then X11 _NET_ACTIVE_WINDOW(200) arrives arbitrarily late (e.g. 151ms or 2000ms+).
+    //    Protection MUST NOT drop during verification, and authoritative GetState(focused=true) keeps it active!
+    unsigned genLate = st.onFocusGained(":1.60", "/org/a11y/pw_late");
+    assert(st.onRoleResult(genLate, PasswordFocusState::PasswordTextRole));
+    assert(st.isPassword() && st.suppressKeyVisuals() && !st.isPending());
+
+    unsigned verifyGenLate = 0;
+    assert(st.onActiveWindowChanged(200, &verifyGenLate) == WindowChangeAction::VerifyFocus);
+    assert(verifyGenLate > genLate);
+    // CRITICAL: protection stays ON while GetState() is in flight!
+    assert(st.isPassword() && st.suppressKeyVisuals() && st.isVerifying());
+    // Duplicate same-window W200 notification while verifying is ignored without bumping generation
+    assert(st.onActiveWindowChanged(200, &vGen) == WindowChangeAction::Ignored);
+    assert(st.isVerifying() && st.generation() == verifyGenLate);
+
+    bool needRole = true;
+    assert(st.onVerifyStateResult(verifyGenLate, /*hasFocusedState=*/true, &needRole));
+    assert(!needRole); // role was already confirmed
+    assert(st.isPassword() && st.suppressKeyVisuals() && !st.isVerifying() && !st.isPending());
+
+    // 6. Genuine switch away to non-AT-SPI window W300 (e.g. xterm):
+    //    GetState() returns focused == false (or IPC failure/timeout) -> protection cleanly cleared!
+    unsigned verifyGenXterm = 0;
+    assert(st.onActiveWindowChanged(300, &verifyGenXterm) == WindowChangeAction::VerifyFocus);
+    assert(st.isPassword() && st.suppressKeyVisuals() && st.isVerifying());
+    assert(st.onVerifyStateResult(verifyGenXterm, /*hasFocusedState=*/false, &needRole));
+    assert(!needRole);
+    assert(!st.isPassword() && !st.suppressKeyVisuals() && !st.isPending() && !st.isVerifying());
+    assert(st.sender().empty() && st.path().empty());
+    assert(st.lastActiveWindow() == 300);
+
+    // 7. Race: AT-SPI focus arrives BEFORE X11 _NET_ACTIVE_WINDOW while GetRole is STILL in-flight.
+    //    VerifyFocus checks GetState first; stale GetRole is rejected; focused=true chains GetRole!
+    unsigned genInFlight = st.onFocusGained(":1.77", "/org/a11y/pw2");
+    assert(st.isPending() && st.suppressKeyVisuals() && !st.isRoleConfirmed());
+    unsigned verifyGenInFlight = 0;
+    assert(st.onActiveWindowChanged(400, &verifyGenInFlight) == WindowChangeAction::VerifyFocus);
+    assert(verifyGenInFlight > genInFlight && st.isVerifying() && st.suppressKeyVisuals());
+    // Stale GetRole from old generation is discarded
+    assert(!st.onRoleResult(genInFlight, PasswordFocusState::PasswordTextRole));
+    assert(!st.isPassword() && st.isVerifying());
+    // Authoritative GetState reports still focused -> requests chained GetRole under verifyGenInFlight
+    assert(st.onVerifyStateResult(verifyGenInFlight, /*hasFocusedState=*/true, &needRole));
+    assert(needRole && !st.isVerifying() && st.isPending() && st.suppressKeyVisuals());
+    // Chained GetRole returns PasswordTextRole -> confirmed!
+    assert(st.onRoleResult(verifyGenInFlight, PasswordFocusState::PasswordTextRole));
+    assert(st.isPassword() && st.isRoleConfirmed() && !st.isPending() && !st.isVerifying());
+
+    // 8. Out-of-order stale GetState / GetRole replies during rapid window switches (W400 -> W500 -> W600)
+    unsigned vGen500 = 0;
+    assert(st.onActiveWindowChanged(500, &vGen500) == WindowChangeAction::VerifyFocus);
+    unsigned vGen600 = 0;
+    assert(st.onActiveWindowChanged(600, &vGen600) == WindowChangeAction::VerifyFocus);
+    assert(vGen600 > vGen500);
+    // Stale GetState(vGen500, true) must NOT prematurely confirm or clear vGen600!
+    assert(!st.onVerifyStateResult(vGen500, true, &needRole));
+    assert(st.isVerifying() && st.isPassword());
+    // Fresh GetState(vGen600, false) clears cleanly
+    assert(st.onVerifyStateResult(vGen600, false, &needRole));
+    assert(!st.isPassword() && !st.suppressKeyVisuals() && !st.isVerifying());
+
+    // 9. New AT-SPI focus arriving mid-verification invalidates in-flight GetState;
+    //    confirmed non-password role does NOT trigger VerifyFocus on later window switches.
+    unsigned genPw = st.onFocusGained(":1.88", "/org/a11y/pw3");
+    assert(st.onRoleResult(genPw, PasswordFocusState::PasswordTextRole));
+    unsigned vGenStale = 0;
+    assert(st.onActiveWindowChanged(700, &vGenStale) == WindowChangeAction::VerifyFocus);
+    // User focuses normal text entry before GetState(vGenStale) completes
+    unsigned genNormal = st.onFocusGained(":1.90", "/org/a11y/normal_entry");
+    assert(!st.onVerifyStateResult(vGenStale, true, &needRole));
+    assert(!st.onVerifyStateResult(vGenStale, false, &needRole));
+    assert(st.onRoleResult(genNormal, /*ATSPI_ROLE_TEXT=*/52));
     assert(!st.isPassword() && !st.isPending() && !st.suppressKeyVisuals());
-    assert(st.lastActiveWindow() == 200);
+    // Switching away from non-password field returns Cleared without unnecessary GetState IPC
+    assert(st.onActiveWindowChanged(800, &vGen) == WindowChangeAction::Cleared);
+    assert(!st.isPassword() && !st.isVerifying() && st.sender().empty());
 
-    // 6. Race: user switches W200 -> W300 (password app), AT-SPI focus arrives BEFORE X11 _NET_ACTIVE_WINDOW!
-    unsigned gen2 = st.onFocusGained(":1.77", "/org/a11y/pw2", 2000);
-    assert(st.isPending());
-    // X11 PropertyNotify for W300 arrives 4ms later while GetRole is still in-flight -> REQUERY!
-    unsigned requeryGen = 0;
-    assert(st.onActiveWindowChanged(300, 2004, &requeryGen) == WindowChangeAction::RequeryRole);
-    assert(requeryGen > gen2 && st.isPending() && !st.isPassword());
-    // Old reply is ignored; fresh requery reply confirms password!
-    assert(!st.onRoleResult(gen2, PasswordFocusState::PasswordTextRole));
-    assert(st.onRoleResult(requeryGen, PasswordFocusState::PasswordTextRole));
-    assert(st.isPassword() && !st.isPending());
-
-    // 7. Race: AT-SPI focus + GetRole ALREADY completed 20ms before X11 _NET_ACTIVE_WINDOW(400) arrives
-    unsigned gen3 = st.onFocusGained(":1.88", "/org/a11y/pw3", 3000);
-    assert(st.onRoleResult(gen3, PasswordFocusState::PasswordTextRole));
-    assert(st.isPassword());
-    unsigned requeryGen2 = 0;
-    assert(st.onActiveWindowChanged(400, 3020, &requeryGen2) == WindowChangeAction::RequeryRole);
-    assert(requeryGen2 > gen3 && st.isPending());
-    assert(st.onRoleResult(requeryGen2, PasswordFocusState::PasswordTextRole));
-    assert(st.isPassword() && !st.isPending());
-
-    // 8. Normal focus lost / deactivate / owner vanished clear cleanly
-    st.onFocusLost(":1.88", "/org/a11y/pw3");
-    assert(!st.isPassword() && !st.isPending());
-
-    unsigned gen4 = st.onFocusGained(":1.99", "/org/a11y/pw4", 4000);
+    // 10. Normal focus lost / deactivate / owner vanished clear cleanly (even mid-verification)
+    unsigned gen4 = st.onFocusGained(":1.99", "/org/a11y/pw4");
     assert(st.onRoleResult(gen4, PasswordFocusState::PasswordTextRole));
+    unsigned vGenDeact = 0;
+    assert(st.onActiveWindowChanged(900, &vGenDeact) == WindowChangeAction::VerifyFocus);
+    st.onFocusLost(":1.99", "/org/a11y/pw4");
+    assert(!st.isPassword() && !st.isPending() && !st.isVerifying());
+    assert(!st.onVerifyStateResult(vGenDeact, true, &needRole));
+
+    unsigned gen5 = st.onFocusGained(":1.100", "/org/a11y/pw5");
+    assert(st.onRoleResult(gen5, PasswordFocusState::PasswordTextRole));
     assert(st.isPassword());
-    st.onWindowDeactivate(":1.99");
+    st.onWindowDeactivate(":1.100");
     assert(!st.isPassword());
 
-    unsigned gen5 = st.onFocusGained(":1.101", "/org/a11y/pw5", 5000);
-    assert(st.onRoleResult(gen5, PasswordFocusState::PasswordTextRole));
+    unsigned gen6 = st.onFocusGained(":1.101", "/org/a11y/pw6");
+    assert(st.onRoleResult(gen6, PasswordFocusState::PasswordTextRole));
     st.onOwnerVanished(":1.101");
     assert(!st.isPassword());
+
+    // 11. Unseeded active window tracking (e.g. startup or after hook reset):
+    //     - idle -> first window notification is Ignored (captures baseline)
+    //     - active password target -> first window notification triggers VerifyFocus so switch to xterm clears
+    st.resetActiveWindowTracking();
+    assert(!st.hasActiveWindow());
+    assert(st.onActiveWindowChanged(1000, &vGen) == WindowChangeAction::Ignored);
+    assert(st.hasActiveWindow() && st.lastActiveWindow() == 1000);
+
+    st.resetActiveWindowTracking();
+    unsigned gen7 = st.onFocusGained(":1.102", "/org/a11y/pw7");
+    assert(st.onRoleResult(gen7, PasswordFocusState::PasswordTextRole));
+    unsigned vGenUnseeded = 0;
+    assert(st.onActiveWindowChanged(1100, &vGenUnseeded) == WindowChangeAction::VerifyFocus);
+    assert(st.isPassword() && st.isVerifying());
+    assert(st.onVerifyStateResult(vGenUnseeded, false, &needRole));
+    assert(!st.isPassword() && !st.suppressKeyVisuals());
 }
 
 static void testPomodoroDrawerWheelAndPersistence() {

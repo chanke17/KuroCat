@@ -1520,10 +1520,7 @@ static GdkFilterReturn onRootActiveWindowXEvent(GdkXEvent* gxevent, GdkEvent*, g
         g_app->lastActiveX11Window = activeWin;
         g_app->hasLastActiveX11Window = true;
         g_app->pluginAppFocusDirty = true;
-        g_app->passwordFocus.onActiveWindowChanged(
-            (uint64_t)activeWin,
-            (uint64_t)(g_get_monotonic_time() / 1000)
-        );
+        g_app->passwordFocus.onActiveWindowChanged((uint64_t)activeWin);
     }
     return GDK_FILTER_CONTINUE;
 }
@@ -1562,6 +1559,7 @@ static void updateX11AppFocusHook(LinuxApp& app) {
         app.x11AppFocusFilterInstalled = false;
         app.hasLastActiveX11Window = false;
         app.lastActiveX11Window = 0;
+        app.passwordFocus.resetActiveWindowTracking();
     }
 }
 

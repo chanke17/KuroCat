@@ -1,12 +1,14 @@
 #pragma once
 
 #include <gio/gio.h>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <string>
 #include "../../shared/PasswordFocusState.hpp"
 
-// Listen for AT-SPI focus changes. The only property we query is the accessible role.
+// Listen for AT-SPI focus changes. The only properties we query are the accessible role
+// and (on X11 active-window change) the authoritative ATSPI_STATE_FOCUSED bit via GetState.
 class PasswordFocus {
 public:
     void start() {
@@ -56,18 +58,26 @@ public:
         state_.seedActiveWindow(winId);
     }
 
+    /// Resets X11 active-window deduplication when the root PropertyNotify hook is disabled.
+    void resetActiveWindowTracking() {
+        state_.resetActiveWindowTracking();
+    }
+
     /// Handles a deduplicated X11 `_NET_ACTIVE_WINDOW` change:
     /// - Ignores duplicate/late notifications for the same active window.
-    /// - Re-issues an async GetRole query if a focus transition just raced with X11 so password
-    ///   detection is never dropped when `pending_` was in-flight.
-    /// - Clears stale password focus when genuinely switching to a non-AT-SPI application.
-    void onActiveWindowChanged(uint64_t newWinId, uint64_t nowMs) {
-        unsigned requeryGen = 0;
-        const auto action = state_.onActiveWindowChanged(newWinId, nowMs, &requeryGen);
-        if (action == kuro_focus::WindowChangeAction::RequeryRole) {
+    /// - When a password or pending AT-SPI target is tracked, keeps protection active while
+    ///   authoritatively verifying ATSPI_STATE_FOCUSED via `Accessible.GetState()` (and chaining
+    ///   `GetRole()` if role was not yet confirmed), eliminating time-window races regardless
+    ///   of how late `_NET_ACTIVE_WINDOW` arrives.
+    /// - Clears stale focus when `GetState()` reports not focused (or IPC fails/times out),
+    ///   e.g. when switching to a non-AT-SPI application like xterm.
+    void onActiveWindowChanged(uint64_t newWinId) {
+        unsigned verifyGen = 0;
+        const auto action = state_.onActiveWindowChanged(newWinId, &verifyGen);
+        if (action == kuro_focus::WindowChangeAction::VerifyFocus) {
             if (bus_ && !g_dbus_connection_is_closed(bus_) &&
                 !state_.sender().empty() && !state_.path().empty()) {
-                issueRoleQuery(bus_, state_.sender(), state_.path(), requeryGen);
+                issueStateQuery(bus_, state_.sender(), state_.path(), verifyGen);
             } else {
                 state_.clear();
             }
@@ -75,7 +85,7 @@ public:
     }
 
 private:
-    struct RoleRequest {
+    struct AsyncRequest {
         PasswordFocus* monitor;
         unsigned generation;
         std::shared_ptr<bool> alive;
@@ -99,7 +109,13 @@ private:
     void issueRoleQuery(GDBusConnection* bus, const std::string& sender, const std::string& path, unsigned generation) {
         g_dbus_connection_call(bus, sender.c_str(), path.c_str(), "org.a11y.atspi.Accessible", "GetRole", nullptr,
             G_VARIANT_TYPE("(u)"), G_DBUS_CALL_FLAGS_NONE, 300, cancel_, onRole,
-            new RoleRequest{this, generation, alive_});
+            new AsyncRequest{this, generation, alive_});
+    }
+
+    void issueStateQuery(GDBusConnection* bus, const std::string& sender, const std::string& path, unsigned generation) {
+        g_dbus_connection_call(bus, sender.c_str(), path.c_str(), "org.a11y.atspi.Accessible", "GetState", nullptr,
+            G_VARIANT_TYPE("(au)"), G_DBUS_CALL_FLAGS_NONE, 300, cancel_, onState,
+            new AsyncRequest{this, generation, alive_});
     }
 
     static void onOwnerChanged(GDBusConnection*, const char*, const char*, const char*, const char*,
@@ -131,17 +147,50 @@ private:
             return;
         }
 
-        const uint64_t nowMs = (uint64_t)(g_get_monotonic_time() / 1000);
-        const unsigned generation = self.state_.onFocusGained(sender, path, nowMs);
+        const unsigned generation = self.state_.onFocusGained(sender, path);
         self.issueRoleQuery(bus, self.state_.sender(), self.state_.path(), generation);
     }
 
+    static void onState(GObject* connection, GAsyncResult* result, gpointer data) {
+        std::unique_ptr<AsyncRequest> request(static_cast<AsyncRequest*>(data));
+        GVariant* reply = g_dbus_connection_call_finish(G_DBUS_CONNECTION(connection), result, nullptr);
+        bool hasFocused = false;
+        if (reply) {
+            if (g_variant_is_of_type(reply, G_VARIANT_TYPE("(au)"))) {
+                GVariant* arr = g_variant_get_child_value(reply, 0);
+                if (arr) {
+                    gsize nElems = 0;
+                    const guint32* words = static_cast<const guint32*>(
+                        g_variant_get_fixed_array(arr, &nElems, sizeof(guint32)));
+                    hasFocused = kuro_focus::PasswordFocusState::stateBitSetContains(
+                        words, static_cast<size_t>(nElems),
+                        kuro_focus::PasswordFocusState::FocusedStateBit);
+                    g_variant_unref(arr);
+                }
+            }
+            g_variant_unref(reply);
+        }
+        if (!*request->alive) return;
+        auto& self = *request->monitor;
+        bool needRole = false;
+        if (self.state_.onVerifyStateResult(request->generation, hasFocused, &needRole) && needRole) {
+            if (self.bus_ && !g_dbus_connection_is_closed(self.bus_) &&
+                !self.state_.sender().empty() && !self.state_.path().empty()) {
+                self.issueRoleQuery(self.bus_, self.state_.sender(), self.state_.path(), request->generation);
+            } else {
+                self.state_.clear();
+            }
+        }
+    }
+
     static void onRole(GObject* connection, GAsyncResult* result, gpointer data) {
-        std::unique_ptr<RoleRequest> request(static_cast<RoleRequest*>(data));
+        std::unique_ptr<AsyncRequest> request(static_cast<AsyncRequest*>(data));
         GVariant* reply = g_dbus_connection_call_finish(G_DBUS_CONNECTION(connection), result, nullptr);
         guint32 role = 0;
         if (reply) {
-            g_variant_get(reply, "(u)", &role);
+            if (g_variant_is_of_type(reply, G_VARIANT_TYPE("(u)"))) {
+                g_variant_get(reply, "(u)", &role);
+            }
             g_variant_unref(reply);
         }
         if (!*request->alive) return;
