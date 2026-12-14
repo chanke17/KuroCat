@@ -24,6 +24,14 @@ public:
         if (worker_.joinable()) worker_.join();
     }
 
+    void notifyForegroundChanged() {
+        {
+            std::lock_guard<std::mutex> lock(mutex_);
+            immediatePoll_ = true;
+        }
+        wake_.notify_one();
+    }
+
     bool isPassword() const {
         GUITHREADINFO info{};
         info.cbSize = sizeof(info);
@@ -42,6 +50,7 @@ private:
     std::mutex mutex_;
     std::condition_variable wake_;
     bool stop_ = false;
+    bool immediatePoll_ = false;
     std::thread worker_;
 
     void poll() {
@@ -70,7 +79,9 @@ private:
                 }
                 passwordWindow_.store(isPassword && foreground == GetForegroundWindow() ? foreground : nullptr);
                 std::unique_lock<std::mutex> lock(mutex_);
-                if (wake_.wait_for(lock, std::chrono::milliseconds(140), [this] { return stop_; })) break;
+                wake_.wait_for(lock, std::chrono::milliseconds(140), [this] { return stop_ || immediatePoll_; });
+                immediatePoll_ = false;
+                if (stop_) break;
             }
             automation->Release();
         }

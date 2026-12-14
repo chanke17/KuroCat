@@ -122,6 +122,20 @@ inline bool prefersViewerLeftPaw(PhysicalKey k) {
     }
 }
 
+/// Pure modifier / lock keys excluded from typing-combo rhythm & KPM counters.
+inline bool isModifierKey(PhysicalKey k) {
+    switch (k) {
+        case PhysicalKey::LeftShift: case PhysicalKey::RightShift:
+        case PhysicalKey::LeftControl: case PhysicalKey::RightControl:
+        case PhysicalKey::LeftOption: case PhysicalKey::RightOption:
+        case PhysicalKey::LeftCommand: case PhysicalKey::RightCommand:
+        case PhysicalKey::CapsLock: case PhysicalKey::Fn:
+            return true;
+        default:
+            return false;
+    }
+}
+
 /// Map Windows Raw Input hardware scancode + E0 flag (+ VKey fallback) -> PhysicalKey.
 /// Scancodes are completely independent of IME state and work inside DirectX/Vulkan games!
 inline PhysicalKey mapRawInputKey(USHORT makeCode, USHORT flags, USHORT vkey) {
