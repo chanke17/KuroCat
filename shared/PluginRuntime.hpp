@@ -26,6 +26,21 @@ struct ColorRGB {
     uint8_t r = 180, g = 83, b = 9;
 };
 
+inline float srgbChannelToLinear(uint8_t ch) {
+    float v = (float)ch / 255.0f;
+    return (v <= 0.04045f) ? (v / 12.92f) : std::pow((v + 0.055f) / 1.055f, 2.4f);
+}
+
+inline float relativeLuminance(const ColorRGB& c) {
+    return 0.2126f * srgbChannelToLinear(c.r)
+         + 0.7152f * srgbChannelToLinear(c.g)
+         + 0.0722f * srgbChannelToLinear(c.b);
+}
+
+inline bool isLightColor(const ColorRGB& c) {
+    return relativeLuminance(c) > 0.45f;
+}
+
 inline ColorRGB parseHexColorRGB(const std::string& hex, ColorRGB fallback = {180, 83, 9}) {
     std::string norm;
     if (!PluginSpec::normalizeHexColor(hex, norm) || norm.size() != 7) return fallback;
@@ -55,6 +70,9 @@ struct VisualState {
 struct SparkParticle {
     float x = 0, y = 0, vx = 0, vy = 0, size = 4.0f, age = 0, life = 0.7f;
     ColorRGB color{245, 158, 11};
+    uint8_t shape = 0; // 0=star, 1=ring, 2=petal, 3=spark
+    float rot = 0.0f;
+    float vrot = 0.0f;
 };
 
 struct RectF {
@@ -97,10 +115,22 @@ struct OverlaySnapshot {
     std::string pomodoroTimeText;  // "25:00"
     std::string pomodoroPhaseText; // "专注" / "FOCUS" / "休息"
     std::string pomodoroPosition = "top-right";
+    std::string pomodoroMode = "pomodoro"; // "pomodoro" | "countdown" | "stopwatch"
     ColorRGB pomodoroColor{180, 83, 9};
     RectF pomodoroBounds;
     RectF pomodoroToggleBtn;
     RectF pomodoroResetBtn;
+    RectF pomodoroTimeBtn;
+    RectF pomodoroModeBtn;
+    bool pomodoroDrawerOpen = false;
+    bool pomodoroEditBreak = false;
+    int pomodoroEditMinutes = 25;
+    RectF pomodoroDrawerBounds;
+    RectF pomodoroTargetToggleBtn;
+    RectF pomodoroMinusBtn;
+    RectF pomodoroPlusBtn;
+    RectF pomodoroPresetBtns[4];
+    int pomodoroPresets[4] = {15, 25, 45, 60};
 
     // 5. typing-combo-fx
     bool showComboPill = false;
@@ -108,6 +138,7 @@ struct OverlaySnapshot {
     int kpm = 0;
     bool showComboNumber = true;
     bool showKpm = true;
+    std::string comboTheme = "starlight";
     std::vector<SparkParticle> particles;
 
     // 6. skin-swap-theater
@@ -121,7 +152,105 @@ struct OverlaySnapshot {
     bool showAppFocusPill = false;
     float appFocusAlpha = 0.0f;
     std::string appFocusLabel;
+    std::string appFocusCategory = "other";
 };
+
+struct BottomRightStackLayout {
+    bool hasPomodoro = false;
+    RectF pomodoroVisual;
+    bool hasCaps = false;
+    RectF capsBody;
+    RectF capsVisual;
+    bool hasHover = false;
+    RectF hoverBody;
+    RectF hoverVisual;
+    bool hasAppFocus = false;
+    RectF appFocusBody;
+    RectF appFocusVisual;
+};
+
+/// Computes non-overlapping vertical stack coordinates for all overlays anchored at bottom-right
+/// (logical 360x320 space), accounting for full visual bounds (scale, keycap bevel, neon halo, strokes).
+inline BottomRightStackLayout computeBottomRightStack(const OverlaySnapshot& ov) {
+    BottomRightStackLayout out;
+    constexpr float kCanvasW = 360.0f;
+    constexpr float kCanvasH = 320.0f;
+    constexpr float kMargin = 10.0f;
+    constexpr float kGap = 6.0f;
+
+    float bottomRightTopY = kCanvasH - kMargin;
+
+    // 1. Pomodoro (when docked at bottom-right; includes upward drawer when open)
+    if (ov.showPomodoro && ov.pomodoroPosition == "bottom-right") {
+        out.hasPomodoro = true;
+        float topY = ov.pomodoroDrawerOpen
+            ? std::min(ov.pomodoroBounds.y, ov.pomodoroDrawerBounds.y)
+            : ov.pomodoroBounds.y;
+        float leftX = ov.pomodoroDrawerOpen
+            ? std::min(ov.pomodoroBounds.x, ov.pomodoroDrawerBounds.x)
+            : ov.pomodoroBounds.x;
+        float rightX = ov.pomodoroDrawerOpen
+            ? std::max(ov.pomodoroBounds.x + ov.pomodoroBounds.w, ov.pomodoroDrawerBounds.x + ov.pomodoroDrawerBounds.w)
+            : (ov.pomodoroBounds.x + ov.pomodoroBounds.w);
+        float bottomY = ov.pomodoroBounds.y + ov.pomodoroBounds.h;
+        constexpr float kPomoPad = 1.5f; // pulse expand + stroke
+        out.pomodoroVisual = { leftX - kPomoPad, topY - kPomoPad, (rightX - leftX) + kPomoPad * 2.0f, (bottomY - topY) + kPomoPad * 2.0f };
+        bottomRightTopY = std::min(bottomRightTopY, out.pomodoroVisual.y - kGap);
+    }
+
+    // 2. CapsLock badge (when docked at bottom-right)
+    if (ov.showCapsBadge && ov.capsPosition == "bottom-right") {
+        out.hasCaps = true;
+        float s = std::clamp(ov.capsScale, 0.8f, 1.5f);
+        float w = 68.0f * s;
+        float h = 22.0f * s;
+        float topPad = 1.5f;
+        float bottomPad = 1.5f;
+        float sidePad = 1.5f;
+        if (ov.capsStyle == "neon") {
+            topPad = 2.5f * s + 1.0f;
+            bottomPad = 2.5f * s + 1.0f;
+            sidePad = 2.5f * s + 1.0f;
+        } else if (ov.capsStyle != "minimal") {
+            // keycap 3D bottom bevel/shadow (+3.0*s) + stroke clearance
+            topPad = 1.5f;
+            bottomPad = 3.0f * s + 1.0f;
+            sidePad = 1.5f;
+        }
+        float x = kCanvasW - kMargin - sidePad - w;
+        float y = bottomRightTopY - bottomPad - h;
+        out.capsBody = { x, y, w, h };
+        out.capsVisual = { x - sidePad, y - topPad, w + sidePad * 2.0f, h + topPad + bottomPad };
+        bottomRightTopY = out.capsVisual.y - kGap;
+    }
+
+    // 3. Hover-transparent pill (always anchored at bottom-right)
+    if (ov.showHoverPill) {
+        out.hasHover = true;
+        constexpr float w = 48.0f;
+        constexpr float h = 18.0f;
+        constexpr float pad = 1.2f; // outer stroke width clearance
+        float x = kCanvasW - kMargin - w;
+        float y = bottomRightTopY - pad - h;
+        out.hoverBody = { x, y, w, h };
+        out.hoverVisual = { x - pad, y - pad, w + pad * 2.0f, h + pad * 2.0f };
+        bottomRightTopY = out.hoverVisual.y - kGap;
+    }
+
+    // 4. App-focus-mood transient pill (anchored at bottom-right)
+    if (ov.showAppFocusPill && ov.appFocusAlpha > 0.02f) {
+        out.hasAppFocus = true;
+        constexpr float w = 116.0f;
+        constexpr float h = 22.0f;
+        constexpr float pad = 1.2f; // outer stroke width clearance
+        float x = kCanvasW - kMargin - w;
+        float y = bottomRightTopY - pad - h;
+        out.appFocusBody = { x, y, w, h };
+        out.appFocusVisual = { x - pad, y - pad, w + pad * 2.0f, h + pad * 2.0f };
+    }
+
+    return out;
+}
 
 class PluginRuntime {
 public:
@@ -241,16 +370,20 @@ public:
         if (!appFocusPlugin_) {
             appFocusRemaining_ = 0.0f;
             appFocusMood_ = Mood::Normal;
+            appFocusCategory_ = "other";
             lastAppName_.clear();
             appFocusLabel_.clear();
         }
         if (pomoPlugin_) {
             syncPomodoroConfig();
         } else {
+            pomoInitialized_ = false;
             pomoStatus_ = PomoStatus::Idle;
             pomoRunning_ = false;
             pomoCompleted_ = false;
             pomoBreak_ = false;
+            pomoDrawerOpen_ = false;
+            pomoEditBreak_ = false;
             pomoPulse_ = 0.0f;
             pomoCelebrateRemaining_ = 0.0f;
         }
@@ -398,6 +531,7 @@ public:
         if (appName == lastAppName_) return;
         lastAppName_ = appName;
         std::string cat = categoryOverride.empty() ? classifyAppCategory(appName) : categoryOverride;
+        appFocusCategory_ = cat;
         if (cat == "design" || cat == "music") {
             appFocusMood_ = Mood::Happy;
         } else if (cat == "code") {
@@ -412,20 +546,95 @@ public:
 
     // Handle pointer click in logical 360x320 coordinates; returns true if consumed by an interactive plugin widget.
     bool handleClick(float lx, float ly) {
+        return handleClick(lx, ly, nullptr);
+    }
+
+    bool handleClick(float lx, float ly, PluginLibrary* library) {
         if (!pomoPlugin_ || !overlay_.showPomodoro) return false;
+
         if (overlay_.pomodoroResetBtn.contains(lx, ly)) {
+            pomoDrawerOpen_ = false;
             resetPomodoro();
             return true;
         }
-        if (overlay_.pomodoroToggleBtn.contains(lx, ly) || overlay_.pomodoroBounds.contains(lx, ly)) {
+
+        if (overlay_.pomodoroModeBtn.contains(lx, ly)) {
+            cyclePomodoroMode(library);
+            return true;
+        }
+
+        if (overlay_.pomodoroTimeBtn.contains(lx, ly)) {
+            if (pomoMode_ != "stopwatch") {
+                pomoDrawerOpen_ = !pomoDrawerOpen_;
+                if (pomoDrawerOpen_ && pomoMode_ == "pomodoro") {
+                    pomoEditBreak_ = pomoBreak_;
+                }
+            } else {
+                pomoDrawerOpen_ = false;
+            }
+            return true;
+        }
+
+        if (overlay_.pomodoroToggleBtn.contains(lx, ly)) {
+            pomoDrawerOpen_ = false;
             togglePomodoro();
             return true;
+        }
+
+        if (pomoDrawerOpen_ && overlay_.pomodoroDrawerBounds.contains(lx, ly)) {
+            if (pomoMode_ == "pomodoro" && overlay_.pomodoroTargetToggleBtn.contains(lx, ly)) {
+                pomoEditBreak_ = !pomoEditBreak_;
+                return true;
+            }
+            if (overlay_.pomodoroMinusBtn.contains(lx, ly)) {
+                applyPomodoroMinutes(currentPomodoroEditMinutes() - 5, library);
+                return true;
+            }
+            if (overlay_.pomodoroPlusBtn.contains(lx, ly)) {
+                applyPomodoroMinutes(currentPomodoroEditMinutes() + 5, library);
+                return true;
+            }
+            for (int i = 0; i < 4; ++i) {
+                if (overlay_.pomodoroPresetBtns[i].contains(lx, ly)) {
+                    applyPomodoroMinutes(overlay_.pomodoroPresets[i], library);
+                    return true;
+                }
+            }
+            return true;
+        }
+
+        if (overlay_.pomodoroBounds.contains(lx, ly)) {
+            pomoDrawerOpen_ = false;
+            togglePomodoro();
+            return true;
+        }
+
+        if (pomoDrawerOpen_) {
+            pomoDrawerOpen_ = false;
         }
         return false;
     }
 
+    bool handleWheel(float lx, float ly, int deltaSteps, bool shiftHeld, PluginLibrary* library = nullptr) {
+        if (!pomoPlugin_ || !overlay_.showPomodoro || deltaSteps == 0) return false;
+        if (pomoMode_ == "stopwatch") return false;
+        const bool overWidget = overlay_.pomodoroBounds.contains(lx, ly)
+            || (pomoDrawerOpen_ && overlay_.pomodoroDrawerBounds.contains(lx, ly));
+        if (!overWidget) return false;
+
+        if (!pomoDrawerOpen_ && pomoMode_ == "pomodoro") {
+            pomoEditBreak_ = pomoBreak_;
+        }
+        int step = deltaSteps * (shiftHeld ? 5 : 1);
+        applyPomodoroMinutes(currentPomodoroEditMinutes() + step, library);
+        return true;
+    }
+
     bool hitTestInteractive(float lx, float ly) const {
-        return pomoPlugin_ && overlay_.showPomodoro && overlay_.pomodoroBounds.contains(lx, ly);
+        if (!pomoPlugin_ || !overlay_.showPomodoro) return false;
+        if (overlay_.pomodoroBounds.contains(lx, ly)) return true;
+        if (overlay_.pomodoroDrawerOpen && overlay_.pomodoroDrawerBounds.contains(lx, ly)) return true;
+        return false;
     }
 
     void togglePomodoro() {
@@ -456,9 +665,14 @@ public:
         pomoBreak_ = false;
         pomoCelebrateRemaining_ = 0.0f;
         pomoElapsedSec_ = 0.0;
-        std::string mode = cfgStr(*pomoPlugin_, "mode", "pomodoro");
-        pomoMode_ = mode;
-        double target = pomodoroTargetSec(*pomoPlugin_, mode, false);
+        double target = 0.0;
+        if (pomoMode_ == "stopwatch") {
+            target = 0.0;
+        } else if (pomoMode_ == "countdown") {
+            target = (double)std::clamp(pomoCountdownMin_, 1, 720) * 60.0;
+        } else {
+            target = (double)std::clamp(pomoFocusMin_, 1, 720) * 60.0;
+        }
         pomoDurationSec_ = target;
         pomoRemainingSec_ = target;
         bumpPluginRevision("pomodoro-timer", "command", false);
@@ -494,7 +708,7 @@ public:
             }
         }
 
-        // 2. paw-cover-privacy
+        // 2. paw-cover-privacy (quiet default hideWhenIdle = true; explicit false still respected)
         if (privacyPlugin_ && privacyPlugin_->spec.manifest.hasPermission("events:password-state")) {
             bool active = passwordFocused_;
             std::string styleStr = cfgStr(*privacyPlugin_, "coverStyle", "paws");
@@ -506,7 +720,7 @@ public:
                 visual_.privacyStyle = st;
                 visual_.earFold = std::max(visual_.earFold, st == PrivacyStyle::ClosedEyes ? 0.18f : 0.36f);
             }
-            bool hideWhenIdle = cfgBool(*privacyPlugin_, "hideWhenIdle", false);
+            bool hideWhenIdle = cfgBool(*privacyPlugin_, "hideWhenIdle", true);
             if (privacyPlugin_->spec.manifest.hasPermission("overlay:render") && (active || !hideWhenIdle)) {
                 overlay_.showPrivacyBadge = true;
                 overlay_.privacyActive = active;
@@ -517,12 +731,12 @@ public:
             }
         }
 
-        // 3. caps-lock-indicator
+        // 3. caps-lock-indicator (supports hideWhenOff/showWhenOff, badgeStyle/style, badgePosition/position; quiet default showWhenOff = false)
         if (capsPlugin_ && capsPlugin_->spec.manifest.hasPermission("events:capslock") &&
             capsPlugin_->spec.manifest.hasPermission("overlay:render")) {
             bool showWhenOff = hasCfgKey(*capsPlugin_, "hideWhenOff")
                 ? !cfgBool(*capsPlugin_, "hideWhenOff", false)
-                : cfgBool(*capsPlugin_, "showWhenOff", true);
+                : cfgBool(*capsPlugin_, "showWhenOff", false);
             if (capsLockActive_ || showWhenOff) {
                 overlay_.showCapsBadge = true;
                 overlay_.capsActive = capsLockActive_;
@@ -562,6 +776,7 @@ public:
             }
             bool showCombo = cfgBool(*comboPlugin_, "showComboCounter", true);
             bool showKpm = cfgBool(*comboPlugin_, "showKpm", true);
+            overlay_.comboTheme = cfgStr(*comboPlugin_, "theme", "starlight");
             if (comboPlugin_->spec.manifest.hasPermission("overlay:render") &&
                 ((comboCount_ > 0 && showCombo) || (kpm > 0 && showKpm))) {
                 overlay_.showComboPill = true;
@@ -577,9 +792,20 @@ public:
         for (size_t i = particles_.size(); i-- > 0;) {
             auto& sp = particles_[i];
             sp.age += dt;
+            if (sp.shape == 2) {
+                // Sakura petal: gentler gravity with horizontal flutter
+                sp.vx += std::sin(sp.age * 7.0f + sp.rot) * 16.0f * dt;
+                sp.vy += 18.0f * dt;
+            } else {
+                sp.vy += 42.0f * dt;
+            }
             sp.x += sp.vx * dt;
             sp.y += sp.vy * dt;
-            sp.vy += 42.0f * dt;
+            if (sp.shape == 3) {
+                sp.rot = std::atan2(sp.vy, sp.vx);
+            } else {
+                sp.rot += sp.vrot * dt;
+            }
             if (sp.age >= sp.life) {
                 particles_.erase(particles_.begin() + (ptrdiff_t)i);
             }
@@ -622,6 +848,7 @@ public:
                     overlay_.showAppFocusPill = true;
                     overlay_.appFocusAlpha = std::clamp(appFocusRemaining_ / 0.45f, 0.0f, 1.0f);
                     overlay_.appFocusLabel = appFocusLabel_;
+                    overlay_.appFocusCategory = appFocusCategory_;
                     overlay_.hasAnyOverlay = true;
                 }
             }
@@ -674,12 +901,19 @@ public:
             mix(overlay_.pomodoroBreak ? 1u : 0u);
             mix(overlay_.pomodoroCompleted ? 1u : 0u);
             mix(overlay_.pomodoroCompact ? 1u : 0u);
+            mix(overlay_.pomodoroDrawerOpen ? 1u : 0u);
+            mix(overlay_.pomodoroEditBreak ? 1u : 0u);
+            mix((uint64_t)overlay_.pomodoroEditMinutes);
             mix((uint64_t)std::llround(overlay_.pomodoroProgress * 1000.0f));
             mix((uint64_t)std::llround(overlay_.pomodoroPulse * 50.0f));
             mixStr(overlay_.pomodoroTimeText);
             mixStr(overlay_.pomodoroPhaseText);
             mixStr(overlay_.pomodoroPosition);
+            mixStr(overlay_.pomodoroMode);
             mixCol(overlay_.pomodoroColor);
+            if (overlay_.pomodoroDrawerOpen) {
+                for (int i = 0; i < 4; ++i) mix((uint64_t)overlay_.pomodoroPresets[i]);
+            }
         }
 
         mix(overlay_.showComboPill ? 1u : 0u);
@@ -688,6 +922,7 @@ public:
             mix((uint64_t)overlay_.kpm);
             mix(overlay_.showComboNumber ? 1u : 0u);
             mix(overlay_.showKpm ? 1u : 0u);
+            mixStr(overlay_.comboTheme);
         }
 
         mix(overlay_.particles.size());
@@ -695,6 +930,7 @@ public:
             mix((uint64_t)std::llround(sp.x * 4.0f));
             mix((uint64_t)std::llround(sp.y * 4.0f));
             mix((uint64_t)std::llround(sp.age * 100.0f));
+            mix((uint64_t)sp.shape);
         }
 
         mix(overlay_.showTheaterBubble ? 1u : 0u);
@@ -709,6 +945,7 @@ public:
         if (overlay_.showAppFocusPill) {
             mix((uint64_t)std::llround(overlay_.appFocusAlpha * 100.0f));
             mixStr(overlay_.appFocusLabel);
+            mixStr(overlay_.appFocusCategory);
         }
         return h == 0 ? 1u : h;
     }
@@ -737,11 +974,17 @@ private:
     bool capsLockKnown_ = false;
 
     // Pomodoro state
+    bool pomoInitialized_ = false;
     std::string pomoMode_ = "pomodoro";
     PomoStatus pomoStatus_ = PomoStatus::Idle;
     bool pomoRunning_ = false;
     bool pomoBreak_ = false;
     bool pomoCompleted_ = false;
+    bool pomoDrawerOpen_ = false;
+    bool pomoEditBreak_ = false;
+    int pomoFocusMin_ = 25;
+    int pomoBreakMin_ = 5;
+    int pomoCountdownMin_ = 25;
     double pomoDurationSec_ = 25.0 * 60.0;
     double pomoRemainingSec_ = 25.0 * 60.0;
     double pomoElapsedSec_ = 0.0;
@@ -767,6 +1010,7 @@ private:
     // App focus mood
     std::string lastAppName_;
     std::string appFocusLabel_;
+    std::string appFocusCategory_ = "other";
     float appFocusRemaining_ = 0.0f;
     Mood appFocusMood_ = Mood::Normal;
 
@@ -800,15 +1044,84 @@ private:
         if (id == "pomodoro-timer" && pomoPlugin_) lastStateSync_.config = pomoPlugin_->config;
     }
 
-    static double pomodoroTargetSec(const InstalledPlugin& p, const std::string& mode, bool isBreak) {
+    int currentPomodoroEditMinutes() const {
+        if (pomoMode_ == "countdown") return pomoCountdownMin_;
+        return pomoEditBreak_ ? pomoBreakMin_ : pomoFocusMin_;
+    }
+
+    double currentPomodoroTargetSec(const std::string& mode, bool isBreak) const {
         if (mode == "stopwatch") return 0.0;
-        if (mode == "countdown") {
-            return std::clamp(cfgNum(p, "countdownMinutes", 25.0), 1.0, 720.0) * 60.0;
+        if (mode == "countdown") return (double)std::clamp(pomoCountdownMin_, 1, 720) * 60.0;
+        if (isBreak) return (double)std::clamp(pomoBreakMin_, 1, 120) * 60.0;
+        return (double)std::clamp(pomoFocusMin_, 1, 720) * 60.0;
+    }
+
+    void updateLivePomodoroDuration(int newMinutes) {
+        double newDur = (double)newMinutes * 60.0;
+        double oldDur = pomoDurationSec_;
+        pomoDurationSec_ = newDur;
+        if (pomoStatus_ != PomoStatus::Running || pomoCompleted_) {
+            pomoRemainingSec_ = newDur;
+            if (pomoStatus_ == PomoStatus::Completed || pomoCompleted_) {
+                pomoStatus_ = PomoStatus::Idle;
+                pomoCompleted_ = false;
+            }
+        } else {
+            double elapsed = std::max(0.0, oldDur - pomoRemainingSec_);
+            pomoRemainingSec_ = (newDur > elapsed) ? (newDur - elapsed) : newDur;
         }
-        if (isBreak) {
-            return std::clamp(cfgNum(p, "breakMinutes", 5.0), 1.0, 120.0) * 60.0;
+    }
+
+    void applyPomodoroMinutes(int targetMin, PluginLibrary* library) {
+        if (!pomoPlugin_ || pomoMode_ == "stopwatch") return;
+        const char* cfgKey = "focusMinutes";
+        int clamped = 25;
+        bool affectsActivePhase = false;
+        if (pomoMode_ == "countdown") {
+            clamped = std::clamp(targetMin, 1, 720);
+            pomoCountdownMin_ = clamped;
+            cfgKey = "countdownMinutes";
+            affectsActivePhase = true;
+        } else if (pomoEditBreak_) {
+            clamped = std::clamp(targetMin, 1, 120);
+            pomoBreakMin_ = clamped;
+            cfgKey = "breakMinutes";
+            affectsActivePhase = pomoBreak_;
+        } else {
+            clamped = std::clamp(targetMin, 1, 720);
+            pomoFocusMin_ = clamped;
+            cfgKey = "focusMinutes";
+            affectsActivePhase = !pomoBreak_;
         }
-        return std::clamp(cfgNum(p, "focusMinutes", 25.0), 1.0, 720.0) * 60.0;
+        if (affectsActivePhase) {
+            updateLivePomodoroDuration(clamped);
+        }
+        if (library != nullptr) {
+            ConfigMap patch;
+            patch[cfgKey] = ConfigValue::makeNumber((double)clamped);
+            patchPluginConfig(*library, "pomodoro-timer", patch, "overlay");
+        } else {
+            bumpPluginRevision("pomodoro-timer", "overlay", false);
+        }
+    }
+
+    void cyclePomodoroMode(PluginLibrary* library) {
+        if (!pomoPlugin_) return;
+        std::string nextMode = "pomodoro";
+        if (pomoMode_ == "pomodoro") nextMode = "countdown";
+        else if (pomoMode_ == "countdown") nextMode = "stopwatch";
+        else nextMode = "pomodoro";
+
+        pomoMode_ = nextMode;
+        pomoDrawerOpen_ = false;
+        pomoEditBreak_ = false;
+        resetPomodoro();
+
+        if (library != nullptr) {
+            ConfigMap patch;
+            patch["mode"] = ConfigValue::makeString(nextMode);
+            patchPluginConfig(*library, "pomodoro-timer", patch, "overlay");
+        }
     }
 
     void promoteMood(Mood m) {
@@ -825,12 +1138,37 @@ private:
 
     void syncPomodoroConfig() {
         if (!pomoPlugin_) return;
-        std::string mode = cfgStr(*pomoPlugin_, "mode", "pomodoro");
-        if (mode != pomoMode_) {
+        std::string mode = hasCfgKey(*pomoPlugin_, "mode")
+            ? cfgStr(*pomoPlugin_, "mode", "pomodoro")
+            : (pomoInitialized_ ? pomoMode_ : std::string("pomodoro"));
+        int cfgFocus = hasCfgKey(*pomoPlugin_, "focusMinutes")
+            ? (int)std::lround(std::clamp(cfgNum(*pomoPlugin_, "focusMinutes", 25.0), 1.0, 720.0))
+            : (pomoInitialized_ ? pomoFocusMin_ : 25);
+        int cfgBreak = hasCfgKey(*pomoPlugin_, "breakMinutes")
+            ? (int)std::lround(std::clamp(cfgNum(*pomoPlugin_, "breakMinutes", 5.0), 1.0, 120.0))
+            : (pomoInitialized_ ? pomoBreakMin_ : 5);
+        int cfgCountdown = hasCfgKey(*pomoPlugin_, "countdownMinutes")
+            ? (int)std::lround(std::clamp(cfgNum(*pomoPlugin_, "countdownMinutes", 25.0), 1.0, 720.0))
+            : (pomoInitialized_ ? pomoCountdownMin_ : 25);
+
+        bool firstInit = !pomoInitialized_;
+        bool modeChanged = (mode != pomoMode_);
+
+        pomoInitialized_ = true;
+        pomoFocusMin_ = cfgFocus;
+        pomoBreakMin_ = cfgBreak;
+        pomoCountdownMin_ = cfgCountdown;
+
+        if (firstInit || modeChanged) {
             pomoMode_ = mode;
+            pomoDrawerOpen_ = false;
+            pomoEditBreak_ = false;
             resetPomodoro();
-        } else if (pomoStatus_ == PomoStatus::Idle || pomoStatus_ == PomoStatus::Completed) {
-            double target = pomodoroTargetSec(*pomoPlugin_, mode, pomoBreak_);
+            return;
+        }
+
+        double target = currentPomodoroTargetSec(mode, pomoBreak_);
+        if (pomoStatus_ == PomoStatus::Idle || pomoStatus_ == PomoStatus::Completed) {
             pomoDurationSec_ = target;
             pomoRemainingSec_ = target;
             if (pomoStatus_ == PomoStatus::Completed) {
@@ -840,10 +1178,15 @@ private:
         } else if (pomoStatus_ == PomoStatus::Paused) {
             // Immediately refresh paused duration & remaining time when duration config changes,
             // while preserving remaining time when only cosmetic settings (color/compact/position) change.
-            double target = pomodoroTargetSec(*pomoPlugin_, mode, pomoBreak_);
             if (std::fabs(target - pomoDurationSec_) > 0.5) {
                 pomoDurationSec_ = target;
                 pomoRemainingSec_ = target;
+            }
+        } else if (pomoStatus_ == PomoStatus::Running) {
+            if (std::fabs(target - pomoDurationSec_) > 0.5) {
+                double elapsed = std::max(0.0, pomoDurationSec_ - pomoRemainingSec_);
+                pomoDurationSec_ = target;
+                pomoRemainingSec_ = (target > elapsed) ? (target - elapsed) : target;
             }
         }
     }
@@ -869,7 +1212,7 @@ private:
                         pomoCompleted_ = true;
                     } else {
                         pomoBreak_ = !pomoBreak_;
-                        double target = pomodoroTargetSec(*pomoPlugin_, "pomodoro", pomoBreak_);
+                        double target = currentPomodoroTargetSec("pomodoro", pomoBreak_);
                         pomoDurationSec_ = target;
                         pomoRemainingSec_ = target;
                     }
@@ -885,6 +1228,10 @@ private:
 
         if (!pomoPlugin_->spec.manifest.hasPermission("overlay:render")) return;
 
+        if (pomoMode_ == "stopwatch") {
+            pomoDrawerOpen_ = false;
+        }
+
         overlay_.showPomodoro = true;
         overlay_.pomodoroRunning = pomoRunning_;
         overlay_.pomodoroBreak = pomoBreak_;
@@ -892,7 +1239,23 @@ private:
         overlay_.pomodoroCompact = cfgBool(*pomoPlugin_, "compact", false);
         overlay_.pomodoroPulse = pomoPulse_;
         overlay_.pomodoroPosition = cfgStr(*pomoPlugin_, "position", "top-right");
+        overlay_.pomodoroMode = pomoMode_;
         overlay_.pomodoroColor = parseHexColorRGB(cfgStr(*pomoPlugin_, "accentColor", "#B45309"), {180, 83, 9});
+        overlay_.pomodoroDrawerOpen = pomoDrawerOpen_;
+        overlay_.pomodoroEditBreak = (pomoMode_ == "pomodoro") ? pomoEditBreak_ : false;
+        overlay_.pomodoroEditMinutes = currentPomodoroEditMinutes();
+
+        if (pomoMode_ == "pomodoro" && pomoEditBreak_) {
+            overlay_.pomodoroPresets[0] = 5;
+            overlay_.pomodoroPresets[1] = 10;
+            overlay_.pomodoroPresets[2] = 15;
+            overlay_.pomodoroPresets[3] = 30;
+        } else {
+            overlay_.pomodoroPresets[0] = 15;
+            overlay_.pomodoroPresets[1] = 25;
+            overlay_.pomodoroPresets[2] = 45;
+            overlay_.pomodoroPresets[3] = 60;
+        }
 
         int displaySec = (pomoMode_ == "stopwatch") ? (int)std::floor(pomoElapsedSec_) : (int)std::ceil(std::max(0.0, pomoRemainingSec_));
         int h = displaySec / 3600;
@@ -918,25 +1281,59 @@ private:
             overlay_.pomodoroProgress = pomoDurationSec_ > 0.0 ? (float)std::clamp(1.0 - pomoRemainingSec_ / pomoDurationSec_, 0.0, 1.0) : 0.0f;
         }
 
-        // Compute logical 360x320 bounds for interactive click hit-testing
+        // Compute logical 360x320 bounds for interactive click & wheel hit-testing
         float w = overlay_.pomodoroCompact ? 88.0f : 108.0f;
         float hBox = overlay_.pomodoroCompact ? 34.0f : 44.0f;
         float margin = 10.0f;
-        float bx = (overlay_.pomodoroPosition == "top-left" || overlay_.pomodoroPosition == "bottom-left") ? margin : (360.0f - w - margin);
-        float by = (overlay_.pomodoroPosition == "bottom-left" || overlay_.pomodoroPosition == "bottom-right") ? (320.0f - hBox - margin) : margin;
+        bool isLeft = (overlay_.pomodoroPosition == "top-left" || overlay_.pomodoroPosition == "bottom-left");
+        bool isBottom = (overlay_.pomodoroPosition == "bottom-left" || overlay_.pomodoroPosition == "bottom-right");
+        float bx = isLeft ? margin : (360.0f - w - margin);
+        float by = isBottom ? (320.0f - hBox - margin) : margin;
+        float modeW = 30.0f;
+        float resetW = 22.0f;
+        float midW = std::max(24.0f, w - modeW - resetW);
+        float timeH = hBox * 0.54f;
+
         overlay_.pomodoroBounds = {bx, by, w, hBox};
-        overlay_.pomodoroToggleBtn = {bx, by, w - 22.0f, hBox};
-        overlay_.pomodoroResetBtn = {bx + w - 22.0f, by, 22.0f, hBox};
+        overlay_.pomodoroModeBtn = {bx, by, modeW, hBox};
+        overlay_.pomodoroTimeBtn = {bx + modeW, by, midW, timeH};
+        overlay_.pomodoroToggleBtn = {bx + modeW, by + timeH, midW, hBox - timeH};
+        overlay_.pomodoroResetBtn = {bx + w - resetW, by, resetW, hBox};
+
+        if (overlay_.pomodoroDrawerOpen) {
+            float dw = 148.0f;
+            float dh = 56.0f;
+            float dx = isLeft ? bx : (bx + w - dw);
+            dx = std::clamp(dx, 6.0f, 360.0f - dw - 6.0f);
+            float dy = isBottom ? (by - dh - 5.0f) : (by + hBox + 5.0f);
+            dy = std::clamp(dy, 6.0f, 320.0f - dh - 6.0f);
+            overlay_.pomodoroDrawerBounds = {dx, dy, dw, dh};
+            if (pomoMode_ == "pomodoro") {
+                overlay_.pomodoroTargetToggleBtn = {dx + 6.0f, dy + 6.0f, 44.0f, 20.0f};
+                overlay_.pomodoroMinusBtn = {dx + 54.0f, dy + 6.0f, 26.0f, 20.0f};
+                overlay_.pomodoroPlusBtn = {dx + 116.0f, dy + 6.0f, 26.0f, 20.0f};
+            } else {
+                overlay_.pomodoroTargetToggleBtn = {};
+                overlay_.pomodoroMinusBtn = {dx + 6.0f, dy + 6.0f, 32.0f, 20.0f};
+                overlay_.pomodoroPlusBtn = {dx + 110.0f, dy + 6.0f, 32.0f, 20.0f};
+            }
+            for (int i = 0; i < 4; ++i) {
+                overlay_.pomodoroPresetBtns[i] = {dx + 6.0f + i * 35.0f, dy + 30.0f, 31.0f, 20.0f};
+            }
+        }
         overlay_.hasAnyOverlay = true;
     }
 
     void spawnComboParticles(int count, const std::string& theme, bool isLeft) {
-        if (particles_.size() > 72) return;
+        static constexpr size_t kMaxParticles = 64;
+        if (particles_.size() >= kMaxParticles) return;
         std::uniform_real_distribution<float> rx(-34.0f, 34.0f);
         std::uniform_real_distribution<float> rvx(-46.0f, 46.0f);
         std::uniform_real_distribution<float> rvy(-88.0f, -32.0f);
         std::uniform_real_distribution<float> rsz(2.4f, 5.0f);
         std::uniform_real_distribution<float> rlife(0.45f, 0.85f);
+        std::uniform_real_distribution<float> rrot(0.0f, 6.283185f);
+        std::uniform_real_distribution<float> rvrot(-4.5f, 4.5f);
 
         static const ColorRGB starlightCols[3] = {{245, 158, 11}, {253, 224, 71}, {254, 240, 138}};
         static const ColorRGB neonCols[3]      = {{56, 189, 248}, {232, 121, 249}, {52, 211, 153}};
@@ -944,22 +1341,26 @@ private:
         static const ColorRGB emberCols[3]     = {{249, 115, 22}, {239, 68, 68}, {251, 191, 36}};
 
         const ColorRGB* pal = starlightCols;
-        if (theme == "neon") pal = neonCols;
-        else if (theme == "sakura") pal = sakuraCols;
-        else if (theme == "ember") pal = emberCols;
+        uint8_t shape = 0; // star
+        if (theme == "neon") { pal = neonCols; shape = 1; }
+        else if (theme == "sakura") { pal = sakuraCols; shape = 2; }
+        else if (theme == "ember") { pal = emberCols; shape = 3; }
 
         float baseX = isLeft ? 156.0f : 212.0f;
         float baseY = 236.0f;
-        for (int i = 0; i < count && particles_.size() < 84; ++i) {
+        for (int i = 0; i < count && particles_.size() < kMaxParticles; ++i) {
             SparkParticle sp;
             sp.x = baseX + rx(rng_);
             sp.y = baseY + (rx(rng_) * 0.25f);
-            sp.vx = rvx(rng_);
-            sp.vy = rvy(rng_);
+            sp.vx = rvx(rng_) * (shape == 2 ? 0.72f : (shape == 3 ? 1.25f : 1.0f));
+            sp.vy = rvy(rng_) * (shape == 2 ? 0.65f : (shape == 3 ? 1.15f : 1.0f));
             sp.size = rsz(rng_);
             sp.age = 0.0f;
-            sp.life = rlife(rng_);
+            sp.life = rlife(rng_) * (shape == 2 ? 1.25f : 1.0f);
             sp.color = pal[i % 3];
+            sp.shape = shape;
+            sp.rot = (shape == 3) ? std::atan2(sp.vy, sp.vx) : rrot(rng_);
+            sp.vrot = rvrot(rng_);
             particles_.push_back(sp);
         }
     }

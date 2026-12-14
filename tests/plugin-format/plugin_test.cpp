@@ -667,6 +667,366 @@ static void testEngineHardeningAndAllSevenPlugins() {
     rmdir(tmpDir.c_str());
 }
 
+static void testPomodoroDrawerWheelAndPersistence() {
+    std::string tmpDir = "/tmp/kurocat_plugin_pomo_test_" + std::to_string(std::rand());
+    PluginLibrary lib;
+    lib.setDirectoryOverride(tmpDir);
+    std::string idOut, err;
+
+    std::string pomoBundle = makeValidBundle(
+        "pomodoro-timer",
+        R"(["events:typing-rhythm","cat:visual-state","overlay:render"])",
+        "<div>pomo</div>", "1", "\"interactiveOverlay\":true,",
+        R"({"supported":true})",
+        R"({"mode":"pomodoro","focusMinutes":25,"breakMinutes":5,"countdownMinutes":25,"position":"top-right","compact":false,"accentColor":"#B45309"})",
+        R"([
+            {"key":"mode","type":"select","label":"模式","labelEn":"Mode","options":[
+                {"value":"pomodoro","label":"番茄钟","labelEn":"Pomodoro"},
+                {"value":"countdown","label":"倒计时","labelEn":"Countdown"},
+                {"value":"stopwatch","label":"秒表","labelEn":"Stopwatch"}
+            ]},
+            {"key":"focusMinutes","type":"number","label":"专注","labelEn":"Focus","min":1,"max":720,"step":1},
+            {"key":"breakMinutes","type":"number","label":"休息","labelEn":"Break","min":1,"max":120,"step":1},
+            {"key":"countdownMinutes","type":"number","label":"倒计时","labelEn":"Countdown","min":1,"max":720,"step":1},
+            {"key":"position","type":"select","label":"位置","labelEn":"Position","options":[
+                {"value":"top-left","label":"左上","labelEn":"Top Left"},
+                {"value":"top-right","label":"右上","labelEn":"Top Right"},
+                {"value":"bottom-left","label":"左下","labelEn":"Bottom Left"},
+                {"value":"bottom-right","label":"右下","labelEn":"Bottom Right"}
+            ]},
+            {"key":"compact","type":"boolean","label":"紧凑","labelEn":"Compact"},
+            {"key":"accentColor","type":"color","label":"颜色","labelEn":"Color"}
+        ])"
+    );
+    assert(lib.importBytes(pomoBundle, idOut, err, true));
+
+    PluginRuntime rt;
+    rt.syncWithLibrary(lib);
+    rt.tick(1.0, 0.016f);
+    assert(rt.overlay().showPomodoro);
+    assert(rt.overlay().pomodoroMode == "pomodoro");
+    assert(rt.overlay().pomodoroTimeText == "25:00");
+    assert(!rt.overlay().pomodoroDrawerOpen);
+
+    // Static idle signature must remain identical across ticks (0 FPS redraw)
+    uint64_t idleSig1 = rt.overlayVisualSignature();
+    rt.tick(2.0, 0.016f);
+    uint64_t idleSig2 = rt.overlayVisualSignature();
+    assert(idleSig1 == idleSig2);
+
+    // Click time text -> opens inline time adjustment drawer below top-right card
+    auto cx = [](const RectF& r) { return r.x + r.w * 0.5f; };
+    auto cy = [](const RectF& r) { return r.y + r.h * 0.5f; };
+    assert(rt.handleClick(cx(rt.overlay().pomodoroTimeBtn), cy(rt.overlay().pomodoroTimeBtn), &lib));
+    rt.tick(2.1, 0.016f);
+    assert(rt.overlay().pomodoroDrawerOpen);
+    assert(rt.overlayVisualSignature() != idleSig2);
+    const auto& db = rt.overlay().pomodoroDrawerBounds;
+    assert(db.y >= rt.overlay().pomodoroBounds.y + rt.overlay().pomodoroBounds.h);
+    assert(db.x >= 0.0f && db.x + db.w <= 360.0f && db.y >= 0.0f && db.y + db.h <= 320.0f);
+    assert(rt.hitTestInteractive(cx(db), cy(db)));
+
+    // Preset click: 45m (index 2) -> updates timer and persists to PluginLibrary
+    assert(rt.overlay().pomodoroPresets[2] == 45);
+    assert(rt.handleClick(cx(rt.overlay().pomodoroPresetBtns[2]), cy(rt.overlay().pomodoroPresetBtns[2]), &lib));
+    rt.tick(2.2, 0.016f);
+    assert(rt.overlay().pomodoroEditMinutes == 45);
+    assert(rt.overlay().pomodoroTimeText == "45:00");
+    assert(std::fabs(lib.configFor("pomodoro-timer").at("focusMinutes").asNumber() - 45.0) < 1e-6);
+
+    // +5m and -5m buttons
+    assert(rt.handleClick(cx(rt.overlay().pomodoroPlusBtn), cy(rt.overlay().pomodoroPlusBtn), &lib));
+    rt.tick(2.3, 0.016f);
+    assert(rt.overlay().pomodoroEditMinutes == 50);
+    assert(rt.overlay().pomodoroTimeText == "50:00");
+    assert(rt.handleClick(cx(rt.overlay().pomodoroMinusBtn), cy(rt.overlay().pomodoroMinusBtn), &lib));
+    rt.tick(2.4, 0.016f);
+    assert(rt.overlay().pomodoroEditMinutes == 45);
+    assert(rt.overlay().pomodoroTimeText == "45:00");
+
+    // Toggle focus/break editor pill in drawer -> edits breakMinutes without disrupting focus display
+    assert(rt.handleClick(cx(rt.overlay().pomodoroTargetToggleBtn), cy(rt.overlay().pomodoroTargetToggleBtn), &lib));
+    rt.tick(2.5, 0.016f);
+    assert(rt.overlay().pomodoroEditBreak);
+    assert(rt.overlay().pomodoroPresets[0] == 5 && rt.overlay().pomodoroPresets[1] == 10);
+    assert(rt.handleClick(cx(rt.overlay().pomodoroPresetBtns[1]), cy(rt.overlay().pomodoroPresetBtns[1]), &lib));
+    rt.tick(2.6, 0.016f);
+    assert(rt.overlay().pomodoroEditMinutes == 10);
+    assert(rt.overlay().pomodoroTimeText == "45:00");
+    assert(std::fabs(lib.configFor("pomodoro-timer").at("breakMinutes").asNumber() - 10.0) < 1e-6);
+
+    // Start (via 2-arg backwards-compatible handleClick) closes drawer and starts ticking
+    assert(rt.handleClick(cx(rt.overlay().pomodoroToggleBtn), cy(rt.overlay().pomodoroToggleBtn)));
+    rt.tick(2.7, 0.016f);
+    assert(!rt.overlay().pomodoroDrawerOpen);
+    assert(rt.overlay().pomodoroRunning);
+    for (int i = 0; i < 100; ++i) rt.tick(2.8 + i * 0.1, 0.1f); // 10s elapsed -> 44:50
+    assert(rt.overlay().pomodoroTimeText == "44:50");
+
+    // Pause, then test wheel ±1m and Shift+wheel ±5m while paused!
+    assert(rt.handleClick(cx(rt.overlay().pomodoroToggleBtn), cy(rt.overlay().pomodoroToggleBtn), &lib));
+    rt.tick(13.0, 0.016f);
+    assert(!rt.overlay().pomodoroRunning);
+    assert(rt.handleWheel(cx(rt.overlay().pomodoroBounds), cy(rt.overlay().pomodoroBounds), 1, false, &lib));
+    rt.tick(13.1, 0.016f);
+    assert(rt.overlay().pomodoroTimeText == "46:00");
+    assert(std::fabs(lib.configFor("pomodoro-timer").at("focusMinutes").asNumber() - 46.0) < 1e-6);
+    assert(rt.handleWheel(cx(rt.overlay().pomodoroBounds), cy(rt.overlay().pomodoroBounds), -1, true, &lib));
+    rt.tick(13.2, 0.016f);
+    assert(rt.overlay().pomodoroTimeText == "41:00");
+    assert(std::fabs(lib.configFor("pomodoro-timer").at("focusMinutes").asNumber() - 41.0) < 1e-6);
+
+    // Wheel outside pomodoro bounds is ignored
+    assert(!rt.handleWheel(10.0f, 300.0f, 1, false, &lib));
+
+    // Open drawer then click outside -> closes cleanly and returns false
+    assert(rt.handleClick(cx(rt.overlay().pomodoroTimeBtn), cy(rt.overlay().pomodoroTimeBtn), &lib));
+    rt.tick(13.3, 0.016f);
+    assert(rt.overlay().pomodoroDrawerOpen);
+    assert(!rt.handleClick(12.0f, 300.0f, &lib));
+    rt.tick(13.4, 0.016f);
+    assert(!rt.overlay().pomodoroDrawerOpen);
+
+    // Bottom-right dock placement -> drawer opens ABOVE pomodoroBounds and stays inside 360x320
+    ConfigMap posPatch;
+    posPatch["position"] = ConfigValue::makeString("bottom-right");
+    assert(lib.patchConfig("pomodoro-timer", posPatch));
+    rt.syncWithLibrary(lib);
+    rt.tick(13.5, 0.016f);
+    assert(rt.handleClick(cx(rt.overlay().pomodoroTimeBtn), cy(rt.overlay().pomodoroTimeBtn), &lib));
+    rt.tick(13.6, 0.016f);
+    assert(rt.overlay().pomodoroDrawerOpen);
+    assert(rt.overlay().pomodoroDrawerBounds.y + rt.overlay().pomodoroDrawerBounds.h <= rt.overlay().pomodoroBounds.y);
+    assert(rt.overlay().pomodoroDrawerBounds.y >= 0.0f);
+
+    // Mode button cycles pomodoro -> countdown -> stopwatch -> pomodoro and persists
+    assert(rt.handleClick(cx(rt.overlay().pomodoroModeBtn), cy(rt.overlay().pomodoroModeBtn), &lib));
+    rt.tick(13.7, 0.016f);
+    assert(rt.overlay().pomodoroMode == "countdown");
+    assert(!rt.overlay().pomodoroDrawerOpen);
+    assert(lib.configFor("pomodoro-timer").at("mode").asString() == "countdown");
+
+    assert(rt.handleClick(cx(rt.overlay().pomodoroModeBtn), cy(rt.overlay().pomodoroModeBtn), &lib));
+    rt.tick(13.8, 0.016f);
+    assert(rt.overlay().pomodoroMode == "stopwatch");
+    assert(lib.configFor("pomodoro-timer").at("mode").asString() == "stopwatch");
+    // In stopwatch mode, clicking time button does not open drawer and wheel is ignored
+    assert(rt.handleClick(cx(rt.overlay().pomodoroTimeBtn), cy(rt.overlay().pomodoroTimeBtn), &lib));
+    rt.tick(13.9, 0.016f);
+    assert(!rt.overlay().pomodoroDrawerOpen);
+    assert(!rt.handleWheel(cx(rt.overlay().pomodoroBounds), cy(rt.overlay().pomodoroBounds), 1, false, &lib));
+
+    // Reload from disk to verify persistence of focusMinutes, breakMinutes, and mode
+    PluginLibrary libReload;
+    libReload.setDirectoryOverride(tmpDir);
+    libReload.reload();
+    assert(std::fabs(libReload.configFor("pomodoro-timer").at("focusMinutes").asNumber() - 41.0) < 1e-6);
+    assert(std::fabs(libReload.configFor("pomodoro-timer").at("breakMinutes").asNumber() - 10.0) < 1e-6);
+    assert(libReload.configFor("pomodoro-timer").at("mode").asString() == "stopwatch");
+
+    assert(libReload.remove("pomodoro-timer"));
+    std::remove((tmpDir + "/plugins-state.json").c_str());
+    rmdir(tmpDir.c_str());
+}
+
+static void testOfficialVisualEnhancements() {
+    std::string tmpDir = "/tmp/kurocat_plugin_vis_test_" + std::to_string(std::rand());
+    PluginLibrary lib;
+    lib.setDirectoryOverride(tmpDir);
+    std::string idOut, err;
+
+    // 1. typing-combo-fx: 4 theme particle shapes + soft cap <= 64
+    std::string comboBundle = makeValidBundle(
+        "typing-combo-fx",
+        R"(["events:typing-rhythm","cat:visual-state","overlay:render"])",
+        "<div>combo</div>", "1", "",
+        R"({"supported":true})",
+        R"({"theme":"starlight","particleCount":20,"showComboCounter":true,"showKpm":true})",
+        R"([
+            {"key":"theme","type":"select","label":"主题","labelEn":"Theme","options":[
+                {"value":"starlight","label":"星光","labelEn":"Starlight"},
+                {"value":"neon","label":"霓虹","labelEn":"Neon"},
+                {"value":"sakura","label":"樱花","labelEn":"Sakura"},
+                {"value":"ember","label":"余烬","labelEn":"Ember"}
+            ]},
+            {"key":"particleCount","type":"number","label":"数量","labelEn":"Count","min":4,"max":24,"step":1},
+            {"key":"showComboCounter","type":"boolean","label":"连击","labelEn":"Combo"},
+            {"key":"showKpm","type":"boolean","label":"KPM","labelEn":"KPM"}
+        ])"
+    );
+    assert(lib.importBytes(comboBundle, idOut, err, true));
+    PluginRuntime rt;
+
+    const std::pair<const char*, uint8_t> themeShapes[4] = {
+        {"starlight", 0}, {"neon", 1}, {"sakura", 2}, {"ember", 3}
+    };
+    double t = 1.0;
+    for (const auto& ts : themeShapes) {
+        ConfigMap p;
+        p["theme"] = ConfigValue::makeString(ts.first);
+        assert(lib.patchConfig("typing-combo-fx", p));
+        // Clear particles by briefly disabling/re-enabling
+        assert(lib.setEnabled("typing-combo-fx", false));
+        rt.syncWithLibrary(lib);
+        assert(lib.setEnabled("typing-combo-fx", true));
+        rt.syncWithLibrary(lib);
+        for (int k = 0; k < 10; ++k) {
+            rt.onTypingBeat(t, k % 2 == 0, false);
+            t += 0.02;
+        }
+        rt.tick(t, 0.016f);
+        assert(rt.overlay().comboTheme == ts.first);
+        assert(!rt.overlay().particles.empty());
+        assert(rt.overlay().particles.size() <= 64);
+        for (const auto& sp : rt.overlay().particles) {
+            assert(sp.shape == ts.second);
+        }
+    }
+
+    // 2. caps-lock-indicator: quiet default when showWhenOff is omitted
+    std::string quietCapsBundle = makeValidBundle(
+        "caps-lock-indicator",
+        R"(["events:capslock","overlay:render"])",
+        "<div>caps</div>", "1", "",
+        R"({"supported":true})",
+        R"({})",
+        R"([])"
+    );
+    assert(lib.importBytes(quietCapsBundle, idOut, err, true));
+    rt.syncWithLibrary(lib);
+    rt.onCapsLock(false);
+    rt.tick(5.0, 0.016f);
+    assert(!rt.overlay().showCapsBadge);
+    rt.onCapsLock(true);
+    rt.tick(5.1, 0.016f);
+    assert(rt.overlay().showCapsBadge && rt.overlay().capsActive);
+
+    // 3. paw-cover-privacy: quiet default when hideWhenIdle is omitted
+    std::string quietPrivacyBundle = makeValidBundle(
+        "paw-cover-privacy",
+        R"(["events:password-state","cat:visual-state","overlay:render"])",
+        "<div>privacy</div>", "1", "",
+        R"({"supported":true})",
+        R"({})",
+        R"([])"
+    );
+    assert(lib.importBytes(quietPrivacyBundle, idOut, err, true));
+    rt.syncWithLibrary(lib);
+    rt.onPasswordFocus(false);
+    rt.tick(6.0, 0.016f);
+    assert(!rt.overlay().showPrivacyBadge);
+    rt.onPasswordFocus(true);
+    rt.tick(6.1, 0.016f);
+    assert(rt.overlay().showPrivacyBadge && rt.overlay().privacyActive);
+
+    // 4. app-focus-mood: semantic category stored on OverlaySnapshot
+    std::string appBundle = makeValidBundle(
+        "app-focus-mood",
+        R"(["cat:visual-state","overlay:render"])",
+        "<div>app</div>", "1", "",
+        R"({"supported":false,"reason":"仅桌面端","reasonEn":"Desktop only","requiredNativeCapabilities":["os:active-window-process"]})",
+        R"({})",
+        R"([])"
+    );
+    assert(lib.importBytes(appBundle, idOut, err, true));
+    rt.syncWithLibrary(lib);
+    rt.onAppFocus(7.0, "Figma");
+    rt.tick(7.1, 0.016f);
+    assert(rt.overlay().showAppFocusPill);
+    assert(rt.overlay().appFocusCategory == "design");
+    rt.onAppFocus(7.2, "Spotify");
+    rt.tick(7.3, 0.016f);
+    assert(rt.overlay().appFocusCategory == "music");
+    rt.onAppFocus(7.4, "Google Chrome");
+    rt.tick(7.5, 0.016f);
+    assert(rt.overlay().appFocusCategory == "browser");
+
+    assert(lib.remove("typing-combo-fx"));
+    assert(lib.remove("caps-lock-indicator"));
+    assert(lib.remove("paw-cover-privacy"));
+    assert(lib.remove("app-focus-mood"));
+    std::remove((tmpDir + "/plugins-state.json").c_str());
+    rmdir(tmpDir.c_str());
+}
+
+static void testBottomRightStackAndContrastHelpers() {
+    auto disjointVertical = [](const RectF& upper, const RectF& lower, float minGap) {
+        return (upper.y + upper.h + minGap) <= lower.y + 1e-3f;
+    };
+    auto inBounds = [](const RectF& r) {
+        return r.x >= 0.0f && r.y >= 0.0f && (r.x + r.w) <= 360.0f && (r.y + r.h) <= 320.0f;
+    };
+
+    // Sweep every combination of bottom-right overlays across capsScale [0.8 .. 1.5] and styles
+    const float scales[] = { 0.8f, 1.0f, 1.25f, 1.5f };
+    const char* styles[] = { "keycap", "minimal", "neon" };
+    for (float sc : scales) {
+        for (const char* st : styles) {
+            for (int pomoMode = 0; pomoMode < 3; ++pomoMode) {
+                OverlaySnapshot ov;
+                ov.hasAnyOverlay = true;
+                ov.showCapsBadge = true;
+                ov.capsActive = true;
+                ov.capsPosition = "bottom-right";
+                ov.capsScale = sc;
+                ov.capsStyle = st;
+                ov.showHoverPill = true;
+                ov.hoverOpacityPct = 35;
+                ov.showAppFocusPill = true;
+                ov.appFocusAlpha = 1.0f;
+                ov.appFocusLabel = "Visual Studio Code";
+                ov.appFocusCategory = "code";
+
+                if (pomoMode >= 1) {
+                    ov.showPomodoro = true;
+                    ov.pomodoroPosition = "bottom-right";
+                    ov.pomodoroBounds = { 242.0f, 266.0f, 108.0f, 44.0f };
+                    if (pomoMode == 2) {
+                        ov.pomodoroDrawerOpen = true;
+                        ov.pomodoroDrawerBounds = { 202.0f, 205.0f, 148.0f, 56.0f };
+                    }
+                }
+
+                BottomRightStackLayout stack = computeBottomRightStack(ov);
+                assert(stack.hasCaps && stack.hasHover && stack.hasAppFocus);
+                assert(inBounds(stack.capsVisual));
+                assert(inBounds(stack.hoverVisual));
+                assert(inBounds(stack.appFocusVisual));
+                // Strict vertical ordering with >= 6px gap: appFocus above hover above caps (above pomodoro)
+                assert(disjointVertical(stack.appFocusVisual, stack.hoverVisual, 6.0f));
+                assert(disjointVertical(stack.hoverVisual, stack.capsVisual, 6.0f));
+                if (pomoMode >= 1) {
+                    assert(stack.hasPomodoro);
+                    assert(disjointVertical(stack.capsVisual, stack.pomodoroVisual, 6.0f));
+                }
+            }
+        }
+    }
+
+    // CapsLock docked elsewhere does NOT occupy the bottom-right stack
+    {
+        OverlaySnapshot ov;
+        ov.showCapsBadge = true;
+        ov.capsPosition = "bottom-left";
+        ov.capsScale = 1.5f;
+        ov.showHoverPill = true;
+        ov.showAppFocusPill = true;
+        ov.appFocusAlpha = 1.0f;
+        BottomRightStackLayout stack = computeBottomRightStack(ov);
+        assert(!stack.hasCaps && stack.hasHover && stack.hasAppFocus);
+        assert(disjointVertical(stack.appFocusVisual, stack.hoverVisual, 6.0f));
+        assert(stack.hoverVisual.y + stack.hoverVisual.h <= 310.01f);
+    }
+
+    // Perceptual relative luminance contrast helper (Fix #2)
+    assert(isLightColor(parseHexColorRGB("#FFFFFF")));
+    assert(isLightColor(parseHexColorRGB("#FEF08A")));
+    assert(isLightColor(parseHexColorRGB("#FDE047")));
+    assert(!isLightColor(parseHexColorRGB("#1E5631")));
+    assert(!isLightColor(parseHexColorRGB("#B45309")));
+    assert(!isLightColor(parseHexColorRGB("#000000")));
+}
+
 static void testOfficialWorkshopPluginsIfPresent(const char* workshopDir) {
     if (!workshopDir || !workshopDir[0]) return;
     const char* slugs[] = {
@@ -707,6 +1067,9 @@ int main(int argc, char** argv) {
     testLocaleIndependentJsonNumbers();
     testAuditP2AndP3Regressions();
     testEngineHardeningAndAllSevenPlugins();
+    testPomodoroDrawerWheelAndPersistence();
+    testOfficialVisualEnhancements();
+    testBottomRightStackAndContrastHelpers();
     if (argc >= 2) {
         testOfficialWorkshopPluginsIfPresent(argv[1]);
     }

@@ -25,6 +25,12 @@ enum class CatHitZone {
     Body
 };
 
+struct DropHoverState {
+    bool active = false;
+    std::string assetKind = "unknown";
+    int fileCount = 0;
+};
+
 struct RGBA {
     double r, g, b, a;
 };
@@ -958,6 +964,64 @@ public:
         cairo_fill(cr);
         cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, 1.0);
         drawCenteredLabel(cr, buf, 9.5, "Sans", 180.0, 298.0);
+        cairo_restore(cr);
+    }
+
+    static void drawDropHoverOverlay(cairo_t* cr, const DropHoverState& state) {
+        if (!state.active) return;
+        cairo_save(cr);
+
+        const bool isAccessory = (state.assetKind == "accessory");
+        const double ar = isAccessory ? (20.0 / 255.0) : (245.0 / 255.0);
+        const double ag = isAccessory ? (184.0 / 255.0) : (158.0 / 255.0);
+        const double ab = isAccessory ? (166.0 / 255.0) : (11.0 / 255.0);
+
+        // Soft warm/teal perimeter glow rim + rounded dashed border (keeps cat crisp & fast)
+        roundedRect(cr, 10.0, 10.0, 340.0, 300.0, 24.0);
+        cairo_set_source_rgba(cr, ar, ag, ab, 0.12);
+        cairo_set_line_width(cr, 8.0);
+        cairo_stroke_preserve(cr);
+
+        double dashes[2] = { 8.0, 6.0 };
+        cairo_set_dash(cr, dashes, 2, 0.0);
+        cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
+        cairo_set_source_rgba(cr, ar, ag, ab, 0.90);
+        cairo_set_line_width(cr, 2.2);
+        cairo_stroke(cr);
+        cairo_set_dash(cr, nullptr, 0, 0.0);
+
+        // Compact centered bottom pill badge
+        const char* baseTxt = kuro_i18n::tr("松手导入文件", "Drop to import", "Отпустите для импорта");
+        if (state.assetKind == "plugin") {
+            baseTxt = kuro_i18n::tr("松手安装插件", "Drop to install plugin", "Отпустите для установки плагина");
+        } else if (state.assetKind == "skin") {
+            baseTxt = kuro_i18n::tr("松手更换猫咪皮肤", "Drop to apply cat skin", "Отпустите для смены скина");
+        } else if (state.assetKind == "keyboard") {
+            baseTxt = kuro_i18n::tr("松手更换键盘皮肤", "Drop to apply keyboard", "Отпустите для смены клавиатуры");
+        } else if (isAccessory) {
+            baseTxt = kuro_i18n::tr("配饰拖放即将支持", "Accessory drop coming soon", "Аксессуары скоро появятся");
+        }
+        std::string label(baseTxt);
+        if (state.fileCount > 1) {
+            label += " \xC3\x97" + std::to_string(state.fileCount);
+        }
+
+        const double textW = measureLabel(cr, label, 10.0, "Sans").width;
+        const double pillW = std::clamp(textW + 24.0, 96.0, 324.0);
+        const double pillH = 22.0;
+        const double pillX = 180.0 - pillW * 0.5;
+        const double pillY = 294.0 - pillH;
+
+        roundedRect(cr, pillX, pillY, pillW, pillH, pillH * 0.5);
+        cairo_set_source_rgba(cr, 0.11, 0.12, 0.15, 0.88);
+        cairo_fill_preserve(cr);
+        cairo_set_source_rgba(cr, ar, ag, ab, 0.85);
+        cairo_set_line_width(cr, 1.2);
+        cairo_stroke(cr);
+
+        cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, 1.0);
+        drawCenteredLabel(cr, label, 10.0, "Sans", 180.0, pillY + pillH * 0.5);
+
         cairo_restore(cr);
     }
 
@@ -8521,3 +8585,7 @@ private:
         }
     }
 };
+
+inline void drawDropHoverOverlay(cairo_t* cr, const DropHoverState& state) {
+    CatRenderer::drawDropHoverOverlay(cr, state);
+}
