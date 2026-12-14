@@ -198,6 +198,40 @@ public:
         return saveState();
     }
 
+    /// Returns true iff both paths currently exist and refer to the exact same underlying file/inode
+    /// (protects against deleting the newly written bundle on case-insensitive APFS/NTFS volumes).
+    static bool isSameUnderlyingFile(const std::string& pathA, const std::string& pathB) {
+        if (pathA.empty() || pathB.empty()) return false;
+#ifdef _WIN32
+        HANDLE hA = CreateFileW(toWide(pathA).c_str(), 0,
+            FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+            nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+        if (hA == INVALID_HANDLE_VALUE) return false;
+        HANDLE hB = CreateFileW(toWide(pathB).c_str(), 0,
+            FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+            nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+        if (hB == INVALID_HANDLE_VALUE) {
+            CloseHandle(hA);
+            return false;
+        }
+        BY_HANDLE_FILE_INFORMATION infoA = {};
+        BY_HANDLE_FILE_INFORMATION infoB = {};
+        BOOL okA = GetFileInformationByHandle(hA, &infoA);
+        BOOL okB = GetFileInformationByHandle(hB, &infoB);
+        CloseHandle(hA);
+        CloseHandle(hB);
+        return okA && okB
+            && infoA.dwVolumeSerialNumber == infoB.dwVolumeSerialNumber
+            && infoA.nFileIndexHigh == infoB.nFileIndexHigh
+            && infoA.nFileIndexLow == infoB.nFileIndexLow;
+#else
+        struct stat stA = {};
+        struct stat stB = {};
+        if (::stat(pathA.c_str(), &stA) != 0 || ::stat(pathB.c_str(), &stB) != 0) return false;
+        return stA.st_dev == stB.st_dev && stA.st_ino == stB.st_ino;
+#endif
+    }
+
     bool importBytesEx(const std::string& bytes, PluginImportOutcome& out, bool autoEnable = true) {
         out = PluginImportOutcome{};
         PluginSpec spec;
@@ -226,23 +260,41 @@ public:
 
         const std::string canonicalFile = id + ".kuroplugin";
         const std::string target = joinPath(directory(), canonicalFile);
+        const bool hasSafeDifferentPrev = isUpdate && !prevSourceFile.empty() && prevSourceFile != canonicalFile
+            && prevSourceFile.find('/') == std::string::npos
+            && prevSourceFile.find('\\') == std::string::npos
+            && prevSourceFile.find("..") == std::string::npos;
+        const std::string stalePath = hasSafeDifferentPrev ? joinPath(directory(), prevSourceFile) : std::string{};
+        const std::string backupPath = target + ".casebak";
+        bool movedCaseAliasToBackup = false;
+
+        // On case-insensitive volumes (APFS/NTFS), a case-only rename (e.g. Pomodoro-Timer.kuroplugin ->
+        // pomodoro-timer.kuroplugin) aliases the exact same underlying file. Stage it aside before writing
+        // so the filename cleanly normalizes to canonical lowercase and rolls back safely on write failure.
+        if (hasSafeDifferentPrev && isSameUnderlyingFile(stalePath, target)) {
+            if (renamePath(stalePath, backupPath)) {
+                movedCaseAliasToBackup = true;
+            }
+        }
+
         if (!writeFileAtomic(target, bytes)) {
+            if (movedCaseAliasToBackup) {
+                renamePath(backupPath, stalePath);
+            }
             out.error = kuro_i18n::tr("保存插件失败（磁盘已满或没有权限？）", "Couldn't save the plugin (disk full or no permission?)", "Не удалось сохранить плагин (диск заполнен или нет прав?)");
             out.action = PluginImportAction::Failed;
             return false;
         }
 
-        // Remove stale custom-named duplicate if an older manually copied file had the same manifest.id.
-        if (isUpdate && !prevSourceFile.empty() && prevSourceFile != canonicalFile
-            && prevSourceFile.find('/') == std::string::npos
-            && prevSourceFile.find('\\') == std::string::npos
-            && prevSourceFile.find("..") == std::string::npos) {
-            std::string stalePath = joinPath(directory(), prevSourceFile);
-#ifdef _WIN32
-            DeleteFileW(toWide(stalePath).c_str());
-#else
-            unlink(stalePath.c_str());
-#endif
+        if (movedCaseAliasToBackup) {
+            if (!isSameUnderlyingFile(backupPath, target)) {
+                deletePath(backupPath);
+            }
+        } else if (hasSafeDifferentPrev) {
+            // Mandatory file-identity check: NEVER delete stalePath if it points to the same underlying file as target.
+            if (!isSameUnderlyingFile(stalePath, target)) {
+                deletePath(stalePath);
+            }
         }
 
         auto& st = stateById_[id];
@@ -526,6 +578,22 @@ private:
         return true;
     }
 #endif
+
+    static bool renamePath(const std::string& fromPath, const std::string& toPath) {
+#ifdef _WIN32
+        return MoveFileExW(toWide(fromPath).c_str(), toWide(toPath).c_str(), MOVEFILE_REPLACE_EXISTING) != FALSE;
+#else
+        return std::rename(fromPath.c_str(), toPath.c_str()) == 0;
+#endif
+    }
+
+    static bool deletePath(const std::string& path) {
+#ifdef _WIN32
+        return DeleteFileW(toWide(path).c_str()) != FALSE;
+#else
+        return unlink(path.c_str()) == 0;
+#endif
+    }
 
     static bool writeFileAtomic(const std::string& path, const std::string& bytes) {
 #ifdef _WIN32

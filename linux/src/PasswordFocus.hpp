@@ -1,8 +1,10 @@
 #pragma once
 
 #include <gio/gio.h>
+#include <cstdint>
 #include <memory>
 #include <string>
+#include "../../shared/PasswordFocusState.hpp"
 
 // Listen for AT-SPI focus changes. The only property we query is the accessible role.
 class PasswordFocus {
@@ -46,12 +48,30 @@ public:
         g_object_unref(bus_);
     }
 
-    bool isPassword() const { return password_ && bus_ && !g_dbus_connection_is_closed(bus_); }
-    bool suppressKeyVisuals() const { return (pending_ || password_) && bus_ && !g_dbus_connection_is_closed(bus_); }
+    bool isPassword() const { return state_.isPassword() && bus_ && !g_dbus_connection_is_closed(bus_); }
+    bool suppressKeyVisuals() const { return state_.suppressKeyVisuals() && bus_ && !g_dbus_connection_is_closed(bus_); }
 
-    /// Clears stale password focus when the OS active window changes to a non-AT-SPI app.
-    void clearOnWindowChange() {
-        if (password_ || pending_) clear();
+    /// Captures the initial baseline active X11 window without clearing current focus.
+    void seedActiveWindow(uint64_t winId) {
+        state_.seedActiveWindow(winId);
+    }
+
+    /// Handles a deduplicated X11 `_NET_ACTIVE_WINDOW` change:
+    /// - Ignores duplicate/late notifications for the same active window.
+    /// - Re-issues an async GetRole query if a focus transition just raced with X11 so password
+    ///   detection is never dropped when `pending_` was in-flight.
+    /// - Clears stale password focus when genuinely switching to a non-AT-SPI application.
+    void onActiveWindowChanged(uint64_t newWinId, uint64_t nowMs) {
+        unsigned requeryGen = 0;
+        const auto action = state_.onActiveWindowChanged(newWinId, nowMs, &requeryGen);
+        if (action == kuro_focus::WindowChangeAction::RequeryRole) {
+            if (bus_ && !g_dbus_connection_is_closed(bus_) &&
+                !state_.sender().empty() && !state_.path().empty()) {
+                issueRoleQuery(bus_, state_.sender(), state_.path(), requeryGen);
+            } else {
+                state_.clear();
+            }
+        }
     }
 
 private:
@@ -64,11 +84,7 @@ private:
     std::shared_ptr<bool> alive_ = std::make_shared<bool>(true);
     GDBusConnection* bus_ = nullptr;
     guint focusSub_ = 0, windowSub_ = 0, ownerSub_ = 0;
-    std::string sender_;
-    std::string path_;
-    unsigned generation_ = 0;
-    bool password_ = false;
-    bool pending_ = false;
+    kuro_focus::PasswordFocusState state_;
 
     void registerEvent(const char* event) {
         GVariant* reply = g_dbus_connection_call_sync(bus_, "org.a11y.atspi.Registry", "/org/a11y/atspi/registry",
@@ -80,20 +96,19 @@ private:
         if (reply) g_variant_unref(reply);
     }
 
-    void clear() {
-        ++generation_;
-        sender_.clear();
-        path_.clear();
-        pending_ = password_ = false;
+    void issueRoleQuery(GDBusConnection* bus, const std::string& sender, const std::string& path, unsigned generation) {
+        g_dbus_connection_call(bus, sender.c_str(), path.c_str(), "org.a11y.atspi.Accessible", "GetRole", nullptr,
+            G_VARIANT_TYPE("(u)"), G_DBUS_CALL_FLAGS_NONE, 300, cancel_, onRole,
+            new RoleRequest{this, generation, alive_});
     }
 
     static void onOwnerChanged(GDBusConnection*, const char*, const char*, const char*, const char*,
                                GVariant* args, gpointer data) {
         auto& self = *static_cast<PasswordFocus*>(data);
-        if (self.sender_.empty() || !args || !g_variant_is_of_type(args, G_VARIANT_TYPE("(sss)"))) return;
+        if (self.state_.sender().empty() || !args || !g_variant_is_of_type(args, G_VARIANT_TYPE("(sss)"))) return;
         const char *name = nullptr, *oldOwner = nullptr, *newOwner = nullptr;
         g_variant_get(args, "(&s&s&s)", &name, &oldOwner, &newOwner);
-        if (name && newOwner && !*newOwner && self.sender_ == name) self.clear();
+        if (name && newOwner && !*newOwner) self.state_.onOwnerVanished(name);
     }
 
     static void onEvent(GDBusConnection* bus, const char* sender, const char* path, const char*,
@@ -101,7 +116,7 @@ private:
         auto& self = *static_cast<PasswordFocus*>(data);
         if (!sender || !path || !signal || !args) return;
         if (g_str_equal(signal, "Deactivate")) {
-            if (self.sender_ == sender) self.clear();
+            self.state_.onWindowDeactivate(sender);
             return;
         }
         if (!g_variant_is_container(args) || g_variant_n_children(args) < 2) return;
@@ -112,20 +127,13 @@ private:
         g_variant_unref(child);
         if (!isInt) return;
         if (!gained) {
-            if (self.sender_ == sender && self.path_ == path) self.clear();
+            self.state_.onFocusLost(sender, path);
             return;
         }
 
-        if (self.sender_ != sender || self.path_ != path) {
-            self.password_ = false;
-        }
-        self.sender_ = sender;
-        self.path_ = path;
-        self.pending_ = true;
-        const unsigned generation = ++self.generation_;
-        g_dbus_connection_call(bus, sender, path, "org.a11y.atspi.Accessible", "GetRole", nullptr,
-            G_VARIANT_TYPE("(u)"), G_DBUS_CALL_FLAGS_NONE, 300, self.cancel_, onRole,
-            new RoleRequest{&self, generation, self.alive_});
+        const uint64_t nowMs = (uint64_t)(g_get_monotonic_time() / 1000);
+        const unsigned generation = self.state_.onFocusGained(sender, path, nowMs);
+        self.issueRoleQuery(bus, self.state_.sender(), self.state_.path(), generation);
     }
 
     static void onRole(GObject* connection, GAsyncResult* result, gpointer data) {
@@ -138,9 +146,6 @@ private:
         }
         if (!*request->alive) return;
         auto& self = *request->monitor;
-        if (request->generation != self.generation_) return;
-        constexpr guint32 passwordTextRole = 40; // ATSPI_ROLE_PASSWORD_TEXT
-        self.password_ = role == passwordTextRole;
-        self.pending_ = false;
+        self.state_.onRoleResult(request->generation, role);
     }
 };

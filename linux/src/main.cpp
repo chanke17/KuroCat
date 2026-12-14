@@ -98,6 +98,8 @@ struct LinuxApp {
     bool pluginAppFocusDirty = true;
     bool x11AppFocusFilterInstalled = false;
     Atom x11NetActiveAtom = 0;
+    Window lastActiveX11Window = 0;
+    bool hasLastActiveX11Window = false;
     kuro_drop::DropHoverState dropHoverState;
     GdkDragContext* activeDragCtx = nullptr;
     bool dragHoverQueried = false;
@@ -1473,13 +1475,55 @@ static bool querySystemCapsLockLinux() {
     return false;
 }
 
+static bool queryActiveX11Window(Window& outWin, Atom activeAtomOverride = 0) {
+    outWin = 0;
+    GdkDisplay* gdpy = gdk_display_get_default();
+    if (!gdpy || !GDK_IS_X11_DISPLAY(gdpy)) return false;
+    Display* dpy = GDK_DISPLAY_XDISPLAY(gdpy);
+    if (!dpy) return false;
+    Atom activeAtom = activeAtomOverride ? activeAtomOverride : XInternAtom(dpy, "_NET_ACTIVE_WINDOW", True);
+    if (activeAtom == 0) return false;
+
+    gdk_x11_display_error_trap_push(gdpy);
+    Atom actualType = 0;
+    int actualFormat = 0;
+    unsigned long nItems = 0, bytesAfter = 0;
+    unsigned char* prop = nullptr;
+    Window activeWin = 0;
+    bool ok = false;
+    if (XGetWindowProperty(dpy, DefaultRootWindow(dpy), activeAtom, 0, 1, False, XA_WINDOW,
+                           &actualType, &actualFormat, &nItems, &bytesAfter, &prop) == Success
+        && prop && actualFormat == 32 && nItems >= 1) {
+        activeWin = *(Window*)prop;
+        ok = true;
+    }
+    if (prop) XFree(prop);
+    if (gdk_x11_display_error_trap_pop(gdpy) != 0 || !ok) return false;
+    outWin = activeWin;
+    return true;
+}
+
 static GdkFilterReturn onRootActiveWindowXEvent(GdkXEvent* gxevent, GdkEvent*, gpointer) {
     if (!g_app || !gxevent) return GDK_FILTER_CONTINUE;
     XEvent* xev = static_cast<XEvent*>(gxevent);
     if (xev->type == PropertyNotify && g_app->x11NetActiveAtom != 0 &&
         xev->xproperty.atom == g_app->x11NetActiveAtom) {
+        Window activeWin = 0;
+        if (!queryActiveX11Window(activeWin, g_app->x11NetActiveAtom)) {
+            return GDK_FILTER_CONTINUE;
+        }
+        // Deduplicate by actual active X11 Window ID: ignore duplicate or late PropertyNotify
+        // events for the same window so in-flight AT-SPI queries are never disrupted.
+        if (g_app->hasLastActiveX11Window && activeWin == g_app->lastActiveX11Window) {
+            return GDK_FILTER_CONTINUE;
+        }
+        g_app->lastActiveX11Window = activeWin;
+        g_app->hasLastActiveX11Window = true;
         g_app->pluginAppFocusDirty = true;
-        g_app->passwordFocus.clearOnWindowChange();
+        g_app->passwordFocus.onActiveWindowChanged(
+            (uint64_t)activeWin,
+            (uint64_t)(g_get_monotonic_time() / 1000)
+        );
     }
     return GDK_FILTER_CONTINUE;
 }
@@ -1505,11 +1549,19 @@ static void updateX11AppFocusHook(LinuxApp& app) {
             XSelectInput(dpy, DefaultRootWindow(dpy), PropertyChangeMask);
         }
         gdk_x11_display_error_trap_pop_ignored(gdpy);
+        Window curWin = 0;
+        if (queryActiveX11Window(curWin, app.x11NetActiveAtom)) {
+            app.lastActiveX11Window = curWin;
+            app.hasLastActiveX11Window = true;
+            app.passwordFocus.seedActiveWindow((uint64_t)curWin);
+        }
         gdk_window_add_filter(rootGdk, onRootActiveWindowXEvent, nullptr);
         app.x11AppFocusFilterInstalled = true;
     } else if (!wantHook && app.x11AppFocusFilterInstalled) {
         gdk_window_remove_filter(rootGdk, onRootActiveWindowXEvent, nullptr);
         app.x11AppFocusFilterInstalled = false;
+        app.hasLastActiveX11Window = false;
+        app.lastActiveX11Window = 0;
     }
 }
 

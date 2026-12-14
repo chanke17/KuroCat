@@ -89,6 +89,27 @@ final class PluginManager {
         plugins = loaded.values.sorted { $0.id < $1.id }
     }
 
+    /// Returns true iff both URLs currently exist and refer to the exact same underlying file/inode
+    /// (prevents deleting the newly written bundle on case-insensitive APFS volumes).
+    static func isSameUnderlyingFile(_ urlA: URL, _ urlB: URL) -> Bool {
+        if let rvA = try? urlA.resourceValues(forKeys: [.fileResourceIdentifierKey]),
+           let rvB = try? urlB.resourceValues(forKeys: [.fileResourceIdentifierKey]),
+           let idA = rvA.fileResourceIdentifier,
+           let idB = rvB.fileResourceIdentifier {
+            return idA.isEqual(idB)
+        }
+        let fm = FileManager.default
+        guard let attrA = try? fm.attributesOfItem(atPath: urlA.path),
+              let attrB = try? fm.attributesOfItem(atPath: urlB.path),
+              let devA = attrA[.systemNumber] as? NSNumber,
+              let devB = attrB[.systemNumber] as? NSNumber,
+              let inoA = attrA[.systemFileNumber] as? NSNumber,
+              let inoB = attrB[.systemFileNumber] as? NSNumber else {
+            return false
+        }
+        return devA == devB && inoA == inoB
+    }
+
     @discardableResult
     func importFileEx(at url: URL, autoEnable: Bool = true) -> Result<PluginImportOutcome, PluginError> {
         if let attrs = try? FileManager.default.attributesOfItem(atPath: url.path),
@@ -121,16 +142,38 @@ final class PluginManager {
         let canonicalName = "\(spec.manifest.id).kuroplugin"
         let target = Self.directory.appendingPathComponent(canonicalName)
 
+        let fm = FileManager.default
+        let hasDifferentPrev = (prevSourceURL != nil && prevSourceURL!.lastPathComponent != canonicalName)
+        let backupURL = target.appendingPathExtension("casebak")
+        var movedCaseAliasToBackup = false
+
         do {
-            try FileManager.default.createDirectory(at: Self.directory, withIntermediateDirectories: true)
+            try fm.createDirectory(at: Self.directory, withIntermediateDirectories: true)
+            // On case-insensitive APFS, a case-only filename mismatch aliases the same underlying file.
+            // Stage it aside before writing so the filename normalizes cleanly and rolls back on failure.
+            if let prevURL = prevSourceURL, hasDifferentPrev, Self.isSameUnderlyingFile(prevURL, target) {
+                try? fm.removeItem(at: backupURL)
+                if (try? fm.moveItem(at: prevURL, to: backupURL)) != nil {
+                    movedCaseAliasToBackup = true
+                }
+            }
             try data.write(to: target, options: .atomic)
         } catch {
+            if movedCaseAliasToBackup, let prevURL = prevSourceURL {
+                try? fm.moveItem(at: backupURL, to: prevURL)
+            }
             return .failure(PluginError(message: L("无法保存插件到插件目录", "Couldn't save plugin to the plugins folder", "Не удалось сохранить плагин в папку плагинов")))
         }
 
-        // Remove stale manually-copied duplicate with non-canonical filename after atomic write succeeds.
-        if let prevURL = prevSourceURL, prevURL.lastPathComponent != canonicalName {
-            try? FileManager.default.removeItem(at: prevURL)
+        if movedCaseAliasToBackup {
+            if !Self.isSameUnderlyingFile(backupURL, target) {
+                try? fm.removeItem(at: backupURL)
+            }
+        } else if let prevURL = prevSourceURL, hasDifferentPrev {
+            // Mandatory file-identity check: NEVER delete prevURL if it resolves to the same underlying file as target.
+            if fm.fileExists(atPath: prevURL.path), !Self.isSameUnderlyingFile(prevURL, target) {
+                try? fm.removeItem(at: prevURL)
+            }
         }
 
         var entry = stateById[spec.manifest.id] ?? PersistedEntry(enabled: autoEnable, config: [:])

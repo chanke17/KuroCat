@@ -1,5 +1,7 @@
-// Unit tests for shared/PluginSpec.hpp, shared/PluginLibrary.hpp, and shared/PluginRuntime.hpp.
+// Unit tests for shared/PluginSpec.hpp, shared/PluginLibrary.hpp, shared/PluginRuntime.hpp,
+// and shared/PasswordFocusState.hpp.
 #include "PluginRuntime.hpp"
+#include "PasswordFocusState.hpp"
 #include <cassert>
 #include <clocale>
 #include <cmath>
@@ -667,6 +669,159 @@ static void testEngineHardeningAndAllSevenPlugins() {
     rmdir(tmpDir.c_str());
 }
 
+static void testCaseInsensitiveUpgradeAndSameFileProtection() {
+    std::string tmpDir = "/tmp/kurocat_plugin_case_test_" + std::to_string((long)getpid()) + "_" + std::to_string(std::rand());
+    assert(mkdir(tmpDir.c_str(), 0755) == 0);
+
+    // 1. Direct isSameUnderlyingFile checks (same path, distinct files, missing file, hardlink)
+    std::string fA = tmpDir + "/fileA.bin";
+    std::string fB = tmpDir + "/fileB.bin";
+    std::string fLink = tmpDir + "/fileA_hardlink.bin";
+    { std::ofstream a(fA, std::ios::binary); a << "alpha"; }
+    { std::ofstream b(fB, std::ios::binary); b << "beta"; }
+    assert(PluginLibrary::isSameUnderlyingFile(fA, fA));
+    assert(!PluginLibrary::isSameUnderlyingFile(fA, fB));
+    assert(!PluginLibrary::isSameUnderlyingFile(fA, tmpDir + "/does-not-exist.bin"));
+    if (link(fA.c_str(), fLink.c_str()) == 0) {
+        assert(PluginLibrary::isSameUnderlyingFile(fA, fLink));
+        unlink(fLink.c_str());
+    }
+    std::remove(fA.c_str());
+    std::remove(fB.c_str());
+
+    // 2. Case-only filename upgrade (e.g. Hover-Transparent.kuroplugin -> hover-transparent.kuroplugin)
+    // On case-insensitive APFS/NTFS, deleting the old path without checking underlying file identity
+    // would delete the freshly written canonical file.
+    PluginLibrary lib;
+    lib.setDirectoryOverride(tmpDir);
+    std::string v1Bundle = makeValidBundle("hover-transparent");
+    std::string v1UpperPath = tmpDir + "/Hover-Transparent.kuroplugin";
+    {
+        std::ofstream mf(v1UpperPath, std::ios::binary);
+        mf << v1Bundle;
+    }
+    lib.reload();
+    assert(lib.find("hover-transparent") != nullptr);
+    ConfigMap customPatch;
+    customPatch["hoverOpacity"] = ConfigValue::makeNumber(0.25);
+    assert(lib.patchConfig("hover-transparent", customPatch));
+
+    // Upgrade to v1.2.0
+    std::string v2Bundle = v1Bundle;
+    size_t vpos = v2Bundle.find("\"version\":\"1.1.0\"");
+    assert(vpos != std::string::npos);
+    v2Bundle.replace(vpos, 17, "\"version\":\"1.2.0\"");
+
+    PluginImportOutcome out;
+    assert(lib.importBytesEx(v2Bundle, out, true));
+    assert(out.ok && out.action == PluginImportAction::Updated);
+    assert(out.previousVersion == "1.1.0" && out.newVersion == "1.2.0");
+
+    // Verify canonical file survived intact on disk and reloads cleanly with preserved config!
+    PluginLibrary libReload;
+    libReload.setDirectoryOverride(tmpDir);
+    libReload.reload();
+    const InstalledPlugin* upgraded = libReload.find("hover-transparent");
+    assert(upgraded != nullptr);
+    assert(upgraded->spec.manifest.version == "1.2.0");
+    assert(upgraded->enabled);
+    assert(std::fabs(upgraded->config.at("hoverOpacity").asNumber() - 0.25) < 1e-6);
+    {
+        std::ifstream canonicalCheck(tmpDir + "/hover-transparent.kuroplugin", std::ios::binary);
+        assert(canonicalCheck.good());
+    }
+
+    // 3. Distinct custom filename duplicate (different file) IS cleaned up on upgrade
+    assert(libReload.remove("hover-transparent"));
+    std::string customNamePath = tmpDir + "/downloaded-copy.kuroplugin";
+    {
+        std::ofstream mf(customNamePath, std::ios::binary);
+        mf << v1Bundle;
+    }
+    libReload.reload();
+    assert(libReload.find("hover-transparent") != nullptr);
+    PluginImportOutcome out2;
+    assert(libReload.importBytesEx(v2Bundle, out2, true));
+    assert(out2.ok && out2.action == PluginImportAction::Updated);
+    {
+        std::ifstream staleCheck(customNamePath);
+        assert(!staleCheck.good());
+        std::ifstream canonicalCheck(tmpDir + "/hover-transparent.kuroplugin");
+        assert(canonicalCheck.good());
+    }
+
+    assert(libReload.remove("hover-transparent"));
+    std::remove((tmpDir + "/plugins-state.json").c_str());
+    rmdir(tmpDir.c_str());
+}
+
+static void testLinuxPasswordFocusWindowDedupAndRequery() {
+    using namespace kuro_focus;
+    PasswordFocusState st;
+
+    // 1. Seed initial active window W100 without disrupting state
+    st.seedActiveWindow(100);
+    assert(st.hasActiveWindow() && st.lastActiveWindow() == 100);
+
+    // 2. Focus enters password box in W100; async GetRole is in-flight (pending_ == true)
+    unsigned gen1 = st.onFocusGained(":1.50", "/org/a11y/pw1", 1000);
+    assert(st.isPending() && st.suppressKeyVisuals() && !st.isPassword());
+
+    // 3. Duplicate / late _NET_ACTIVE_WINDOW PropertyNotify for the SAME window W100 -> IGNORED!
+    unsigned reqGen = 0;
+    assert(st.onActiveWindowChanged(100, 1005, &reqGen) == WindowChangeAction::Ignored);
+    assert(st.isPending() && st.generation() == gen1);
+    // In-flight GetRole reply now arrives and succeeds!
+    assert(st.onRoleResult(gen1, PasswordFocusState::PasswordTextRole));
+    assert(st.isPassword() && !st.isPending());
+
+    // 4. Another duplicate PropertyNotify for W100 does NOT drop confirmed password state
+    assert(st.onActiveWindowChanged(100, 1500, &reqGen) == WindowChangeAction::Ignored);
+    assert(st.isPassword());
+
+    // 5. Genuine switch to W200 AFTER FocusRaceGraceMs (e.g. non-AT-SPI xterm) -> CLEARED!
+    assert(st.onActiveWindowChanged(200, 1500, &reqGen) == WindowChangeAction::Cleared);
+    assert(!st.isPassword() && !st.isPending() && !st.suppressKeyVisuals());
+    assert(st.lastActiveWindow() == 200);
+
+    // 6. Race: user switches W200 -> W300 (password app), AT-SPI focus arrives BEFORE X11 _NET_ACTIVE_WINDOW!
+    unsigned gen2 = st.onFocusGained(":1.77", "/org/a11y/pw2", 2000);
+    assert(st.isPending());
+    // X11 PropertyNotify for W300 arrives 4ms later while GetRole is still in-flight -> REQUERY!
+    unsigned requeryGen = 0;
+    assert(st.onActiveWindowChanged(300, 2004, &requeryGen) == WindowChangeAction::RequeryRole);
+    assert(requeryGen > gen2 && st.isPending() && !st.isPassword());
+    // Old reply is ignored; fresh requery reply confirms password!
+    assert(!st.onRoleResult(gen2, PasswordFocusState::PasswordTextRole));
+    assert(st.onRoleResult(requeryGen, PasswordFocusState::PasswordTextRole));
+    assert(st.isPassword() && !st.isPending());
+
+    // 7. Race: AT-SPI focus + GetRole ALREADY completed 20ms before X11 _NET_ACTIVE_WINDOW(400) arrives
+    unsigned gen3 = st.onFocusGained(":1.88", "/org/a11y/pw3", 3000);
+    assert(st.onRoleResult(gen3, PasswordFocusState::PasswordTextRole));
+    assert(st.isPassword());
+    unsigned requeryGen2 = 0;
+    assert(st.onActiveWindowChanged(400, 3020, &requeryGen2) == WindowChangeAction::RequeryRole);
+    assert(requeryGen2 > gen3 && st.isPending());
+    assert(st.onRoleResult(requeryGen2, PasswordFocusState::PasswordTextRole));
+    assert(st.isPassword() && !st.isPending());
+
+    // 8. Normal focus lost / deactivate / owner vanished clear cleanly
+    st.onFocusLost(":1.88", "/org/a11y/pw3");
+    assert(!st.isPassword() && !st.isPending());
+
+    unsigned gen4 = st.onFocusGained(":1.99", "/org/a11y/pw4", 4000);
+    assert(st.onRoleResult(gen4, PasswordFocusState::PasswordTextRole));
+    assert(st.isPassword());
+    st.onWindowDeactivate(":1.99");
+    assert(!st.isPassword());
+
+    unsigned gen5 = st.onFocusGained(":1.101", "/org/a11y/pw5", 5000);
+    assert(st.onRoleResult(gen5, PasswordFocusState::PasswordTextRole));
+    st.onOwnerVanished(":1.101");
+    assert(!st.isPassword());
+}
+
 static void testPomodoroDrawerWheelAndPersistence() {
     std::string tmpDir = "/tmp/kurocat_plugin_pomo_test_" + std::to_string(std::rand());
     PluginLibrary lib;
@@ -1067,6 +1222,8 @@ int main(int argc, char** argv) {
     testLocaleIndependentJsonNumbers();
     testAuditP2AndP3Regressions();
     testEngineHardeningAndAllSevenPlugins();
+    testCaseInsensitiveUpgradeAndSameFileProtection();
+    testLinuxPasswordFocusWindowDedupAndRequery();
     testPomodoroDrawerWheelAndPersistence();
     testOfficialVisualEnhancements();
     testBottomRightStackAndContrastHelpers();
