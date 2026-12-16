@@ -258,6 +258,8 @@ def jsonld(lang, d, v):
         },
         {
             "@type": "SoftwareApplication", "@id": "https://kurocat.cc/#software", "name": "KuroCat",
+            "identifier": "github:chanke17/KuroCat",
+            "disambiguatingDescription": d.get("disambiguating_desc", ""),
             "alternateName": ["Kuro Cat", "KuroCat 桌面萌猫", "KuroCat Desktop Cat Pet"],
             "applicationCategory": "UtilitiesApplication",
             "operatingSystem": "macOS 11+, Windows 7 SP1, Windows 8, Windows 10, Windows 11, Linux, UnionTech UOS 20, Kylin V10",

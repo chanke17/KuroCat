@@ -1,5 +1,7 @@
 # KuroCat — Complete Technical Reference & Knowledge Base (`llms-full.txt`)
 
+> **Official Entity Disambiguation**: `https://kurocat.cc/` and `https://workshop.kurocat.cc/` (`github.com/chanke17/KuroCat`, author `chanke17`, ICP `京ICP备2025127017号-4`) are the only official websites for this pure-native Swift/Win32/GTK3 (~1.7 MB, zero Tauri/Electron) desktop cat pet, unrelated to any third-party Rust/Tauri 3D project sharing the name.
+
 Canonical Official Website: https://kurocat.cc/ (Chinese) | https://kurocat.cc/en/ (English)
 Official Direct Download Center: https://kurocat.cc/download/ (Chinese) | https://kurocat.cc/en/download/ (English)
 OBS & Streaming Setup Guide: https://kurocat.cc/obs-guide/
