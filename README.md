@@ -1,6 +1,7 @@
 <p align="center">
 
 > **Official Website**: [`https://kurocat.cc`](https://kurocat.cc/) · **Workshop & Plugins**: [`https://workshop.kurocat.cc`](https://workshop.kurocat.cc/) — Pure-native Swift / Win32 C++17 / GTK3 desktop cat pet by `chanke17` (zero Electron/Tauri).
+> **Quick Links**: [Download Center](https://kurocat.cc/download/) · [OBS Guide](https://kurocat.cc/en/obs-guide/) · [134+ Community Skins](https://workshop.kurocat.cc/skins/) · [Plugin Market](https://workshop.kurocat.cc/plugins/)
 
   <img src="assets/readme/hero.svg" width="100%" alt="KuroCat — a tiny native black cat that types, mouses and games right along with you. macOS, Windows, Linux / UOS.">
 </p>

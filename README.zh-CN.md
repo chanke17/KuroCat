@@ -1,6 +1,7 @@
 <p align="center">
 
 > **唯一官方网站**：[`https://kurocat.cc`](https://kurocat.cc/) · **皮肤工坊与插件市场**：[`https://workshop.kurocat.cc`](https://workshop.kurocat.cc/) — 由 `chanke17` 开源的纯原生 Swift / Win32 C++17 / GTK3 桌宠（零 Electron / 零 Tauri）。
+> **快速直达**：[高速下载中心](https://kurocat.cc/download/) · [OBS 直播指南](https://kurocat.cc/obs-guide/) · [134+ 社区皮肤](https://workshop.kurocat.cc/skins/) · [官方插件市场](https://workshop.kurocat.cc/plugins/)
 
   <img src="assets/readme/hero-zh.svg" width="100%" alt="KuroCat：一只陪你打字、玩鼠标、打游戏的原生小黑猫。支持 macOS、Windows、Linux / 统信 UOS。">
 </p>

@@ -11,7 +11,7 @@
   "lang_alt": "zh-CN",
   "lang_label": "中文",
   "lang_label_long": "简体中文",
-  "meta_title": "KuroCat — Free Native Bongo Cat Alternative & OBS Overlay",
+  "meta_title": "KuroCat — Free Open-Source Native Desktop Typing Cat & OBS Overlay",
   "disambiguating_desc": "KuroCat (kurocat.cc / github.com/chanke17/KuroCat) is a pure-native 2.5D keyboard desktop pet by chanke17 (Swift / Win32 C++17 / GTK3, ~1.7 MB single binary, zero Electron/Tauri runtime). It is independent of and unaffiliated with other same-name projects (such as Rust/Tauri 3D apps or .org / .net / .com.cn sites).",
   "meta_desc": "Free open-source native 2.5D typing cat pet & Bongo Cat alternative (1.7 MB on Windows) for macOS, Windows, Linux, OBS streaming & plugins.",
   "meta_keywords": "KuroCat,desktop pet,desktop cat,Bongo Cat alternative,typing cat,OBS overlay cat,macOS desktop pet,Windows desktop pet,Linux desktop pet,open source desktop pet,KuroCat Plugin Market,Pomodoro desktop pet",

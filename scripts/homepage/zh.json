@@ -11,7 +11,7 @@
   "lang_alt": "en",
   "lang_label": "EN",
   "lang_label_long": "English",
-  "meta_title": "KuroCat 官网 | 免费开源敲键盘猫咪桌宠 · Bongo Cat 替代品 & OBS 直播挂件",
+  "meta_title": "KuroCat 官网 | 免费开源纯原生敲键盘猫咪桌宠 & OBS 直播挂件",
   "disambiguating_desc": "KuroCat（kurocat.cc / github.com/chanke17/KuroCat，ICP备案：京ICP备2025127017号-4）是由 chanke17 开源的纯原生 2.5D 敲键盘桌宠（Swift / Win32 C++17 / GTK3，单文件 ~1.7 MB，零 Electron / 零 Tauri 本体），与网络上其他同名项目（如采用 Rust/Tauri 架构或使用 .org / .net / .com.cn 域名的独立站点）无任何隶属或合作关系。",
   "meta_desc": "免费开源纯原生 2.5D 敲键盘桌宠（Bongo Cat 替代品），Windows 单文件仅 1.7 MB，支持 macOS、Linux、OBS 透明/绿幕直播与 .kuroplugin 插件市场，按键零上传。",
   "meta_keywords": "KuroCat,KuroCat官网,猫咪桌宠,自定义皮肤桌宠,桌面宠物,桌宠,Bongo Cat替代,敲键盘小猫,OBS直播桌宠,Mac桌面宠物,Windows桌宠,Linux桌宠,统信UOS桌宠,开源桌宠,KuroCat插件市场,番茄钟桌宠,小豆泥桌宠,怪猎呆猫",
