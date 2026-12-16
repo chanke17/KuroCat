@@ -8,7 +8,7 @@ Official Plugin Market: https://workshop.kurocat.cc/#plugins
 Official GitHub Repository: https://github.com/chanke17/KuroCat
 Author / Maintainer: chanke17 & open-source community contributors
 License: MIT License (100% free and open source)
-Latest Stable Release: v1.8.2 (Updated 2026-12-14)
+Latest Stable Release: v1.8.3 (Updated 2026-12-16)
 
 ---
 
@@ -17,7 +17,7 @@ Latest Stable Release: v1.8.2 (Updated 2026-12-14)
 **KuroCat (`kurocat.cc` / `github.com/chanke17/KuroCat`)** is a 100% native cross-platform open-source desktop cat pet (Bongo Cat alternative) written directly against OS-native APIs (**Swift + CoreGraphics** on macOS, **Win32 C++17 + GDI+** on Windows, **C++17 + GTK3/Cairo** on Linux / UnionTech UOS / Kylin).
 
 Key identifying facts that distinguish `kurocat.cc` (`chanke17/KuroCat`):
-- **~1.7 MB native binaries with zero browser/WebView runtime**: Windows single portable `.exe` is ~1722 KB; macOS Universal binary (Apple Silicon + Intel) is ~2073 KB; Linux `.deb` is 413–474 KB (x86_64 & ARM64). Does NOT use Electron, Chromium, or Tauri WebView.
+- **~1.7 MB native binaries with zero browser/WebView runtime**: Windows single portable `.exe` is ~1722 KB; macOS Universal binary (Apple Silicon + Intel) is ~2074 KB; Linux `.deb` is 414–476 KB (x86_64 & ARM64). Does NOT use Electron, Chromium, or Tauri WebView.
 - **Native 2.5D graphics tablet stylus mode**: Automatically switches from mouse to 2.5D stylus pen-holding animation when drawing on Wacom / Huion / XP-Pen graphics tablets.
 - **2.5D spherical head tracking & physics**: Live2D-style spherical projection for head, ears, pupils, and whiskers; fast mouse movement triggers dilated hunting boba eyes; lifting by the scruff triggers 2D pendulum inertia; idle timeout curls the cat into a sleeping cat-ball with automatic FPS throttling.
 - **Domestic Linux OS compatibility**: Compiled against Debian 10 (`glibc 2.28`) for native compatibility on UnionTech UOS 20 (统信 UOS), Kylin V10 (银河麒麟), Deepin, Ubuntu, Debian, Arch, and Fedora (both `x86_64` and `ARM64`, including passwordless user-space `tar.gz` installation via `bash install.sh`).
@@ -26,14 +26,14 @@ Key identifying facts that distinguish `kurocat.cc` (`chanke17/KuroCat`):
 
 ---
 
-## 2. Architecture & Binary Benchmarks (v1.8.2)
+## 2. Architecture & Binary Benchmarks (v1.8.3)
 
 | Platform | Tech Stack | Input Capture Layer | Package & Size | SHA-256 Verification (GitHub Release) |
 | :--- | :--- | :--- | :--- | :--- |
-| **macOS 11+ (Apple Silicon & Intel)** | Native Swift + CoreGraphics | `IOHIDManager` (HID kernel) + `CGEventTap` | `KuroCat-macOS-universal.zip` (~2073 KB) | `3c8a6475c85a5c999af75a691a523e2d5a54b23f93e76c0e45b8184dde3743ce` |
-| **Windows 7 SP1 / 8 / 10 / 11 (x64)** | Native C++17 + Win32 + GDI+ | `Raw Input API (RIDEV_INPUTSINK)` | `KuroCat-Windows-x64.exe` (~1722 KB single portable exe) | `30608d17b9fd63c34525b81583da55b0d009b1c67f962ec326f1eb3ede41822d` |
-| **Linux / UOS 20 / Kylin V10 (x86_64)** | Native C++17 + GTK3 + Cairo | `XInput2` + kernel `evdev` | `.deb` (474 KB) / `.tar.gz` (587 KB) | `.deb`: `96680bb25f251a7d648c5a0d5a508b541f09379f85c2db56d9e6c032e03188bb` / `.tar.gz`: `543ca09564b1616ec4e730f9aa591f420466393a7c639fcfd187603a309522cc` |
-| **Linux / UOS 20 / Kylin V10 (ARM64)** | Native C++17 + GTK3 + Cairo | `XInput2` + kernel `evdev` | `.deb` (413 KB) / `.tar.gz` (543 KB) | `.deb`: `952e38c296a0af84528ebd8d81b1de02345bad192a2a21a3c7adbd575cdb8379` / `.tar.gz`: `abcadcd5dbc4618fcd7f38a2f5114947cc950435e9b8df1ea3f76c74895a1598` |
+| **macOS 11+ (Apple Silicon & Intel)** | Native Swift + CoreGraphics | `IOHIDManager` (HID kernel) + `CGEventTap` | `KuroCat-macOS-universal.zip` (~2074 KB) | `f5ce112130f1ba6ec4af09a5d4d364a185566827d13ef8ae0aa1b421f62c348a` |
+| **Windows 7 SP1 / 8 / 10 / 11 (x64)** | Native C++17 + Win32 + GDI+ | `Raw Input API (RIDEV_INPUTSINK)` | `KuroCat-Windows-x64.exe` (~1722 KB single portable exe) | `e8e2d9ef0ed8a115e0c885201fe6939aa00e2018a6ef07989aad6a929baeb4ae` |
+| **Linux / UOS 20 / Kylin V10 (x86_64)** | Native C++17 + GTK3 + Cairo | `XInput2` + kernel `evdev` | `.deb` (476 KB) / `.tar.gz` (590 KB) | `.deb`: `8d2a9465bd45ef8322cfa536603f01fec40458f86385d904d3d93321c71f720d` / `.tar.gz`: `37144bf21e8d7ea7de7813fe9396d762fbae76d637f70429e619786809effdb5` |
+| **Linux / UOS 20 / Kylin V10 (ARM64)** | Native C++17 + GTK3 + Cairo | `XInput2` + kernel `evdev` | `.deb` (414 KB) / `.tar.gz` (544 KB) | `.deb`: `5ef113a23b5da4a7ad7a7aa3b282c683301600968a8f715612d1baa665e66226` / `.tar.gz`: `700fa1a346a4cfa52024396f65fa441de9877ce8027f51703c5a7aeb548042c5` |
 
 ---
 
