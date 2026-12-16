@@ -290,7 +290,16 @@ final class InputEngine {
         if dx * dx + dy * dy > 0.16 {
             lastMouseMoveTime = now
             if dt > 0.001 {
-                mouseVelocity = CGVector(dx: dx / dt, dy: dy / dt)
+                var vx = dx / dt
+                var vy = dy / dt
+                let speed = hypot(vx, vy)
+                let maxSampledSpeed: CGFloat = 4500.0
+                if speed > maxSampledSpeed {
+                    let s = maxSampledSpeed / speed
+                    vx *= s
+                    vy *= s
+                }
+                mouseVelocity = CGVector(dx: vx, dy: vy)
             }
         } else if mouseVelocity.dx != 0 || mouseVelocity.dy != 0 {
             let decay = pow(0.82, max(1.0, dt * 60.0))

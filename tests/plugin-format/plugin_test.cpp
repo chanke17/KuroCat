@@ -2,6 +2,8 @@
 // and shared/PasswordFocusState.hpp.
 #include "PluginRuntime.hpp"
 #include "PasswordFocusState.hpp"
+#include "HuntDizzy.hpp"
+#include "SkinSwap.hpp"
 #include <cassert>
 #include <clocale>
 #include <cmath>
@@ -1383,6 +1385,162 @@ static void testBottomRightStackAndContrastHelpers() {
     assert(!isLightColor(parseHexColorRGB("#000000")));
 }
 
+static void testIssue157TypingComboNeverTriggersDizzy() {
+    // 1. Reproduce Issue #157: enabling typing-combo-fx and typing continuously for 20s
+    // promotes Mood::Excited (3), which previously fed huntIntensity -> fastMouseDuration -> dizzy!
+    std::string tmpDir = "/tmp/kuro_plugin_test_157_" + std::to_string((long)getpid()) + "_" + std::to_string(std::rand());
+    PluginLibrary lib;
+    lib.setDirectoryOverride(tmpDir);
+    PluginRuntime rt;
+    std::string idOut, err;
+    std::string comboBundle = makeValidBundle(
+        "typing-combo-fx",
+        R"(["events:typing-rhythm","cat:visual-state","overlay:render"])",
+        "<div>combo</div>", "1", "",
+        R"({"supported":true})",
+        R"({"comboTimeoutSec":3,"particleCount":8,"showComboCounter":true,"showKpm":true})",
+        R"([
+            {"key":"comboTimeoutSec","type":"number","label":"超时","labelEn":"Timeout","min":1.5,"max":6,"step":0.5},
+            {"key":"particleCount","type":"number","label":"粒子","labelEn":"Particles","min":4,"max":24,"step":1},
+            {"key":"showComboCounter","type":"boolean","label":"连击","labelEn":"Combo"},
+            {"key":"showKpm","type":"boolean","label":"KPM","labelEn":"KPM"}
+        ])"
+    );
+    assert(lib.importBytes(comboBundle, idOut, err, true));
+    rt.syncWithLibrary(lib);
+
+    float mouseHuntTarget = 0.0f;
+    float fastMouseDuration = 0.0f;
+    float dizzyTimer = 0.0f;
+    float dizzyValue = 0.0f;
+    bool sawExcitedMood = false;
+
+    const float dt = 1.0f / 60.0f;
+    double now = 1.0;
+    for (int frame = 0; frame < 60 * 20; ++frame) {
+        now += dt;
+        if (frame % 9 == 0) {
+            rt.onTypingBeat(now, (frame % 18) == 0, false);
+        }
+        rt.tick(now, dt);
+        int mood = static_cast<int>(rt.visual().mood);
+        if (mood == static_cast<int>(Mood::Excited)) sawExcitedMood = true;
+
+        huntdizzy::StepResult res = huntdizzy::step(
+            dt, /*mouseSpeed=*/0.0f, /*alwaysHunt=*/false, /*isScruffDragging=*/false,
+            /*petHead=*/0.0f, /*petBody=*/0.0f,
+            mood, dizzyValue, /*sleepiness=*/0.0f, /*anger=*/0.0f,
+            mouseHuntTarget, fastMouseDuration, dizzyTimer
+        );
+        dizzyValue += (res.dizzyTarget - dizzyValue) * 0.2f;
+        assert(mouseHuntTarget == 0.0f);
+        assert(fastMouseDuration == 0.0f);
+        assert(dizzyTimer == 0.0f);
+        assert(res.dizzyTarget == 0.0f);
+        assert(!res.advanceDizzyPhase);
+        if (mood == static_cast<int>(Mood::Excited)) {
+            assert(std::fabs(res.huntTarget - 0.68f) < 1e-4f);
+        }
+    }
+    assert(sawExcitedMood);
+    assert(dizzyValue < 1e-5f);
+
+    // Anger during fast typing overrides excited mood hunt boost cleanly
+    huntdizzy::StepResult angryRes = huntdizzy::step(
+        dt, 0.0f, false, false, 0.0f, 0.0f,
+        static_cast<int>(Mood::Excited), 0.0f, 0.0f, /*anger=*/0.5f,
+        mouseHuntTarget, fastMouseDuration, dizzyTimer
+    );
+    assert(angryRes.huntTarget == 0.0f);
+    assert(angryRes.dizzyTarget == 0.0f);
+
+    // 2. Normal sustained rapid mouse shaking (>10s) MUST still trigger pre-dizzy warning & full dizzy!
+    mouseHuntTarget = 0.0f;
+    fastMouseDuration = 0.0f;
+    dizzyTimer = 0.0f;
+    dizzyValue = 0.0f;
+    bool sawPreDizzy = false;
+    bool sawFullDizzy = false;
+    for (int frame = 0; frame < 60 * 12; ++frame) {
+        huntdizzy::StepResult res = huntdizzy::step(
+            dt, /*mouseSpeed=*/2800.0f, false, false, 0.0f, 0.0f,
+            static_cast<int>(Mood::Excited), dizzyValue, 0.0f, 0.0f,
+            mouseHuntTarget, fastMouseDuration, dizzyTimer
+        );
+        if (dizzyTimer <= 0.0f && res.dizzyTarget > 0.05f && res.dizzyTarget < 0.55f) sawPreDizzy = true;
+        if (dizzyTimer > 0.0f && res.dizzyTarget >= 0.99f) {
+            sawFullDizzy = true;
+            // While dizzy, Excited pluginMood must NOT fight dizzy by raising huntTarget
+            assert(res.huntTarget == 0.0f);
+        }
+        dizzyValue += (res.dizzyTarget - dizzyValue) * 0.2f;
+    }
+    assert(sawPreDizzy);
+    assert(sawFullDizzy);
+
+    // 3. Single-frame multi-monitor cursor teleport velocity clamping & decay
+    float vx = 120000.0f, vy = 0.0f;
+    huntdizzy::clampMouseVelocity(vx, vy);
+    assert(std::fabs(vx - huntdizzy::MaxSampledMouseSpeed) < 1e-2f);
+    for (int i = 0; i < 60; ++i) {
+        huntdizzy::decayMouseVelocity(vx, vy, dt);
+    }
+    assert(vx == 0.0f && vy == 0.0f);
+
+    lib.remove("typing-combo-fx");
+    std::remove((tmpDir + "/plugins-state.json").c_str());
+    rmdir(tmpDir.c_str());
+}
+
+static void testIssue151SkinSwapTracker() {
+    SkinSpec black;
+    black.id = "builtin:0";
+    black.renderStyle = SkinRenderStyle::Standard;
+    SkinSpec siamese;
+    siamese.id = "builtin:1";
+    siamese.renderStyle = SkinRenderStyle::Standard;
+    SkinSpec douni;
+    douni.id = "custom:douni";
+    douni.renderStyle = SkinRenderStyle::Douni;
+
+    skinswap::Tracker tr;
+    // Seed initial skin & eye theme (0 = NeonChartreuse, override = false)
+    tr.seed(black, /*eyeTheme=*/0, /*overrideSkinIris=*/false);
+    assert(!tr.active());
+
+    // Immediate sync (dt = 0) on switch to Siamese (eyeTheme = 1 = SiameseBlue) starts swap immediately
+    bool started = tr.update(siamese, 0.0f, true, /*eyeTheme=*/1, /*overrideSkinIris=*/false);
+    assert(started);
+    assert(tr.active());
+    assert(tr.elapsed() == 0.0f);
+    assert(tr.fromSkin() != nullptr && tr.fromSkin()->id == "builtin:0");
+    assert(tr.fromEyeTheme() == 0);
+    assert(!tr.fromOverrideSkinIris());
+
+    // Mid-bump pose verifies both cats are visible and bumping
+    assert(!tr.update(siamese, 1.05f, true, 1, false));
+    assert(tr.active());
+    skinswap::Pose bumpPose = skinswap::poseAt(tr.elapsed());
+    assert(bumpPose.newX < 0.0f && bumpPose.oldX > 0.0f);
+    assert(bumpPose.newScale < 1.0f && bumpPose.oldScale < 1.0f);
+
+    // Complete after TotalDuration (~2.0s)
+    assert(!tr.update(siamese, 1.00f, true, 1, false));
+    assert(!tr.active());
+
+    // Disabling skinSwapAnimation mid-swap cancels immediately
+    assert(tr.update(black, 0.0f, true, 0, false));
+    assert(tr.active());
+    assert(!tr.update(black, 0.016f, false, 0, false));
+    assert(!tr.active());
+
+    // Switching mid-swap to unsupported style (Douni) cancels immediately
+    assert(tr.update(siamese, 0.0f, true, 1, false));
+    assert(tr.active());
+    assert(!tr.update(douni, 0.016f, true, 1, false));
+    assert(!tr.active());
+}
+
 static void testOfficialWorkshopPluginsIfPresent(const char* workshopDir) {
     if (!workshopDir || !workshopDir[0]) return;
     const char* slugs[] = {
@@ -1428,6 +1586,8 @@ int main(int argc, char** argv) {
     testPomodoroDrawerWheelAndPersistence();
     testOfficialVisualEnhancements();
     testBottomRightStackAndContrastHelpers();
+    testIssue157TypingComboNeverTriggersDizzy();
+    testIssue151SkinSwapTracker();
     if (argc >= 2) {
         testOfficialWorkshopPluginsIfPresent(argv[1]);
     }

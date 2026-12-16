@@ -6534,7 +6534,10 @@ void tickAndRender(AppState& app) {
         app.physics = CatPhysics();
         app.physics.totalPetSessions = pets;
     }
-    app.physics.skinSwap.update(curSkin, dt, app.settings.skinSwapAnimation);
+    if (app.physics.skinSwap.update(curSkin, dt, app.settings.skinSwapAnimation,
+                                    static_cast<int>(app.settings.eyeTheme), app.settings.overrideSkinIris)) {
+        app.physics.wakeForSkinSwap();
+    }
 
     if (app.settings.obsCaptureMode == 1 && app.settings.obsHideDesktop) {
         app.hasLastHover = false;
@@ -7734,6 +7737,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int) {
     app.skins.reload();
     app.kbLibrary.reload();
     app.plugins.reload();
+    app.physics.skinSwap.seed(activeSkin(app), static_cast<int>(app.settings.eyeTheme), app.settings.overrideSkinIris);
     syncPluginRuntimeAndSignals(app);
     app.isElevated = isCurrentProcessElevated();
 

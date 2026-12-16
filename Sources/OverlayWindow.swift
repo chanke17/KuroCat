@@ -88,6 +88,7 @@ private struct RenderedPose {
     let pluginCoverProgress: CGFloat
     let pluginPrivacyStyle: Int
     let pluginMood: Int
+    let skinSwapMs: Int
     let toastActive: Bool
     let toastProgress: CGFloat
     let showPermissionPill: Bool
@@ -151,6 +152,7 @@ private struct RenderedPose {
             || abs(physics.douniMouseBlend.velocity) > 0.05
             || abs(physics.kbImpactY.value) > 0.01 || abs(physics.kbImpactTilt.value) > 0.01
             || pet > 0.02
+            || physics.isSkinSwapping
             || toastActive
 
         head = CatRenderer.headPosition(physics, skin: skin)
@@ -201,6 +203,7 @@ private struct RenderedPose {
         pluginCoverProgress = physics.pluginFrontPawCoverProgress
         pluginPrivacyStyle = physics.pluginPrivacyStyle
         pluginMood = physics.pluginMood
+        skinSwapMs = physics.skinSwap.map { Int(($0.elapsed * 1000).rounded()) } ?? -1
         self.toastActive = toastActive
         self.toastProgress = toastProgress
         self.showPermissionPill = showPermissionPill
@@ -212,6 +215,7 @@ private struct RenderedPose {
         if appearance.foreground != previous.appearance.foreground || hasEffects || previous.hasEffects
             || pawOnMouse != previous.pawOnMouse || douniAccentBucket != previous.douniAccentBucket
             || pluginPrivacyStyle != previous.pluginPrivacyStyle || pluginMood != previous.pluginMood
+            || skinSwapMs != previous.skinSwapMs
             || abs(pluginOpacity - previous.pluginOpacity) > 0.004
             || abs(pluginCoverProgress - previous.pluginCoverProgress) > 0.004 {
             return true
@@ -2435,8 +2439,8 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             switch coat {
             case .classicBlack: CatSettings.shared.eyeTheme = .neonChartreuse
             case .siamese: CatSettings.shared.eyeTheme = .siameseBlue
-            case .shorthair: CatSettings.shared.eyeTheme = .softAmber
-            case .orangeWhite: CatSettings.shared.eyeTheme = .referenceHazel
+            case .shorthair: CatSettings.shared.eyeTheme = .referenceHazel
+            case .orangeWhite: CatSettings.shared.eyeTheme = .warmAmber
             }
             if let eIdx = EyeColorTheme.allCases.firstIndex(of: CatSettings.shared.eyeTheme) {
                 eyePopup?.selectItem(at: eIdx)
@@ -2514,6 +2518,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
 
     @objc private func onToggleSkinSwap() {
         CatSettings.shared.skinSwapAnimation = (skinSwapSwitch?.isOn == true)
+        UserDefaults.standard.synchronize()
         onSettingsChanged?()
     }
 

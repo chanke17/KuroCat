@@ -1424,11 +1424,19 @@ static std::string localizedSkinName(const SkinSpec& skin) {
     return skin.name;
 }
 
+static void syncSkinSwapNow(LinuxApp& app) {
+    if (app.physics.skinSwap.update(activeSkin(app), 0.0f, app.settings.skinSwapAnimation,
+                                    static_cast<int>(app.settings.eyeTheme), app.settings.overrideSkinIris)) {
+        app.physics.wakeForSkinSwap();
+    }
+}
+
 static void refreshDressingRoom(LinuxApp& app);
 static void selectCustomSkin(LinuxApp& app, const std::string& id) {
     app.settings.overrideSkinIris = false;
     app.settings.customSkin = id;
     app.settings.save();
+    syncSkinSwapNow(app);
     updateInputShape(app);
     if (app.window) gtk_widget_queue_draw(app.drawArea);
     refreshDressingRoom(app);
@@ -2727,6 +2735,7 @@ static void showSettingsWindow() {
                 g_app->settings.customSkin = g_app->skins.skins[idx - 4].id;
             }
             g_app->settings.save();
+            syncSkinSwapNow(*g_app);
             updateInputShape(*g_app);
             if (g_app->drawArea) gtk_widget_queue_draw(g_app->drawArea);
             refreshDressingRoom(*g_app);
@@ -3108,6 +3117,8 @@ static void showSettingsWindow() {
             if (g_app->settingsUpdating) return;
             g_app->settings.skinSwapAnimation = gtk_toggle_button_get_active(b);
             g_app->settings.save();
+            if (!g_app->settings.skinSwapAnimation) g_app->physics.skinSwap.cancel();
+            if (g_app->drawArea) gtk_widget_queue_draw(g_app->drawArea);
         }), nullptr);
         gtk_grid_attach(GTK_GRID(g), app.setLevelKeyboardChk, 0, r, 1, 1);
         gtk_grid_attach(GTK_GRID(g), app.setSkinSwapChk, 1, r++, 2, 1);
@@ -3560,7 +3571,9 @@ static void showPopupMenu(LinuxApp& app, GdkEventButton* evt) {
                     (coat == CatCoatTheme::ClassicBlack ? EyeColorTheme::NeonChartreuse :
                     (coat == CatCoatTheme::Shorthair ? EyeColorTheme::ReferenceHazel : EyeColorTheme::WarmAmber));
                 g_app->settings.save();
+                syncSkinSwapNow(*g_app);
                 updateInputShape(*g_app);
+                if (g_app->drawArea) gtk_widget_queue_draw(g_app->drawArea);
                 refreshDressingRoom(*g_app);
             }), (gpointer)(intptr_t)c);
             gtk_menu_shell_append(GTK_MENU_SHELL(sub), it);
@@ -4503,7 +4516,10 @@ static gboolean onFrameTick(gpointer) {
                                    g_app->physics.angerIntensity.value,
                                    g_app->physics.dizzyIntensity.value,
                                    g_app->physics.scruffDizzyIntensity.value);
-    g_app->physics.skinSwap.update(curSkin, dt, g_app->settings.skinSwapAnimation);
+    if (g_app->physics.skinSwap.update(curSkin, dt, g_app->settings.skinSwapAnimation,
+                                       static_cast<int>(g_app->settings.eyeTheme), g_app->settings.overrideSkinIris)) {
+        g_app->physics.wakeForSkinSwap();
+    }
     const bool gamepadPoseChanged = wasHoldingGamepad != g_app->physics.holdsGamepad();
     if (gamepadPoseChanged) updateInputShape(*g_app);
 
@@ -4728,6 +4744,7 @@ int main(int argc, char** argv) {
     app.skins.reload();
     app.kbLibrary.reload();
     app.plugins.reload();
+    app.physics.skinSwap.seed(activeSkin(app), static_cast<int>(app.settings.eyeTheme), app.settings.overrideSkinIris);
     syncPluginRuntimeAndSignals(app);
     std::vector<std::string> cliImportFiles;
     for (int i = 1; i < argc; ++i) {

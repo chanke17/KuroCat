@@ -139,6 +139,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let host = PluginHost(containerView: catView, physics: catView.physics)
         self.pluginHost = host
         let initialSkin = CatSettings.shared.activeSkin
+        catView.physics.seedSkinSwap(
+            initialSkin,
+            eyeTheme: CatSettings.shared.eyeTheme,
+            overrideSkinIris: CatSettings.shared.overrideSkinIris
+        )
         self.lastPluginSkinId = initialSkin.id
         self.lastPluginSkinName = initialSkin.name
         host.syncCurrentSkin(id: initialSkin.id, name: initialSkin.name)
@@ -382,6 +387,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func wakeToActive(immediateRedraw: Bool = false) {
         guard isPetVisible, !screensAsleep else { return }
+        let s = CatSettings.shared
+        overlayWindow?.catView.physics.syncSkinSwap(
+            s.activeSkin,
+            eyeTheme: s.eyeTheme,
+            overrideSkinIris: s.overrideSkinIris
+        )
+        if renderCadence != .active {
+            lastFrameTime = CACurrentMediaTime()
+        }
         configureRenderTimer(for: hiddenByFullscreen ? .fullscreenHidden : .active)
         if immediateRedraw && !hiddenByFullscreen {
             overlayWindow?.catView.needsDisplay = true

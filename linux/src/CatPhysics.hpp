@@ -16,6 +16,7 @@
 #include "../../shared/OutlineColor.hpp"
 #include "../../shared/SkinSpec.hpp"
 #include "../../shared/SkinSwap.hpp"
+#include "../../shared/HuntDizzy.hpp"
 #include "../../shared/UiLanguage.hpp"
 
 enum class CatCoatTheme : int {
@@ -371,6 +372,15 @@ public:
     // Skin-swap transition: new cat slides in, bumps heads, old cat slides out (shared/SkinSwap.hpp).
     skinswap::Tracker skinSwap;
     bool isSkinSwapping() const { return skinSwap.active(); }
+
+    void wakeForSkinSwap() {
+        sleepiness = 0.0f;
+        isYawning_ = false;
+        yawnAmount = 0.0f;
+        dizzyTimer_ = 0.0f;
+        fastMouseDuration_ = 0.0f;
+        mouseHuntTarget_ = 0.0f;
+    }
     Spring1D marqueeBoost{0.0f};
 
     Spring1D bodyShiftX{0.0f};
@@ -407,6 +417,7 @@ public:
     bool scruffStartedHoldingPen = false;
     Pt scruffPenStartNib{60.0f, 261.0f};
     float scruffPenStartAngle = -2.45f;
+    float mouseHuntTarget_ = 0.0f;
     float fastMouseDuration_ = 0.0f;
     float dizzyTimer_ = 0.0f;
     float fastTypeAccum_ = 0.0f;
@@ -693,6 +704,7 @@ public:
             sleepiness = 0.0f;
             dizzyTimer_ = 0.0f;
             fastMouseDuration_ = 0.0f;
+            mouseHuntTarget_ = 0.0f;
         } else {
             scruffDragDx_ = 0.0f;
             scruffDragDy_ = 0.0f;
@@ -867,46 +879,24 @@ public:
 
         // Fast Mouse Movement -> Hunting Mode (big round boba pupils + low crouch!)
         // Sustained > 10s of rapid mouse shaking -> Dizzy spiral eyes & slump beside keyboard!
+        // Keep `mouseHuntTarget_` strictly separated from `pluginMood` so typing-combo-fx (`Excited`)
+        // or other plugins can show alert pupils without ever advancing `fastMouseDuration_` / dizzy.
         float mouseSpeed = std::hypot(engine.mouseVelocity.x, engine.mouseVelocity.y);
-        if (settings.alwaysHunt) {
-            huntIntensity.target = 1.0f;
-            fastMouseDuration_ = 0.0f;
-            dizzyTimer_ = 0.0f;
-        } else if (!isScruffDragging_ && dizzyTimer_ <= 0.0f && mouseSpeed > 1500.0f && petHeadIntensity < 0.25f && petBodyIntensity < 0.25f) {
-            float boost = std::min(1.0f, (mouseSpeed - 1500.0f) / 1800.0f);
-            huntIntensity.target = std::min(1.0f, huntIntensity.target + (0.40f + boost * 1.25f) * dt);
-            sleepiness = 0.0f;
-        } else {
-            huntIntensity.target = std::max(0.0f, huntIntensity.target - dt * 1.15f);
-        }
-        huntIntensity.step(dt, 85.0f, 16.0f);
-        float hunt = std::clamp(huntIntensity.value, 0.0f, 1.0f);
-
-        if (!settings.alwaysHunt && !isScruffDragging_ && dizzyTimer_ <= 0.0f && hunt > 0.42f) {
-            fastMouseDuration_ += dt;
-            if (fastMouseDuration_ >= 10.0f) {
-                dizzyTimer_ = 6.0f;
-                fastMouseDuration_ = 0.0f;
-                huntIntensity.target = 0.0f;
-                sleepiness = 0.0f;
-            }
-        } else if (dizzyTimer_ <= 0.0f) {
-            fastMouseDuration_ = std::max(0.0f, fastMouseDuration_ - dt * 1.5f);
-        }
-        if (dizzyTimer_ > 0.0f) {
-            dizzyTimer_ = std::max(0.0f, dizzyTimer_ - dt);
-            dizzyIntensity.target = 1.0f;
-            dizzyPhase += dt * 7.5f;
-        } else if (fastMouseDuration_ > 6.8f) {
-            // Stage 2 (6.8s -> 10.0s): Pre-dizzy warning — stars appear first, then spiral eyes & upright wobble!
-            float pre = std::min(1.0f, (fastMouseDuration_ - 6.8f) / 3.2f);
-            dizzyIntensity.target = pre * 0.48f;
-            dizzyPhase += dt * 7.5f;
-        } else {
-            dizzyIntensity.target = 0.0f;
-        }
+        huntdizzy::StepResult hd = huntdizzy::step(
+            dt, mouseSpeed, settings.alwaysHunt, isScruffDragging_,
+            petHeadIntensity, petBodyIntensity,
+            pluginMood, dizzyIntensity.value, sleepiness, angerIntensity.value,
+            mouseHuntTarget_, fastMouseDuration_, dizzyTimer_
+        );
+        if (hd.wokeFromSleep) sleepiness = 0.0f;
+        dizzyIntensity.target = hd.dizzyTarget;
+        if (hd.advanceDizzyPhase) dizzyPhase += dt * 7.5f;
         dizzyIntensity.step(dt, 75.0f, 14.0f);
         float dizzy = std::clamp(dizzyIntensity.value, 0.0f, 1.0f);
+
+        huntIntensity.target = hd.huntTarget;
+        huntIntensity.step(dt, 85.0f, 16.0f);
+        float hunt = std::clamp(huntIntensity.value, 0.0f, 1.0f);
 
         if (!settings.enableDragAnimation && isScruffDragging_) {
             isScruffDragging_ = false;
@@ -1331,12 +1321,6 @@ public:
         if (pluginFrontPawCoverProgress != coverTarget) {
             pluginFrontPawCoverProgress += (coverTarget - pluginFrontPawCoverProgress) * std::min(1.0f, dt * 8.5f);
             if (std::fabs(pluginFrontPawCoverProgress - coverTarget) < 0.004f) pluginFrontPawCoverProgress = coverTarget;
-        }
-        if (pluginMood == 1 || pluginMood == 3) {
-            float moodHunt = (pluginMood == 3) ? 0.68f : 0.28f;
-            if (huntIntensity.target < moodHunt && sleepiness < 0.45f && anger < 0.15f) {
-                huntIntensity.target = moodHunt;
-            }
         }
 
         bodyShiftX.step(dt, 140.0f, 18.0f);

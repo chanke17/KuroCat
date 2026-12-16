@@ -1155,9 +1155,9 @@ enum CatRenderer {
         drawSwapCat(in: ctx, physics: physics, skin: swap.fromSkin,
                     offsetX: pose.oldX, liftY: pose.oldLiftY,
                     scale: pose.oldScale, alpha: pose.oldAlpha,
-                    eyeTheme: eyeTheme, keyboardTheme: keyboardTheme,
+                    eyeTheme: swap.fromEyeTheme, keyboardTheme: keyboardTheme,
                     whiteOutline: whiteOutline, flipped: flipped,
-                    overrideSkinIris: overrideSkinIris)
+                    overrideSkinIris: swap.fromOverrideSkinIris)
 
         drawSwapCat(in: ctx, physics: physics, skin: newSkin,
                     offsetX: pose.newX, liftY: pose.newLiftY,
@@ -1186,12 +1186,19 @@ enum CatRenderer {
             ctx.scaleBy(x: scale, y: scale)
             ctx.translateBy(x: -anchor.x, y: -anchor.y)
         }
-        if alpha < 0.999 { ctx.setAlpha(alpha) }
+        let useLayer = alpha < 0.999
+        if useLayer {
+            ctx.setAlpha(alpha)
+            ctx.beginTransparencyLayer(auxiliaryInfo: nil)
+        }
         drawStandardCatAndEffects(in: ctx, physics: physics, skin: skin,
                                   eyeTheme: eyeTheme, keyboardTheme: keyboardTheme,
                                   whiteOutline: whiteOutline,
                                   flipped: flipped,
                                   overrideSkinIris: overrideSkinIris)
+        if useLayer {
+            ctx.endTransparencyLayer()
+        }
         ctx.restoreGState()
     }
 

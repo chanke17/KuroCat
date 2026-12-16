@@ -537,3 +537,109 @@ do {
     precondition(goldRimPixels > 60, "Expected custom #E6A23C outline pixels on white cat silhouette, got \(goldRimPixels)")
     print("PASS: Configurable outlineColor renders \(goldRimPixels) custom #E6A23C rim pixels on white cat")
 }
+
+// Regression test: Issue #157 — typing-combo-fx Excited mood must NEVER trigger dizzy,
+// while sustained rapid mouse shaking still triggers dizzy normally.
+do {
+    let p = CatPhysics()
+    p.pluginMood = 3 // excited (as triggered by typing-combo-fx combo >= 15)
+    let f = CGRect(origin: .zero, size: CatPhysics.canvasSize)
+    var t: CFTimeInterval = 200.0
+    let dt: CGFloat = 1.0 / 60.0
+    for i in 0..<(60 * 15) {
+        t += Double(dt)
+        let key: PhysicalKey = (i % 2 == 0) ? .a : .l
+        let input = ScriptedFrameInput(
+            now: t, activeKeys: [key], orderedKeys: [key],
+            mouseScreenPos: CGPoint(x: 180, y: 160), mouseVelocity: .zero,
+            leftMouseDown: false, rightMouseDown: false,
+            lastMouseMoveTime: 100, lastMouseClickTime: 100, lastKeyActivityTime: t
+        )
+        p.step(dt: dt, windowFrameInScreen: f, scripted: input)
+        precondition(p.dizzyIntensity.value == 0 && p.dizzyIntensity.target == 0,
+                     "Issue #157 regression: typing with pluginMood=excited triggered dizzy at frame \(i)")
+    }
+    precondition(p.huntIntensity.value > 0.50,
+                 "Excited typing combo should still show alert/excited pupils, got hunt=\(p.huntIntensity.value)")
+
+    // Sustained rapid mouse shaking (>10s) must still trigger dizzy!
+    let pShake = CatPhysics()
+    var ts: CFTimeInterval = 400.0
+    for _ in 0..<(60 * 11) {
+        ts += Double(dt)
+        let shakeInput = ScriptedFrameInput(
+            now: ts, activeKeys: [], orderedKeys: [],
+            mouseScreenPos: CGPoint(x: 180, y: 160), mouseVelocity: CGVector(dx: 2800, dy: 0),
+            leftMouseDown: false, rightMouseDown: false,
+            lastMouseMoveTime: ts, lastMouseClickTime: 100, lastKeyActivityTime: 100
+        )
+        pShake.step(dt: dt, windowFrameInScreen: f, scripted: shakeInput)
+    }
+    precondition(pShake.dizzyIntensity.value > 0.50,
+                 "Sustained rapid mouse shaking should still trigger dizzy, got \(pShake.dizzyIntensity.value)")
+    print("PASS: Issue #157 typing with pluginMood=excited never triggers dizzy while mouse shaking still triggers dizzy")
+}
+
+// Regression test: Issue #151 — head-bump skin swap starts immediately without 1-frame flash,
+// wakes sleeping cat, preserves outgoing cat eye color, renders both cats cleanly, and cancels on disable/Douni.
+do {
+    let savedSwap = CatSettings.shared.skinSwapAnimation
+    CatSettings.shared.skinSwapAnimation = true
+    defer { CatSettings.shared.skinSwapAnimation = savedSwap }
+
+    let black = SkinSpec.builtIn(.classicBlack)
+    let siamese = SkinSpec.builtIn(.siamese)
+    var douni = SkinSpec.builtIn(.classicBlack)
+    douni.id = "custom:douni-test"
+    douni.renderStyle = .douni
+
+    let p = CatPhysics()
+    p.seedSkinSwap(black, eyeTheme: .neonChartreuse, overrideSkinIris: false)
+    precondition(!p.isSkinSwapping)
+
+    // Sleep cat, then switch skin -> syncSkinSwap starts immediately (no 1-frame snap) and wakes cat
+    p.sleepiness = 0.98
+    p.syncSkinSwap(siamese, eyeTheme: .siameseBlue, overrideSkinIris: false)
+    precondition(p.isSkinSwapping, "Skin swap must start immediately on syncSkinSwap")
+    precondition(p.sleepiness == 0, "Skin swap must wake sleeping cat")
+    precondition(p.skinSwap?.fromSkin.id == "builtin:0" && p.skinSwap?.fromEyeTheme == .neonChartreuse,
+                 "Outgoing cat must preserve its original skin and eyeTheme snapshot")
+
+    // Render mid-bump frame (t = 1.05s) and verify both incoming (left) and outgoing (right) cats draw pixels
+    p.skinSwap?.elapsed = 1.05
+    p.skinSwap?.phase = .bump
+    RenderSettings.shared.coatTheme = .siamese
+    RenderSettings.shared.eyeTheme = .siameseBlue
+    let bumpCtx = CGContext(data: nil, width: 720, height: 640, bitsPerComponent: 8, bytesPerRow: 720 * 4,
+                            space: CGColorSpaceCreateDeviceRGB(),
+                            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    bumpCtx.translateBy(x: 0, y: 640)
+    bumpCtx.scaleBy(x: 2, y: -2)
+    CurrentRenderer.draw(in: bumpCtx, physics: p, showPermissionPill: false)
+    let bumpData = pixels(bumpCtx)
+    var leftCatOpaque = 0
+    var rightCatOpaque = 0
+    for y in (95 * 2)..<(185 * 2) {
+        for x in (80 * 2)..<(145 * 2) {
+            if bumpData[(y * 720 + x) * 4 + 3] > 200 { leftCatOpaque += 1 }
+        }
+        for x in (175 * 2)..<(235 * 2) {
+            if bumpData[(y * 720 + x) * 4 + 3] > 200 { rightCatOpaque += 1 }
+        }
+    }
+    precondition(leftCatOpaque > 500 && rightCatOpaque > 500,
+                 "Expected both cats visible during head-bump swap, got left=\(leftCatOpaque) right=\(rightCatOpaque)")
+
+    // Disabling skinSwapAnimation immediately cancels in-progress swap
+    CatSettings.shared.skinSwapAnimation = false
+    p.syncSkinSwap(siamese, eyeTheme: .siameseBlue, overrideSkinIris: false)
+    precondition(!p.isSkinSwapping, "Disabling skinSwapAnimation should cancel active swap")
+
+    // Switching mid-swap to Douni immediately cancels active swap
+    CatSettings.shared.skinSwapAnimation = true
+    p.syncSkinSwap(black, eyeTheme: .neonChartreuse, overrideSkinIris: false)
+    precondition(p.isSkinSwapping)
+    p.syncSkinSwap(douni, eyeTheme: .iceCyan, overrideSkinIris: false)
+    precondition(!p.isSkinSwapping, "Switching to Douni should cancel active swap")
+    print("PASS: Issue #151 skin swap starts immediately, wakes cat, preserves outgoing eyeTheme, renders head-bump, and cancels cleanly")
+}

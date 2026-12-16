@@ -691,11 +691,13 @@ final class CatPhysics {
 
     enum SkinSwapPhase { case incoming, bump, outgoing }
 
-    /// 一次换肤过渡的进行状态；旧皮肤快照保存在结构里，方便同帧画两只猫。
+    /// 一次换肤过渡的进行状态；旧皮肤与瞳色快照保存在结构里，方便同帧画两只猫。
     struct SkinSwapState {
         var phase: SkinSwapPhase = .incoming
         var elapsed: CGFloat = 0
         var fromSkin: SkinSpec
+        var fromEyeTheme: EyeColorTheme = .neonChartreuse
+        var fromOverrideSkinIris: Bool = false
     }
 
     /// 三段时长：新猫滑入 / 顶头 / 旧猫滑出，合计约 2 秒。
@@ -706,12 +708,32 @@ final class CatPhysics {
 
     private(set) var skinSwap: SkinSwapState?
     var isSkinSwapping: Bool { skinSwap != nil }
-    /// 上一帧使用的皮肤，用来侦测换肤并保留旧外观。
+    /// 上一帧使用的皮肤与瞳色，用来侦测换肤并保留旧外观。
     private var lastRenderSkin: SkinSpec?
+    private var lastRenderEyeTheme: EyeColorTheme = .neonChartreuse
+    private var lastRenderOverrideSkinIris: Bool = false
+
+    /// 启动时记录初始皮肤，避免首次切换皮肤前 `lastRenderSkin` 为空。
+    func seedSkinSwap(_ skin: SkinSpec, eyeTheme: EyeColorTheme, overrideSkinIris: Bool) {
+        lastRenderSkin = skin
+        lastRenderEyeTheme = eyeTheme
+        lastRenderOverrideSkinIris = overrideSkinIris
+        skinSwap = nil
+    }
+
+    /// 切换皮肤后立刻同步换肤状态，避免首次重绘在 `step()` 之前出现 1 帧瞬间跳变。
+    func syncSkinSwap(_ skin: SkinSpec, eyeTheme: EyeColorTheme, overrideSkinIris: Bool) {
+        updateSkinSwap(skin, dt: 0, eyeTheme: eyeTheme, overrideSkinIris: overrideSkinIris)
+    }
 
     /// 推进或启动换肤过渡：皮肤 id 变化时记录旧皮肤，动画走完后自动回到 idle。
-    private func updateSkinSwap(_ skin: SkinSpec, dt: CGFloat) {
-        if var swap = skinSwap {
+    private func updateSkinSwap(_ skin: SkinSpec, dt: CGFloat,
+                                eyeTheme: EyeColorTheme = CatSettings.shared.eyeTheme,
+                                overrideSkinIris: Bool = CatSettings.shared.overrideSkinIris) {
+        let enabled = CatSettings.shared.skinSwapAnimation
+        if !enabled {
+            skinSwap = nil
+        } else if var swap = skinSwap {
             swap.elapsed += dt
             if swap.elapsed >= Self.skinSwapTotalDuration {
                 skinSwap = nil
@@ -723,12 +745,34 @@ final class CatPhysics {
                 skinSwap = swap
             }
         }
-        defer { lastRenderSkin = skin }
-        guard CatSettings.shared.skinSwapAnimation,
-              let previous = lastRenderSkin, previous.id != skin.id,
+        defer {
+            lastRenderSkin = skin
+            lastRenderEyeTheme = eyeTheme
+            lastRenderOverrideSkinIris = overrideSkinIris
+        }
+        guard let previous = lastRenderSkin else { return }
+        if previous.id == skin.id { return }
+        guard enabled,
               previous.renderStyle.supportsSkinSwap, skin.renderStyle.supportsSkinSwap
-        else { return }
-        skinSwap = SkinSwapState(phase: .incoming, elapsed: 0, fromSkin: previous)
+        else {
+            // 关闭换肤动画或切入/切出小豆泥/比格时立刻结束残留过渡，避免拖尾占用重绘。
+            skinSwap = nil
+            return
+        }
+        // 新猫滑入顶头时唤醒熟睡/眩晕状态，避免两只猫趴睡或晕倒着互相滑动。
+        sleepiness = 0
+        isYawning = false
+        yawnAmount = 0
+        dizzyTimer = 0
+        fastMouseDuration = 0
+        mouseHuntTarget = 0
+        skinSwap = SkinSwapState(
+            phase: .incoming,
+            elapsed: 0,
+            fromSkin: previous,
+            fromEyeTheme: lastRenderEyeTheme,
+            fromOverrideSkinIris: lastRenderOverrideSkinIris
+        )
     }
 
     var bodyShiftX = Spring1D(0)
@@ -767,6 +811,8 @@ final class CatPhysics {
     private var scruffShakeDirection = CGVector.zero
     private var scruffShakeLastReversal: CGFloat = -100
     private var scruffDizzyTimer: CGFloat = 0
+    /// Dedicated mouse-shake hunting accumulator, strictly isolated from `pluginMood` so typing plugins never trigger dizzy.
+    private var mouseHuntTarget: CGFloat = 0
     private var fastMouseDuration: CGFloat = 0
     private var dizzyTimer: CGFloat = 0
     private var fastTypeAccum: CGFloat = 0
@@ -1127,6 +1173,7 @@ final class CatPhysics {
             sleepiness = 0
             dizzyTimer = 0
             fastMouseDuration = 0
+            mouseHuntTarget = 0
         } else {
             scruffDragDx = 0
             scruffDragDy = 0
@@ -1371,29 +1418,29 @@ final class CatPhysics {
 
         // 2b. Fast Mouse Movement -> Hunting / Stalking Mode (dilated round boba pupils + low crouch!)
         // Sustained > 10s of rapid mouse shaking -> Dizzy spiral eyes & slump beside keyboard!
+        // Keep `mouseHuntTarget` strictly separated from `pluginMood` so typing-combo-fx (`excited`)
+        // or other plugins can show alert pupils without ever advancing `fastMouseDuration` / dizzy.
         let mouseSpeed = hypot(curMouseVel.dx, curMouseVel.dy)
         if alwaysHunt {
-            huntIntensity.target = 1
+            mouseHuntTarget = 0
             fastMouseDuration = 0
             dizzyTimer = 0
         } else if !isScruffDragging && dizzyTimer <= 0 && mouseSpeed > 1500 && petHeadIntensity < 0.25 && petBodyIntensity < 0.25 {
             // Only rapid mouse shaking/flicking triggers hunting dilation (ignore casual movement)
             let boost = min(1.0, (mouseSpeed - 1500) / 1800.0)
-            huntIntensity.target = min(1.0, huntIntensity.target + (0.40 + boost * 1.25) * dt)
+            mouseHuntTarget = min(1.0, mouseHuntTarget + (0.40 + boost * 1.25) * dt)
             sleepiness = 0
         } else {
             // Calm down quickly once cursor stops darting
-            huntIntensity.target = max(0.0, huntIntensity.target - dt * 1.15)
+            mouseHuntTarget = max(0.0, mouseHuntTarget - dt * 1.15)
         }
-        huntIntensity.step(dt: dt, stiffness: 85, damping: 16)
-        let hunt = max(0, min(1, huntIntensity.value))
 
-        if !alwaysHunt && !isScruffDragging && dizzyTimer <= 0 && hunt > 0.42 {
+        if !alwaysHunt && !isScruffDragging && dizzyTimer <= 0 && mouseHuntTarget > 0.42 {
             fastMouseDuration += dt
             if fastMouseDuration >= 10.0 {
                 dizzyTimer = 6.0
                 fastMouseDuration = 0
-                huntIntensity.target = 0
+                mouseHuntTarget = 0
                 sleepiness = 0
             }
         } else if dizzyTimer <= 0 {
@@ -1413,6 +1460,17 @@ final class CatPhysics {
         }
         dizzyIntensity.step(dt: dt, stiffness: 75, damping: 14)
         let dizzy = max(0, min(1, dizzyIntensity.value))
+
+        let moodHunt: CGFloat
+        if !alwaysHunt && !isScruffDragging && dizzyTimer <= 0 && dizzy < 0.15
+            && sleepiness < 0.45 && angerIntensity.value < 0.15 {
+            moodHunt = (pluginMood == 3) ? 0.68 : (pluginMood == 1 ? 0.28 : 0.0)
+        } else {
+            moodHunt = 0.0
+        }
+        huntIntensity.target = alwaysHunt ? 1.0 : (dizzyTimer > 0 ? 0.0 : max(mouseHuntTarget, moodHunt))
+        huntIntensity.step(dt: dt, stiffness: 85, damping: 16)
+        let hunt = max(0, min(1, huntIntensity.value))
 
         // Scruff shake dizzy (spiral eyes only; does not collapse onto keyboard)
         if isScruffDragging && dt > 0 {
@@ -1863,12 +1921,6 @@ final class CatPhysics {
             pluginOpacity += (opTarget - pluginOpacity) * min(1.0, dt / (opTau * 0.45))
             if abs(pluginOpacity - opTarget) < 0.004 {
                 pluginOpacity = opTarget
-            }
-        }
-        if pluginMood == 1 || pluginMood == 3 {
-            let moodHunt: CGFloat = (pluginMood == 3) ? 0.68 : 0.28
-            if huntIntensity.target < moodHunt && sleepiness < 0.45 && anger < 0.15 {
-                huntIntensity.target = moodHunt
             }
         }
 
