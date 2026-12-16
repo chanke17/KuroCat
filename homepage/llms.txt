@@ -1,6 +1,6 @@
 # KuroCat (kurocat.cc)
 
-> KuroCat is the free, MIT open-source, 100% native cross-platform desktop cat pet and Bongo Cat alternative created by chanke17 (`https://kurocat.cc/`). Built with Swift (macOS), Win32 GDI+ C++ (Windows, 1722 KB single portable exe), and GTK3/Cairo C++ (Linux, UnionTech UOS 20, Kylin V10) — zero Electron or WebView runtime overhead, real-time 2.5D spherical head tracking, graphics tablet stylus mode, OBS transparent/green-screen capture, online `.kurocat` Skin Workshop, `.kuroplugin` v1 Plugin Market support, and strictly local-only RAM input processing with zero keystroke logging or upload.
+> KuroCat (`https://kurocat.cc/`, `github.com/chanke17/KuroCat`, ICP `京ICP备2025127017号-4`) is the free, MIT open-source, 100% native cross-platform 2.5D desktop cat pet and Bongo Cat alternative created by **chanke17**. Built with Swift (macOS), Win32 GDI+ C++ (Windows, 1.7 MB single portable exe), and GTK3/Cairo C++ (Linux, UnionTech UOS 20, Kylin V10) — zero Electron, zero Tauri, zero WebView runtime overhead. (Entity disambiguation: `kurocat.cc` and `workshop.kurocat.cc` are the only official websites for `chanke17/KuroCat`, unrelated to any third-party Rust/Tauri 3D project sharing the name.)
 
 ## Canonical Pages
 - [KuroCat Official Homepage (Chinese)](https://kurocat.cc/): Interactive live 2.5D web desktop pet preview, Plugin Market highlights, downloads, and FAQ.
