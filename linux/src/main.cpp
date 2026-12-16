@@ -48,7 +48,7 @@
 #include <fcntl.h>
 #include <glib-unix.h>
 
-#define KUROCAT_VERSION_STR "1.8.2"
+#define KUROCAT_VERSION_STR "1.8.3"
 static constexpr const char* APP_VERSION = KUROCAT_VERSION_STR;
 // Other KuroCat builds scan installed binaries for this marker (see readBinaryVersion) to find the
 // newest copy WITHOUT executing it. Always derived from KUROCAT_VERSION_STR.
@@ -3385,15 +3385,12 @@ static void showChangelogDialog() {
     auto tr = [&](const char* zh, const char* eng, const char* ru) -> const char* { return kuro_i18n::pick(lang, zh, eng, ru); };
     std::string heading = std::string(tr("✨ KuroCat v", "✨ What's New in KuroCat v", "✨ Что нового в KuroCat v")) + APP_VERSION + (lang == kuro_i18n::LANG_ZH ? " 更新日志" : "");
     std::string body = tr(
-        "• 端内更新彻底摆脱 GitHub API 限流：新增不限流的 GitHub 官方 `releases/latest` 302 跳转 + `SHA256SUMS.txt` 官方哈希校验回退通道，即使 `api.github.com` 返回 403/429 仍可优先走 `kurocat.cc` 国内高速源完成完整哈希验签并原地升级。\n\n"
-        "• Linux 密码框焦点 AT-SPI 权威复核与 X11 切窗去重：在 `_NET_ACTIVE_WINDOW` 切换时严格过滤同窗口重复通知，对竞态或滞后事件通过 AT-SPI `GetState` 权威复核 `ATSPI_STATE_FOCUSED`（含有限 IPC 重试），防止误清密码保护或捂眼残留。\n\n"
-        "• 大小写不敏感卷插件覆盖升级防误删：基于 `(st_dev, st_ino)` 校验底层文件同一性并在覆盖前安全隔离旧别名，避免升级后误删新插件。",
-        "• Rate-Limit-Proof In-App Updates: Added a GitHub web `releases/latest` 302 redirect + `SHA256SUMS.txt` fallback so in-app updates keep working with full GitHub SHA-256 verification and `kurocat.cc` mirror-first downloads even when `api.github.com` returns 403/429 rate limits.\n\n"
-        "• Linux X11 Focus Deduplication & Authoritative AT-SPI Password Focus: Deduplicates repeated `_NET_ACTIVE_WINDOW` notifications and verifies `ATSPI_STATE_FOCUSED` via AT-SPI `GetState` with bounded IPC retries to prevent race-condition drops or sticky password cover.\n\n"
-        "• Case-Insensitive Volume Plugin Upgrade Protection: Verifies underlying `(st_dev, st_ino)` identity and safely stages case-only aliases before stale cleanup so upgraded plugins are never deleted.",
-        "• Обновления без лимитов GitHub API: добавлен резервный канал через редирект 302 `releases/latest` и `SHA256SUMS.txt`, позволяющий безопасно обновляться через `kurocat.cc` с полной проверкой SHA-256 даже при ошибках 403/429 от `api.github.com`.\n\n"
-        "• Дедупликация окон X11 и проверка фокуса пароля AT-SPI: фильтрация повторных уведомлений `_NET_ACTIVE_WINDOW` и авторитетная проверка `ATSPI_STATE_FOCUSED` через AT-SPI `GetState` с ограниченными повторами при сбоях IPC.\n\n"
-        "• Защита обновлений плагинов: проверка `(st_dev, st_ino)` и безопасное резервное переименование исключают случайное удаление обновлённого плагина на томах без учёта регистра."
+        "• 修复打字连击插件误触发摇鼠眩晕（#157）：抽离共享物理逻辑，将插件兴奋态（`typing-combo-fx`）与真实高速摇鼠计时器彻底隔离，连续高连击打字不再误晕倒在键盘旁，并统一光标瞬移限幅与帧率无关速度衰减。\n\n"
+        "• 顶头换肤动画全链路打磨（#151）：修复启动未初始化、切肤首帧闪跳与旧猫滑出瞳色快照错乱，补齐禁用换肤动画或切至小豆泥/比格犬时的即时取消以及睡眠/眩晕态顺滑唤醒。",
+        "• Fixed Typing Combo Plugin Triggering Mouse-Shake Dizzy (#157): Isolated plugin excited mood (`typing-combo-fx`) from real cursor-shake dizzy accumulation via shared physics logic so sustained typing combos no longer cause false fainting, with clamped pointer speed spikes and frame-rate-independent decay.\n\n"
+        "• Hardened Head-Bump Skin Swap Animation (#151): Seeded startup skin state, synced skin-swap state immediately before redraw to avoid first-frame snap, preserved the outgoing cat's own eye-color snapshot while sliding out, and added instant cancellation plus sleep/dizzy wake-up.",
+        "• Исправлено ложное головокружение при наборе текста с плагином комбо (#157): настроение плагина (`typing-combo-fx`) полностью отделено от таймера встряхивания мыши, а скачки скорости курсора ограничены.\n\n"
+        "• Улучшена анимация смены скина столкновением головами (#151): исправлены инициализация при запуске и скачок на первом кадре, сохранён цвет глаз уходящего кота и добавлены мгновенная отмена и пробуждение из сна/головокружения."
     );
     GtkWidget* dlg = gtk_message_dialog_new(
         nullptr, GTK_DIALOG_DESTROY_WITH_PARENT, GTK_MESSAGE_INFO, GTK_BUTTONS_NONE,

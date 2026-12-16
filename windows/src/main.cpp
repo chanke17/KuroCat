@@ -98,7 +98,7 @@ __CRT_UUID_DECL(IAudioMeterInformation, 0xc02216f6, 0x8c67, 0x4b5b,
 
 namespace {
 
-constexpr const wchar_t* APP_VERSION = L"1.8.2";
+constexpr const wchar_t* APP_VERSION = L"1.8.3";
 constexpr const wchar_t* VERSION_PROP = L"KuroCatVersion"; // set on the tray owner window so newer builds can take over older ones
 constexpr const wchar_t* TRAY_OWNER_CLASS = L"KuroCatTrayOwnerClass";
 constexpr const wchar_t* OVERLAY_CLASS = L"KuroCatOverlayWindowClass";
@@ -5859,15 +5859,12 @@ void showChangelogWindow(AppState& app) {
         ? (L"Добро пожаловать в KuroCat v" + std::wstring(APP_VERSION))
         : (L"\u6B22\u8FCE\u4F7F\u7528 KuroCat v" + std::wstring(APP_VERSION) + L"\uFF01\u672C\u6B21\u6838\u5FC3\u5347\u7EA7\uFF1A");
     std::wstring body = pickLang(lang,
-        L"• 端内更新彻底摆脱 GitHub API 限流：新增不限流的 GitHub 官方 `releases/latest` 302 跳转 + `SHA256SUMS.txt` 官方哈希校验回退通道，即使 `api.github.com` 返回 403/429 仍可优先走 `kurocat.cc` 国内高速源完成完整哈希验签并原地升级。\n\n"
-        L"• NTFS 大小写不敏感卷插件覆盖升级防误删：覆盖升级仅大小写不同的 `.kuroplugin` 插件时，先隔离备份并基于文件句柄索引（`GetFileInformationByHandle`）校验底层文件同一性，确保新写入插件绝不被清理逻辑误删。\n\n"
-        L"• 跨端隐私与稳定性加固：同步补齐三端校验契约与回归测试，进一步提升日常稳定性。",
-        L"• Rate-Limit-Proof In-App Updates: Added a GitHub web `releases/latest` 302 redirect + `SHA256SUMS.txt` fallback so in-app updates keep working with full GitHub SHA-256 verification and `kurocat.cc` mirror-first downloads even when `api.github.com` returns 403/429 rate limits.\n\n"
-        L"• NTFS Case-Insensitive Plugin Upgrade Protection: Safely stages case-only alias `.kuroplugin` bundles and verifies underlying file identity via `GetFileInformationByHandle` before stale-file cleanup so upgraded plugins are never deleted.\n\n"
-        L"• Cross-Platform Stability Hardening: Aligned cross-platform verification contracts and regression tests for improved day-to-day reliability.",
-        L"• Обновления без лимитов GitHub API: добавлен резервный канал через редирект 302 `releases/latest` и `SHA256SUMS.txt`, позволяющий безопасно обновляться через `kurocat.cc` с полной проверкой SHA-256 даже при ошибках 403/429 от `api.github.com`.\n\n"
-        L"• Защита обновлений плагинов на NTFS: при замене `.kuroplugin` с тем же именем в другом регистре старый файл безопасно изолируется, а перед очисткой проверяется идентичность файла через `GetFileInformationByHandle`.\n\n"
-        L"• Повышение стабильности на всех платформах: синхронизированы проверки обновлений и регрессионные тесты."
+        L"• 修复打字连击插件误触发摇鼠眩晕（#157）：抽离共享物理逻辑，将插件兴奋态（`typing-combo-fx`）与真实高速摇鼠计时器彻底隔离，连续高连击打字不再误晕倒在键盘旁，并统一光标瞬移限幅与帧率无关速度衰减。\n\n"
+        L"• 顶头换肤动画全链路打磨（#151）：修复启动未初始化与旧猫滑出瞳色快照错乱，补齐禁用换肤动画或切至小豆泥/比格犬时的即时取消以及睡眠/眩晕态顺滑唤醒。",
+        L"• Fixed Typing Combo Plugin Triggering Mouse-Shake Dizzy (#157): Isolated plugin excited mood (`typing-combo-fx`) from real cursor-shake dizzy accumulation via shared physics logic so sustained typing combos no longer cause false fainting, with clamped pointer speed spikes and frame-rate-independent decay.\n\n"
+        L"• Hardened Head-Bump Skin Swap Animation (#151): Seeded startup skin state, preserved the outgoing cat's own eye-color snapshot while sliding out, and added instant cancellation on unsupported styles or disabled animation plus clean sleep/dizzy wake-up.",
+        L"• Исправлено ложное головокружение при наборе текста с плагином комбо (#157): настроение плагина (`typing-combo-fx`) полностью отделено от таймера встряхивания мыши, а скачки скорости курсора ограничены.\n\n"
+        L"• Улучшена анимация смены скина столкновением головами (#151): исправлена инициализация при запуске, сохранён цвет глаз уходящего кота и добавлены мгновенная отмена и пробуждение из сна/головокружения."
     );
     showUpdateResultWindow(
         app, UpdateDialogKind::UpToDate, title, heading, body, false, false,
@@ -7664,7 +7661,7 @@ static LONG WINAPI kuroCrashFilter(EXCEPTION_POINTERS* ep) {
             char line[384] = {};
             int len = std::snprintf(
                 line, sizeof(line),
-                "%04u-%02u-%02u %02u:%02u:%02u.%03u v1.8.2 code=0x%08lX addr=0x%016llX mod=%s rva=0x%llX\r\n",
+                "%04u-%02u-%02u %02u:%02u:%02u.%03u v1.8.3 code=0x%08lX addr=0x%016llX mod=%s rva=0x%llX\r\n",
                 st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond, st.wMilliseconds,
                 static_cast<unsigned long>(code), static_cast<unsigned long long>(addrVal),
                 modUtf8, static_cast<unsigned long long>(rva));

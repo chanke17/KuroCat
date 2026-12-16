@@ -94,7 +94,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var lastAnnouncedHour: Int = -1
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.8.2"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.8.3"
     }
 
     private var currentAppVersion: String { Self.currentVersion }
@@ -2039,9 +2039,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         CatSettings.shared.lastSeenChangelogVersion = currentAppVersion
         let title = L("KuroCat v\(currentAppVersion) 更新日志", "What's New in KuroCat v\(currentAppVersion)", "Что нового в KuroCat v\(currentAppVersion)")
         let message = L(
-            "• 端内更新彻底摆脱 GitHub API 限流：新增不限流的 GitHub 官方 `releases/latest` 302 跳转 + `SHA256SUMS.txt` 官方哈希校验回退通道，即使 `api.github.com` 返回 403/429 仍可优先走 `kurocat.cc` 国内高速源完成完整哈希验签并原地升级。\n\n• 大小写不敏感卷插件覆盖升级防误删：在 APFS/NTFS 上覆盖升级仅大小写不同的 `.kuroplugin` 插件时，先隔离备份并校验底层文件同一性（`fileResourceIdentifier` / inode），确保新写入的插件包绝不被旧路径清理逻辑误删。\n\n• 跨端隐私与稳定性加固：同步优化 Linux X11 活跃窗口去重与 AT-SPI 密码框焦点权威复核，进一步提升多端日常稳定性。",
-            "• Rate-Limit-Proof In-App Updates: Added a GitHub web `releases/latest` 302 redirect + `SHA256SUMS.txt` fallback so in-app updates keep working with full GitHub SHA-256 verification and `kurocat.cc` mirror-first downloads even when `api.github.com` returns 403/429 rate limits.\n\n• Case-Insensitive Volume Plugin Upgrade Protection: Safely stages case-only alias bundles and verifies underlying file identity (`fileResourceIdentifier` / inode) before stale-file cleanup on APFS/NTFS so upgraded plugins are never deleted.\n\n• Cross-Platform Stability Hardening: Includes Linux X11 `_NET_ACTIVE_WINDOW` deduplication and authoritative AT-SPI password-focus state verification.",
-            "• Обновления без лимитов GitHub API: добавлен резервный канал через редирект 302 `releases/latest` и проверку `SHA256SUMS.txt`, позволяющий безопасно обновляться через зеркало `kurocat.cc` с полной проверкой SHA-256 даже при ошибках 403/429 от `api.github.com`.\n\n• Защита обновлений плагинов на томах без учёта регистра: на APFS/NTFS при замене `.kuroplugin` с тем же именем в другом регистре старый файл безопасно изолируется, а перед очисткой проверяется идентичность файла.\n\n• Повышение стабильности на всех платформах: добавлена дедупликация смены активного окна X11 и авторитетная проверка фокуса полей пароля через AT-SPI на Linux."
+            "• 修复打字连击插件误触发摇鼠眩晕（#157）：彻底隔离插件兴奋态（`typing-combo-fx`）与真实高速摇鼠计时器，连续高连击打字不再误晕倒在键盘旁，并加固光标瞬移限幅与情绪让位逻辑。\n\n• 顶头换肤动画全链路打磨（#151）：修复启动首帧闪跳、空闲态末尾帧提前停绘、旧猫滑出瞳色错乱与淡出透底重影，补齐开关关闭或切换特殊姿态时即时收敛与睡眠/眩晕唤醒。",
+            "• Fixed Typing Combo Plugin Triggering Mouse-Shake Dizzy (#157): Isolated plugin excited mood (`typing-combo-fx`) from real cursor-shake dizzy accumulation so sustained typing combos no longer cause false fainting, with clamped pointer speed spikes and clean mood priority.\n\n• Hardened Head-Bump Skin Swap Animation (#151): Fixed first-frame startup snap, idle final-frame skip, outgoing cat eye-color snapshot, and CoreGraphics fadeout transparency layer compositing, plus instant cancellation and sleep/dizzy wake-up.",
+            "• Исправлено ложное головокружение при наборе текста с плагином комбо (#157): настроение плагина (`typing-combo-fx`) полностью отделено от таймера встряхивания мыши, а скачки скорости курсора ограничены.\n\n• Улучшена анимация смены скина столкновением головами (#151): устранены скачок на первом кадре, пропуск финального кадра в простое, подмена цвета глаз уходящего кота и просвечивание при затухании."
         )
         presentNonModalUpdatePrompt(
             title: title,

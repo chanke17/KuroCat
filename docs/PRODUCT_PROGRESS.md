@@ -3,7 +3,7 @@
 > **所有 AI Agent 与开发者在修改代码、回退提交或发版前，必须先完整阅读本文档！**  
 > 每次完成功能改动、Bug 修复或版本发布后，必须同步更新本文档对应条目。
 
-最后更新：2026-12-14（当前最新线上版本：`v1.8.2`）
+最后更新：2026-12-16（当前最新线上版本：`v1.8.3`）
 
 ---
 
@@ -103,6 +103,17 @@
 ---
 
 ## 三、历史版本更新与 Bug 修复全量记录
+
+### `v1.8.3`（2026-12-16）
+
+- **修复打字连击插件误触发摇鼠眩晕晕倒（#157 / PR #160，三端）**：
+  - 新增共享头文件 `shared/HuntDizzy.hpp`（供 Windows / Linux `CatPhysics.hpp` 复用，macOS `Sources/CatPhysics.swift` 严格镜像一致逻辑），将真实鼠标高速晃动驱动的 `mouseHuntTarget` 与插件情绪（`pluginMood`：`Excited=0.68`、`Focused=0.28`）视觉加成彻底隔离；
+  - `fastMouseDuration` 与 `dizzyTimer` 仅在真实 `mouseHuntTarget > 0.42` 时累积，彻底杜绝启用「打字冒星星（`typing-combo-fx`）」持续连击 10 秒后误触发眩晕晕倒（并抑制快打生气）的问题；同时保护 `moodHunt` 在眩晕、生气或困倦时主动让位；
+  - 三端同步加固光标速度采样（`Sources/InputEngine.swift`、`windows/src/InputEngine.hpp`、`linux/src/InputEngine.hpp`），对单帧瞬移限幅至 `4500 px/s` 并统一 Windows/Linux 帧率无关衰减。
+- **修复三端顶头换肤动画启动初始化、空闲提前停绘与旧猫瞳色快照问题（#151 / PR #160，三端）**：
+  - 三端启动时初始化 `skinSwap` 基线状态，macOS `wakeToActive` 与 Linux 切肤前即刻同步 `skinSwap` 并刷新帧时间戳，消除首帧新猫原地闪跳；
+  - macOS `RenderedPose` 纳入 `skinSwapMs` 且 `hasEffects` 纳入 `physics.isSkinSwapping`，解决 2 秒动画在空闲态结束时末尾干净落位帧被跳过的问题，同时为 macOS 淡出猫补齐 CoreGraphics 透明层合成消除透底重影；
+  - 在 `SkinSwapState` / `skinswap::Tracker` 中快照保存 `fromEyeTheme` 与 `fromOverrideSkinIris`，确保旧猫滑出时保留自身瞳色；关闭换肤开关或切换至小豆泥/比格犬时立即取消动画，启动换肤时顺滑唤醒睡眠/眩晕姿态；补齐 `tests/plugin-format/plugin_test.cpp` 与 `tests/skins/main.swift` 回归测试。
 
 ### `v1.8.2`（2026-12-14）
 
