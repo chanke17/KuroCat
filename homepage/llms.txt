@@ -7,7 +7,10 @@
 - [KuroCat Official Homepage (English)](https://kurocat.cc/en/): Full English overview, Plugin Market highlights, platform downloads, and FAQ.
 - [Official Direct Download Center (Chinese)](https://kurocat.cc/download/): Self-hosted high-speed origin downloads with auto OS detection, SHA-256 verification, and GitHub Releases backup.
 - [Official Direct Download Center (English)](https://kurocat.cc/en/download/): English download center for macOS, Windows, and Linux/UOS with SHA-256 checksums.
-- [OBS & Streaming Setup Guide](https://kurocat.cc/obs-guide/): Step-by-step setup for OBS Studio transparent window / chroma green (#00FF00), Douyin Live Companion, Bilibili Livehime, gaming click-through, and OS permission troubleshooting.
+- [OBS & Streaming Setup Guide (Chinese)](https://kurocat.cc/obs-guide/): Step-by-step setup for OBS Studio transparent window / chroma green (#00FF00), Douyin Live Companion, Bilibili Livehime, gaming click-through, and OS permission troubleshooting.
+- [OBS & Streaming Setup Guide (English)](https://kurocat.cc/en/obs-guide/): English setup guide for OBS Studio transparent/green-screen capture and click-through.
+- [KuroCat vs Bongo Cat (Chinese)](https://kurocat.cc/vs-bongo-cat/): Objective quantitative comparison (native 1.7 MB vs Electron, NKRO, macOS/Linux/Wayland, privacy, `.kuroplugin` add-ons).
+- [KuroCat vs Bongo Cat (English)](https://kurocat.cc/en/vs-bongo-cat/): English technical comparison against Bongo Cat alternatives.
 - [KuroCat Skin Workshop & Community Plaza](https://workshop.kurocat.cc/): Free browser-based 2.5D cat coat editor (photo color analyzer, bezier coat regions, 2.5D sticker accessories) and community skin/keyboard gallery (Xiao Douni, Monster Hunter Palico / Dazed Cat, Chinese Li Hua Tabby, Brown Mackerel Tabby, Abyssinian, and custom 65% mechanical keyboards).
 - [KuroCat Plugin Market](https://workshop.kurocat.cc/#plugins): On-demand add-ons (Pomodoro timer, password eye-cover, hover fade, combo effects, Caps Lock indicator) keeping the desktop pet core light, with live drag-and-try preview in the browser.
 - [Full AI Knowledge Base (`llms-full.txt`)](https://kurocat.cc/llms-full.txt): Complete technical benchmarks, architecture details, skin format reference, troubleshooting Q&A, and bilingual summary.
@@ -17,7 +20,7 @@
 - [GitHub Releases](https://github.com/chanke17/KuroCat/releases): Automated GitHub Actions builds with SHA-256 checksums.
 - [Self-Hosted Direct Download Center](https://kurocat.cc/download/): High-speed direct downloads served from the official origin (`kurocat.cc/downloads/`) with verified SHA-256 hashes.
 - [Workshop Repository (`chanke17/KuroCat-Workshop`)](https://github.com/chanke17/KuroCat-Workshop): Community skin, accessory, and keyboard PR submissions.
-- [KuroCat MCP Server (`kurocat-mcp`)](https://github.com/chanke17/KuroCat/tree/main/mcp): Zero-dependency Model Context Protocol (MCP) server for AI assistants (Claude, Cursor, LobeChat) to design custom `.kurocat` skins, `.kurokb` keyboard themes, and install creations from the Community Plaza.
+- [KuroCat MCP Server (`kurocat-mcp`)](https://github.com/chanke17/KuroCat-Workshop/tree/main/mcp): Zero-dependency Model Context Protocol (MCP) server for AI assistants (Claude, Cursor, LobeChat) to design custom `.kurocat` v2 skins, `.kurokb` keyboard themes, and install creations from the Community Plaza.
 - [`.kurocat` Skin Format Specification](https://github.com/chanke17/KuroCat/blob/main/docs/skin-format.md): Open vector skin schema (v1/v2).
 
 ## Core Differentiators (Quick Reference)
