@@ -98,8 +98,10 @@ int main(int argc, char** argv) {
     CHECK(volumeGain(50) > 0.2f && volumeGain(50) < 0.3f, "volume curve midpoint");
 
     // Cat purr mood state rules & continuous procedural synthesis.
-    CHECK(purrModeFromInt(1) == PurrMode::PetOrSleep && purrModeFromInt(-1) == PurrMode::PetOrSleep,
-          "invalid purrMode should default to PetOrSleep");
+    CHECK(purrModeFromInt(0) == PurrMode::Off && purrModeFromInt(1) == PurrMode::PetOrSleep &&
+          purrModeFromInt(2) == PurrMode::Ambient && purrModeFromInt(-1) == PurrMode::Off &&
+          purrModeFromInt(99) == PurrMode::Off,
+          "invalid purrMode should default to Off");
     CHECK(purrTargetLevel(PurrMode::Off, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f) == 0.0f, "Off purr must be 0");
     CHECK(purrTargetLevel(PurrMode::PetOrSleep, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f) == 0.0f,
           "PetOrSleep idle must be 0");

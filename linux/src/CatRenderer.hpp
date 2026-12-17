@@ -1885,10 +1885,15 @@ private:
 
         // Marquee backlight: a comet of light sweeps diagonally under the keycaps.
         float mqHead = physics.marqueePhase - std::floor(physics.marqueePhase);
+        int mqMode = physics.effectiveMarqueeMode;
         RGBA mqCol = hsvColor(mqHead + 0.52f, 0.55f, 1.0f);
-        auto mqWave = [mqHead, marquee](float t) {
+        auto mqWave = [mqHead, marquee, mqMode](float t) {
             if (!marquee) return 0.0f;
-            float d = mqHead - t;
+            if (mqMode == 2) {
+                float fromCenter = std::fabs(t - 0.5f) * 2.0f;
+                return std::exp(-std::fabs(mqHead - fromCenter) / 0.10f);
+            }
+            float d = (mqMode == 1) ? std::fmod(mqHead - t, 1.0f) : (mqHead - t);
             if (d < 0.0f) d += 1.0f;
             return std::exp(-d / 0.125f);
         };
@@ -1907,16 +1912,29 @@ private:
             cairo_set_source(cr, band);
             cairo_paint(cr);
             cairo_pattern_destroy(band);
-            // White-hot lamp at the head of the comet.
-            Pt head = {tl.x + bandDx * mqHead, tl.y + bandDy * mqHead};
+            // White-hot lamp(s) at the head of the comet.
+            float headTs[2] = { mqHead, 0.0f };
+            int headCount = 1;
+            if (mqMode == 1 && mqHead > 0.85f) {
+                headTs[1] = mqHead - 1.0f;
+                headCount = 2;
+            } else if (mqMode == 2) {
+                float half = mqHead * 0.5f;
+                headTs[0] = 0.5f - half;
+                headTs[1] = 0.5f + half;
+                headCount = 2;
+            }
             double hr = 44.0;
-            cairo_pattern_t* lamp = cairo_pattern_create_radial(head.x, head.y, 0, head.x, head.y, hr);
-            cairo_pattern_add_color_stop_rgba(lamp, 0, 0.94, 0.99, 1.0, 0.58);
-            cairo_pattern_add_color_stop_rgba(lamp, 1, mqCol.r, mqCol.g, mqCol.b, 0.0);
-            cairo_set_source(cr, lamp);
-            cairo_arc(cr, head.x, head.y, hr, 0, PI * 2.0);
-            cairo_fill(cr);
-            cairo_pattern_destroy(lamp);
+            for (int hi = 0; hi < headCount; ++hi) {
+                Pt head = {tl.x + bandDx * headTs[hi], tl.y + bandDy * headTs[hi]};
+                cairo_pattern_t* lamp = cairo_pattern_create_radial(head.x, head.y, 0, head.x, head.y, hr);
+                cairo_pattern_add_color_stop_rgba(lamp, 0, 0.94, 0.99, 1.0, 0.58);
+                cairo_pattern_add_color_stop_rgba(lamp, 1, mqCol.r, mqCol.g, mqCol.b, 0.0);
+                cairo_set_source(cr, lamp);
+                cairo_arc(cr, head.x, head.y, hr, 0, PI * 2.0);
+                cairo_fill(cr);
+                cairo_pattern_destroy(lamp);
+            }
             cairo_restore(cr);
         }
 

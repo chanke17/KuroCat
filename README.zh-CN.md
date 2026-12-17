@@ -47,7 +47,7 @@ KuroCat 是一只蹲在桌面上、守着小键盘和鼠标的小黑猫。它会
 | **内存 / CPU 占用** | 原生 Swift / C++17，空闲自适应降帧至 10fps | 常驻渲染进程，内存占用高 |
 | **游戏内按键捕获** | **硬件级真全键无冲 (NKRO)**，支持 DirectX / Vulkan 游戏 | 易受输入法、游戏焦点或管理员权限拦截 |
 | **2.5D 视觉表现** | Live2D 同款球面投影转头 + 捕猎大圆眼 + 长猫拖拽 | 多为静态贴图切换 |
-| **皮肤与生态** | 在线 [2.5D 皮肤工坊](https://workshop.kurocat.cc/) + [AI MCP Server](mcp/README.md) | 改图门槛高，需手动替换资源 |
+| **皮肤与生态** | 在线 [2.5D 皮肤工坊](https://workshop.kurocat.cc/) + [AI MCP Server](https://github.com/chanke17/KuroCat-Workshop/tree/main/mcp) | 改图门槛高，需手动替换资源 |
 | **隐私安全** | **100% 本地内存实时处理**，绝不记录按键与写日志 | 闭源软件难以审计 |
 
 ## 工作原理
@@ -86,10 +86,6 @@ KuroCat 是一只蹲在桌面上、守着小键盘和鼠标的小黑猫。它会
 | 美短（银虎斑加白） | 橘白猫 |
 | :---: | :---: |
 | <img src="assets/preview_shorthair.jpg" width="420" alt="美短六态预览"/> | <img src="assets/preview_orangeWhite.jpg" width="420" alt="橘白猫六态预览"/> |
-
-<p align="center">
-  <img src="assets/preview_tabby_windows.png" width="520" alt="原版小黑猫与狸花猫对比"/>
-</p>
 
 </details>
 
@@ -178,7 +174,7 @@ cmake -B build && cmake --build build --config Release
 | **插件市场** | [workshop.kurocat.cc/#plugins](https://workshop.kurocat.cc/#plugins) | 保持桌宠本体简洁轻盈，按需获取番茄钟、密码捂眼、悬停半透、连击特效、大小写指示等扩展，支持网页端拖拽实时试玩 |
 | **在线皮肤工坊 & 广场** | [workshop.kurocat.cc](https://workshop.kurocat.cc/) | 照片取色捏猫、贝塞尔花纹画板、免费下载社区 `.kurocat` 皮肤与 `.kurokb` 键盘 |
 | **OBS 直播配置指南** | [kurocat.cc/obs-guide](https://kurocat.cc/obs-guide/) | OBS 透明捕获 / `#00FF00` 绿幕抠像、抖音直播伴侣、B 站直播姬教程 |
-| **KuroCat MCP Server** | [mcp/README.md](mcp/README.md) | 零依赖 Node.js MCP Server：让 Claude / Cursor / Antigravity 直接 AI 捏猫与安装皮肤 |
+| **KuroCat MCP Server** | [KuroCat-Workshop/mcp](https://github.com/chanke17/KuroCat-Workshop/tree/main/mcp) | 零依赖 Node.js MCP Server：让 Claude / Cursor / Antigravity 直接 AI 捏猫与安装皮肤 |
 | **皮肤格式规范** | [中文](docs/skin-format.md) · [English](docs/skin-format.en.md) · [Русский](docs/skin-format.ru.md) | `.kurocat` v1 完整字段规范与坐标图解 |
 | **鸿蒙 PC 移植版**（社区） | [544138272/kurocatforharmonyos](https://github.com/544138272/kurocatforharmonyos) | 由 @544138272 维护的社区移植版，已同步最新版并支持皮肤广场拖入加载。因权限较多未上架官方市场，可通过 DevEco Studio 或小白调试助手安装；受系统限制 Dock 栏图标无法隐藏 |
 
@@ -205,7 +201,6 @@ KuroCat/
 ├── build.sh                    # macOS 编译脚本
 ├── windows/                    # Windows 原生 C++17 (Win32 + GDI+ + Raw Input)
 ├── linux/                      # Linux & UOS 原生 C++17 (GTK3 + Cairo + XInput2 + evdev)
-├── mcp/                        # KuroCat MCP Server (Node.js 零依赖)
 ├── docs/                       # 皮肤格式规范与截图文档
 └── .github/workflows/build.yml # 全平台自动构建与发版工作流
 ```

@@ -255,17 +255,13 @@ KuroCat 的猫是**实时绘制的矢量**（头会转、爪子会去够键盘�
 
 ## 8. 应用内的行为
 
-- 菜单「猫咪皮肤 🐱 → 导入皮肤…」打开 **「换装间」** 窗口（三端同一套设计：奶油底色、左上角实时预览正在穿的皮肤、
-  虚线拖放区、橘色「选择文件…」按钮；点拖放区也能选文件）。也可以直接把 `.kurocat` 拖到桌面上的小猫身上。
-
-  ![换装间](screenshots/dressing-room-linux.png) ![导入失败时的提示](screenshots/dressing-room-linux-error.png)
+- 菜单「猫咪皮肤 🐱 → 导入皮肤…」或设置窗口底部的「导入皮肤…」按钮会打开原生多选文件选择器，支持一次导入多个 `.kurocat` / `.kurokb` / `.kuroplugin` 文件；也可以直接把文件拖到桌面上的小猫身上。
 - 导入时先完整校验；通过后复制到用户数据目录，文件名为内容哈希（FNV-1a 64 位，16 个十六进制字符）：
   - macOS：`~/Library/Application Support/KuroCat/skins/`
   - Windows：`%APPDATA%\KuroCat\skins\`
   - Linux：`$XDG_DATA_HOME/kurocat/skins/`（缺省 `~/.local/share/kurocat/skins/`）
-- 导入的皮肤列在「猫咪皮肤」子菜单里，可在「删除皮肤」里删除；选择会被记住（配置项 `customSkin`），文件丢失时自动回到内置毛色。
-- 校验失败时用当前界面语言给出原因，例如：`palette.nose 颜色格式应为 #RRGGBB 或 #RRGGBBAA，现在是 "pink"`——
-  换装间开着时显示在窗口里的红色状态行，直接拖到小猫身上时弹出对话框；成功时显示绿色的「✓ 已换上「…」」。
+- 导入的皮肤列在「猫咪皮肤」子菜单与设置窗口中，可在设置窗口里切换、单删或批量删除；选择会被记住（配置项 `customSkin`），文件丢失时自动回到内置毛色。
+- 校验失败时用当前界面语言弹窗给出原因，例如：`palette.nose 颜色格式应为 #RRGGBB 或 #RRGGBBAA，现在是 "pink"`；成功导入后立即换上并提示结果。
 
 ## 9. 内置毛色与模板
 

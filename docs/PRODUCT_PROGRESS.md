@@ -3,7 +3,7 @@
 > **所有 AI Agent 与开发者在修改代码、回退提交或发版前，必须先完整阅读本文档！**  
 > 每次完成功能改动、Bug 修复或版本发布后，必须同步更新本文档对应条目。
 
-最后更新：2026-12-17（当前最新线上版本：`v1.8.4`）
+最后更新：2026-12-18（当前准备发布版本：`v1.9.0`；线上最新版本：`v1.8.4`）
 
 ---
 
@@ -52,6 +52,7 @@
 
 | 优先级 | 状态 | 问题描述与明确要求 | 涉及端 | 备注 |
 |---|---|---|---|---|
+| **P1** | 🟢 已通过 QA 验收并提交 v1.9.0 PR（待三端 CI 通过后发版） | **v1.9.0 Phase 1 & R2 三端极简分层重构**：① 三端统一 3 标签清爽设置窗（`外观与声音` ｜ `互动与系统` ｜ `赞赏作者`，中/英/俄三语同步），在简化首屏视觉密度的同时 **100% 保留全部用户自由开关**；② 标签 1「外观与声音」：猫咪皮肤行保留单删 `[删除]`（内置 4 款猫不可删）+ 内嵌模态 **`[批量管理…]`**（macOS `beginSheet` Sheet / Windows DPI 自适应模态对话框 / Linux `GtkDialog`，支持实时搜索过滤、全选/清空、多选勾选与 `删除选中 (K)`），新增紧凑单行 **`键盘流光`**（总开关 + 4 种流光模式，Windows/Linux 补齐 `marqueeMode` 渲染与持久化实现三端一致），保留 `.kurokb` 删除、瞳色、轮廓描边、桌宠大小（含重置姿势）、倾斜角度（含回正 `0°`）、水平翻转/水平键盘、键盘音效、呼噜（新装默认关闭）与单音量滑块；③ 标签 2「互动与系统」：上半部紧凑双列核心开关，下半部新增渐进式折叠分组卡片 **`动作与气泡细节微调`**（展开后平滑增高无裁切，完整保留独立 `按键提示气泡` / `鼠标点击提示`、`显示键盘字符`、`换肤顶头动画`、`多键打字方式` 4 档（可单独关闭尾巴或后脚打字）、`拎起挣扎动画`、`快打生气表情`、`摸头互动` 及平台项）；④ 标签 3「赞赏作者」：从 `homepage/assets/kurocat_reward.png` 优化生成 `480×520` 索引色 PNG（`14.59 KB`）内嵌至 `shared/RewardQrPng.hpp` 与 `Sources/RewardQrPng.swift`（零外部文件依赖，Windows MinGW 产物 `1.53 MB <= 1.80 MB`），一屏居中白底圆角框清晰展示微信赞赏码，页脚常驻 `官网` / `皮肤工坊` / `GitHub ⭐` / `皮肤目录` + `导入皮肤…`；⑤ 继续保留 Phase 1 瘦身成果：移除旧换装间大窗与 macOS 整点报时、macOS 透明留白收紧至 `64pt`、托盘/右键菜单三端严格 8 项、Windows 4 内置毛色/6 瞳色与老注册表平滑回退、清理主仓过时 `mcp/` 与旧截图，并补齐 QA 4 项 P2 细节打磨（Tab 3 EN/RU 三行说明防裁切、macOS RU 多键标签加宽、Windows 批量删除弹窗高 DPI 缩放、清理过时注释与死回调）。 | macOS / Windows / Linux / 文档 | 分支 `chanke17/v190-phase1-engine`，已完成 `1.9.0` 六处版本号升级与三语更新日志 |
 | **P2** | 🟡 上游审核中 | **包管理器与开源社区列表分发（v1.8.3）**：已提交 `microsoft/winget-pkgs#509185`（schema `1.28.0`，`license/cla` 与 01–07 含安全扫描已通过，待 08–10 安装校验与审核）、发布官方 Homebrew Tap `chanke17/homebrew-tap`（`brew install --cask chanke17/tap/kurocat` 零告警验证通过；上游 `Homebrew/homebrew-cask` 因 Gatekeeper 公证与仓库满 30 天硬性门槛待达标后提交），并同步更新/提交 `jaywcjlove/awesome-mac#5042`、`serhii-londar/open-source-mac-os-apps#3059` 与 `cuongtk8/awesome-linux-apps#147`；同步回写 `packaging/` 清单（升级 Winget schema `1.28.0`、移除 `kurocat.rb` 已废弃的 `verified:` 参数与非原创品牌标签）。 | 分发 / 文档 | 见 `packaging/README.md` |
 | **P2** | 🟢 已上线（GitHub Pages 与北京源站同步部署） | **官网首页顶部「Stop Asian Hate · 记住梁杰财（Jackie Liang）」飞机拖横幅公告与行动指南弹窗**：在 `scripts/homepage/` 模板、双语配置与 `homepage/site.css` / `site.js` 中新增顶部 38px（移动端 36px）矢量飞机牵引横幅循环条（支持悬停暂停高亮、`prefers-reduced-motion` 居中静止展示、当前会话收起且不遮挡导航栏与 Live Web Pet），点击后弹出庄重易读的事迹与「你可以做的事」可执行行动清单弹窗（标题栏内置「中文 / EN」即时切换，置顶 `asianlivesmatter.news` 实时追踪站、Change.org 联署、纽约州司法行为委员会投诉、官方 GoFundMe 筹款及防骗提醒，中英文 `/en/` 同步生成并已通过无头浏览器多端零报错验收）。 | 官网（中/英） | 已合并至 `main` 并原子部署至 `kurocat.cc` 北京源站 |
 | **P1** | 🟢 已发布（v1.8.0，待三端实机复测） | **桌面端插件市场适配（`.kuroplugin` v1 协议 + 三端运行时 + 极简入口）**：对齐 `KuroCat-Workshop` 插件市场 `.kuroplugin` v1 规范，在零新增外部重型依赖（不引入 WebView2 / webkit2gtk，保持 Debian 10 GCC 8、MinGW/MSVC 与 macOS Universal CI 一次编译通过）前提下三端同步落地：① 跨端解析、白名单权限治理与插件库：`shared/PluginSpec.hpp` + `shared/PluginLibrary.hpp`（Windows/Linux）与 `Sources/PluginSpec.swift` + `Sources/PluginManager.swift`（macOS），统一校验 `format="kuroplugin"`、`formatVersion=1`、权限白名单、静态安全检查（含远程 ES Module `import` 拦截与区分大小写的 JS API 匹配，不误杀正文 `Fetch`）、256 KB 入口上限与配置归一化，以 locale 无关格式持久化于 `<appDataDir>/plugins/` + `plugins-state.json`（并记录真实源文件名以可靠卸载手动拷入文件）；② 三端受控视觉姿态协议：`Sources/CatRenderer.swift`、`windows/src/CatRenderer.hpp`、`linux/src/CatRenderer.hpp` 与三端 `CatPhysics` 增量补齐统一 2 前臂双爪捂眼 / 害羞偷瞄（绝不出现 4 只手）、悬停半透淡出 `pluginOpacity`（独立 `hitTestPluginHoverZone` 严格区分猫身与键鼠区）与情绪反馈 `pluginMood`（未装插件时 100% 保持原版像素无变化）；③ macOS 完整沙箱 `WKWebView` 宿主机（`Sources/PluginHost.swift`）：系统自带 `WebKit`、非持久存储、严格 CSP、导航拦截与完整 `KuroPlugin` SDK v1.1 双向协议（含对齐的 `skinSwap` 字段、flipped 坐标系角落定位与 `pageZoom` 自适应、同名插件升级热重载、番茄钟正序圈次、模态弹窗让位、Toast 穿透与 `applicationWillTerminate` 销毁、60 FPS 动画驱动）+ 桌面专属 `appFocus` 事件，原生运行全部 7 款官方插件及第三方合规 HTML 插件；④ Windows / Linux 轻量原生插件运行时（`shared/PluginRuntime.hpp` + `windows/src/PluginOverlay.hpp` + `linux/src/PluginOverlay.hpp`）：原生加速全部 7 款官方插件，基于 `overlayVisualSignature()` 消除静态徽章空闲重绘、安全 UTF-8 截断、停用重置 `lastAppName_`、X11 `actualFormat == 32` 校验及 Linux 穿透模式保留番茄钟点击区；⑤ 三端三语（中/英/俄）极简「插件」右键/托盘子菜单、可滚动 flipped 插件管理列表、文件选择与拖拽导入 `.kuroplugin`、打开插件目录与跳转 `https://workshop.kurocat.cc/#plugins`；⑥ 新增 `tests/plugin-format/plugin_test.cpp`（含 `ru_RU.UTF-8` 逗号小数 locale 回归、ES `import`/大写 `Fetch`、空闲签名稳定性、UTF-8 截断与自定义文件名卸载回归）并接入 CI。 | macOS / Windows / Linux | PR [#139](https://github.com/chanke17/KuroCat/pull/139)；零插件时零 `WKWebView`/零叠加开销 |
@@ -104,6 +105,18 @@
 ---
 
 ## 三、历史版本更新与 Bug 修复全量记录
+
+### `v1.9.0`（2026-12-18）
+
+- **三端统一 3 页签分层设置窗与原位批量皮肤管理（macOS / Windows / Linux）**：
+  - 将三端设置窗口统一升级为「外观与声音」「互动与系统」「赞赏作者」三页签，中/英/俄三语同步；首屏视觉克制紧凑，页脚常驻「官网 / 皮肤工坊 / GitHub ⭐ / 皮肤目录 / 导入皮肤…」。
+  - 标签 1「外观与声音」支持自定义皮肤单删 + 模态「批量管理…」（实时搜索、全选/清空、批量删除，内置 4 款猫受保护）、三端统一 `.kurokb` 键盘皮肤单删、紧凑单行「键盘流光」（总开关 + 4 种模式，Windows/Linux 补齐 `marqueeMode` 渲染与持久化）、统一单音量滑块（新装默认关闭呼噜声，保留老用户偏好）。
+  - 标签 2「互动与系统」新增渐进式折叠卡片「动作与气泡细节微调」，展开平滑增高无裁切，100% 保留独立按键/鼠标提示气泡、显示键盘字符、换肤顶头动画、4 档多键打字方式（支持单独关闭尾巴或后脚打字）、拎起挣扎动画、快打生气表情与摸头互动开关。
+  - 标签 3「赞赏作者」零外链内嵌 `480×520` 索引色微信赞赏码（`14.59 KB`），白底圆角框确保深色模式下清晰可扫。
+- **极简 8 项托盘/右键菜单与视觉/引擎瘦身（macOS / Windows / Linux）**：
+  - 三端托盘与右键菜单统一精简至最常用 8 项；移除旧换装间大窗与 macOS 整点报时弹窗，将 macOS 桌宠窗口四周透明留白收紧至 `64pt` 减少误触。
+  - Windows 端移除旧版多余内置毛色，与三端统一为 4 款经典内置毛色与 6 款瞳色，并对历史注册表键值平滑回退不丢失偏好。
+  - 清理主仓过时 `mcp/` 目录、旧截图与死回调，修复 Windows 批量管理弹窗高 DPI 缩放、Tab 3 EN/RU 三行说明防裁切及 macOS 俄文多键打字标签截断。
 
 ### `v1.8.4`（2026-12-17）
 

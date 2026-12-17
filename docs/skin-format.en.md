@@ -255,17 +255,13 @@ All defaults = today's Classic Black Cat. Scaling is always relative to the **cu
 
 ## 8. In-app behavior
 
-- The menu item "Cat Skin 🐱 → Import Skin…" opens the **Dressing Room** window (the same design on all three ports: cream background, a live preview of the worn skin in the top-left corner,
-  a dashed drop zone and an orange "Choose File…" button; clicking the drop zone also opens the file picker). You can also drop a `.kurocat` file straight onto the cat on your desktop.
-
-  ![Dressing Room](screenshots/dressing-room-linux.png) ![Import error message](screenshots/dressing-room-linux-error.png)
+- The menu item "Cat Skin 🐱 → Import Skin…" or the "Import Skin…" button in the Settings footer opens the native multi-select file picker for `.kurocat`, `.kurokb`, and `.kuroplugin` files. You can also drop files straight onto the cat on your desktop.
 - The file is fully validated on import; if it passes, it's copied to the user data folder and named after its content hash (FNV-1a 64-bit, 16 hex characters):
   - macOS: `~/Library/Application Support/KuroCat/skins/`
   - Windows: `%APPDATA%\KuroCat\skins\`
   - Linux: `$XDG_DATA_HOME/kurocat/skins/` (default `~/.local/share/kurocat/skins/`)
-- Imported skins are listed in the "Cat Skin" submenu and can be removed with "Delete Imported Skin"; the choice is remembered (setting `customSkin`), and the app falls back to a built-in coat if the file goes missing.
-- When validation fails, the reason is shown in the current UI language, e.g. `palette.nose color must be #RRGGBB or #RRGGBBAA, got "pink"`.
-  With the Dressing Room open it appears in the red status line of the window; when the file is dropped onto the cat, a dialog pops up. On success a green "✓ Now wearing "…"" is shown.
+- Imported skins are listed in the "Cat Skin" submenu and Settings window, where they can be selected, deleted individually, or removed in bulk; the choice is remembered (setting `customSkin`), and the app falls back to a built-in coat if the file goes missing.
+- When validation fails, a dialog shows the reason in the current UI language, e.g. `palette.nose color must be #RRGGBB or #RRGGBBAA, got "pink"`; on success the new skin is applied immediately with confirmation feedback.
 
 ## 9. Built-in coats and templates
 

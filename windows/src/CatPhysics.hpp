@@ -19,9 +19,7 @@ enum class CatCoatTheme : int {
     ClassicBlack = 0,
     Siamese = 1,
     Shorthair = 2,
-    OrangeWhite = 3,
-    Dazed = 4,
-    Tabby = 5
+    OrangeWhite = 3
 };
 
 enum class KeyboardTheme : int {
@@ -36,8 +34,7 @@ enum class EyeColorTheme : int {
     WarmAmber = 2,
     IceCyan = 3,
     SoftAmber = 4,
-    ReferenceHazel = 5,
-    OliveGold = 6
+    ReferenceHazel = 5
 };
 
 // UI language (CatSettings::language): 0 = 简体中文, 1 = English, 2 = Русский. See shared/UiLanguage.hpp.
@@ -62,6 +59,7 @@ struct CatSettings {
     bool footEasterEgg = true;
     bool tailEasterEgg = true;
     bool keyboardMarquee = true;
+    int marqueeMode = 3; // 0 = sweep, 1 = loop, 2 = ripple, 3 = all (auto-rotate)
     int keySoundProfile = 0; // keysound::Profile: 0 = off, 1 = linear, 2 = tactile, 3 = clicky, 4 = mahjong
     int keySoundVolume = 60; // 0..100
     int purrMode = 0;        // keysound::PurrMode: 0 = off (default), 1 = pet/sleep, 2 = always
@@ -112,6 +110,15 @@ struct CatSettings {
             if (RegQueryValueExW(hKey, name, nullptr, nullptr, (LPBYTE)&val, &sz) == ERROR_SUCCESS) return val;
             return defVal;
         };
+        auto queryDword = [&](const wchar_t* name, DWORD defVal, bool& present) -> DWORD {
+            DWORD val = defVal, sz = sizeof(val);
+            if (RegQueryValueExW(hKey, name, nullptr, nullptr, (LPBYTE)&val, &sz) == ERROR_SUCCESS) {
+                present = true;
+                return val;
+            }
+            present = false;
+            return defVal;
+        };
         gamepad.mode = std::clamp(static_cast<int>(readDword(L"GamepadMode",0)),0,4);
         gamepad.fallback = std::clamp(static_cast<int>(readDword(L"GamepadDefault",0)),0,3);
         DWORD layoutBytes = 0;
@@ -130,10 +137,20 @@ struct CatSettings {
         footEasterEgg    = readDword(L"FootEasterEgg", 1) != 0;
         tailEasterEgg    = readDword(L"TailEasterEgg", 1) != 0;
         keyboardMarquee  = readDword(L"KeyboardMarquee", 1) != 0;
+        marqueeMode      = std::clamp(static_cast<int>(readDword(L"MarqueeMode", 3)), 0, 3);
         keySoundProfile  = std::clamp(static_cast<int>(readDword(L"KeySoundProfile", 0)), 0, 4);
-        keySoundVolume   = std::clamp(static_cast<int>(readDword(L"KeySoundVolume", 60)), 0, 100);
         purrMode         = std::clamp(static_cast<int>(readDword(L"PurrMode", 0)), 0, 2);
-        purrVolume       = std::clamp(static_cast<int>(readDword(L"PurrVolume", 55)), 0, 100);
+        {
+            bool hasKeySoundVol = false, hasPurrVol = false;
+            int rawKeyVol = std::clamp(static_cast<int>(queryDword(L"KeySoundVolume", 60, hasKeySoundVol)), 0, 100);
+            int rawPurrVol = std::clamp(static_cast<int>(queryDword(L"PurrVolume", 55, hasPurrVol)), 0, 100);
+            int unifiedVol = rawKeyVol;
+            if (keySoundProfile == 0 && purrMode != 0 && hasPurrVol && (!hasKeySoundVol || rawKeyVol == 60)) {
+                unifiedVol = rawPurrVol;
+            }
+            keySoundVolume = unifiedVol;
+            purrVolume     = unifiedVol;
+        }
         skinSwapAnimation = readDword(L"SkinSwapAnimation", 1) != 0;
         levelKeyboard    = readDword(L"LevelKeyboard", 1) != 0;
         KeyboardLayout::levelKeyboard() = levelKeyboard;
@@ -182,10 +199,24 @@ struct CatSettings {
         alwaysOnTop      = readDword(L"AlwaysOnTop", 1) != 0;
         runAsAdmin       = readDword(L"RunAsAdmin", 0) != 0;
         scale            = std::clamp((float)readDword(L"ScalePct", 100) / 100.0f, 0.45f, 2.50f);
-        coatTheme        = (CatCoatTheme)std::clamp((int)readDword(L"CoatTheme", 0), 0, static_cast<int>(CatCoatTheme::Tabby));
-        keyboardTheme    = (KeyboardTheme)std::clamp((int)readDword(L"KeyboardTheme", 0), 0, 2);
-        eyeTheme         = (EyeColorTheme)std::clamp((int)readDword(L"EyeTheme", 0), 0, (int)EyeColorTheme::OliveGold);
         overrideSkinIris = readDword(L"OverrideSkinIris", 0) != 0;
+        {
+            const int rawCoat = static_cast<int>(readDword(L"CoatTheme", 0));
+            bool fellBackCoat = false;
+            if (rawCoat < 0 || rawCoat > 3) {
+                coatTheme = CatCoatTheme::ClassicBlack;
+                fellBackCoat = true;
+            } else {
+                coatTheme = static_cast<CatCoatTheme>(rawCoat);
+            }
+            keyboardTheme = (KeyboardTheme)std::clamp((int)readDword(L"KeyboardTheme", 0), 0, 2);
+            const int rawEye = static_cast<int>(readDword(L"EyeTheme", 0));
+            if (rawEye < 0 || rawEye > 5 || (fellBackCoat && !overrideSkinIris)) {
+                eyeTheme = EyeColorTheme::NeonChartreuse;
+            } else {
+                eyeTheme = static_cast<EyeColorTheme>(rawEye);
+            }
+        }
         {
             wchar_t buf[32] = {0};
             DWORD type = 0, sz = sizeof(buf) - sizeof(wchar_t);
@@ -249,6 +280,7 @@ struct CatSettings {
         writeDword(L"FootEasterEgg", footEasterEgg ? 1 : 0);
         writeDword(L"TailEasterEgg", tailEasterEgg ? 1 : 0);
         writeDword(L"KeyboardMarquee", keyboardMarquee ? 1 : 0);
+        writeDword(L"MarqueeMode", static_cast<DWORD>(std::clamp(marqueeMode, 0, 3)));
         writeDword(L"KeySoundProfile", static_cast<DWORD>(keySoundProfile));
         writeDword(L"KeySoundVolume", static_cast<DWORD>(keySoundVolume));
         writeDword(L"PurrMode", static_cast<DWORD>(purrMode));
@@ -428,6 +460,9 @@ public:
     float tailFlickCooldown = 0.0f;
     // Keyboard marquee: normalized position (0..1) of the light head, plus its speed boost.
     float marqueePhase = 0.0f;
+    float marqueeRotationElapsed = 0.0f;
+    int marqueeRotationIndex = 0;
+    int effectiveMarqueeMode = 0;
     // Skin-swap transition: new cat slides in, bumps heads, old cat slides out (shared/SkinSwap.hpp).
     skinswap::Tracker skinSwap;
     bool isSkinSwapping() const { return skinSwap.active(); }
@@ -1316,6 +1351,16 @@ public:
             marqueeBoost.target = std::clamp(((float)activeKeys.size() - 2.0f) / 5.0f, 0.0f, 1.0f);
             marqueeBoost.step(dt, 90.0f, 20.0f);
             marqueePhase = std::fmod(marqueePhase + dt * (0.42f + 0.40f * marqueeBoost.value), 1.0f);
+            if (settings.marqueeMode == 3) {
+                marqueeRotationElapsed += dt;
+                if (marqueeRotationElapsed >= 10.0f) {
+                    marqueeRotationElapsed -= 10.0f;
+                    marqueeRotationIndex = (marqueeRotationIndex + 1) % 3;
+                }
+                effectiveMarqueeMode = marqueeRotationIndex;
+            } else {
+                effectiveMarqueeMode = std::clamp(settings.marqueeMode, 0, 2);
+            }
         }
         PhysicalKey tailKey = PhysicalKey::None;
         if (tailTyping.target > 0.0f) {

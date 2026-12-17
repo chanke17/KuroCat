@@ -14,7 +14,6 @@
 #include <memory>
 #include <string>
 #include "CatPhysics.hpp"
-#include "TabbyCoat.hpp"
 #include "../../shared/CoatPatterns.hpp"
 #include "../../shared/SkinSpec.hpp"
 #include "../../shared/Rig.hpp"
@@ -30,7 +29,7 @@ enum class CatHitZone {
     Body
 };
 
-// The six built-in coats expressed as SkinSpecs, using the exact 8-bit colours the GDI+ renderer always
+// The four built-in coats expressed as SkinSpecs, using the exact 8-bit colours the GDI+ renderer always
 // used, so built-ins render exactly as before. (skins/*.kurocat are the portable templates of these coats.)
 inline const SkinSpec& builtInSkin(CatCoatTheme coat) {
     static const std::vector<SkinSpec> skins = [] {
@@ -47,7 +46,7 @@ inline const SkinSpec& builtInSkin(CatCoatTheme coat) {
             }
             return rings;
         };
-        std::vector<SkinSpec> v(6);
+        std::vector<SkinSpec> v(4);
         SkinSpec& k = v[0];
         k.id = "builtin:0"; k.name = "经典小黑猫"; k.builtIn = true;
         k.palette.body = k.palette.legs = k.palette.paws = k.palette.earOuter = k.palette.tail = black;
@@ -88,28 +87,11 @@ inline const SkinSpec& builtInSkin(CatCoatTheme coat) {
         o.marks = skinMarksFromCoat(orangeWhiteMarks());
         for (auto& m : tailRings(0xA5, 0x75, 0x43)) o.marks.push_back(m);
 
-        SkinSpec& d = v[4];
-        d.id = "builtin:4"; d.name = "呆猫"; d.builtIn = true;
-        d.palette.body = c8(0x4E, 0x57, 0x92);
-        d.palette.legs = c8(0xE3, 0xC9, 0x9F);
-        d.palette.paws = c8(0xFF, 0xF1, 0xCD);
-        d.palette.earOuter = c8(0x55, 0x5F, 0x9B);
-        d.palette.tail = c8(0x28, 0x31, 0x57);
-        d.palette.whiskers = c8(0x8D, 0x81, 0x70, 174); d.palette.crease = c8(0x7C, 0x86, 0xBC, 155);
-
-        SkinSpec& t = v[5];
-        t.id = "builtin:5"; t.name = "狸花猫"; t.builtIn = true;
-        t.palette.body = c8(202, 180, 149);
-        t.palette.legs = c8(174, 152, 123);
-        t.palette.paws = c8(239, 231, 213);
-        t.palette.earOuter = c8(103, 86, 66);
-        t.palette.tail = c8(163, 143, 117);
-        t.palette.whiskers = c8(104, 85, 65, 174); t.palette.crease = c8(104, 85, 65, 255);
-
         for (SkinSpec& b : v) b.idleLegsTinted = false;
         return v;
     }();
-    int i = std::clamp((int)coat, 0, static_cast<int>(CatCoatTheme::Tabby));
+    int i = (int)coat;
+    if (i < 0 || i > 3) i = 0;
     return skins[(size_t)i];
 }
 
@@ -915,9 +897,6 @@ public:
                 SolidBrush tip(col(skin.palette.tailTip));
                 ink.FillRectangle(&tip,78.0f,uv.y0,uv.x1-78.0f,rect.Height);
             }
-            if (isTabby(skin)) {
-                tabby::drawTailBands(ink,[](float t,float y) { return PointF(t*100,y); });
-            }
             for (const auto& mark : skin.marks) {
                 if (mark.space == SkinSpace::Tail) drawMark(ink,mark,map,false);
             }
@@ -947,7 +926,7 @@ public:
         const auto furColor = skin.palette.tail;
         const auto gradient = skin.partGradients.find("tail");
         const auto* fur = !outline && (gradient != skin.partGradients.end() ||
-            skin.palette.tailTip.set || skin.hasPartArt(SkinSpace::Tail) || isTabby(skin))
+            skin.palette.tailTip.set || skin.hasPartArt(SkinSpace::Tail))
             ? &gamepadTailFur(skin) : nullptr;
         double brightness = std::max(furColor.luminance(),skin.palette.tailTip.luminance());
         if (gradient != skin.partGradients.end()) {
@@ -1188,8 +1167,7 @@ private:
     static bool isSiamese(const SkinSpec& skin)      { return isBuiltInCoat(skin, "builtin:1"); }
     static bool isShorthair(const SkinSpec& skin)    { return isBuiltInCoat(skin, "builtin:2"); }
     static bool isOrangeWhite(const SkinSpec& skin)  { return isBuiltInCoat(skin, "builtin:3"); }
-    static bool isDazed(const SkinSpec& skin)        { return skin.renderStyle == SkinRenderStyle::Dazed || isBuiltInCoat(skin, "builtin:4"); }
-    static bool isTabby(const SkinSpec& skin)        { return isBuiltInCoat(skin, "builtin:5"); }
+    static bool isDazed(const SkinSpec& skin)        { return skin.renderStyle == SkinRenderStyle::Dazed; }
     static bool isPatternedBuiltIn(const SkinSpec& skin) { return isShorthair(skin) || isOrangeWhite(skin); }
     static bool isClassicBlackRim(const SkinSpec& skin) {
         return skin.id == "builtin:0" || (!skin.colorpoint() && !skin.palette.outline.set && !skin.idleLegsTinted && skin.marks.empty() && skin.regions.empty() && skin.palette.body.luminance() < 0.12);
@@ -1517,10 +1495,9 @@ private:
             case EyeColorTheme::WarmAmber:      return Gdiplus::Color(a, 250, 194, 56);
             case EyeColorTheme::IceCyan:        return Gdiplus::Color(a, 115, 235, 245);
             case EyeColorTheme::ReferenceHazel: return Gdiplus::Color(a, 218, 178, 87);
-            case EyeColorTheme::OliveGold:      return Gdiplus::Color(a, 191, 179, 102);
-            case EyeColorTheme::SoftAmber: return Gdiplus::Color(a, 217, 173, 85);
+            case EyeColorTheme::SoftAmber:      return Gdiplus::Color(a, 217, 173, 85);
+            default:                            return Gdiplus::Color(a, 201, 242, 64);
         }
-        return Gdiplus::Color(a, 201, 242, 64);
     }
 
     static Gdiplus::Color eyeGlow(EyeColorTheme t) {
@@ -1530,10 +1507,9 @@ private:
             case EyeColorTheme::WarmAmber:      return Gdiplus::Color(217, 250, 189, 51);
             case EyeColorTheme::IceCyan:        return Gdiplus::Color(217, 107, 230, 250);
             case EyeColorTheme::ReferenceHazel: return Gdiplus::Color(217, 218, 178, 87);
-            case EyeColorTheme::OliveGold:      return Gdiplus::Color(217, 191, 179, 102);
             case EyeColorTheme::SoftAmber:      return Gdiplus::Color(217, 217, 173, 85);
+            default:                            return Gdiplus::Color(217, 196, 242, 61);
         }
-        return Gdiplus::Color(217, 196, 242, 61);
     }
 
     static Gdiplus::Color blendColor(Gdiplus::Color a, Gdiplus::Color b, float t) {
@@ -1951,11 +1927,16 @@ private:
         // A comet of light sweeps diagonally under the keycaps: bright head, long fading tail.
         Color glowCol = eyePrimary(eyeTheme, 215);
         float mqHead = physics.marqueePhase - std::floor(physics.marqueePhase);
+        int mqMode = physics.effectiveMarqueeMode;
         // One full hue cycle per sweep, so the deck reads as RGB backlight rather than paint.
         Color mqCol = hsvColor(mqHead + 0.52f, 0.55f, 1.0f);
-        auto mqWave = [mqHead, marquee](float t) {
+        auto mqWave = [mqHead, marquee, mqMode](float t) {
             if (!marquee) return 0.0f;
-            float d = mqHead - t;
+            if (mqMode == 2) {
+                float fromCenter = std::fabs(t - 0.5f) * 2.0f;
+                return std::exp(-std::fabs(mqHead - fromCenter) / 0.10f);
+            }
+            float d = (mqMode == 1) ? std::fmod(mqHead - t, 1.0f) : (mqHead - t);
             if (d < 0.0f) d += 1.0f;
             return std::exp(-d / 0.125f);
         };
@@ -1977,18 +1958,31 @@ private:
             band.SetInterpolationColors(mqColors, mqPos, kN);
             g.FillPath(&band, &deckPath);
 
-            // White-hot lamp at the head of the comet, clipped to the deck.
-            Pt head = { tl.x + bandDx * mqHead, tl.y + bandDy * mqHead };
+            // White-hot lamp(s) at the head of the comet, clipped to the deck.
+            float headTs[2] = { mqHead, 0.0f };
+            int headCount = 1;
+            if (mqMode == 1 && mqHead > 0.85f) {
+                headTs[1] = mqHead - 1.0f;
+                headCount = 2;
+            } else if (mqMode == 2) {
+                float half = mqHead * 0.5f;
+                headTs[0] = 0.5f - half;
+                headTs[1] = 0.5f + half;
+                headCount = 2;
+            }
             float hr = 44.0f;
-            GraphicsPath hp;
-            hp.AddEllipse(head.x - hr, head.y - hr, hr * 2.0f, hr * 2.0f);
-            PathGradientBrush hb(&hp);
-            hb.SetCenterPoint(PointF(head.x, head.y));
-            hb.SetCenterColor(Color(150, 240, 252, 255));
-            Color hSurr[1] = { Color(0, mqCol.GetR(), mqCol.GetG(), mqCol.GetB()) };
-            INT hCnt = 1;
-            hb.SetSurroundColors(hSurr, &hCnt);
-            g.FillPath(&hb, &hp);
+            for (int hi = 0; hi < headCount; ++hi) {
+                Pt head = { tl.x + bandDx * headTs[hi], tl.y + bandDy * headTs[hi] };
+                GraphicsPath hp;
+                hp.AddEllipse(head.x - hr, head.y - hr, hr * 2.0f, hr * 2.0f);
+                PathGradientBrush hb(&hp);
+                hb.SetCenterPoint(PointF(head.x, head.y));
+                hb.SetCenterColor(Color(150, 240, 252, 255));
+                Color hSurr[1] = { Color(0, mqCol.GetR(), mqCol.GetG(), mqCol.GetB()) };
+                INT hCnt = 1;
+                hb.SetSurroundColors(hSurr, &hCnt);
+                g.FillPath(&hb, &hp);
+            }
             g.Restore(mqState);
         }
 
@@ -2245,10 +2239,6 @@ private:
         tailPen.SetStartCap(LineCapRound);
         tailPen.SetEndCap(LineCapRound);
         tailPen.SetLineJoin(LineJoinRound);
-        if (isTabby(skin)) {
-            tabby::drawTail(g, tailPen, sRoot, sC1, sC2, sTip);
-            return;
-        }
         if (auto tg = skin.partGradients.find("tail"); tg != skin.partGradients.end()) {
             GraphicsPath tailFill;
             tailFill.AddBezier(sRoot, sC1, sC2, sTip);
@@ -2355,24 +2345,6 @@ private:
         addQuadBezier(ear, tipR, { (outerBase.x + tipR.x) * 0.5f + sign * 2.5f, (outerBase.y + tipR.y) * 0.5f - 2.0f }, outerBase);
         ear.CloseFigure();
 
-        if (isTabby(skin)) {
-            if (outlineOnly) return;
-            LinearGradientBrush fur(PointF(tip3D.x, tip3D.y - 2), PointF(outerBase.x, outerBase.y + 2),
-                                    tabby::dark(), tabby::oat());
-            fur.SetWrapMode(WrapModeTileFlipXY);
-            g.FillPath(&fur, &ear);
-            auto earPoint = [&](float width, float height) {
-                float x = innerBase.x + (outerBase.x - innerBase.x) * width;
-                float y = innerBase.y + (outerBase.y - innerBase.y) * width;
-                return PointF(x + (tip3D.x - x) * height, y + (tip3D.y - y) * height);
-            };
-            SolidBrush lining(Color(185, 151, 128));
-            tabby::shape(g, earPoint, lining, {.29f, .1f},
-                         {{.2f, .37f, .38f, .67f, .48f, .75f},
-                          {.60f, .63f, .77f, .26f, .76f, .1f},
-                          {.68f, .16f, .44f, .18f, .29f, .1f}});
-            return;
-        }
         if (outlineOnly) {
             Pen outPen(blackOutline(), BlackOutlineW * 2.0f);
             outPen.SetLineJoin(LineJoinRound); outPen.SetStartCap(LineCapRound); outPen.SetEndCap(LineCapRound);
@@ -2562,16 +2534,7 @@ private:
             return;
         }
 
-        if (isTabby(skin)) {
-            auto face = [&](float x, float y) {
-                float depth = std::clamp(29.f - .012f * x * x - .22f * std::abs(y + 2.f), 3.f, 28.f);
-                Pt projected = projectHead3D(x, y, depth, yaw * .50f, pitch * .36f);
-                return H(projected.x, projected.y);
-            };
-            GraphicsPath tabbyJawBody;
-            jawSide(tabbyJawBody, false, skin, headCenter, physics);
-            tabby::drawBody(g, path, tabbyJawBody, face, B, physics);
-        } else if (isPatternedBuiltIn(skin)) {
+        if (isPatternedBuiltIn(skin)) {
             SolidBrush b(col(pal.body));
             g.FillPath(&b, &path);
             if (isOrangeWhite(skin)) {
@@ -3567,7 +3530,7 @@ private:
         float bodyLuma = colorLuma(skin.palette.headBody.set ? skin.palette.headBody : skin.palette.body);
         float pointsLuma = skin.palette.points.set ? colorLuma(skin.palette.points) : 1.0f;
         bool isDarkEyeArea = bodyLuma < 0.28f || (skin.colorpoint() && pointsLuma < 0.38f);
-        Color closedLidCol = isTabby(skin) ? tabby::dark() : eyeCol;
+        Color closedLidCol = eyeCol;
 
         // Mode 1: Happy closed curved line eyes (petting head!)
         if (physics.isHappyClosedEyes()) {
@@ -3610,9 +3573,9 @@ private:
             addQuadBezier(sp, {-11.5f, -0.5f}, {0.0f, 0.6f}, {11.5f, -0.5f});
             addQuadBezier(sp, {11.5f, -0.5f}, {0.0f, 4.8f}, {-11.5f, -0.5f});
             sp.CloseFigure();
-            SolidBrush sb(isTabby(skin) ? tabby::dark() : eyeCol);
+            SolidBrush sb(eyeCol);
             g.FillPath(&sb, &sp);
-            if (!isDarkEyeArea && !isTabby(skin)) {
+            if (!isDarkEyeArea) {
                 GraphicsPath rimP;
                 addQuadBezier(rimP, {-11.2f, -0.5f}, {0.0f, 0.6f}, {11.2f, -0.5f});
                 Pen rp(closedLidCol, 1.6f);
@@ -3687,15 +3650,6 @@ private:
                 REAL iPos[3] = { 0.0f, 0.55f, 1.0f };
                 irisGrad.SetInterpolationColors(iCols, iPos, 3);
                 eg.FillRectangle(&irisGrad, -rx - 1.0f, -ry - 1.0f, rx * 2.0f + 2.0f, ry * 2.0f + 2.0f);
-            }
-
-            if (!customIris && eyeTheme == EyeColorTheme::OliveGold) {
-                LinearGradientBrush iris(PointF(0, -ry - 1), PointF(0, ry + 1),
-                                         blendColor(eyeCol, tabby::brown(), .39f),
-                                         blendColor(eyeCol, Color(250, 237, 189), .31f));
-                eg.FillRectangle(&iris, -rx - 1.f, -ry - 1.f, 2 * rx + 2, 2 * ry + 2);
-                Pen eyeRim(tabby::dark(), 1.5f);
-                eg.DrawEllipse(&eyeRim, -rx + .4f, -ry + .4f, 2 * rx - .8f, 2 * ry - .8f);
             }
 
             Pt gaze = physics.eyeGaze.point();
@@ -4564,9 +4518,7 @@ private:
             g.Restore(pcs);
         };
 
-        if (isTabby(skin)) {
-            tabby::drawLimb(g, limbPath, pawRect, start, ctrl, end, startW, endW);
-        } else if (!skin.colorpoint()) {
+        if (!skin.colorpoint()) {
             bool isLeftArm = frontPaw && !outlineOnLeft;
             SkinSpace limbSpace = frontPaw ? (isLeftArm ? SkinSpace::LeftArm : SkinSpace::RightArm) : SkinSpace::HindLeg;
             const char* limbKey = frontPaw ? (isLeftArm ? "leftArm" : "rightArm") : "hindLeg";
@@ -7864,13 +7816,6 @@ private:
                     Color cols[2] = { Color(255, 227, 201, 159), Color(255, 200, 167, 122) };
                     REAL locs[2] = { 0.0f, 1.0f };
                     fillClampedLinearGradient(lg, &fillP, nullptr, PointF(limb.root.x, limb.root.y), PointF(limb.tip.x, limb.tip.y), cols, locs, 2);
-                } else if (isTabby(skin)) {
-                    Pt ctrl = { (limb.root.x + limb.tip.x) * 0.5f + limb.bendX * 0.5f, (limb.root.y + limb.tip.y) * 0.5f };
-                    RectF pawRect(limb.tip.x - geo.r1 * 0.9f, limb.tip.y - geo.r1 * 0.45f, geo.r1 * 1.8f, geo.r1 * 1.35f);
-                    GraphicsState ts = lg.Save();
-                    lg.SetClip(&fillP, CombineModeIntersect);
-                    tabby::drawLimb(lg, fillP, pawRect, limb.root, ctrl, limb.tip, limb.startW, limb.endW);
-                    lg.Restore(ts);
                 } else if (skin.colorpoint()) {
                     const SkinColor& midC = pal.pointsMid.set ? pal.pointsMid : pal.legs;
                     const SkinColor& pointC = pal.points.set ? pal.points : pal.paws;
@@ -7961,7 +7906,7 @@ private:
                 }
 
                 // Seated-consistent paw cuff overlay AFTER arm marks (matches drawIdleFrontLeg cuff order!)
-                if (!dragLimbTex && !isDazed && !isTabby(skin) && !skin.colorpoint() && !limb.isBehindBody &&
+                if (!dragLimbTex && !isDazed && !skin.colorpoint() && !limb.isBehindBody &&
                     skin.partGradients.find(limbKey) == skin.partGradients.end() &&
                     !pal.paws.sameAs(pal.legs)) {
                     Color cuffCols[3] = { withAlpha(pal.paws, 0), col(pal.paws), col(pal.paws) };
@@ -8023,63 +7968,59 @@ private:
             {
                 Pen tailPen(isDazed ? Color(255, 40, 49, 87) : col(pal.tail), tailW);
                 setRound(tailPen);
-                if (isTabby(skin) && !isDazed) {
-                    tabby::drawTail(lg, tailPen, PointF(tailRoot.x, tailRoot.y), PointF(tailC1.x, tailC1.y), PointF(tailC2.x, tailC2.y), PointF(tailTip.x, tailTip.y));
+                if (!isBlackRim && !pal.outline.set) {
+                    Pen subtlePen(Color(41, 0, 0, 0), tailW + 2.0f);
+                    setRound(subtlePen);
+                    lg.DrawPath(&subtlePen, &tailCurvePath);
+                }
+                if (!isDazed && skin.partGradients.count("tail")) {
+                    GraphicsPath tailFill;
+                    tailFill.AddBezier(PointF(tailRoot.x, tailRoot.y), PointF(tailC1.x, tailC1.y), PointF(tailC2.x, tailC2.y), PointF(tailTip.x, tailTip.y));
+                    tailFill.Widen(&tailPen);
+                    fillPartGradient(lg, &tailFill, PointF(tailRoot.x, tailRoot.y), PointF(tailTip.x, tailTip.y), skin.partGradients.at("tail"));
                 } else {
-                    if (!isBlackRim && !pal.outline.set) {
-                        Pen subtlePen(Color(41, 0, 0, 0), tailW + 2.0f);
-                        setRound(subtlePen);
-                        lg.DrawPath(&subtlePen, &tailCurvePath);
+                    lg.DrawPath(&tailPen, &tailCurvePath);
+                }
+                if (pal.stripes.set && !isBlackRim && !skin.colorpoint() && !isDazed) {
+                    auto evalTailPt = [&](float t) -> PointF {
+                        float u = 1.0f - t;
+                        return PointF(
+                            u*u*u*tailRoot.x + 3*u*u*t*tailC1.x + 3*u*t*t*tailC2.x + t*t*t*tailTip.x,
+                            u*u*u*tailRoot.y + 3*u*u*t*tailC1.y + 3*u*t*t*tailC2.y + t*t*t*tailTip.y
+                        );
+                    };
+                    Pen ringPen(colMul(pal.stripes, 0.42f), tailW * 0.88f);
+                    ringPen.SetStartCap(LineCapFlat); ringPen.SetEndCap(LineCapFlat);
+                    for (float t0 : { 0.24f, 0.50f, 0.74f }) {
+                        lg.DrawLine(&ringPen, evalTailPt(t0), evalTailPt(t0 + 0.09f));
                     }
-                    if (!isDazed && skin.partGradients.count("tail")) {
-                        GraphicsPath tailFill;
-                        tailFill.AddBezier(PointF(tailRoot.x, tailRoot.y), PointF(tailC1.x, tailC1.y), PointF(tailC2.x, tailC2.y), PointF(tailTip.x, tailTip.y));
-                        tailFill.Widen(&tailPen);
-                        fillPartGradient(lg, &tailFill, PointF(tailRoot.x, tailRoot.y), PointF(tailTip.x, tailTip.y), skin.partGradients.at("tail"));
-                    } else {
-                        lg.DrawPath(&tailPen, &tailCurvePath);
-                    }
-                    if (pal.stripes.set && !isBlackRim && !skin.colorpoint() && !isDazed) {
-                        auto evalTailPt = [&](float t) -> PointF {
-                            float u = 1.0f - t;
-                            return PointF(
-                                u*u*u*tailRoot.x + 3*u*u*t*tailC1.x + 3*u*t*t*tailC2.x + t*t*t*tailTip.x,
-                                u*u*u*tailRoot.y + 3*u*u*t*tailC1.y + 3*u*t*t*tailC2.y + t*t*t*tailTip.y
-                            );
-                        };
-                        Pen ringPen(colMul(pal.stripes, 0.42f), tailW * 0.88f);
-                        ringPen.SetStartCap(LineCapFlat); ringPen.SetEndCap(LineCapFlat);
-                        for (float t0 : { 0.24f, 0.50f, 0.74f }) {
-                            lg.DrawLine(&ringPen, evalTailPt(t0), evalTailPt(t0 + 0.09f));
-                        }
-                    }
-                    const SkinPartTexture* dragTailTex = !isDazed ? skin.partTexture("tail") : nullptr;
-                    if (!dragTailTex && !isDazed && pal.tailTip.set) {
-                        // Tail tip = last 22% of the tail curve (de Casteljau split at t = 0.78, same as drawTail's
-                        // idle tip). A straight chord only touches the curve at the tip and cuts across the bend, so the
-                        // colour ended up outside the silhouette on the convex side and left fur showing on the inside.
-                        const float tipT = 0.78f;
-                        Pt ta = lerpPt(tailRoot, tailC1, tipT), tb = lerpPt(tailC1, tailC2, tipT), tq = lerpPt(tailC2, tailTip, tipT);
-                        Pt td = lerpPt(ta, tb, tipT), te = lerpPt(tb, tq, tipT), ts = lerpPt(td, te, tipT);
-                        Pen tipPen(col(pal.tailTip), tailW);
-                        setRound(tipPen);
-                        lg.DrawBezier(&tipPen, PointF(ts.x, ts.y), PointF(te.x, te.y), PointF(tq.x, tq.y), PointF(tailTip.x, tailTip.y));
-                    }
-                    if (dragTailTex) {
-                        GraphicsPath tailOutline;
-                        tailOutline.AddBezier(PointF(tailRoot.x, tailRoot.y), PointF(tailC1.x, tailC1.y), PointF(tailC2.x, tailC2.y), PointF(tailTip.x, tailTip.y));
-                        tailOutline.Widen(&tailPen);
-                        GraphicsState tcs = lg.Save();
-                        lg.SetClip(&tailOutline, CombineModeIntersect);
-                        TailCurve tc{};
-                        tc.root = PointF(tailRoot.x, tailRoot.y);
-                        tc.c1 = PointF(tailC1.x, tailC1.y);
-                        tc.c2 = PointF(tailC2.x, tailC2.y);
-                        tc.tip = PointF(tailTip.x, tailTip.y);
-                        tc.thickness = skin.shape.tailThickness;
-                        drawTailPartTexture(lg, *dragTailTex, tc, 0.0f, 1.0f, skin.shape.tailThickness);
-                        lg.Restore(tcs);
-                    }
+                }
+                const SkinPartTexture* dragTailTex = !isDazed ? skin.partTexture("tail") : nullptr;
+                if (!dragTailTex && !isDazed && pal.tailTip.set) {
+                    // Tail tip = last 22% of the tail curve (de Casteljau split at t = 0.78, same as drawTail's
+                    // idle tip). A straight chord only touches the curve at the tip and cuts across the bend, so the
+                    // colour ended up outside the silhouette on the convex side and left fur showing on the inside.
+                    const float tipT = 0.78f;
+                    Pt ta = lerpPt(tailRoot, tailC1, tipT), tb = lerpPt(tailC1, tailC2, tipT), tq = lerpPt(tailC2, tailTip, tipT);
+                    Pt td = lerpPt(ta, tb, tipT), te = lerpPt(tb, tq, tipT), ts = lerpPt(td, te, tipT);
+                    Pen tipPen(col(pal.tailTip), tailW);
+                    setRound(tipPen);
+                    lg.DrawBezier(&tipPen, PointF(ts.x, ts.y), PointF(te.x, te.y), PointF(tq.x, tq.y), PointF(tailTip.x, tailTip.y));
+                }
+                if (dragTailTex) {
+                    GraphicsPath tailOutline;
+                    tailOutline.AddBezier(PointF(tailRoot.x, tailRoot.y), PointF(tailC1.x, tailC1.y), PointF(tailC2.x, tailC2.y), PointF(tailTip.x, tailTip.y));
+                    tailOutline.Widen(&tailPen);
+                    GraphicsState tcs = lg.Save();
+                    lg.SetClip(&tailOutline, CombineModeIntersect);
+                    TailCurve tc{};
+                    tc.root = PointF(tailRoot.x, tailRoot.y);
+                    tc.c1 = PointF(tailC1.x, tailC1.y);
+                    tc.c2 = PointF(tailC2.x, tailC2.y);
+                    tc.tip = PointF(tailTip.x, tailTip.y);
+                    tc.thickness = skin.shape.tailThickness;
+                    drawTailPartTexture(lg, *dragTailTex, tc, 0.0f, 1.0f, skin.shape.tailThickness);
+                    lg.Restore(tcs);
                 }
             }
 
@@ -8137,163 +8078,147 @@ private:
                 fillClampedLinearGradient(lg, &hood, nullptr, PointF(-16.0f, -38.0f), PointF(15.0f, 42.0f), hoodCols, hLocs, 2);
                 lg.Restore(hsSave);
             } else {
-                if (isTabby(skin)) {
-                    auto tabbyFace = [&](float x, float y) -> PointF {
-                        float depth = std::clamp(29.0f - 0.012f * x * x - 0.22f * std::fabs(y + 2.0f), 3.0f, 28.0f);
-                        Pt projected = projectHead3D(x, y, depth, physics.headYaw.value * 0.50f, physics.headPitch.value * 0.36f);
-                        float cH = std::cos(physics.headTilt.value), sH = std::sin(physics.headTilt.value);
-                        float px = projected.x * hs, py = projected.y * hs;
-                        return PointF(headCenter.x + px * cH - py * sH, headCenter.y + px * sH + py * cH);
-                    };
-                    auto tabbyBack = [&](float x, float y) -> PointF {
-                        return dragBodyMap(SkinPoint{ x, y - 44.0f });
-                    };
-                    GraphicsPath tabbyJawBody;
-                    jawSide(tabbyJawBody, false, skin, headCenter, physics);
-                    tabby::drawBody(lg, longCatPath, tabbyJawBody, tabbyFace, tabbyBack, physics);
-                } else {
-                    SolidBrush hb(col(pal.body));
-                    lg.FillPath(&hb, &longCatPath);
-                    GraphicsState bcs = lg.Save();
-                    lg.SetClip(&longCatPath, CombineModeIntersect);
+                SolidBrush hb(col(pal.body));
+                lg.FillPath(&hb, &longCatPath);
+                GraphicsState bcs = lg.Save();
+                lg.SetClip(&longCatPath, CombineModeIntersect);
 
-                    if (pal.bodyShade.set) {
-                        Color cols[2] = { col(pal.body), col(pal.bodyShade) };
-                        REAL locs[2] = { 0.15f, 1.0f };
-                        fillClampedLinearGradient(lg, &longCatPath, nullptr, PointF(headCenter.x, headCenter.y - 36.0f), PointF(rumpCenterX, torsoBottomY + bottomDip), cols, locs, 2);
-                    }
+                if (pal.bodyShade.set) {
+                    Color cols[2] = { col(pal.body), col(pal.bodyShade) };
+                    REAL locs[2] = { 0.15f, 1.0f };
+                    fillClampedLinearGradient(lg, &longCatPath, nullptr, PointF(headCenter.x, headCenter.y - 36.0f), PointF(rumpCenterX, torsoBottomY + bottomDip), cols, locs, 2);
+                }
 
-                    if (auto bg = skin.partGradients.find("body"); bg != skin.partGradients.end()) {
-                        GraphicsState bsState = lg.Save();
+                if (auto bg = skin.partGradients.find("body"); bg != skin.partGradients.end()) {
+                    GraphicsState bsState = lg.Save();
+                    GraphicsPath bodySide;
+                    jawSide(bodySide, false, skin, headCenter, physics);
+                    lg.SetClip(&bodySide, CombineModeIntersect);
+                    fillPartGradient(lg, &longCatPath, PointF(headCenter.x, headCenter.y + 20.0f), PointF(rumpCenterX, torsoBottomY + bottomDip), bg->second);
+                    lg.Restore(bsState);
+                }
+
+                if (pal.headBody.set && !pal.headBody.sameAs(pal.body)) {
+                    GraphicsState hsState = lg.Save();
+                    GraphicsPath headSide;
+                    jawSide(headSide, true, skin, headCenter, physics);
+                    lg.SetClip(&headSide, CombineModeIntersect);
+                    SolidBrush hbb(col(pal.headBody));
+                    lg.FillPath(&hbb, &longCatPath);
+                    lg.Restore(hsState);
+                }
+
+                if (auto hg = skin.partGradients.find("head"); hg != skin.partGradients.end()) {
+                    GraphicsState hgState = lg.Save();
+                    GraphicsPath headSide;
+                    jawSide(headSide, true, skin, headCenter, physics);
+                    lg.SetClip(&headSide, CombineModeIntersect);
+                    fillPartGradient(lg, &longCatPath, PointF(headCenter.x, headCenter.y - 48.0f), PointF(headCenter.x, headCenter.y + 40.0f), hg->second);
+                    lg.Restore(hgState);
+                }
+
+                if (pal.points.set) {
+                    const SkinColor& point = pal.points;
+                    const SkinColor& mid = pal.pointsMid.set ? pal.pointsMid : pal.points;
+                    GraphicsState ms = lg.Save();
+                    lg.TranslateTransform(headCenter.x, headCenter.y + 3.0f);
+                    lg.ScaleTransform(1.22f * hs, 0.88f * hs);
+                    GraphicsPath maskEllipse;
+                    maskEllipse.AddEllipse(-31.0f, -31.0f, 62.0f, 62.0f);
+                    PathGradientBrush maskBrush(&maskEllipse);
+                    Color mCols[4] = { withAlpha(mid, 0), withAlpha(mid, 158), withAlpha(point, 235), withAlpha(point, 255) };
+                    REAL mPos[4] = { 0.0f, 0.26f, 0.58f, 1.0f };
+                    maskBrush.SetInterpolationColors(mCols, mPos, 4);
+                    lg.FillPath(&maskBrush, &maskEllipse);
+                    lg.Restore(ms);
+                }
+
+                for (const SkinRegion& region : skin.regions) {
+                    if (region.space != SkinSpace::Body) continue;
+                    GraphicsState rs = lg.Save();
+                    GraphicsPath side;
+                    jawSide(side, false, skin, headCenter, physics);
+                    lg.SetClip(&side, CombineModeIntersect);
+                    drawRegion(lg, region, dragBodyMap);
+                    lg.Restore(rs);
+                }
+                for (const SkinRegion& region : skin.regions) {
+                    if (region.space != SkinSpace::Head && region.space != SkinSpace::Skull) continue;
+                    GraphicsState rs = lg.Save();
+                    GraphicsPath side;
+                    jawSide(side, true, skin, headCenter, physics);
+                    lg.SetClip(&side, CombineModeIntersect);
+                    if (region.space == SkinSpace::Skull) drawRegion(lg, region, skullMap);
+                    else drawRegion(lg, region, headMap);
+                    lg.Restore(rs);
+                }
+
+                for (const SkinMark& mark : skin.marks) {
+                    if (mark.space == SkinSpace::Body) {
+                        GraphicsState msState = lg.Save();
                         GraphicsPath bodySide;
                         jawSide(bodySide, false, skin, headCenter, physics);
                         lg.SetClip(&bodySide, CombineModeIntersect);
-                        fillPartGradient(lg, &longCatPath, PointF(headCenter.x, headCenter.y + 20.0f), PointF(rumpCenterX, torsoBottomY + bottomDip), bg->second);
-                        lg.Restore(bsState);
-                    }
-
-                    if (pal.headBody.set && !pal.headBody.sameAs(pal.body)) {
-                        GraphicsState hsState = lg.Save();
-                        GraphicsPath headSide;
-                        jawSide(headSide, true, skin, headCenter, physics);
-                        lg.SetClip(&headSide, CombineModeIntersect);
-                        SolidBrush hbb(col(pal.headBody));
-                        lg.FillPath(&hbb, &longCatPath);
-                        lg.Restore(hsState);
-                    }
-
-                    if (auto hg = skin.partGradients.find("head"); hg != skin.partGradients.end()) {
-                        GraphicsState hgState = lg.Save();
-                        GraphicsPath headSide;
-                        jawSide(headSide, true, skin, headCenter, physics);
-                        lg.SetClip(&headSide, CombineModeIntersect);
-                        fillPartGradient(lg, &longCatPath, PointF(headCenter.x, headCenter.y - 48.0f), PointF(headCenter.x, headCenter.y + 40.0f), hg->second);
-                        lg.Restore(hgState);
-                    }
-
-                    if (pal.points.set) {
-                        const SkinColor& point = pal.points;
-                        const SkinColor& mid = pal.pointsMid.set ? pal.pointsMid : pal.points;
-                        GraphicsState ms = lg.Save();
-                        lg.TranslateTransform(headCenter.x, headCenter.y + 3.0f);
-                        lg.ScaleTransform(1.22f * hs, 0.88f * hs);
-                        GraphicsPath maskEllipse;
-                        maskEllipse.AddEllipse(-31.0f, -31.0f, 62.0f, 62.0f);
-                        PathGradientBrush maskBrush(&maskEllipse);
-                        Color mCols[4] = { withAlpha(mid, 0), withAlpha(mid, 158), withAlpha(point, 235), withAlpha(point, 255) };
-                        REAL mPos[4] = { 0.0f, 0.26f, 0.58f, 1.0f };
-                        maskBrush.SetInterpolationColors(mCols, mPos, 4);
-                        lg.FillPath(&maskBrush, &maskEllipse);
-                        lg.Restore(ms);
-                    }
-
-                    for (const SkinRegion& region : skin.regions) {
-                        if (region.space != SkinSpace::Body) continue;
-                        GraphicsState rs = lg.Save();
-                        GraphicsPath side;
-                        jawSide(side, false, skin, headCenter, physics);
-                        lg.SetClip(&side, CombineModeIntersect);
-                        drawRegion(lg, region, dragBodyMap);
-                        lg.Restore(rs);
-                    }
-                    for (const SkinRegion& region : skin.regions) {
-                        if (region.space != SkinSpace::Head && region.space != SkinSpace::Skull) continue;
-                        GraphicsState rs = lg.Save();
-                        GraphicsPath side;
-                        jawSide(side, true, skin, headCenter, physics);
-                        lg.SetClip(&side, CombineModeIntersect);
-                        if (region.space == SkinSpace::Skull) drawRegion(lg, region, skullMap);
-                        else drawRegion(lg, region, headMap);
-                        lg.Restore(rs);
-                    }
-
-                    for (const SkinMark& mark : skin.marks) {
-                        if (mark.space == SkinSpace::Body) {
-                            GraphicsState msState = lg.Save();
-                            GraphicsPath bodySide;
-                            jawSide(bodySide, false, skin, headCenter, physics);
-                            lg.SetClip(&bodySide, CombineModeIntersect);
-                            drawMark(lg, mark, dragBodyMap);
-                            lg.Restore(msState);
-                        } else if (mark.space == SkinSpace::Skull || mark.space == SkinSpace::Head) {
-                            auto mapFn = [&](SkinPoint p) -> PointF {
-                                if (mark.space == SkinSpace::Skull) return skullMap(p);
-                                return (skin.builtIn && isMilkMark(mark)) ? headWhiteMap(p) : headMap(p);
-                            };
-                            if (shouldSkipJawHeadClip(mark)) {
-                                drawMark(lg, mark, mapFn);
-                            } else {
-                                GraphicsState hsState = lg.Save();
-                                GraphicsPath headSide;
-                                jawSide(headSide, true, skin, headCenter, physics);
-                                lg.SetClip(&headSide, CombineModeIntersect);
-                                drawMark(lg, mark, mapFn);
-                                lg.Restore(hsState);
-                            }
-                        }
-                    }
-                    const SkinPartTexture* dragHeadTex = skin.partTexture("head");
-                    if (const SkinPartTexture* bodyTex = skin.partTexture("body")) {
-                        GraphicsState bsState = lg.Save();
-                        GraphicsPath bodySide;
-                        jawSide(bodySide, false, skin, headCenter, physics);
-                        if (dragHeadTex) {
-                            Matrix shiftUp(1.0f, 0.0f, 0.0f, 1.0f, 0.0f, -1.5f);
-                            bodySide.Transform(&shiftUp);
-                        }
-                        lg.SetClip(&bodySide, CombineModeIntersect);
-                        std::vector<partwarp::StripSample> samples;
-                        constexpr int kSteps = 12;
-                        samples.reserve(kSteps + 1);
-                        for (int i = 0; i <= kSteps; ++i) {
-                            float y = partwarp::BODY_UV.y0 + ((float)i / (float)kSteps) * (partwarp::BODY_UV.y1 - partwarp::BODY_UV.y0);
-                            PointF lp = dragBodyMap(SkinPoint{ partwarp::BODY_UV.x0, y });
-                            PointF rp = dragBodyMap(SkinPoint{ partwarp::BODY_UV.x1, y });
-                            samples.push_back({ { lp.X, lp.Y }, { rp.X, rp.Y }, y });
-                        }
-                        drawStripMeshPartTexture(lg, *bodyTex, samples, partwarp::BODY_UV, true);
-                        lg.Restore(bsState);
-                    }
-                    if (dragHeadTex) {
-                        bool isDome = skin.headSurface == SkinHeadSurface::Dome;
-                        if (Bitmap* headBmp = warpedHeadDomeBitmap(*dragHeadTex, isDome,
-                                                                   physics.headYaw.value * kurorig::YawPerUnit,
-                                                                   physics.headPitch.value * kurorig::PitchPerUnit)) {
+                        drawMark(lg, mark, dragBodyMap);
+                        lg.Restore(msState);
+                    } else if (mark.space == SkinSpace::Skull || mark.space == SkinSpace::Head) {
+                        auto mapFn = [&](SkinPoint p) -> PointF {
+                            if (mark.space == SkinSpace::Skull) return skullMap(p);
+                            return (skin.builtIn && isMilkMark(mark)) ? headWhiteMap(p) : headMap(p);
+                        };
+                        if (shouldSkipJawHeadClip(mark)) {
+                            drawMark(lg, mark, mapFn);
+                        } else {
                             GraphicsState hsState = lg.Save();
                             GraphicsPath headSide;
                             jawSide(headSide, true, skin, headCenter, physics);
                             lg.SetClip(&headSide, CombineModeIntersect);
-                            lg.TranslateTransform(headCenter.x, headCenter.y);
-                            lg.RotateTransform(physics.headTilt.value * RadToDeg);
-                            if (hs != 1.0f) lg.ScaleTransform(hs, hs);
-                            lg.DrawImage(headBmp, RectF(partwarp::HEAD_WARP_X0, partwarp::HEAD_WARP_Y0,
-                                                        partwarp::HEAD_WARP_X1 - partwarp::HEAD_WARP_X0,
-                                                        partwarp::HEAD_WARP_Y1 - partwarp::HEAD_WARP_Y0));
+                            drawMark(lg, mark, mapFn);
                             lg.Restore(hsState);
                         }
                     }
-                    lg.Restore(bcs);
                 }
+                const SkinPartTexture* dragHeadTex = skin.partTexture("head");
+                if (const SkinPartTexture* bodyTex = skin.partTexture("body")) {
+                    GraphicsState bsState = lg.Save();
+                    GraphicsPath bodySide;
+                    jawSide(bodySide, false, skin, headCenter, physics);
+                    if (dragHeadTex) {
+                        Matrix shiftUp(1.0f, 0.0f, 0.0f, 1.0f, 0.0f, -1.5f);
+                        bodySide.Transform(&shiftUp);
+                    }
+                    lg.SetClip(&bodySide, CombineModeIntersect);
+                    std::vector<partwarp::StripSample> samples;
+                    constexpr int kSteps = 12;
+                    samples.reserve(kSteps + 1);
+                    for (int i = 0; i <= kSteps; ++i) {
+                        float y = partwarp::BODY_UV.y0 + ((float)i / (float)kSteps) * (partwarp::BODY_UV.y1 - partwarp::BODY_UV.y0);
+                        PointF lp = dragBodyMap(SkinPoint{ partwarp::BODY_UV.x0, y });
+                        PointF rp = dragBodyMap(SkinPoint{ partwarp::BODY_UV.x1, y });
+                        samples.push_back({ { lp.X, lp.Y }, { rp.X, rp.Y }, y });
+                    }
+                    drawStripMeshPartTexture(lg, *bodyTex, samples, partwarp::BODY_UV, true);
+                    lg.Restore(bsState);
+                }
+                if (dragHeadTex) {
+                    bool isDome = skin.headSurface == SkinHeadSurface::Dome;
+                    if (Bitmap* headBmp = warpedHeadDomeBitmap(*dragHeadTex, isDome,
+                                                               physics.headYaw.value * kurorig::YawPerUnit,
+                                                               physics.headPitch.value * kurorig::PitchPerUnit)) {
+                        GraphicsState hsState = lg.Save();
+                        GraphicsPath headSide;
+                        jawSide(headSide, true, skin, headCenter, physics);
+                        lg.SetClip(&headSide, CombineModeIntersect);
+                        lg.TranslateTransform(headCenter.x, headCenter.y);
+                        lg.RotateTransform(physics.headTilt.value * RadToDeg);
+                        if (hs != 1.0f) lg.ScaleTransform(hs, hs);
+                        lg.DrawImage(headBmp, RectF(partwarp::HEAD_WARP_X0, partwarp::HEAD_WARP_Y0,
+                                                    partwarp::HEAD_WARP_X1 - partwarp::HEAD_WARP_X0,
+                                                    partwarp::HEAD_WARP_Y1 - partwarp::HEAD_WARP_Y0));
+                        lg.Restore(hsState);
+                    }
+                }
+                lg.Restore(bcs);
 
                 if (!isBlackRim) {
                     Pen bp(pal.outline.set ? col(pal.outline) : Color(56, 46, 38, 31), pal.outline.set ? 1.5f : 1.05f);

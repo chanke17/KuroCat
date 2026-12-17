@@ -47,7 +47,7 @@ KuroCat is a black cat that sits on your desktop in front of a tiny keyboard and
 | **Resources** | Native Swift / C++17, adaptive 30/20/10 fps idle throttling | Heavy background renderer process |
 | **In-game input** | **True NKRO hardware capture**, works in DirectX / Vulkan games | Often blocked by IME, game focus, or UAC |
 | **Animation** | Live2D-style spherical head tracking, hunting boba eyes, long-cat drag | Static sprite swaps |
-| **Skins & AI** | Online [2.5D Skin Workshop](https://workshop.kurocat.cc/) + [AI MCP Server](mcp/README.md) | Manual image / asset editing |
+| **Skins & AI** | Online [2.5D Skin Workshop](https://workshop.kurocat.cc/) + [AI MCP Server](https://github.com/chanke17/KuroCat-Workshop/tree/main/mcp) | Manual image / asset editing |
 | **Privacy** | **100% local in-memory processing**, zero keystroke logging | Closed-source or telemetry-heavy |
 
 ## How it works
@@ -86,10 +86,6 @@ KuroCat is a black cat that sits on your desktop in front of a tiny keyboard and
 | American Shorthair | Orange & White Cat |
 | :---: | :---: |
 | <img src="assets/preview_shorthair.jpg" width="420" alt="American Shorthair preview"/> | <img src="assets/preview_orangeWhite.jpg" width="420" alt="Orange & White Cat preview"/> |
-
-<p align="center">
-  <img src="assets/preview_tabby_windows.png" width="520" alt="Classic Black and Brown Mackerel Tabby sitting and typing"/>
-</p>
 
 </details>
 
@@ -177,7 +173,7 @@ Supports **Ubuntu 20.04+ / Debian 11+ / Deepin / UOS / Kylin / Arch / Fedora**:
 | **Plugin Market** | [workshop.kurocat.cc/#plugins](https://workshop.kurocat.cc/#plugins) | Keep the desktop core light; add Pomodoro timer, password eye-cover, hover fade, combo effects, Caps Lock indicator & more on demand (with live drag-and-try in the browser) |
 | **Skin Workshop & Plaza** | [workshop.kurocat.cc](https://workshop.kurocat.cc/) | Browser-based 2.5D skin editor + free `.kurocat` skins & `.kurokb` keyboards |
 | **OBS Streaming Guide** | [kurocat.cc/obs-guide](https://kurocat.cc/obs-guide/) | Transparent window capture, `#00FF00` green screen & gaming click-through setup |
-| **KuroCat MCP Server** | [mcp/README.md](mcp/README.md) | Zero-dependency Node.js MCP server for Claude, Cursor & Antigravity to generate and install skins |
+| **KuroCat MCP Server** | [KuroCat-Workshop/mcp](https://github.com/chanke17/KuroCat-Workshop/tree/main/mcp) | Zero-dependency Node.js MCP server for Claude, Cursor & Antigravity to generate and install skins |
 | **Skin Format Spec** | [English](docs/skin-format.en.md) · [中文](docs/skin-format.md) · [Русский](docs/skin-format.ru.md) | `.kurocat` v1 schema reference & coordinate diagram |
 | **HarmonyOS PC Port** (community) | [544138272/kurocatforharmonyos](https://github.com/544138272/kurocatforharmonyos) | Community-maintained port by @544138272 with Skin Plaza drag-and-drop import. Not on the official store due to required permissions; install via DevEco Studio. The Dock icon cannot be hidden due to system limits |
 
@@ -205,7 +201,6 @@ KuroCat/
 ├── windows/                    # Windows native C++17 (Win32 + GDI+ + Raw Input)
 ├── linux/                      # Linux & UOS native C++17 (GTK3 + Cairo + XInput2 + evdev)
 ├── shared/                     # Shared code: skin format, update verification, UI language
-├── mcp/                        # Zero-dependency Node.js MCP Server
 ├── docs/                       # Skin format specification & screenshots
 └── .github/workflows/build.yml # Multi-platform automated release workflow
 ```

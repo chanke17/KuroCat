@@ -413,7 +413,7 @@ final class KeySoundEngine {
 
     /// Purring mode (PurrMode raw value) and volume (0...100) from settings.
     func configurePurr(mode rawMode: Int, volume: Int) {
-        purrMode = PurrMode(rawValue: rawMode) ?? .petOrSleep
+        purrMode = PurrMode(rawValue: rawMode) ?? .off
         purrGain = KeySoundSynth.volumeGain(volume)
         if purrMode == .off { lastPurrTarget = 0 }
         let target = (purrMode == .off) ? Float(0) : lastPurrTarget
