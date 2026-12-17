@@ -84,14 +84,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var isHandingOverToNewerCopy = false
     private var modalAlertDepth = 0
     private var isPresentingModalAlert: Bool { modalAlertDepth > 0 }
-    private var dressingRoom: DressingRoomWindowController?
     private var settingsWindow: SettingsWindowController?
-    private var skinManagerWindow: SkinBatchDeleteWindowController?
     private var updatePromptController: UpdatePromptWindowController?
-
-    // MARK: - Hourly Announcement
-    private var minuteTimer: Timer?
-    private var lastAnnouncedHour: Int = -1
 
     static var currentVersion: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.8.4"
@@ -134,7 +128,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self?.wakeToActive()
         }
         catView.onDropSkinFiles = { [weak self] urls in
-            self?.importDroppedURLs(urls, fromDressingRoom: false)
+            self?.importDroppedURLs(urls)
         }
         let host = PluginHost(containerView: catView, physics: catView.physics)
         self.pluginHost = host
@@ -200,10 +194,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 KeySoundEngine.shared.keyUp(wide: KeySoundEngine.isWide(key))
             }
         }
+        let unifiedVol = CatSettings.shared.keySoundVolume
         KeySoundEngine.shared.configure(profile: CatSettings.shared.keySoundProfile,
-                                        volume: CatSettings.shared.keySoundVolume)
+                                        volume: unifiedVol)
         KeySoundEngine.shared.configurePurr(mode: CatSettings.shared.purrMode,
-                                            volume: CatSettings.shared.purrVolume)
+                                            volume: unifiedVol)
         engine.onMouseClick = { [weak self] button, isDown in
             DispatchQueue.main.async {
                 guard let self else { return }
@@ -228,7 +223,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         observeMusicPlayerNotifications()
         startRenderLoop()
         startWindowWatchdog()
-        startHourlyAnnouncement()
 
         // Show one-time What's New changelog after an update to a new version
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in
@@ -247,7 +241,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let queued = pendingOpenURLs
             pendingOpenURLs.removeAll()
             DispatchQueue.main.async { [weak self] in
-                self?.importDroppedURLs(queued, fromDressingRoom: false)
+                self?.importDroppedURLs(queued)
             }
         }
     }
@@ -269,7 +263,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         renderTimer = nil
         renderCadence = .paused
         windowWatchdogTimer?.invalidate()
-        minuteTimer?.invalidate()
         NSWorkspace.shared.notificationCenter.removeObserver(self)
         InputEngine.shared.flushStats()
         InputEngine.shared.stop()
@@ -822,7 +815,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             || mouseStartedMoving || mouseNearPet
             || input.leftMouseDown || input.rightMouseDown || input.otherMouseDown
             || view.isDraggingOrResizing || hasMotion
-            || wasToastActive || view.toastActive  // hourly toast animates at full rate
+            || wasToastActive || view.toastActive  // toast animates at full rate
 
         let desiredCadence: RenderCadence = isActive ? .active : (isAsleep ? .asleep : .idle)
         if desiredCadence != renderCadence {
@@ -865,36 +858,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         func tr(_ zh: String, _ eng: String, _ ru: String) -> String { L(zh, eng, ru) }
 
-        // Status header
-        let statusPrefix = engine.status.needsAttention ? "⚠️" : "🟢"
-        let statusText = engine.status.localizedDescription
-        let statusItem = NSMenuItem(title: "\(statusPrefix) \(statusText)", action: engine.status.needsAttention ? #selector(openInputMonitoringSettings) : nil, keyEquivalent: "")
-        statusItem.target = self
-        menu.addItem(statusItem)
-
-        if engine.status == .needsPermission {
-            let grantItem = NSMenuItem(title: tr("🔑 前往系统设置开启「输入监控」...", "🔑 Open Input Monitoring Settings...", "🔑 Открыть настройки «Мониторинга ввода»..."), action: #selector(openInputMonitoringSettings), keyEquivalent: "")
-            grantItem.target = self
-            menu.addItem(grantItem)
+        // 1. Merged 1-line Status + Today Stats (or clickable permission-fix item when needed)
+        if engine.status.needsAttention {
+            let statusItem = NSMenuItem(
+                title: "⚠️ \(engine.status.localizedDescription)",
+                action: #selector(openInputMonitoringSettings),
+                keyEquivalent: ""
+            )
+            statusItem.target = self
+            menu.addItem(statusItem)
+        } else {
+            let summaryTitle = L(
+                "🟢 监听中 · 今日 \(engine.totalKeystrokesToday) 键 · KPM \(engine.currentKPM) · 摸猫 \(physics.totalPetSessions)",
+                "🟢 Active · Today \(engine.totalKeystrokesToday) · KPM \(engine.currentKPM) · Pets \(physics.totalPetSessions)",
+                "🟢 Активно · Сегодня \(engine.totalKeystrokesToday) · KPM \(engine.currentKPM) · Погладили \(physics.totalPetSessions)"
+            )
+            let summaryItem = NSMenuItem(title: summaryTitle, action: nil, keyEquivalent: "")
+            summaryItem.isEnabled = false
+            menu.addItem(summaryItem)
         }
-
-        // Live stats
-        let statsTitle = L(
-            "⌨️ 今日击键 \(engine.totalKeystrokesToday)  ·  KPM \(engine.currentKPM)  ·  摸猫 \(physics.totalPetSessions) 次",
-            "⌨️ Today \(engine.totalKeystrokesToday)  ·  KPM \(engine.currentKPM)  ·  Pets \(physics.totalPetSessions)",
-            "⌨️ Сегодня \(engine.totalKeystrokesToday)  ·  KPM \(engine.currentKPM)  ·  Погладили \(physics.totalPetSessions)")
-        let statsItem = NSMenuItem(title: statsTitle, action: nil, keyEquivalent: "")
-        statsItem.isEnabled = false
-        menu.addItem(statsItem)
 
         menu.addItem(.separator())
 
-        // Essential everyday actions only — everything else lives cleanly in the unified Settings window!
+        // 2. Hide / Show Pet
         let visItem = NSMenuItem(title: isPetVisible ? tr("隐藏桌宠", "Hide Pet", "Скрыть питомца") : tr("显示桌宠", "Show Pet", "Показать питомца"), action: #selector(toggleVisibility), keyEquivalent: "")
         visItem.target = self
         menu.addItem(visItem)
 
-        // Quick Cat Skin switcher submenu
+        // 3. Cat Skin submenu (4 built-in + imported + Import / Open Skins Folder / Workshop)
         let coatMenu = NSMenu()
         let library = SkinLibrary.shared
         let customActive = library.skin(id: settings.customSkin) != nil
@@ -918,63 +909,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
         coatMenu.addItem(.separator())
-        let importItem = NSMenuItem(title: tr("导入皮肤…", "Import Skin…", "Импорт скина…"), action: #selector(showDressingRoom), keyEquivalent: "")
+        let importItem = NSMenuItem(title: tr("导入皮肤…", "Import Skin…", "Импорт скина…"), action: #selector(promptImportSkinFiles), keyEquivalent: "")
         importItem.target = self
         coatMenu.addItem(importItem)
+        let openDirItem = NSMenuItem(title: tr("打开皮肤目录", "Open Skins Folder", "Открыть папку скинов"), action: #selector(openSkinsFolder), keyEquivalent: "")
+        openDirItem.target = self
+        coatMenu.addItem(openDirItem)
         let workshopItem = NSMenuItem(title: tr("打开皮肤工坊…", "Open Skin Workshop…", "Открыть мастерскую скинов…"), action: #selector(openSkinWorkshop), keyEquivalent: "")
         workshopItem.target = self
         coatMenu.addItem(workshopItem)
-        let openDirItem = NSMenuItem(title: tr("打开皮肤文件夹", "Open Skins Folder", "Открыть папку скинов"), action: #selector(openSkinsFolder), keyEquivalent: "")
-        openDirItem.target = self
-        coatMenu.addItem(openDirItem)
-        if !library.skins.isEmpty {
-            coatMenu.addItem(.separator())
-            let renameMenu = NSMenu()
-            for skin in library.skins {
-                let item = NSMenuItem(title: "✏️ " + library.displayName(for: skin), action: #selector(renameCustomSkin(_:)), keyEquivalent: "")
-                item.target = self
-                item.representedObject = skin.id
-                renameMenu.addItem(item)
-            }
-            let renameParent = NSMenuItem(title: tr("✏️ 重命名皮肤…", "✏️ Rename Skin…", "✏️ Переименовать скин…"), action: nil, keyEquivalent: "")
-            renameParent.submenu = renameMenu
-            coatMenu.addItem(renameParent)
 
-            let deleteMenu = NSMenu()
-            for skin in library.skins {
-                let delTitle = "🗑 " + library.displayName(for: skin)
-                let item = NSMenuItem(title: delTitle, action: #selector(deleteCustomSkin(_:)), keyEquivalent: "")
-                item.attributedTitle = NSAttributedString(
-                    string: delTitle,
-                    attributes: [.foregroundColor: NSColor.systemRed, .font: NSFont.menuFont(ofSize: 0)]
-                )
-                item.target = self
-                item.representedObject = skin.id
-                deleteMenu.addItem(item)
-            }
-            let deleteTitle = tr("🗑 删除已导入皮肤…", "🗑 Delete Imported Skin…", "🗑 Удалить импортированный скин…")
-            let deleteParent = NSMenuItem(title: deleteTitle, action: nil, keyEquivalent: "")
-            deleteParent.attributedTitle = NSAttributedString(
-                string: deleteTitle,
-                attributes: [.foregroundColor: NSColor.systemRed, .font: NSFont.boldSystemFont(ofSize: NSFont.systemFontSize)]
-            )
-            deleteParent.submenu = deleteMenu
-            coatMenu.addItem(deleteParent)
-
-            let batchTitle = tr("📦 批量删除皮肤…", "📦 Batch Delete Skins…", "📦 Удалить несколько скинов…")
-            let batchItem = NSMenuItem(title: batchTitle, action: #selector(openSkinManagerWindow), keyEquivalent: "")
-            batchItem.attributedTitle = NSAttributedString(
-                string: batchTitle,
-                attributes: [.foregroundColor: NSColor.systemRed, .font: NSFont.menuFont(ofSize: 0)]
-            )
-            batchItem.target = self
-            coatMenu.addItem(batchItem)
-        }
         let coatParent = NSMenuItem(title: tr("猫咪皮肤 🐱", "Cat Skin 🐱", "Скин кота 🐱"), action: nil, keyEquivalent: "")
         coatParent.submenu = coatMenu
         menu.addItem(coatParent)
 
-        // Minimalist Plugins (.kuroplugin v1) submenu
+        // 4. Plugins (.kuroplugin v1) submenu
         let pluginMenu = NSMenu()
         let installedPlugins = PluginManager.shared.plugins
         if !installedPlugins.isEmpty {
@@ -1023,37 +972,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         pluginParent.submenu = pluginMenu
         menu.addItem(pluginParent)
 
-        let websiteItem = NSMenuItem(
-            title: tr("🌐 软件官网 (kurocat.cc)", "🌐 Website (kurocat.cc)", "🌐 Сайт (kurocat.cc)"),
-            action: #selector(openWebsite),
+        // 5. Full Click-Through toggle
+        let clickThroughItem = NSMenuItem(
+            title: tr("完全鼠标穿透（按住 ⌥ 拖动）", "Full Click-Through (Hold ⌥)", "Полностью сквозные клики (зажмите ⌥)"),
+            action: #selector(toggleFullClickThrough),
             keyEquivalent: ""
         )
-        websiteItem.target = self
-        menu.addItem(websiteItem)
+        clickThroughItem.target = self
+        clickThroughItem.state = settings.fullClickThrough ? .on : .off
+        menu.addItem(clickThroughItem)
 
-        let levelKbItem = NSMenuItem(
-            title: tr("键盘水平摆放（平行屏幕）", "Level Keyboard (Parallel to Screen)", "Ровная клавиатура (параллельно экрану)"),
-            action: #selector(toggleLevelKeyboard),
-            keyEquivalent: ""
-        )
-        levelKbItem.target = self
-        levelKbItem.state = settings.levelKeyboard ? .on : .off
-        menu.addItem(levelKbItem)
-
+        // 6. Settings…
         let settingsItem = NSMenuItem(title: tr("⚙️ 设置…", "⚙️ Settings…", "⚙️ Настройки…"), action: #selector(openSettingsWindow), keyEquivalent: ",")
         settingsItem.target = self
         menu.addItem(settingsItem)
 
         menu.addItem(.separator())
 
-        let changelogItem = NSMenuItem(
-            title: tr("✨ 更新日志 (v\(currentAppVersion))", "✨ What's New (v\(currentAppVersion))", "✨ Что нового (v\(currentAppVersion))"),
-            action: #selector(openChangelog),
-            keyEquivalent: ""
-        )
-        changelogItem.target = self
-        menu.addItem(changelogItem)
-
+        // 7. Check for Updates
         if let ver = availableUpdateVersion {
             let title = isUpdating
                 ? tr("⏳ 正在下载更新 \(ver)...", "⏳ Downloading update \(ver)...", "⏳ Загрузка обновления \(ver)...")
@@ -1078,10 +1014,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         menu.addItem(.separator())
 
-        let relaunchItem = NSMenuItem(title: tr("重启 KuroCat", "Restart KuroCat", "Перезапустить KuroCat"), action: #selector(relaunchApp), keyEquivalent: "")
-        relaunchItem.target = self
-        menu.addItem(relaunchItem)
-
+        // 8. Quit KuroCat
         let quitItem = NSMenuItem(title: tr("退出 KuroCat", "Quit KuroCat", "Выйти из KuroCat"), action: #selector(quitApp), keyEquivalent: "q")
         quitItem.target = self
         menu.addItem(quitItem)
@@ -1240,7 +1173,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let ctrl = SettingsWindowController()
             ctrl.onSettingsChanged = { [weak self] in
                 self?.wakeToActive(immediateRedraw: true)
-                self?.dressingRoom?.refresh()
             }
             ctrl.onScaleChanged = { [weak self] newScale in
                 self?.overlayWindow.applyScale(newScale)
@@ -1251,16 +1183,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self?.overlayWindow.resetPosition()
                 self?.wakeToActive(immediateRedraw: true)
             }
-            ctrl.onOpenDressingRoom = { [weak self] in
-                self?.showDressingRoom()
-            }
-            ctrl.onOpenSkinManager = { [weak self] in
-                self?.openSkinManagerWindow()
-            }
-            ctrl.onSkinsDirectoryChanged = { [weak self] in
-                self?.overlayWindow.catView.needsDisplay = true
-                self?.dressingRoom?.refresh()
-                self?.skinManagerWindow?.refresh()
+            ctrl.onImportSkinFiles = { [weak self] in
+                self?.promptImportSkinFiles()
             }
             ctrl.onRenameSkin = { [weak self] id in
                 self?.performRenameSkin(id: id)
@@ -1271,11 +1195,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             ctrl.onImportKeyboardSkin = { [weak self] in
                 self?.promptImportKeyboardSkin()
             }
+            ctrl.onDeleteKeyboardSkin = { [weak self] id in
+                self?.performDeleteKeyboardSkin(id: id)
+            }
+            ctrl.onOpenSkinsFolder = { [weak self] in
+                self?.openSkinsFolder()
+            }
+            ctrl.onOpenSkinWorkshop = { [weak self] in
+                self?.openSkinWorkshop()
+            }
+            ctrl.onOpenWebsite = { [weak self] in
+                self?.openWebsite()
+            }
+            ctrl.onOpenChangelog = { [weak self] in
+                self?.openChangelog()
+            }
             ctrl.onApplyWindowLevel = { [weak self] in
                 self?.overlayWindow.applyWindowLevelAndBehavior()
-                self?.dressingRoom?.syncWindowLevel()
                 self?.settingsWindow?.syncWindowLevel()
-                self?.skinManagerWindow?.syncWindowLevel()
                 self?.updatePromptController?.syncWindowLevel()
                 self?.syncWindowTopmost()
             }
@@ -1509,8 +1446,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    @objc private func toggleLevelKeyboard() {
-        CatSettings.shared.levelKeyboard.toggle()
+    @objc private func toggleFullClickThrough() {
+        CatSettings.shared.fullClickThrough.toggle()
+        overlayWindow.catView.updateHoverAndClickThrough()
         wakeToActive(immediateRedraw: true)
         settingsWindow?.refresh()
     }
@@ -1584,11 +1522,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         purgeSkinCachesIfNeeded()
         wakeToActive(immediateRedraw: true)
-        dressingRoom?.refresh()
         settingsWindow?.refresh()
     }
 
-    // MARK: - Imported skins (换装间)
+    // MARK: - Imported skins
 
     private static let skinWorkshopURLString = "https://workshop.kurocat.cc/"
     private static let websiteURLString = "https://kurocat.cc"
@@ -1599,7 +1536,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             pendingOpenURLs.append(contentsOf: urls)
             return
         }
-        importDroppedURLs(urls, fromDressingRoom: false)
+        importDroppedURLs(urls)
     }
 
     private func importSkinQuiet(from url: URL) -> DropItemResult {
@@ -1663,7 +1600,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return res
     }
 
-    private func importDroppedURLs(_ urls: [URL], fromDressingRoom: Bool) {
+    private func importDroppedURLs(_ urls: [URL]) {
         guard !urls.isEmpty else { return }
         let summary = KuroDropRouter.routeBatch(
             urls: urls,
@@ -1674,21 +1611,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         if summary.skinCount > 0 || summary.keyboardCount > 0 || summary.pluginInstalledCount > 0 || summary.pluginUpdatedCount > 0 {
             wakeToActive(immediateRedraw: true)
-            dressingRoom?.refresh()
             settingsWindow?.refresh()
-            skinManagerWindow?.refresh()
             pluginManagerWindow?.refresh()
         }
 
         let fb = KuroDropRouter.formatBatchFeedback(summary)
         guard fb.severity != .silent, !fb.message.isEmpty else { return }
 
-        let roomVisible = fromDressingRoom || (dressingRoom?.isVisible == true)
         if fb.shouldShowModal {
-            if roomVisible, let room = dressingRoom {
-                room.setStatus(fb.message, kind: 2)
-                return
-            }
             let alert = NSAlert()
             alert.alertStyle = .warning
             alert.messageText = fb.title
@@ -1698,9 +1628,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return
         }
 
-        if roomVisible, let room = dressingRoom {
-            room.setStatus((summary.succeededCount > 0 ? "✓ " : "") + fb.message, kind: summary.succeededCount > 0 ? 1 : 0)
-        }
         overlayWindow?.catView.showToast(text: fb.message)
     }
 
@@ -1726,7 +1653,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return panel.runModal() == .OK ? panel.urls : []
         }
         if !urls.isEmpty {
-            importDroppedURLs(urls, fromDressingRoom: false)
+            importDroppedURLs(urls)
         }
     }
 
@@ -1770,48 +1697,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NSWorkspace.shared.open(dir)
     }
 
-    @objc private func showDressingRoom() {
-        if dressingRoom == nil {
-            let controller = DressingRoomWindowController()
-            controller.onImport = { [weak self] url in self?.importDroppedURLs([url], fromDressingRoom: true) }
-            controller.onImportBatch = { [weak self] urls in self?.importDroppedURLs(urls, fromDressingRoom: true) }
-            releaseOnClose(controller.window) { [weak self] in self?.dressingRoom = nil }
-            dressingRoom = controller
+    @objc private func promptImportSkinFiles() {
+        let urls: [URL] = runWithOverlayYielding {
+            let panel = NSOpenPanel()
+            panel.title = L(
+                "选择皮肤或插件文件 (.kurocat / .kurokb / .kuroplugin)",
+                "Choose Skin or Plugin Files (.kurocat / .kurokb / .kuroplugin)",
+                "Выберите файлы скинов или плагинов (.kurocat / .kurokb / .kuroplugin)"
+            )
+            panel.canChooseFiles = true
+            panel.canChooseDirectories = false
+            panel.allowsMultipleSelection = true
+            let types = ["kurocat", "kurokb", "kuroplugin"].compactMap { UTType(filenameExtension: $0) }
+            if !types.isEmpty {
+                panel.allowedContentTypes = types + [.json]
+            }
+            panel.level = NSWindow.Level(rawValue: max(
+                Int(CGWindowLevelForKey(.screenSaverWindow)),
+                Int(CGWindowLevelForKey(.popUpMenuWindow)) + 2
+            ))
+            NSApp.activate(ignoringOtherApps: true)
+            return panel.runModal() == .OK ? panel.urls : []
         }
-        dressingRoom?.present()
-    }
-
-    /// Validates and stores a `.kurocat`, then wears it. Invalid files get a Chinese explanation.
-    private func importSkin(from url: URL) {
-        do {
-            let id = try SkinLibrary.shared.importFile(url)
-            CatSettings.shared.overrideSkinIris = false
-            CatSettings.shared.customSkin = id
-            let skin = SkinLibrary.shared.skin(id: id)
-            let skinName = skin?.name ?? L("新皮肤", "new skin", "новый скин")
-            var message = L("已换上「\(skinName)」", "Now wearing “\(skinName)”", "Надет скин «\(skinName)»")
-            if let author = skin?.author, !author.isEmpty { message += L("（作者：\(author)）", " (by \(author))", " (автор: \(author))") }
-            if let sk = skin, SkinLibrary.shared.skins.filter({ $0.name == sk.name }).count > 1 {
-                message += L(" · 存在同名皮肤，已附加短编号区分", " · A skin with the same name exists, so a short ID was added", " · Скин с таким именем уже есть, добавлен короткий номер")
-            }
-            dressingRoom?.setStatus("✓ " + message, kind: 1)
-            wakeToActive(immediateRedraw: true)
-            dressingRoom?.refresh()
-            settingsWindow?.refresh()
-            skinManagerWindow?.refresh()
-        } catch {
-            let reason = error.localizedDescription
-            // With 换装间 open the red status line explains it in place; an alert is only for drops onto the cat.
-            if let room = dressingRoom, room.isVisible {
-                room.setStatus(L("没能导入「\(url.lastPathComponent)」：\(reason)", "Couldn't import “\(url.lastPathComponent)”: \(reason)", "Не удалось импортировать «\(url.lastPathComponent)»: \(reason)"), kind: 2)
-                return
-            }
-            let alert = NSAlert()
-            alert.alertStyle = .warning
-            alert.messageText = L("无法导入这个皮肤", "Couldn't import this skin", "Не удалось импортировать скин")
-            alert.informativeText = L("「\(url.lastPathComponent)」：\(reason)", "“\(url.lastPathComponent)”: \(reason)", "«\(url.lastPathComponent)»: \(reason)")
-            alert.addButton(withTitle: L("知道了", "OK", "Понятно"))
-            runModalAlert(alert)
+        if !urls.isEmpty {
+            importDroppedURLs(urls)
         }
     }
 
@@ -1821,13 +1730,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         CatSettings.shared.customSkin = id
         purgeSkinCachesIfNeeded()
         wakeToActive(immediateRedraw: true)
-        dressingRoom?.refresh()
         settingsWindow?.refresh()
-    }
-
-    @objc private func renameCustomSkin(_ sender: NSMenuItem) {
-        guard let id = sender.representedObject as? String else { return }
-        performRenameSkin(id: id)
     }
 
     private func performRenameSkin(id: String) {
@@ -1851,9 +1754,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if CatSettings.shared.customSkin == id {
                 CatSettings.shared.customSkin = newId
             }
-            dressingRoom?.refresh()
             settingsWindow?.refresh()
-            skinManagerWindow?.refresh()
         } catch {
             let failed = NSAlert()
             failed.alertStyle = .warning
@@ -1861,11 +1762,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             failed.informativeText = error.localizedDescription
             runModalAlert(failed)
         }
-    }
-
-    @objc private func deleteCustomSkin(_ sender: NSMenuItem) {
-        guard let id = sender.representedObject as? String else { return }
-        performDeleteSkin(id: id)
     }
 
     private func performDeleteSkin(id: String) {
@@ -1888,64 +1784,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         if CatSettings.shared.customSkin == id { CatSettings.shared.customSkin = "" }
         wakeToActive(immediateRedraw: true)
-        dressingRoom?.refresh()
         settingsWindow?.refresh()
-        skinManagerWindow?.refresh()
     }
 
-    @objc private func openSkinManagerWindow() {
-        if skinManagerWindow == nil {
-            let ctrl = SkinBatchDeleteWindowController()
-            ctrl.onBatchDelete = { [weak self] ids in
-                self?.performBatchDeleteSkins(ids: ids) ?? false
-            }
-            releaseOnClose(ctrl.window) { [weak self] in self?.skinManagerWindow = nil }
-            skinManagerWindow = ctrl
-        }
-        skinManagerWindow?.present()
-    }
-
-    @discardableResult
-    private func performBatchDeleteSkins(ids: [String]) -> Bool {
-        let targets = ids.compactMap { SkinLibrary.shared.skin(id: $0) }
-        guard !targets.isEmpty else { return false }
-        let previewNames = targets.prefix(6).map { "• " + SkinLibrary.shared.displayName(for: $0) }.joined(separator: "\n")
-        let extra = targets.count > 6
-            ? L("\n……等共 \(targets.count) 款皮肤", "\n...and \(targets.count - 6) more", "\n...и ещё \(targets.count - 6)")
-            : ""
-
+    private func performDeleteKeyboardSkin(id: String) {
+        guard let kb = KeyboardSkinLibrary.shared.skin(id: id) else { return }
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = L("确认批量删除这 \(targets.count) 款皮肤？", "Delete \(targets.count) selected skin(s)?", "Удалить выбранные скины (\(targets.count))?")
-        alert.informativeText = L(
-            "以下 .kurocat 文件会从皮肤文件夹中删除，删除后需重新导入：\n\n",
-            "These .kurocat files will be permanently removed from your skins folder:\n\n",
-            "Эти файлы .kurocat будут удалены из папки скинов без возможности восстановления:\n\n") + previewNames + extra
-        let delBtn = alert.addButton(withTitle: L("🗑 全部删除 (\(targets.count))", "🗑 Delete \(targets.count)", "🗑 Удалить (\(targets.count))"))
+        alert.messageText = L("删除键盘皮肤「\(kb.name)」？", "Delete keyboard skin “\(kb.name)”?", "Удалить скин клавиатуры «\(kb.name)»?")
+        alert.informativeText = L("会从键盘皮肤文件夹里删除这个文件，删除后需要重新导入。", "The file will be removed from your keyboard skins folder. You'll need to import it again to use it.", "Файл будет удалён из папки скинов клавиатуры. Чтобы снова его использовать, придётся импортировать заново.")
+        let delBtn = alert.addButton(withTitle: L("🗑 删除", "🗑 Delete", "🗑 Удалить"))
         if #available(macOS 11.0, *) { delBtn.hasDestructiveAction = true }
         alert.addButton(withTitle: L("取消", "Cancel", "Отмена"))
-        guard runModalAlert(alert) == .alertFirstButtonReturn else { return false }
-
-        let targetIDs = targets.map { $0.id }
-        let result = SkinLibrary.shared.removeMany(ids: targetIDs)
-        if result.removed.contains(CatSettings.shared.customSkin) {
-            CatSettings.shared.customSkin = ""
+        guard runModalAlert(alert) == .alertFirstButtonReturn else { return }
+        if !KeyboardSkinLibrary.shared.remove(id: id) {
+            let failed = NSAlert()
+            let path = KeyboardSkinLibrary.directory.appendingPathComponent("\(id).kurokb").path
+            failed.messageText = L("删除失败", "Delete Failed", "Не удалось удалить")
+            failed.informativeText = L("无法删除 \(path)", "Couldn't delete \(path)", "Не удалось удалить \(path)")
+            runModalAlert(failed)
+            return
         }
-        if !result.failed.isEmpty {
-            let failedAlert = NSAlert()
-            failedAlert.alertStyle = .warning
-            failedAlert.messageText = L("部分皮肤未能删除", "Some skins could not be deleted", "Не все скины удалось удалить")
-            failedAlert.informativeText = L(
-                "已删除 \(result.removed.count) 款，有 \(result.failed.count) 款文件无法删除。",
-                "Deleted \(result.removed.count), failed \(result.failed.count).",
-                "Удалено: \(result.removed.count), не удалось: \(result.failed.count).")
-            runModalAlert(failedAlert)
-        }
+        if CatSettings.shared.customKeyboard == id { CatSettings.shared.customKeyboard = "" }
         wakeToActive(immediateRedraw: true)
-        dressingRoom?.refresh()
         settingsWindow?.refresh()
-        skinManagerWindow?.refresh()
-        return !result.removed.isEmpty
     }
 
     @objc private func promptImportKeyboardSkin() {
@@ -1976,7 +1838,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let kbName = kb?.name ?? L("新键盘", "new keyboard", "новая клавиатура")
             var message = L("已换上键盘皮肤「\(kbName)」", "Now using keyboard skin “\(kbName)”", "Установлен скин клавиатуры «\(kbName)»")
             if let author = kb?.author, !author.isEmpty { message += L("（作者：\(author)）", " (by \(author))", " (автор: \(author))") }
-            dressingRoom?.setStatus("✓ " + message, kind: 1)
+            overlayWindow?.catView.showToast(text: message)
             wakeToActive(immediateRedraw: true)
             settingsWindow?.refresh()
         } catch {
@@ -2934,61 +2796,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         img.isTemplate = true
         return img
-    }
-
-    // MARK: - Hourly Announcement
-
-    private func startHourlyAnnouncement() {
-        let calendar = Calendar.current
-        let now = Date()
-        let components = calendar.dateComponents([.second], from: now)
-        let secondsUntilNextMinute = Double(60 - (components.second ?? 0))
-        DispatchQueue.main.asyncAfter(deadline: .now() + secondsUntilNextMinute) { [weak self] in
-            guard let self else { return }
-            self.checkAndAnnounceHourly()
-            self.minuteTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
-                self?.checkAndAnnounceHourly()
-            }
-            RunLoop.main.add(self.minuteTimer!, forMode: .common)
-        }
-    }
-
-    private func checkAndAnnounceHourly() {
-        guard CatSettings.shared.hourlyAnnouncement else { return }
-        let cal = Calendar.current
-        let now = Date()
-        let hour = cal.component(.hour, from: now)
-        let minute = cal.component(.minute, from: now)
-        let second = cal.component(.second, from: now)
-        if minute == 0 && second < 5 && hour != lastAnnouncedHour {
-            lastAnnouncedHour = hour
-            showHourlyToast(hour: hour)
-        }
-    }
-
-    private func showHourlyToast(hour: Int) {
-        let period: String
-        let displayHour: Int
-        if hour == 0 {
-            period = "凌晨"; displayHour = 12
-        } else if hour < 6 {
-            period = "凌晨"; displayHour = hour
-        } else if hour == 12 {
-            period = "中午"; displayHour = 12
-        } else if hour < 12 {
-            period = "上午"; displayHour = hour
-        } else {
-            period = hour < 18 ? "下午" : "晚上"
-            displayHour = hour - 12
-        }
-        let text: String
-        switch CatSettings.shared.appLanguage {
-        case .zh: text = "🕐 \(period) \(displayHour) 点整"
-        case .en: text = "🕐 \(displayHour) \(hour < 12 ? "AM" : "PM")"
-        case .ru: text = String(format: "🕐 %02d:00", hour)
-        }
-        overlayWindow.catView.showToast(text: text)
-        wakeToActive(immediateRedraw: true)
     }
 }
 

@@ -19,9 +19,7 @@ enum class CatCoatTheme : int {
     ClassicBlack = 0,
     Siamese = 1,
     Shorthair = 2,
-    OrangeWhite = 3,
-    Dazed = 4,
-    Tabby = 5
+    OrangeWhite = 3
 };
 
 enum class KeyboardTheme : int {
@@ -36,8 +34,7 @@ enum class EyeColorTheme : int {
     WarmAmber = 2,
     IceCyan = 3,
     SoftAmber = 4,
-    ReferenceHazel = 5,
-    OliveGold = 6
+    ReferenceHazel = 5
 };
 
 // UI language (CatSettings::language): 0 = 简体中文, 1 = English, 2 = Русский. See shared/UiLanguage.hpp.
@@ -112,6 +109,15 @@ struct CatSettings {
             if (RegQueryValueExW(hKey, name, nullptr, nullptr, (LPBYTE)&val, &sz) == ERROR_SUCCESS) return val;
             return defVal;
         };
+        auto queryDword = [&](const wchar_t* name, DWORD defVal, bool& present) -> DWORD {
+            DWORD val = defVal, sz = sizeof(val);
+            if (RegQueryValueExW(hKey, name, nullptr, nullptr, (LPBYTE)&val, &sz) == ERROR_SUCCESS) {
+                present = true;
+                return val;
+            }
+            present = false;
+            return defVal;
+        };
         gamepad.mode = std::clamp(static_cast<int>(readDword(L"GamepadMode",0)),0,4);
         gamepad.fallback = std::clamp(static_cast<int>(readDword(L"GamepadDefault",0)),0,3);
         DWORD layoutBytes = 0;
@@ -131,9 +137,18 @@ struct CatSettings {
         tailEasterEgg    = readDword(L"TailEasterEgg", 1) != 0;
         keyboardMarquee  = readDword(L"KeyboardMarquee", 1) != 0;
         keySoundProfile  = std::clamp(static_cast<int>(readDword(L"KeySoundProfile", 0)), 0, 4);
-        keySoundVolume   = std::clamp(static_cast<int>(readDword(L"KeySoundVolume", 60)), 0, 100);
         purrMode         = std::clamp(static_cast<int>(readDword(L"PurrMode", 0)), 0, 2);
-        purrVolume       = std::clamp(static_cast<int>(readDword(L"PurrVolume", 55)), 0, 100);
+        {
+            bool hasKeySoundVol = false, hasPurrVol = false;
+            int rawKeyVol = std::clamp(static_cast<int>(queryDword(L"KeySoundVolume", 60, hasKeySoundVol)), 0, 100);
+            int rawPurrVol = std::clamp(static_cast<int>(queryDword(L"PurrVolume", 55, hasPurrVol)), 0, 100);
+            int unifiedVol = rawKeyVol;
+            if (keySoundProfile == 0 && purrMode != 0 && hasPurrVol && (!hasKeySoundVol || rawKeyVol == 60)) {
+                unifiedVol = rawPurrVol;
+            }
+            keySoundVolume = unifiedVol;
+            purrVolume     = unifiedVol;
+        }
         skinSwapAnimation = readDword(L"SkinSwapAnimation", 1) != 0;
         levelKeyboard    = readDword(L"LevelKeyboard", 1) != 0;
         KeyboardLayout::levelKeyboard() = levelKeyboard;
@@ -182,10 +197,24 @@ struct CatSettings {
         alwaysOnTop      = readDword(L"AlwaysOnTop", 1) != 0;
         runAsAdmin       = readDword(L"RunAsAdmin", 0) != 0;
         scale            = std::clamp((float)readDword(L"ScalePct", 100) / 100.0f, 0.45f, 2.50f);
-        coatTheme        = (CatCoatTheme)std::clamp((int)readDword(L"CoatTheme", 0), 0, static_cast<int>(CatCoatTheme::Tabby));
-        keyboardTheme    = (KeyboardTheme)std::clamp((int)readDword(L"KeyboardTheme", 0), 0, 2);
-        eyeTheme         = (EyeColorTheme)std::clamp((int)readDword(L"EyeTheme", 0), 0, (int)EyeColorTheme::OliveGold);
         overrideSkinIris = readDword(L"OverrideSkinIris", 0) != 0;
+        {
+            const int rawCoat = static_cast<int>(readDword(L"CoatTheme", 0));
+            bool fellBackCoat = false;
+            if (rawCoat < 0 || rawCoat > 3) {
+                coatTheme = CatCoatTheme::ClassicBlack;
+                fellBackCoat = true;
+            } else {
+                coatTheme = static_cast<CatCoatTheme>(rawCoat);
+            }
+            keyboardTheme = (KeyboardTheme)std::clamp((int)readDword(L"KeyboardTheme", 0), 0, 2);
+            const int rawEye = static_cast<int>(readDword(L"EyeTheme", 0));
+            if (rawEye < 0 || rawEye > 5 || (fellBackCoat && !overrideSkinIris)) {
+                eyeTheme = EyeColorTheme::NeonChartreuse;
+            } else {
+                eyeTheme = static_cast<EyeColorTheme>(rawEye);
+            }
+        }
         {
             wchar_t buf[32] = {0};
             DWORD type = 0, sz = sizeof(buf) - sizeof(wchar_t);

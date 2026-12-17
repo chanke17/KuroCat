@@ -33,7 +33,7 @@ inline Profile profileFromInt(int v) {
 enum class PurrMode : int { Off = 0, PetOrSleep = 1, Ambient = 2 };
 
 inline PurrMode purrModeFromInt(int v) {
-    return (v >= 0 && v <= 2) ? static_cast<PurrMode>(v) : PurrMode::PetOrSleep;
+    return (v >= 0 && v <= 2) ? static_cast<PurrMode>(v) : PurrMode::Off;
 }
 
 // Unified mood -> normalized purr intensity [0, 1] shared across platforms.

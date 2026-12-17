@@ -238,11 +238,16 @@ final class CatSettings {
     var keySoundProfile: Int {
         didSet { UserDefaults.standard.set(keySoundProfile, forKey: "KuroCat.KeySoundProfile") }
     }
-    /// Keyboard sound volume, 0...100.
+    /// Unified sound volume (key sound + purr), 0...100.
     var keySoundVolume: Int {
-        didSet { UserDefaults.standard.set(keySoundVolume, forKey: "KuroCat.KeySoundVolume") }
+        didSet {
+            UserDefaults.standard.set(keySoundVolume, forKey: "KuroCat.KeySoundVolume")
+            if purrVolume != keySoundVolume {
+                purrVolume = keySoundVolume
+            }
+        }
     }
-    /// Cozy cat purring sound: 0 = off, 1 = pet/sleep (default), 2 = always ambient white noise (stops on anger/dizzy).
+    /// Cozy cat purring sound: 0 = off (default), 1 = pet/sleep, 2 = always ambient white noise (stops on anger/dizzy).
     var purrMode: Int {
         didSet { UserDefaults.standard.set(purrMode, forKey: "KuroCat.PurrMode") }
     }
@@ -341,10 +346,6 @@ final class CatSettings {
     var fullScreenOverlay: Bool {
         didSet { UserDefaults.standard.set(fullScreenOverlay, forKey: "KuroCat.FullScreenOverlay") }
     }
-    /// Show a toast pill above the cat's head at every whole hour (HH:00)
-    var hourlyAnnouncement: Bool {
-        didSet { UserDefaults.standard.set(hourlyAnnouncement, forKey: "KuroCat.HourlyAnnouncement") }
-    }
     var scale: CGFloat {
         didSet { UserDefaults.standard.set(Double(scale), forKey: "KuroCat.Scale") }
     }
@@ -417,9 +418,16 @@ final class CatSettings {
         keyboardMarquee = d.object(forKey: "KuroCat.KeyboardMarquee") as? Bool ?? true
         marqueeMode = KeyboardMarqueeMode(rawValue: d.object(forKey: "KuroCat.MarqueeMode") as? Int ?? 3) ?? .all
         keySoundProfile = max(0, min(4, d.object(forKey: "KuroCat.KeySoundProfile") as? Int ?? 0))
-        keySoundVolume = max(0, min(100, d.object(forKey: "KuroCat.KeySoundVolume") as? Int ?? 60))
         purrMode = max(0, min(2, d.object(forKey: "KuroCat.PurrMode") as? Int ?? 0))
-        purrVolume = max(0, min(100, d.object(forKey: "KuroCat.PurrVolume") as? Int ?? 55))
+        let hasKeySoundVol = d.object(forKey: "KuroCat.KeySoundVolume") != nil
+        let hasPurrVol = d.object(forKey: "KuroCat.PurrVolume") != nil
+        var unifiedVol = max(0, min(100, d.object(forKey: "KuroCat.KeySoundVolume") as? Int ?? 60))
+        let savedPurrVol = max(0, min(100, d.object(forKey: "KuroCat.PurrVolume") as? Int ?? 55))
+        if keySoundProfile == 0 && purrMode != 0 && hasPurrVol && (!hasKeySoundVol || unifiedVol == 60) {
+            unifiedVol = savedPurrVol
+        }
+        keySoundVolume = unifiedVol
+        purrVolume = unifiedVol
         skinSwapAnimation = d.object(forKey: "KuroCat.SkinSwapAnimation") as? Bool ?? true
         levelKeyboard = d.object(forKey: "KuroCat.LevelKeyboard") as? Bool ?? true
         KeyboardLayout.levelKeyboard = levelKeyboard
@@ -442,7 +450,6 @@ final class CatSettings {
         alwaysHunt = d.bool(forKey: "KuroCat.AlwaysHunt")
         fullClickThrough = d.object(forKey: "KuroCat.FullClickThrough") as? Bool ?? false
         fullScreenOverlay = d.object(forKey: "KuroCat.FullScreenOverlay") as? Bool ?? true
-        hourlyAnnouncement = d.object(forKey: "KuroCat.HourlyAnnouncement") as? Bool ?? true
         let savedScale = d.double(forKey: "KuroCat.Scale")
         scale = savedScale > 0.3 ? CGFloat(savedScale) : 1.0
         coatTheme = CatCoatTheme(rawValue: d.string(forKey: "KuroCat.CoatTheme") ?? "") ?? .classicBlack

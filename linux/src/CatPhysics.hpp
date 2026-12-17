@@ -108,6 +108,8 @@ struct CatSettings {
         if (!f.is_open()) return;
         std::string line;
         bool sawLanguage = false;
+        bool hasKeySoundVol = false;
+        bool hasPurrVol = false;
         while (std::getline(f, line)) {
             auto eq = line.find('=');
             if (eq == std::string::npos) continue;
@@ -124,9 +126,9 @@ struct CatSettings {
                 else if (k == "tailEasterEgg") tailEasterEgg = (std::stoi(v) != 0);
                 else if (k == "keyboardMarquee") keyboardMarquee = (std::stoi(v) != 0);
                 else if (k == "keySoundProfile") keySoundProfile = std::clamp(std::stoi(v), 0, 4);
-                else if (k == "keySoundVolume") keySoundVolume = std::clamp(std::stoi(v), 0, 100);
+                else if (k == "keySoundVolume") { keySoundVolume = std::clamp(std::stoi(v), 0, 100); hasKeySoundVol = true; }
                 else if (k == "purrMode") purrMode = std::clamp(std::stoi(v), 0, 2);
-                else if (k == "purrVolume") purrVolume = std::clamp(std::stoi(v), 0, 100);
+                else if (k == "purrVolume") { purrVolume = std::clamp(std::stoi(v), 0, 100); hasPurrVol = true; }
                 else if (k == "skinSwapAnimation") skinSwapAnimation = (std::stoi(v) != 0);
                 else if (k == "levelKeyboard") levelKeyboard = (std::stoi(v) != 0);
                 else if (k == "obsCaptureMode") obsCaptureMode = std::clamp(std::stoi(v), 0, 2);
@@ -167,6 +169,12 @@ struct CatSettings {
                 else if (k == "posY") posY = std::stoi(v);
             } catch (...) {}
         }
+        int unifiedVol = keySoundVolume;
+        if (keySoundProfile == 0 && purrMode != 0 && hasPurrVol && (!hasKeySoundVol || keySoundVolume == 60)) {
+            unifiedVol = purrVolume;
+        }
+        keySoundVolume = unifiedVol;
+        purrVolume = unifiedVol;
         KeyboardLayout::levelKeyboard() = levelKeyboard;
         kuro_i18n::currentLanguage() = language;
     }

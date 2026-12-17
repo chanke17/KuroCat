@@ -47,7 +47,7 @@ KuroCat — чёрный кот, который сидит на рабочем �
 | **Нагрузка** | Нативные Swift / C++17, в простое частота кадров снижается до 30/20/10 fps | Тяжёлый фоновый процесс рендеринга |
 | **Ввод в играх** | **Настоящий аппаратный NKRO**, работает в играх на DirectX / Vulkan | Часто мешают IME, фокус игры или UAC |
 | **2.5D-анимация** | Поворот головы по сфере как в Live2D + охотничьи глаза + «длинный кот» при перетаскивании | Простая смена картинок |
-| **Скины и ИИ** | Онлайн-[мастерская 2.5D-скинов](https://workshop.kurocat.cc/) + [MCP-сервер для ИИ](mcp/README.md) | Ручное редактирование картинок |
+| **Скины и ИИ** | Онлайн-[мастерская 2.5D-скинов](https://workshop.kurocat.cc/) + [MCP-сервер для ИИ](https://github.com/chanke17/KuroCat-Workshop/tree/main/mcp) | Ручное редактирование картинок |
 | **Приватность** | **Всё обрабатывается локально в памяти**, нажатия нигде не записываются | Закрытый код или телеметрия |
 
 ## Как это работает
@@ -86,10 +86,6 @@ KuroCat — чёрный кот, который сидит на рабочем �
 | Американский короткошёрстный | Рыже-белый кот |
 | :---: | :---: |
 | <img src="assets/preview_shorthair.jpg" width="420" alt="Американский короткошёрстный"/> | <img src="assets/preview_orangeWhite.jpg" width="420" alt="Рыже-белый кот"/> |
-
-<p align="center">
-  <img src="assets/preview_tabby_windows.png" width="520" alt="Классический чёрный и полосатый табби сидят и печатают"/>
-</p>
 
 </details>
 
@@ -177,7 +173,7 @@ cmake -B build && cmake --build build --config Release
 | **Маркет плагинов** | [workshop.kurocat.cc/#plugins](https://workshop.kurocat.cc/#plugins) | Лёгкое ядро без лишнего: таймер Помодоро, закрытие глаз на паролях, полупрозрачность при наведении, комбо-эффекты, индикатор Caps Lock и живой тест перетаскиванием в браузере |
 | **Мастерская и галерея скинов** | [workshop.kurocat.cc](https://workshop.kurocat.cc/) | Редактор 2.5D-скинов в браузере + бесплатные скины `.kurocat` и клавиатуры `.kurokb` |
 | **Гайд по OBS** | [kurocat.cc/obs-guide](https://kurocat.cc/obs-guide/) | Захват прозрачного окна, хромакей `#00FF00` и настройка пропуска кликов для игр |
-| **MCP-сервер KuroCat** | [mcp/README.md](mcp/README.md) | MCP-сервер на Node.js без зависимостей: Claude, Cursor и Antigravity могут создавать и устанавливать скины |
+| **MCP-сервер KuroCat** | [KuroCat-Workshop/mcp](https://github.com/chanke17/KuroCat-Workshop/tree/main/mcp) | MCP-сервер на Node.js без зависимостей: Claude, Cursor и Antigravity могут создавать и устанавливать скины |
 | **Спецификация формата скинов** | [Русский](docs/skin-format.ru.md) · [English](docs/skin-format.en.md) · [中文](docs/skin-format.md) | Схема `.kurocat` v1 и схема координат |
 | **Порт для HarmonyOS PC** (сообщество) | [544138272/kurocatforharmonyos](https://github.com/544138272/kurocatforharmonyos) | Порт от @544138272 с поддержкой перетаскивания скинов из Skin Plaza. Не опубликован в официальном магазине из‑за требуемых разрешений; установка через DevEco Studio. Значок в Dock скрыть нельзя из‑за ограничений системы |
 
@@ -205,7 +201,6 @@ KuroCat/
 ├── windows/                    # Нативный C++17 для Windows (Win32 + GDI+ + Raw Input)
 ├── linux/                      # Нативный C++17 для Linux и UOS (GTK3 + Cairo + XInput2 + evdev)
 ├── shared/                     # Общий код: формат скинов, проверка обновлений, язык интерфейса
-├── mcp/                        # MCP-сервер на Node.js без зависимостей
 ├── docs/                       # Спецификация формата скинов и скриншоты
 └── .github/workflows/build.yml # Автоматическая сборка релизов для всех платформ
 ```
