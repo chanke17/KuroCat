@@ -614,19 +614,7 @@ private:
             int nDevices = 0;
             XIDeviceInfo* info = XIQueryDevice(dpy, sourceid, &nDevices);
             if (info && nDevices > 0 && info[0].name) {
-                std::string_view devName(info[0].name);
-                if (!tabletfilter::hasExcludedDeviceNameKeyword(devName)) {
-                    isTab = tabletfilter::containsAsciiCaseInsensitive(devName, "stylus") ||
-                            tabletfilter::containsAsciiCaseInsensitive(devName, "eraser") ||
-                            tabletfilter::containsAsciiCaseInsensitive(devName, "pen") ||
-                            tabletfilter::containsAsciiCaseInsensitive(devName, "wacom") ||
-                            tabletfilter::containsAsciiCaseInsensitive(devName, "huion") ||
-                            tabletfilter::containsAsciiCaseInsensitive(devName, "xp-pen") ||
-                            tabletfilter::containsAsciiCaseInsensitive(devName, "xencelabs") ||
-                            tabletfilter::containsAsciiCaseInsensitive(devName, "veikk") ||
-                            tabletfilter::containsAsciiCaseInsensitive(devName, "hanvon") ||
-                            tabletfilter::containsAsciiCaseInsensitive(devName, "parblo");
-                }
+                isTab = tabletfilter::isXI2TabletDeviceName(info[0].name);
             }
             if (info) XIFreeDeviceInfo(info);
             xi2SourceTabletCache[sourceid] = isTab;

@@ -56,6 +56,10 @@ inline bool isBlacklistedNonTabletVid(uint32_t vid) {
     }
 }
 
+inline bool isAsciiAlpha(unsigned char c) {
+    return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
+}
+
 inline bool containsAsciiCaseInsensitive(std::string_view haystack, std::string_view needle) {
     if (needle.empty() || haystack.size() < needle.size()) return false;
     auto toLower = [](unsigned char c) -> unsigned char {
@@ -70,6 +74,34 @@ inline bool containsAsciiCaseInsensitive(std::string_view haystack, std::string_
             ++j;
         }
         if (j == needle.size()) return true;
+    }
+    return false;
+}
+
+// ASCII word-boundary case-insensitive matcher: requires characters immediately
+// before and after `word` (if any) to be non-alphabetic, so "pen" matches
+// "Wacom Pen", "Pen stylus", "XP-Pen" without matching "Open" or "Independent".
+inline bool containsAsciiWordCaseInsensitive(std::string_view haystack, std::string_view word) {
+    if (word.empty() || haystack.size() < word.size()) return false;
+    auto toLower = [](unsigned char c) -> unsigned char {
+        return (c >= 'A' && c <= 'Z') ? static_cast<unsigned char>(c - 'A' + 'a') : c;
+    };
+    const size_t limit = haystack.size() - word.size();
+    for (size_t i = 0; i <= limit; ++i) {
+        if (i > 0 && isAsciiAlpha(static_cast<unsigned char>(haystack[i - 1]))) {
+            continue;
+        }
+        const size_t end = i + word.size();
+        if (end < haystack.size() && isAsciiAlpha(static_cast<unsigned char>(haystack[end]))) {
+            continue;
+        }
+        size_t j = 0;
+        while (j < word.size() &&
+               toLower(static_cast<unsigned char>(haystack[i + j])) ==
+               toLower(static_cast<unsigned char>(word[j]))) {
+            ++j;
+        }
+        if (j == word.size()) return true;
     }
     return false;
 }
@@ -97,6 +129,25 @@ inline bool hasExcludedDeviceNameKeyword(std::string_view deviceName) {
         if (containsAsciiCaseInsensitive(deviceName, kw)) return true;
     }
     return false;
+}
+
+// Heuristic device-name matcher for Linux XInput2 (where XIQueryDevice only
+// provides the device name string). Rejects excluded keywords first and uses
+// ASCII word boundaries for "pen" so words like "open" never false-match.
+inline bool isXI2TabletDeviceName(std::string_view deviceName) {
+    if (deviceName.empty()) return false;
+    if (hasExcludedDeviceNameKeyword(deviceName)) return false;
+    return containsAsciiCaseInsensitive(deviceName, "stylus") ||
+           containsAsciiCaseInsensitive(deviceName, "eraser") ||
+           containsAsciiWordCaseInsensitive(deviceName, "pen") ||
+           containsAsciiCaseInsensitive(deviceName, "wacom") ||
+           containsAsciiCaseInsensitive(deviceName, "huion") ||
+           containsAsciiCaseInsensitive(deviceName, "gaomon") ||
+           containsAsciiCaseInsensitive(deviceName, "xp-pen") ||
+           containsAsciiCaseInsensitive(deviceName, "xencelabs") ||
+           containsAsciiCaseInsensitive(deviceName, "veikk") ||
+           containsAsciiCaseInsensitive(deviceName, "hanvon") ||
+           containsAsciiCaseInsensitive(deviceName, "parblo");
 }
 
 struct DeviceDescriptor {

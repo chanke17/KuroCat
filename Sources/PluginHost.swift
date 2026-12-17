@@ -186,6 +186,8 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
         var completionHandled = false
         var celebrateUntilMs: Double = 0
         var alertActive = false
+        var alertPhase: String? = nil // "focus" | "break" | nil (matches Workshop plugin.html protocol)
+        var alertSeq: Int = 0
         var alertText = ""
         var alertActionText = ""
         var alertAutoAdvanceAtMs: Double? = nil
@@ -205,9 +207,12 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
                 "completionHandled": completionHandled,
                 "celebrateUntilMs": Int(celebrateUntilMs.rounded()),
                 "alertActive": alertActive,
+                "alertSeq": alertSeq,
                 "alertText": alertText,
-                "alertActionText": alertActionText
+                "alertActionText": alertActionText,
+                "hostChime": true
             ]
+            if let ap = alertPhase { dict["alertPhase"] = ap } else { dict["alertPhase"] = NSNull() }
             if let dl = deadlineMs { dict["deadlineMs"] = Int(dl.rounded()) } else { dict["deadlineMs"] = NSNull() }
             if let st = startedAtMs { dict["startedAtMs"] = Int(st.rounded()) } else { dict["startedAtMs"] = NSNull() }
             return dict
@@ -1004,6 +1009,7 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
 
     private func reconcilePomodoroConfig(_ session: PluginSession) {
         guard let rt = session.pomodoro else { return }
+        let nowMs = Date().timeIntervalSince1970 * 1000.0
         let mode = session.plugin.config["mode"]?.stringValue ?? "pomodoro"
         if rt.mode != mode {
             rt.mode = mode
@@ -1019,14 +1025,28 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
             let target = pomodoroTargetMs(cfg: session.plugin.config, mode: mode, phase: "focus")
             rt.durationMs = target
             rt.remainingMs = target
-        } else if rt.status == "idle" || rt.status == "completed" {
+        } else if rt.status == "idle" {
             let target = pomodoroTargetMs(cfg: session.plugin.config, mode: mode, phase: rt.phase)
             rt.durationMs = target
             rt.remainingMs = target
-            if rt.status == "completed" { rt.status = "idle"; rt.completionHandled = false }
-        } else if rt.status == "phaseAlert" {
-            // Keep active PhaseAlert banner visible during cosmetic config changes.
-            refreshPomodoroAlertBanner(for: session, nowMs: Date().timeIntervalSince1970 * 1000.0, restartPulse: false)
+        } else if rt.status == "phaseAlert" || rt.status == "completed" {
+            let target = pomodoroTargetMs(cfg: session.plugin.config, mode: mode, phase: rt.phase)
+            if abs(target - rt.durationMs) > 1.0 {
+                // Duration explicitly changed while completed/alerting -> reset cleanly to idle.
+                clearPomodoroAlert(rt)
+                rt.durationMs = target
+                rt.remainingMs = target
+                rt.status = "idle"
+                rt.completionHandled = false
+            } else if rt.alertActive {
+                // Keep active alert banner visible during cosmetic config changes.
+                refreshPomodoroAlertBanner(for: session, nowMs: nowMs, restartPulse: false)
+            } else if rt.status == "completed" {
+                rt.durationMs = target
+                rt.remainingMs = target
+                rt.status = "idle"
+                rt.completionHandled = false
+            }
         } else if rt.status == "paused" {
             // Immediately refresh paused remaining time when configured phase duration changes,
             // while keeping elapsed pause progress intact for purely cosmetic config tweaks.
@@ -1036,7 +1056,6 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
                 rt.remainingMs = target
             }
         }
-        let nowMs = Date().timeIntervalSince1970 * 1000.0
         applyPomodoroMood(session, nowMs: nowMs)
         updatePomodoroTimerCadence(session, nowMs: nowMs)
     }
@@ -1055,6 +1074,7 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
 
     private func clearPomodoroAlert(_ rt: PomodoroRuntime) {
         rt.alertActive = false
+        rt.alertPhase = nil
         rt.alertText = ""
         rt.alertActionText = ""
         rt.alertAutoAdvanceAtMs = nil
@@ -1079,11 +1099,12 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
 
     private func advancePomodoroFromAlert(_ session: PluginSession, nowMs: Double, autoRun: Bool) {
         guard let rt = session.pomodoro else { return }
+        let finishedPhase = rt.alertPhase ?? rt.phase
         clearPomodoroAlert(rt)
         rt.celebrateUntilMs = 0
         rt.completionHandled = false
         if rt.mode == "pomodoro" {
-            rt.phase = (rt.phase == "focus") ? "break" : "focus"
+            rt.phase = (finishedPhase == "focus") ? "break" : "focus"
             let target = pomodoroTargetMs(cfg: session.plugin.config, mode: "pomodoro", phase: rt.phase)
             rt.durationMs = target
             rt.remainingMs = target
@@ -1183,7 +1204,7 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
             applyPomodoroMood(session, nowMs: nowMs)
             changed = true
         }
-        if rt.status == "phaseAlert" && rt.alertActive {
+        if (rt.status == "phaseAlert" || rt.status == "completed") && rt.alertActive {
             if let autoAt = rt.alertAutoAdvanceAtMs {
                 if nowMs >= autoAt {
                     advancePomodoroFromAlert(session, nowMs: nowMs, autoRun: true)
@@ -1204,19 +1225,24 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
             return changed
         }
 
-        // Countdown / Pomodoro reached 00:00 -> enter PhaseAlert state.
+        // Countdown reaches "completed" (with alertActive); Pomodoro reaches "phaseAlert".
         let wasAlertActive = rt.alertActive
         let soundAlert = session.plugin.config["soundAlert"]?.boolValue ?? true
         let autoStartNext = (rt.mode == "pomodoro") && (session.plugin.config["autoStartNext"]?.boolValue ?? false)
+        let finishedPhase = (rt.phase == "break") ? "break" : "focus"
 
         rt.remainingMs = 0
         rt.deadlineMs = nil
-        rt.status = "phaseAlert"
+        rt.status = (rt.mode == "countdown") ? "completed" : "phaseAlert"
+        rt.alertPhase = (rt.mode == "countdown") ? nil : finishedPhase
         rt.completionHandled = true
         rt.cycleId += 1
+        if !wasAlertActive {
+            rt.alertSeq += 1
+        }
         rt.celebrateUntilMs = nowMs + 5000
         rt.alertActive = true
-        rt.alertFinishedBreak = (rt.phase == "break")
+        rt.alertFinishedBreak = (finishedPhase == "break")
         rt.alertSourceMode = rt.mode
         rt.alertAutoAdvanceAtMs = autoStartNext ? (nowMs + 8000) : nil
         if rt.mode == "countdown" {
@@ -1242,7 +1268,7 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
         let nowMs = Date().timeIntervalSince1970 * 1000.0
         _ = settlePomodoro(session, nowMs: nowMs, allowNotify: false)
         switch command {
-        case "advanceAlert":
+        case "startNextPhase", "advanceAlert":
             advancePomodoroFromAlert(session, nowMs: nowMs, autoRun: true)
             return
         case "dismissAlert":
@@ -1265,6 +1291,7 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
                 }
                 rt.deadlineMs = nowMs + rt.remainingMs
                 rt.status = "running"
+                rt.alertPhase = nil
                 rt.completionHandled = false
             }
             ensurePomodoroTimer()

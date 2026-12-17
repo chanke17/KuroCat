@@ -297,6 +297,9 @@ final class InputEngine {
         let dy = loc.y - lastMouseLocation.y
         if dx * dx + dy * dy > 0.16 {
             lastMouseMoveTime = now
+            if !isPenInProximity && (now - lastTabletEventTime) > 0.25 {
+                lastRegularMouseEventTime = now
+            }
             if dt > 0.001 {
                 var vx = dx / dt
                 var vy = dy / dt

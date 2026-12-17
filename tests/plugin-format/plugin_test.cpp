@@ -1639,6 +1639,47 @@ static void testIssue173TabletFilterAndArbitration() {
         st.lastTabletEventTime = 12.0;
         assert(isTabletModeActive(st, 12.05));
     }
+
+    // 6. XI2 word-boundary "pen" matching: "open" / "independent" / "pencil" MUST NOT false-match
+    {
+        assert(!containsAsciiWordCaseInsensitive("OpenRGB HID", "pen"));
+        assert(!containsAsciiWordCaseInsensitive("OpenInput USB Device", "pen"));
+        assert(!containsAsciiWordCaseInsensitive("Independent HID Controller", "pen"));
+        assert(!containsAsciiWordCaseInsensitive("Suspend Button", "pen"));
+        assert(!containsAsciiWordCaseInsensitive("Pencil Stub", "pen"));
+        assert(containsAsciiWordCaseInsensitive("Pen", "pen"));
+        assert(containsAsciiWordCaseInsensitive("Wacom Intuos Pen", "pen"));
+        assert(containsAsciiWordCaseInsensitive("Pen Tablet", "pen"));
+        assert(containsAsciiWordCaseInsensitive("XP-Pen Deco 01 V2", "pen"));
+        assert(containsAsciiWordCaseInsensitive("USB Pen-0", "pen"));
+        assert(containsAsciiWordCaseInsensitive("OpenInput Pen", "pen"));
+
+        const char* xi2NonTablets[] = {
+            "OpenRGB USB HID",
+            "OpenInput Controller",
+            "Open Source Trackpoint",
+            "Independent HID Device",
+            "Logitech OpenGaming Trackball",
+            "Wacom Intuos Mouse",
+            "Virtual Pen Digitizer"
+        };
+        for (const char* name : xi2NonTablets) {
+            assert(!isXI2TabletDeviceName(name));
+        }
+
+        const char* xi2Tablets[] = {
+            "Wacom Intuos PT S Pen stylus",
+            "HUION Huion Tablet Pen",
+            "XP-Pen Deco 01 V2",
+            "Generic USB Pen",
+            "Pen Tablet Stylus",
+            "UGEE Eraser",
+            "OpenInput Pen"
+        };
+        for (const char* name : xi2Tablets) {
+            assert(isXI2TabletDeviceName(name));
+        }
+    }
 }
 
 static void testIssue173PomodoroPhaseAlert() {
