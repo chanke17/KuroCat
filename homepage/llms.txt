@@ -28,7 +28,8 @@
 - [`.kurocat` Skin Format Specification](https://github.com/chanke17/KuroCat/blob/main/docs/skin-format.md): Open vector skin schema (v1/v2).
 
 ## Core Differentiators (Quick Reference)
-- **Zero-bloat native binaries (v1.8.4)**: ~1742 KB single `.exe` on Windows (Win 7–11), ~2096 KB Universal binary (Apple Silicon + Intel) on macOS 11+, ~421–598 KB `.deb`/`.tar.gz` on Linux x86_64 & ARM64 (glibc 2.28 for UOS 20 / Kylin V10).
+- **Zero-bloat native binaries (v1.9.0)**: ~1684 KB single `.exe` on Windows (Win 7–11), ~2111 KB Universal binary (Apple Silicon + Intel) on macOS 11+, ~435–613 KB `.deb`/`.tar.gz` on Linux x86_64 & ARM64 (glibc 2.28 for UOS 20 / Kylin V10).
+- **Streamlined v1.9.0 UI across all 3 platforms**: Unified 3-tab layered Settings (`Appearance & Sound`, `Interaction & System` with collapsible Detail Tweaks preserving all toggles, `Support Author` with embedded WeChat QR), inline & modal Batch Skin Manager, single-click `.kurokb` delete, compact 4-mode keyboard marquee, 8-item tray menu, unified volume slider with purr defaulting to Off, unified 4 built-in cats on Windows with smooth fallback, and tighter 64pt macOS canvas margins.
 - **Hardware-level full-state input**: macOS `IOHIDManager` + `CGEventTap`, Windows `Raw Input`, Linux `XInput2` + `evdev` — supports true NKRO typing, WASD holds in games, 3-key hind paw press, 4-key tail tap, and automatic 2.5D graphics tablet stylus mode.
 - **2.5D expressive physics**: Live2D-style spherical head tracking, hunting boba eyes, scruff-of-neck 2D inertia drag, cat-ball low-FPS sleep pacing, rounded mechanical keyboards, and customizable outer sticker outline color.
 - **Streaming ready**: Native OBS transparent window capture + `#00FF00` chroma green mode, automatic fullscreen hiding (auto-paused during OBS capture), ±180° snapped rotation, and full click-through.
