@@ -1872,7 +1872,6 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     var onSettingsChanged: (() -> Void)?
     var onScaleChanged: ((CGFloat) -> Void)?
     var onResetPoseAndPosition: (() -> Void)?
-    var onRenameSkin: ((String) -> Void)?
     var onDeleteSkin: ((String) -> Void)?
     var onBatchDeleteSkins: (([String]) -> Bool)?
     var onImportSkinFiles: (() -> Void)?
@@ -1882,7 +1881,6 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     var onOpenSkinWorkshop: (() -> Void)?
     var onOpenWebsite: (() -> Void)?
     var onOpenGitHub: (() -> Void)?
-    var onOpenChangelog: (() -> Void)?
     var onApplyWindowLevel: (() -> Void)?
     var onApplyOBSMode: (() -> Void)?
     var onAutoHideChanged: (() -> Void)?
@@ -2587,8 +2585,8 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
 
                 // Detail Row 2: Multi-Key Typing Style (Hind Foot + Tail / Foot Only / Tail Only / Two Front Paws Only)
                 let d2 = d0 + detailRowH * 2
-                discCard.addSubview(makeLabel(tr("多键打字方式", "Multi-Key Typing", "Многоклавишный"), yPos: d2, rowH: detailRowH, width: 96))
-                let limbP = NSPopUpButton(frame: NSRect(x: 114, y: d2 + 6.5, width: 350, height: 24), pullsDown: false)
+                discCard.addSubview(makeLabel(tr("多键打字方式", "Multi-Key Typing", "Многоклавишный"), yPos: d2, rowH: detailRowH, width: 110))
+                let limbP = NSPopUpButton(frame: NSRect(x: 128, y: d2 + 6.5, width: 336, height: 24), pullsDown: false)
                 limbP.addItems(withTitles: [
                     tr("后脚 + 尾巴（3键后脚 / 4键尾巴）", "Hind Foot + Tail (3-Key / 4-Key)", "Задняя лапа + хвост (3 / 4 клавиши)"),
                     tr("仅后脚打字（关闭尾巴打字）", "Hind Foot Only (No Tail)", "Только задняя лапа (без хвоста)"),
@@ -2645,13 +2643,13 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             note.font = .systemFont(ofSize: 11.5)
             note.textColor = KuroUITheme.secondaryInk
             note.alignment = .center
-            note.frame = NSRect(x: 28, y: 39, width: cardW - 56, height: 36)
+            note.frame = NSRect(x: 28, y: 39, width: cardW - 56, height: 42)
             card.addSubview(note)
 
             // Crisp pure-white rounded frame so QR stays 100% scannable even in macOS Dark Mode
             let qrFrameW: CGFloat = 240
             let qrFrameH: CGFloat = 258
-            let qrFrame = NSView(frame: NSRect(x: (cardW - qrFrameW) * 0.5, y: 84, width: qrFrameW, height: qrFrameH))
+            let qrFrame = NSView(frame: NSRect(x: (cardW - qrFrameW) * 0.5, y: 86, width: qrFrameW, height: qrFrameH))
             qrFrame.wantsLayer = true
             qrFrame.layer?.backgroundColor = NSColor.white.cgColor
             qrFrame.layer?.cornerRadius = 14
@@ -3042,5 +3040,4 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     @objc private func onTapOpenSkinWorkshop() { onOpenSkinWorkshop?() }
     @objc private func onTapOpenWebsite() { onOpenWebsite?() }
     @objc private func onTapOpenGitHub() { onOpenGitHub?() }
-    @objc private func onTapOpenChangelog() { onOpenChangelog?() }
 }

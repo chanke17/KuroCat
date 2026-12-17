@@ -88,7 +88,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var updatePromptController: UpdatePromptWindowController?
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.8.4"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.9.0"
     }
 
     private var currentAppVersion: String { Self.currentVersion }
@@ -1186,9 +1186,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             ctrl.onImportSkinFiles = { [weak self] in
                 self?.promptImportSkinFiles()
             }
-            ctrl.onRenameSkin = { [weak self] id in
-                self?.performRenameSkin(id: id)
-            }
             ctrl.onDeleteSkin = { [weak self] id in
                 self?.performDeleteSkin(id: id)
             }
@@ -1212,9 +1209,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             ctrl.onOpenGitHub = { [weak self] in
                 self?.openGitHubRepo()
-            }
-            ctrl.onOpenChangelog = { [weak self] in
-                self?.openChangelog()
             }
             ctrl.onApplyWindowLevel = { [weak self] in
                 self?.overlayWindow.applyWindowLevelAndBehavior()
@@ -1745,37 +1739,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         settingsWindow?.refresh()
     }
 
-    private func performRenameSkin(id: String) {
-        guard let skin = SkinLibrary.shared.skin(id: id) else { return }
-        let alert = NSAlert()
-        alert.messageText = L("重命名皮肤", "Rename Skin", "Переименовать скин")
-        alert.informativeText = L("为「\(skin.name)」输入新的名称（最多 40 字）：", "Enter a new name for “\(skin.name)” (up to 40 characters):", "Новое название для «\(skin.name)» (не больше 40 символов):")
-        alert.addButton(withTitle: L("保存", "Rename", "Сохранить"))
-        alert.addButton(withTitle: L("取消", "Cancel", "Отмена"))
-
-        let input = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
-        input.stringValue = skin.name
-        alert.accessoryView = input
-        alert.window.initialFirstResponder = input
-        guard runModalAlert(alert) == .alertFirstButtonReturn else { return }
-
-        let newName = input.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
-        if newName.isEmpty || newName == skin.name { return }
-        do {
-            let newId = try SkinLibrary.shared.rename(id: id, newName: newName)
-            if CatSettings.shared.customSkin == id {
-                CatSettings.shared.customSkin = newId
-            }
-            settingsWindow?.refresh()
-        } catch {
-            let failed = NSAlert()
-            failed.alertStyle = .warning
-            failed.messageText = L("重命名失败", "Rename Failed", "Не удалось переименовать")
-            failed.informativeText = error.localizedDescription
-            runModalAlert(failed)
-        }
-    }
-
     private func performDeleteSkin(id: String) {
         guard let skin = SkinLibrary.shared.skin(id: id) else { return }
         let alert = NSAlert()
@@ -1945,17 +1908,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         checkForUpdates(manual: true)
     }
 
-    @objc private func openChangelog() {
-        showChangelog()
-    }
-
     private func showChangelog() {
         CatSettings.shared.lastSeenChangelogVersion = currentAppVersion
         let title = L("KuroCat v\(currentAppVersion) 更新日志", "What's New in KuroCat v\(currentAppVersion)", "Что нового в KuroCat v\(currentAppVersion)")
         let message = L(
-            "• 轨迹球/复合鼠标防误判数位板（#173）：新增跨端共享设备过滤与「主动输入优先」仲裁机制，过滤轨迹球及常见游戏鼠标厂商 VID，无笔输入持续移动普通鼠标 1.2 秒自动丝滑回退为鼠标模式。\n\n• 番茄钟到点提醒与温暖轻风铃（#173）：新增 PhaseAlert 到点提醒态（提醒横幅、柔和呼吸光环与继续/关闭操作）及零素材实时合成 350ms 温暖双音轻风铃。\n\n• 音频与三端体验打磨（#99）：优化小猫呼噜声 32Hz 高通滤波与防削波限幅，并将全新安装默认呼噜声调整为关闭（已有用户偏好不变）；同步优化三端稳定性与皮肤工坊预览体验。",
-            "• Trackball & Composite Mouse Tablet-Filter Fix (#173): Added shared device filtering and Active-Input-First arbitration to block trackballs and gaming-mouse VIDs from falsely locking tablet mode, smoothly falling back to mouse mode after 1.2s of regular mouse motion.\n\n• Pomodoro PhaseAlert & Warm Wind-Chime (#173): Added PhaseAlert completion UI (alert banner, breathing highlight ring, and quick actions) plus a zero-asset 350ms dual-tone wind-chime synthesizer.\n\n• Audio & Cross-Platform Polish (#99): Added 32Hz high-pass filtering and soft headroom limiting to purr synthesis, set fresh-install purr default to OFF (preserving existing user settings), and tightened cross-platform stability.",
-            "• Защита от ложного определения трекбола как планшета (#173): добавлены общий фильтр устройств и арбитраж по активному вводу — обычные мыши и трекболы больше не включают режим планшета, а при движении мыши 1.2 с происходит плавный возврат.\n\n• Оповещения Pomodoro и тёплый перезвон (#173): добавлено состояние PhaseAlert с баннером, мягким свечением и синтезированным 350 мс двойным колокольчиком без внешних файлов.\n\n• Улучшение звука и стабильности (#99): добавлен ФВЧ 32 Гц и мягкий лимитер для мурлыканья, при чистой установке мурлыканье по умолчанию выключено (существующие настройки сохраняются)."
+            "• 全新 3 页签分层设置窗与批量皮肤管理：将设置精简为「外观与声音」「互动与系统」「赞赏作者」三页签，首屏清爽紧凑并内嵌微信赞赏码；猫咪皮肤支持单删与模态「批量管理…」（实时搜索/全选/批量删除），支持 .kurokb 键盘皮肤单删与「键盘流光」4 种模式，同时通过渐进式折叠卡片「动作与气泡细节微调」100% 保留按键/鼠标气泡、键帽字符、尾巴/后脚打字、拎起挣扎、快打生气、换肤动画与摸头互动等全部自由开关。\n\n• 极简 8 项菜单栏与更紧凑画布：托盘/右键菜单精简至最常用 8 项；移除旧换装间大窗与整点报时，收紧小猫四周透明留白至 64pt 减少桌面误触。\n\n• 统一音量与三语体验：合并为单一音量滑块同时控制键盘音效与小猫呼噜声（新装默认关闭呼噜，保留老用户偏好），全面同步中/英/俄三语体验。",
+            "• Redesigned 3-Tab Layered Settings & Batch Skin Manager: Reorganized Preferences into Appearance & Sound, Interaction & System, and Support Author (with built-in WeChat QR), keeping the first screen clean while preserving 100% of gesture and bubble toggles inside the expandable Detail Tweaks card. Added in-place Batch Manage (search, select all, bulk delete) for custom skins, single-click .kurokb deletion, and compact 4-mode Keyboard Marquee controls.\n\n• Streamlined 8-Item Menu & Tighter Canvas: Trimmed the tray/context menu to 8 core items, retired the legacy Dressing Room window and hourly chime toast, and tightened the macOS pet canvas inset to 64pt.\n\n• Unified Sound Controls: Merged key-sound and purr volume into one unified slider with purr defaulting to Off on fresh installs (existing preferences preserved), across ZH/EN/RU.",
+            "• Новые 3-вкладочные настройки и пакетное управление скинами: окно настроек разделено на «Вид и звук», «Интерактив и система» и «Поддержать» (со встроенным QR WeChat). Все переключатели жестов и пузырьков полностью сохранены в раскрываемой секции «Тонкая настройка»; добавлены пакетное удаление скинов с поиском, удаление .kurokb и 4 режима подсветки клавиатуры.\n\n• Лаконичное меню из 8 пунктов и компактный холст: контекстное меню сокращено до 8 основных пунктов, убраны устаревшая примерочная и ежечасные тосты, а прозрачный отступ окна на macOS уменьшен до 64 pt.\n\n• Единая громкость и звуки: громкость клавиш и мурлыканья объединена в один ползунок, мурлыканье при чистой установке выключено по умолчанию (текущие настройки сохраняются)."
         )
         presentNonModalUpdatePrompt(
             title: title,

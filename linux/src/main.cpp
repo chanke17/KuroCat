@@ -49,7 +49,7 @@
 #include <fcntl.h>
 #include <glib-unix.h>
 
-#define KUROCAT_VERSION_STR "1.8.4"
+#define KUROCAT_VERSION_STR "1.9.0"
 static constexpr const char* APP_VERSION = KUROCAT_VERSION_STR;
 // Other KuroCat builds scan installed binaries for this marker (see readBinaryVersion) to find the
 // newest copy WITHOUT executing it. Always derived from KUROCAT_VERSION_STR.
@@ -2470,7 +2470,7 @@ static void showSettingsWindow() {
     gtk_box_pack_end(GTK_BOX(headerRow), verLbl, FALSE, FALSE, 0);
     gtk_box_pack_start(GTK_BOX(outer), headerRow, FALSE, FALSE, 0);
 
-    // 2-Tab Stack Switcher (no outer GtkScrolledWindow)
+    // 3-Tab Stack Switcher (no outer GtkScrolledWindow)
     GtkWidget* stack = gtk_stack_new();
     gtk_stack_set_transition_type(GTK_STACK(stack), GTK_STACK_TRANSITION_TYPE_NONE);
     GtkWidget* switcher = gtk_stack_switcher_new();
@@ -3234,15 +3234,15 @@ static void showChangelogDialog() {
     auto tr = [&](const char* zh, const char* eng, const char* ru) -> const char* { return kuro_i18n::pick(lang, zh, eng, ru); };
     std::string heading = std::string(tr("✨ KuroCat v", "✨ What's New in KuroCat v", "✨ Что нового в KuroCat v")) + APP_VERSION + (lang == kuro_i18n::LANG_ZH ? " 更新日志" : "");
     std::string body = tr(
-        "• 轨迹球防误判与主动鼠标 1.2s 回退（#173）：引入共享设备过滤与主动输入优先仲裁，轨迹球与复合鼠标不再误触发数位板模式，普通鼠标移动 1.2 秒后自动回退。\n\n"
-        "• 番茄钟到点提醒与温暖轻风铃（#173）：新增 PhaseAlert 到点提醒横幅、柔和呼吸光环、穿透模式点击区域保护及零素材 350ms 温暖双音轻风铃。\n\n"
-        "• Wayland 光标追踪恢复与音频优化（#110/#111/#99）：修复 XWayland 桌面区域（child == 0）无 evdev 权限时光标追踪冻结，巩固 X11 BadWindow 错误捕获；为呼噜声新增 32Hz 高通与限幅，新装默认关闭呼噜声。",
-        "• Trackball Tablet-Filter & 1.2s Mouse Fallback (#173): Added shared device filtering and Active-Input-First arbitration so trackballs and composite mice no longer lock tablet mode, falling back smoothly after 1.2s of regular mouse motion.\n\n"
-        "• Pomodoro PhaseAlert & Warm Wind-Chime (#173): Added PhaseAlert completion banner, breathing highlight ring, click-through button region support, and a zero-asset 350ms dual-tone wind-chime.\n\n"
-        "• Wayland Cursor Tracking & Purr Audio Polish (#110/#111/#99): Fixed XWayland desktop cursor tracking (`child == 0`) without evdev permissions, hardened X11 `BadWindow` protection, added 32Hz HPF + soft limiter to purr synthesis, and defaulted fresh installs to purr OFF.",
-        "• Фильтр трекболов и возврат к мыши за 1.2 с (#173): трекболы и составные мыши больше не фиксируют режим планшета, при движении мыши 1.2 с происходит плавный возврат.\n\n"
-        "• Оповещения Pomodoro и тёплый перезвон (#173): добавлены баннер PhaseAlert, мягкое свечение, кликабельная зона в режиме прозрачности и синтезированный 350 мс колокольчик.\n\n"
-        "• Отслеживание курсора Wayland и звук мурлыканья (#110/#111/#99): восстановлено слежение за курсором на рабочем столе XWayland (`child == 0`), защищена обработка X11 `BadWindow`, добавлен ФВЧ 32 Гц для мурлыканья (при чистой установке выключено)."
+        "• 全新 3 页签分层设置窗与批量皮肤管理：重构为「外观与声音」「互动与系统」「赞赏作者」三页签，内置零外链微信赞赏码；新增模态「批量管理…」（实时搜索/全选/批量删除）、.kurokb 键盘皮肤单删与「键盘流光」4 种模式，并通过折叠卡片「动作与气泡细节微调」100% 保留全部气泡与动作开关。\n\n"
+        "• 极简 8 项托盘/右键菜单与三端对齐：精简菜单至最常用 8 项，与 macOS / Windows 保持完全一致的布局、配置与皮肤体验。\n\n"
+        "• 统一音量与音频优化：合并为单一音量滑块统一控制键盘音效与小猫呼噜声（新装默认关闭呼噜，保留老用户偏好），并同步优化中/英/俄三语文案。",
+        "• Redesigned 3-Tab Layered Settings & Batch Skin Manager: Rebuilt Settings into Appearance & Sound, Interaction & System, and Support Author (with embedded WeChat QR), keeping all gesture and bubble toggles available inside the expandable Detail Tweaks section. Added modal Batch Manage (live search, select all, bulk delete), .kurokb deletion, and full 4-mode Keyboard Marquee rendering & persistence.\n\n"
+        "• Streamlined 8-Item Tray/Context Menu: Trimmed menus to 8 core items for full parity with macOS and Windows.\n\n"
+        "• Unified Volume & Audio Polish: Combined key-sound and purr volume into a single slider (purr defaults to Off on fresh installs, preserving existing preferences) across ZH/EN/RU.",
+        "• Новые 3-вкладочные настройки и пакетное управление скинами: настройки разделены на «Вид и звук», «Интерактив и система» и «Поддержать» (со встроенным QR WeChat), а все переключатели жестов и пузырьков сохранены в раскрываемой секции. Добавлены пакетное удаление скинов с поиском, удаление .kurokb и 4 режима подсветки клавиатуры.\n\n"
+        "• Лаконичное меню из 8 пунктов: меню в трее и по правому клику сокращено до 8 основных пунктов в полном соответствии с macOS и Windows.\n\n"
+        "• Единая громкость и звуки: громкость клавиш и мурлыканья объединена в один ползунок (при чистой установке мурлыканье выключено, текущие настройки сохраняются)."
     );
     GtkWidget* dlg = gtk_message_dialog_new(
         nullptr, GTK_DIALOG_DESTROY_WITH_PARENT, GTK_MESSAGE_INFO, GTK_BUTTONS_NONE,

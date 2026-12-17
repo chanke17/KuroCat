@@ -100,7 +100,7 @@ __CRT_UUID_DECL(IAudioMeterInformation, 0xc02216f6, 0x8c67, 0x4b5b,
 
 namespace {
 
-constexpr const wchar_t* APP_VERSION = L"1.8.4";
+constexpr const wchar_t* APP_VERSION = L"1.9.0";
 constexpr const wchar_t* VERSION_PROP = L"KuroCatVersion"; // set on the tray owner window so newer builds can take over older ones
 constexpr const wchar_t* TRAY_OWNER_CLASS = L"KuroCatTrayOwnerClass";
 constexpr const wchar_t* OVERLAY_CLASS = L"KuroCatOverlayWindowClass";
@@ -2834,20 +2834,41 @@ void confirmBatchDeleteSkins(AppState& app) {
         st.allEntries.push_back(std::move(e));
     }
 
-    int w = 440, h = 456;
+    float k = app.settingsScale;
+    if (!app.settingsWnd || k <= 0.1f) {
+        HDC screen = GetDC(nullptr);
+        k = screen ? (GetDeviceCaps(screen, LOGPIXELSY) / 96.0f) : 1.0f;
+        if (screen) ReleaseDC(nullptr, screen);
+    }
+    if (k < 0.65f) k = 0.65f;
+    auto px = [&](int v) { return (int)std::lround(v * k); };
+
+    const DWORD dlgStyle = WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_VISIBLE;
+    const DWORD dlgExStyle = WS_EX_DLGMODALFRAME;
+    RECT clientRc = { 0, 0, px(428), px(420) };
+    AdjustWindowRectEx(&clientRc, dlgStyle, FALSE, dlgExStyle);
+    int w = clientRc.right - clientRc.left;
+    int h = clientRc.bottom - clientRc.top;
+    RECT work = {};
+    SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0);
     RECT parentRc = {};
-    int sx = (GetSystemMetrics(SM_CXSCREEN) - w) / 2;
-    int sy = (GetSystemMetrics(SM_CYSCREEN) - h) / 2;
+    int sx = (int)(work.left + (work.right - work.left - w) / 2);
+    int sy = (int)(work.top + (work.bottom - work.top - h) / 2);
     if (owner && GetWindowRect(owner, &parentRc)) {
         sx = parentRc.left + ((parentRc.right - parentRc.left) - w) / 2;
         sy = parentRc.top + ((parentRc.bottom - parentRc.top) - h) / 2;
     }
+    if (sx < work.left) sx = work.left;
+    if (sy < work.top) sy = work.top;
+    if (sx + w > work.right) sx = std::max((int)work.left, (int)work.right - w);
+    if (sy + h > work.bottom) sy = std::max((int)work.top, (int)work.bottom - h);
+
     if (owner && owner == app.settingsWnd) EnableWindow(owner, FALSE);
     HWND dlg = CreateWindowExW(
-        WS_EX_DLGMODALFRAME,
+        dlgExStyle,
         clsName,
         pickLang(lang, L"\u6279\u91CF\u7BA1\u7406\u81EA\u5B9A\u4E49\u76AE\u80A4", L"Batch Manage Custom Skins", L"Управление скинами"),
-        WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_VISIBLE,
+        dlgStyle,
         sx, sy, w, h,
         owner, nullptr, inst, &st
     );
@@ -2859,25 +2880,25 @@ void confirmBatchDeleteSkins(AppState& app) {
     HFONT font = app.settingsFont ? app.settingsFont : (HFONT)GetStockObject(DEFAULT_GUI_FONT);
     HWND tipLbl = CreateWindowExW(0, L"STATIC",
         pickLang(lang, L"\u591A\u9009\u9700\u8981\u5220\u9664\u7684 .kurocat \u76AE\u80A4\uFF08\u5185\u7F6E 4 \u6B3E\u732B\u4E0D\u53D7\u5F71\u54CD\uFF09\uFF1A", L"Select imported .kurocat skins to delete (4 built-in cats stay safe):", L"Отметьте скины .kurocat для удаления (4 встроенных кота защищены):"),
-        WS_CHILD | WS_VISIBLE, 16, 12, 396, 18, dlg, nullptr, inst, nullptr);
+        WS_CHILD | WS_VISIBLE, px(16), px(12), px(396), px(20), dlg, nullptr, inst, nullptr);
     st.searchHwnd = CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"",
         WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_AUTOHSCROLL,
-        16, 36, 396, 24, dlg, (HMENU)1004, inst, nullptr);
+        px(16), px(36), px(396), px(24), dlg, (HMENU)1004, inst, nullptr);
     SendMessageW(st.searchHwnd, 0x1501 /* EM_SETCUEBANNER */, TRUE,
         (LPARAM)pickLang(lang, L"\u641C\u7D22\u76AE\u80A4\u540D\u79F0\u6216\u4F5C\u8005\u2026", L"Filter by skin name or author...", L"Поиск по имени или автору..."));
     HWND selAllBtn = CreateWindowExW(0, L"BUTTON", pickLang(lang, L"\u5168\u9009", L"Select All", L"Выбрать все"),
-        WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON, 16, 68, 74, 24, dlg, (HMENU)1002, inst, nullptr);
+        WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON, px(16), px(68), px(82), px(24), dlg, (HMENU)1002, inst, nullptr);
     HWND selNoneBtn = CreateWindowExW(0, L"BUTTON", pickLang(lang, L"\u53D6\u6D88\u5168\u9009", L"Clear", L"Сбросить"),
-        WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON, 96, 68, 82, 24, dlg, (HMENU)1003, inst, nullptr);
+        WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON, px(104), px(68), px(82), px(24), dlg, (HMENU)1003, inst, nullptr);
     st.countLbl = CreateWindowExW(0, L"STATIC", L"",
-        WS_CHILD | WS_VISIBLE | SS_RIGHT, 224, 72, 188, 18, dlg, nullptr, inst, nullptr);
+        WS_CHILD | WS_VISIBLE | SS_RIGHT, px(192), px(72), px(220), px(18), dlg, nullptr, inst, nullptr);
     st.listHwnd = CreateWindowExW(WS_EX_CLIENTEDGE, L"LISTBOX", L"",
         WS_CHILD | WS_VISIBLE | WS_VSCROLL | WS_TABSTOP | LBS_MULTIPLESEL | LBS_NOTIFY | LBS_NOINTEGRALHEIGHT,
-        16, 100, 396, 266, dlg, (HMENU)1001, inst, nullptr);
+        px(16), px(100), px(396), px(266), dlg, (HMENU)1001, inst, nullptr);
     HWND cancelBtn = CreateWindowExW(0, L"BUTTON", pickLang(lang, L"\u5173\u95ED", L"Close", L"Закрыть"),
-        WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON, 16, 376, 86, 28, dlg, (HMENU)IDCANCEL, inst, nullptr);
+        WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON, px(16), px(376), px(92), px(28), dlg, (HMENU)IDCANCEL, inst, nullptr);
     st.delBtn = CreateWindowExW(0, L"BUTTON", pickLang(lang, L"\u5220\u9664\u9009\u4E2D (0)", L"Delete (0)", L"Удалить (0)"),
-        WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_DEFPUSHBUTTON, 272, 376, 140, 28, dlg, (HMENU)IDOK, inst, nullptr);
+        WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_DEFPUSHBUTTON, px(266), px(376), px(146), px(28), dlg, (HMENU)IDOK, inst, nullptr);
 
     for (HWND c : {tipLbl, st.searchHwnd, selAllBtn, selNoneBtn, st.countLbl, st.listHwnd, cancelBtn, st.delBtn}) {
         SendMessageW(c, WM_SETFONT, (WPARAM)font, TRUE);
@@ -4464,7 +4485,7 @@ LRESULT CALLBACK settingsWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
                     if (oldF) SelectObject(hdc, oldF);
                 }
 
-                // 2. Segmented 2-Tab track
+                // 2. Segmented 3-Tab track
                 {
                     float tx = px(20), ty = px(62), tw = cw - px(40), th = px(32);
                     Gdiplus::GraphicsPath p;
@@ -4496,7 +4517,7 @@ LRESULT CALLBACK settingsWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
 
                         if (app->settingsSubFont) SelectObject(hdc, app->settingsSubFont);
                         SetTextColor(hdc, dk ? RGB(158, 158, 166) : RGB(110, 110, 115));
-                        RECT nRc = { (LONG)(cx + px(26)), (LONG)(cy + px(40)), (LONG)(cx + cardW - px(26)), (LONG)(cy + px(78)) };
+                        RECT nRc = { (LONG)(cx + px(26)), (LONG)(cy + px(40)), (LONG)(cx + cardW - px(26)), (LONG)(cy + px(84)) };
                         DrawTextW(hdc, tr(
                             L"KuroCat \u5B8C\u5168\u514D\u8D39\u5F00\u6E90\u3001\u65E0\u5E7F\u544A\u3001\u96F6\u9690\u79C1\u6536\u96C6\u3002\u5982\u679C\u8FD9\u53EA\u5C0F\u732B\u966A\u4F34\u4E86\u4F60\u7684\u65E5\u5E38\u5DE5\u4F5C\u3001\u5B66\u4E60\u4E0E\u76F4\u64AD\uFF0C\u6B22\u8FCE\u5FAE\u4FE1\u626B\u7801\u8BF7\u4F5C\u8005\u559D\u676F\u5496\u5561 \u2615",
                             L"KuroCat is free, open-source, ad-free, and zero-telemetry. If this little cat keeps you company during work, study, or streams, scan with WeChat to buy the author a coffee \u2615",
@@ -4506,7 +4527,7 @@ LRESULT CALLBACK settingsWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
                         // Pure-white rounded frame so QR stays 100% scannable even in Dark Mode
                         float qrBoxW = px(236), qrBoxH = px(254);
                         float qrBoxX = cx + (cardW - qrBoxW) * 0.5f;
-                        float qrBoxY = cy + px(84);
+                        float qrBoxY = cy + px(88);
                         Gdiplus::GraphicsPath qrPath;
                         addGdipRoundedRect(qrPath, qrBoxX, qrBoxY, qrBoxW, qrBoxH, px(12));
                         Gdiplus::SolidBrush qrBg(Gdiplus::Color(255, 255, 255, 255));
@@ -5810,15 +5831,15 @@ void showChangelogWindow(AppState& app) {
         ? (L"Добро пожаловать в KuroCat v" + std::wstring(APP_VERSION))
         : (L"\u6B22\u8FCE\u4F7F\u7528 KuroCat v" + std::wstring(APP_VERSION) + L"\uFF01\u672C\u6B21\u6838\u5FC3\u5347\u7EA7\uFF1A");
     std::wstring body = pickLang(lang,
-        L"• 轨迹球防误判与主动鼠标 1.2s 回退（#173）：通过动态读取 HID 设备名与厂商白名单过滤轨迹球和复合鼠标，不再误锁数位板姿态。\n\n"
-        L"• 番茄钟到点提醒与 350ms 温暖轻风铃（#173）：新增 PhaseAlert 到点提醒横幅、柔和呼吸光环、快捷操作按钮及零素材双音轻风铃。\n\n"
-        L"• 改键去重、VoiceMeeter 防爆音与多屏拖拽顺滑化（#112/#75/#99）：统一 Scancode Map 映射键位并去重双发气泡；扩充 120ms 音频缓冲与 32Hz 高通滤波（新装默认关闭呼噜声）；提升多显示器高刷屏拖拽跟手度与跨屏可见区保护。",
-        L"• Trackball Tablet-Filter & 1.2s Mouse Fallback (#173): Reads real HID product names and filters trackballs/gaming-mouse VIDs with Active-Input-First arbitration.\n\n"
-        L"• Pomodoro PhaseAlert & 350ms Wind-Chime (#173): Added completion alert banner, breathing glow ring, action buttons, and a zero-asset dual-tone wind-chime.\n\n"
-        L"• Scancode Map Dedup, VoiceMeeter Purr Fix & Multi-Monitor Drag (#112/#75/#99): Unified registry Scancode Map virtual keys to eliminate double bubbles; enlarged waveOut buffering to 120ms with 32Hz HPF (fresh installs default purr OFF); smoothed high-refresh multi-monitor dragging and visibility recovery.",
-        L"• Фильтр трекболов и возврат к мыши за 1.2 с (#173): чтение реальных HID-имён и арбитраж по активному вводу исключают ложный режим планшета.\n\n"
-        L"• Оповещения Pomodoro и перезвон 350 мс (#173): добавлены баннер завершения, мягкое свечение, кнопки действий и синтезированный колокольчик.\n\n"
-        L"• Дедупликация переназначенных клавиш, VoiceMeeter и мультимониторность (#112/#75/#99): устранены двойные нажатия Scancode Map, буфер звука расширен до 120 мс с ФВЧ 32 Гц (при чистой установке мурлыканье выключено), улучшена плавность перетаскивания на нескольких экранах."
+        L"• 全新 3 页签分层设置窗与批量皮肤管理：升级为「外观与声音」「互动与系统」「赞赏作者」三页签，首屏清爽且内置微信赞赏码；新增模态「批量管理…」（支持搜索、全选、批量删除）、.kurokb 键盘皮肤单删与「键盘流光」4 种模式，并通过折叠分组「动作与气泡细节微调」100% 保留全部气泡与动作开关。\n\n"
+        L"• 极简 8 项托盘/右键菜单与三端统一内置毛色：菜单精简至最常用 8 项；精简 Windows 端旧版多余内置毛色，与三端统一为 4 款经典毛色与 6 款瞳色（老用户原设置自动平滑回退，不丢失偏好）。\n\n"
+        L"• 统一音量与高 DPI 适配：键盘音效与呼噜声合并为单一音量滑块（新装默认关闭呼噜，保留老用户偏好），同步优化高 DPI 缩放与中/英/俄三语体验。",
+        L"• Redesigned 3-Tab Layered Settings & Batch Skin Manager: Rebuilt Settings into Appearance & Sound, Interaction & System, and Support Author (with embedded WeChat QR), while preserving 100% of gesture and bubble toggles in the expandable Detail Tweaks section. Added modal Batch Manage (search, select all, bulk delete), .kurokb deletion, and full 4-mode Keyboard Marquee rendering & persistence.\n\n"
+        L"• Streamlined 8-Item Menu & Unified 4 Built-In Coats: Trimmed tray/context menus to 8 core items and retired legacy Windows-only extra built-in coats to match the unified 4 coats + 6 eye themes across all platforms (existing registry settings smoothly fall back).\n\n"
+        L"• Unified Volume & High-DPI Polish: Merged key-sound and purr volume into one slider (purr defaults to Off on fresh installs, existing preferences preserved) with full DPI scaling and ZH/EN/RU parity.",
+        L"• Новые 3-вкладочные настройки и пакетное управление скинами: настройки разделены на «Вид и звук», «Интерактив и система» и «Поддержать» (со встроенным QR WeChat), а все переключатели жестов и пузырьков сохранены в раскрываемой секции. Добавлены пакетное удаление скинов с поиском, удаление .kurokb и 4 режима подсветки клавиатуры.\n\n"
+        L"• Лаконичное меню из 8 пунктов и 4 единых встроенных окраса: меню сокращено до 8 основных пунктов, лишние встроенные окрасы Windows убраны ради единства 4 окрасов и 6 цветов глаз на всех платформах (старые записи реестра плавно мигрируют).\n\n"
+        L"• Единая громкость и поддержка высокого DPI: один ползунок громкости для клавиш и мурлыканья (при чистой установке мурлыканье выключено), масштабирование DPI и полная поддержка ZH/EN/RU."
     );
     showUpdateResultWindow(
         app, UpdateDialogKind::UpToDate, title, heading, body, false, false,
@@ -7671,7 +7692,7 @@ static LONG WINAPI kuroCrashFilter(EXCEPTION_POINTERS* ep) {
             char line[384] = {};
             int len = std::snprintf(
                 line, sizeof(line),
-                "%04u-%02u-%02u %02u:%02u:%02u.%03u v1.8.4 code=0x%08lX addr=0x%016llX mod=%s rva=0x%llX\r\n",
+                "%04u-%02u-%02u %02u:%02u:%02u.%03u v1.9.0 code=0x%08lX addr=0x%016llX mod=%s rva=0x%llX\r\n",
                 st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond, st.wMilliseconds,
                 static_cast<unsigned long>(code), static_cast<unsigned long long>(addrVal),
                 modUtf8, static_cast<unsigned long long>(rva));

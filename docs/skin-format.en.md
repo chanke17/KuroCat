@@ -260,7 +260,7 @@ All defaults = today's Classic Black Cat. Scaling is always relative to the **cu
   - macOS: `~/Library/Application Support/KuroCat/skins/`
   - Windows: `%APPDATA%\KuroCat\skins\`
   - Linux: `$XDG_DATA_HOME/kurocat/skins/` (default `~/.local/share/kurocat/skins/`)
-- Imported skins are listed in the "Cat Skin" submenu and Settings window, where they can be renamed or deleted; the choice is remembered (setting `customSkin`), and the app falls back to a built-in coat if the file goes missing.
+- Imported skins are listed in the "Cat Skin" submenu and Settings window, where they can be selected, deleted individually, or removed in bulk; the choice is remembered (setting `customSkin`), and the app falls back to a built-in coat if the file goes missing.
 - When validation fails, a dialog shows the reason in the current UI language, e.g. `palette.nose color must be #RRGGBB or #RRGGBBAA, got "pink"`; on success the new skin is applied immediately with confirmation feedback.
 
 ## 9. Built-in coats and templates
