@@ -1,6 +1,6 @@
 <p align="center">
 
-> **Official Website**: [`https://kurocat.cc`](https://kurocat.cc/) · **Workshop & Plugins**: [`https://workshop.kurocat.cc`](https://workshop.kurocat.cc/) — Pure-native Swift / Win32 C++17 / GTK3 desktop cat pet by `chanke17` (zero Electron/Tauri).
+> **Official Website / [KuroCat 官网](https://kurocat.cc/)**: [`https://kurocat.cc`](https://kurocat.cc/) · **Workshop & Plugins / [皮肤工坊与插件市场](https://workshop.kurocat.cc/)**: [`https://workshop.kurocat.cc`](https://workshop.kurocat.cc/) — Pure-native Swift / Win32 C++17 / GTK3 desktop cat pet by `chanke17` (zero Electron/Tauri).
 > **Security & Provenance**: [SECURITY.md](SECURITY.md) · [SHA-256 Verification](https://kurocat.cc/security/)
 > **Quick Links**: [Download Center](https://kurocat.cc/download/) · [OBS Guide](https://kurocat.cc/en/obs-guide/) · [134+ Community Skins](https://workshop.kurocat.cc/skins/) · [Plugin Market](https://workshop.kurocat.cc/plugins/)
 
@@ -18,6 +18,7 @@
 <p align="center">
   <b>English</b> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ru.md">Русский</a>
   <br/>
+  <a href="https://kurocat.cc/"><b>KuroCat 官网</b></a> ·
   <a href="https://github.com/chanke17/KuroCat/releases/latest"><b>Download</b></a> ·
   <a href="https://kurocat.cc/en/download/">Official Download Center</a> ·
   <a href="https://kurocat.cc/en/">Live demo</a> ·

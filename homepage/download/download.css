@@ -395,6 +395,8 @@ h1, h2, h3, p, dl, dd, dt, ol, ul { margin: 0; }
   flex-wrap: wrap; color: #A9AA9C; font-size: 13px;
 }
 .foot-legal { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.foot a.foot-site { color: var(--cream); font-weight: 600; }
+.foot a.foot-site:hover { color: var(--stage); }
 .foot a.foot-icp { color: #A9AA9C; }
 .foot a.foot-icp:hover { color: var(--stage); }
 

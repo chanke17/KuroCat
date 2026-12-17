@@ -55,11 +55,14 @@
     .box { background: #fff; border: 1px solid #e7dfd5; border-radius: 12px; padding: 20px 24px; margin: 16px 0; }
     code { background: #f3ede4; padding: 2px 6px; border-radius: 4px; font-size: 13px; }
     .cta { display: inline-block; background: #2b2623; color: #fff; padding: 10px 20px; border-radius: 999px; text-decoration: none; font-weight: 600; margin-top: 8px; }
+    footer { margin-top: 32px; padding-top: 16px; border-top: 1px solid #e7dfd5; font-size: 13px; color: #6e655f; }
+    footer a { color: #2b2623; text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
   <main>
-    <nav><a href="/">← 返回首页</a><a href="/download/">下载中心</a><a href="/obs-guide/">OBS 指南</a><a href="/en/linux-guide/">English</a></nav>
+    <nav aria-label="面包屑导航"><a href="/">KuroCat 官网</a><a href="/download/">下载中心</a><a href="/obs-guide/">OBS 指南</a><a href="/en/linux-guide/">English</a></nav>
     <h1>Linux / Wayland 与统信 UOS、银河麒麟安装指南</h1>
     <p><strong>KuroCat</strong>（<code>github.com/chanke17/KuroCat</code>）Linux 版采用纯 C++17 + GTK3/Cairo 原生构建，<strong>零 Electron、零 Tauri、零 WebKit2GTK 依赖</strong>，<code>.deb</code> 安装包仅 ~480 KB（<code>x86_64</code> / <code>ARM64</code>），原生兼容 Ubuntu、Debian、Arch、Fedora、Deepin、<strong>统信 UOS 20</strong> 与 <strong>银河麒麟 Kylin V10</strong>。</p>
     <div class="box">
@@ -72,6 +75,7 @@
       <p>KuroCat 通过 Linux AT-SPI 辅助功能元数据识别密码框焦点，聚焦密码框时自动闭眼并暂停敲键动画与计数，输入信号全程本地内存处理、零记录零上传。</p>
     </div>
     <a class="cta" href="/download/">前往下载 Linux / UOS / 麒麟安装包 →</a>
+    <footer><a href="/">KuroCat 官网</a> · <a href="/download/">国内高速下载</a> · <a href="https://workshop.kurocat.cc/">皮肤工坊</a> · <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">京ICP备2025127017号-4</a></footer>
   </main>
 </body>
 </html>

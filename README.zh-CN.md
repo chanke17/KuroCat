@@ -1,6 +1,6 @@
 <p align="center">
 
-> **唯一官方网站**：[`https://kurocat.cc`](https://kurocat.cc/) · **皮肤工坊与插件市场**：[`https://workshop.kurocat.cc`](https://workshop.kurocat.cc/) — 由 `chanke17` 开源的纯原生 Swift / Win32 C++17 / GTK3 桌宠（零 Electron / 零 Tauri）。
+> **[KuroCat 官网（唯一官方网站）](https://kurocat.cc/)**：[`https://kurocat.cc`](https://kurocat.cc/) · **[皮肤工坊与插件市场](https://workshop.kurocat.cc/)**：[`https://workshop.kurocat.cc`](https://workshop.kurocat.cc/) — 由 `chanke17` 开源的纯原生 Swift / Win32 C++17 / GTK3 桌宠（零 Electron / 零 Tauri）。
 > **安全声明与溯源校验**：[SECURITY.md](SECURITY.md) · [SHA-256 官方校验](https://kurocat.cc/security/)
 > **快速直达**：[高速下载中心](https://kurocat.cc/download/) · [OBS 直播指南](https://kurocat.cc/obs-guide/) · [134+ 社区皮肤](https://workshop.kurocat.cc/skins/) · [官方插件市场](https://workshop.kurocat.cc/plugins/)
 
@@ -20,7 +20,7 @@
   <br/>
   <a href="https://github.com/chanke17/KuroCat/releases/latest"><b>GitHub 下载</b></a> ·
   <a href="https://kurocat.cc/download/">国内高速下载</a> ·
-  <a href="https://kurocat.cc/">官网试玩</a> ·
+  <a href="https://kurocat.cc/"><b>KuroCat 官网</b></a> ·
   <a href="https://workshop.kurocat.cc/">皮肤工坊</a> ·
   <a href="https://workshop.kurocat.cc/#plugins">插件市场</a> ·
   <a href="https://kurocat.cc/obs-guide/">OBS 直播指南</a>
