@@ -137,7 +137,7 @@ class PackageManifestsTest(unittest.TestCase):
             )
             self.assertEqual(proc.returncode, 0, msg=proc.stderr)
 
-            # Both old 1.8.3 and new 1.9.1 winget directories exist and validate cleanly.
+            # All prior winget directories plus the new 1.9.1 directory exist and validate cleanly.
             winget_root = (
                 pkg_dir / "winget" / "manifests" / "c" / "chanke17" / "KuroCat"
             )
@@ -153,7 +153,9 @@ class PackageManifestsTest(unittest.TestCase):
             )
             self.assertEqual(check_proc.returncode, 0, msg=check_proc.stderr)
             self.assertIn("version=1.9.1", check_proc.stdout)
-            self.assertIn("winget_versions=1.8.3,1.9.1", check_proc.stdout)
+            self.assertIn("winget_versions=", check_proc.stdout)
+            self.assertIn("1.8.3", check_proc.stdout)
+            self.assertIn("1.9.1", check_proc.stdout)
 
         # Ensure original repository packaging directory was not modified.
         self.assertEqual(
@@ -302,10 +304,12 @@ class PackageManifestsTest(unittest.TestCase):
             pkg4 = tmp_path / "case4"
             shutil.copytree(PACKAGING_DIR, pkg4)
             cask = pkg4 / "homebrew" / "Casks" / "kurocat.rb"
-            cask.write_text(
-                cask.read_text(encoding="utf-8").replace('version "1.8.3"', 'version "1.8.4"'),
-                encoding="utf-8",
-            )
+            cask_text = cask.read_text(encoding="utf-8")
+            cask_lines = [
+                '  version "9.9.9"' if line.strip().startswith('version "') else line
+                for line in cask_text.splitlines()
+            ]
+            cask.write_text("\n".join(cask_lines) + "\n", encoding="utf-8")
             with self.assertRaises(MOD.ValidationError):
                 MOD.check_packaging(pkg4, check_ruby=False)
 

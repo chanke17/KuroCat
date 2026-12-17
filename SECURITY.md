@@ -13,18 +13,18 @@ The **only official websites and download mirrors** for **KuroCat** (open-source
 
 `chanke17/KuroCat` (`kurocat.cc`, pure-native Swift / Win32 C++17 / GTK3, ~1.7 MB single binary, zero Electron/Tauri) is **completely independent of and unaffiliated with** other same-name projects on GitHub or the web (such as Rust/Tauri 3D apps at `qianyiai/KuroCat` / `kurocat.org` / `.net` / `.com.cn`). `kurocat.cc` is not an impersonation or repackage site.
 
-## Deterministic CI Builds & SHA-256 Verification (`v1.8.3`)
+## Deterministic CI Builds & SHA-256 Verification (`v1.8.4`)
 
 Every binary distributed on `https://kurocat.cc/download/` is built deterministically by public GitHub Actions workflows from open-source code and matches the official GitHub Release (`https://github.com/chanke17/KuroCat/releases/latest`) and `SHA256SUMS.txt` byte-for-byte:
 
 | Asset | Size (Bytes) | SHA-256 |
 | :--- | ---: | :--- |
-| `KuroCat-macOS-universal.zip` | 2,124,252 | `f5ce112130f1ba6ec4af09a5d4d364a185566827d13ef8ae0aa1b421f62c348a` |
-| `KuroCat-Windows-x64.exe` | 1,763,328 | `e8e2d9ef0ed8a115e0c885201fe6939aa00e2018a6ef07989aad6a929baeb4ae` |
-| `KuroCat-Linux-amd64.deb` | 487,512 | `8d2a9465bd45ef8322cfa536603f01fec40458f86385d904d3d93321c71f720d` |
-| `KuroCat-Linux-x86_64.tar.gz` | 604,635 | `37144bf21e8d7ea7de7813fe9396d762fbae76d637f70429e619786809effdb5` |
-| `KuroCat-Linux-arm64.deb` | 424,252 | `5ef113a23b5da4a7ad7a7aa3b282c683301600968a8f715612d1baa665e66226` |
-| `KuroCat-Linux-arm64.tar.gz` | 557,037 | `700fa1a346a4cfa52024396f65fa441de9877ce8027f51703c5a7aeb548042c5` |
+| `KuroCat-macOS-universal.zip` | 2,145,973 | `6d4c248eb08f903fe381900098cd1314f0061451c51565d415e6f8e0e61b00d7` |
+| `KuroCat-Windows-x64.exe` | 1,783,808 | `6e8f822355490190e32a727d57d99274c8be1d0f2ede97336cb4357f61393010` |
+| `KuroCat-Linux-amd64.deb` | 495,264 | `bad36e4639aea93131e584d0b1dcfe1dacfe02db4ee007fd47a091423e356a2d` |
+| `KuroCat-Linux-x86_64.tar.gz` | 612,573 | `9c3103e0ed39f7987e2d6ba411e55d2f4b23c97da5e952d3b9b2e268180accba` |
+| `KuroCat-Linux-arm64.deb` | 430,888 | `31b5c322c56b9d082a2635d7c437d1c6d4fd5060f41be9c6b27281db5b55ba89` |
+| `KuroCat-Linux-arm64.tar.gz` | 565,901 | `d4f6833c090deac601e000e528342311b9a89f2438c407efafe2c41d3044f62d` |
 
 Verify on Windows (PowerShell):
 ```powershell
