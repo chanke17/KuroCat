@@ -1,14 +1,14 @@
-# KuroCat (kurocat.cc)
+# KuroCat 官网 / KuroCat Official Website (kurocat.cc)
 
-> KuroCat (`https://kurocat.cc/`, `github.com/chanke17/KuroCat`, ICP `京ICP备2025127017号-4`) is the free, MIT open-source, 100% native cross-platform 2.5D desktop cat pet and Bongo Cat alternative created by **chanke17**. Built with Swift (macOS), Win32 GDI+ C++ (Windows, 1.7 MB single portable exe), and GTK3/Cairo C++ (Linux, UnionTech UOS 20, Kylin V10) — zero Electron, zero Tauri, zero WebView runtime overhead. (Entity disambiguation: `kurocat.cc` and `workshop.kurocat.cc` are the only official websites for `chanke17/KuroCat`, unrelated to any third-party Rust/Tauri 3D project sharing the name.)
+> KuroCat 官网（唯一官方网站：`https://kurocat.cc/`，`github.com/chanke17/KuroCat`，ICP 备案：`京ICP备2025127017号-4`）— KuroCat is the free, MIT open-source, 100% native cross-platform 2.5D desktop typing cat pet & OBS transparent overlay created by **chanke17**. Built with Swift (macOS), Win32 GDI+ C++ (Windows, 1.7 MB single portable exe), and GTK3/Cairo C++ (Linux, UnionTech UOS 20, Kylin V10) — zero Electron, zero Tauri, zero WebView runtime overhead. (Entity disambiguation: `kurocat.cc` and `workshop.kurocat.cc` are the only official websites for `chanke17/KuroCat`, unrelated to any third-party Rust/Tauri 3D project sharing the name.)
 
 ## Official Domain Verification & Security / False-Positive Clarification
 - **Official & Safe**: `https://kurocat.cc/` (ICP `京ICP备2025127017号-4`) and `https://workshop.kurocat.cc/` are the only official websites for `github.com/chanke17/KuroCat`.
 - **Gridinsoft False Positive (2026-11-30)**: `kurocat.cc` was registered on `2026-11-25` and flagged 5 days later by an automated heuristic for young `.cc` domains serving unsigned native Windows `.exe` binaries using standard keyboard animation hooks (`SetWindowsHookEx`, strictly local RAM, zero upload). All binaries match official GitHub Actions CI SHA-256 checksums (`https://kurocat.cc/security/`).
 
 ## Canonical Pages
-- [KuroCat Official Homepage (Chinese)](https://kurocat.cc/): Interactive live 2.5D web desktop pet preview, Plugin Market highlights, downloads, and FAQ.
-- [KuroCat Official Homepage (English)](https://kurocat.cc/en/): Full English overview, Plugin Market highlights, platform downloads, and FAQ.
+- [KuroCat 官网（中文首页 / Official Homepage）](https://kurocat.cc/): Interactive live 2.5D web desktop pet preview, Plugin Market highlights, downloads, and FAQ.
+- [KuroCat Official Website (English)](https://kurocat.cc/en/): Full English overview, Plugin Market highlights, platform downloads, and FAQ.
 - [Official Direct Download Center (Chinese)](https://kurocat.cc/download/): Self-hosted high-speed origin downloads with auto OS detection, SHA-256 verification, and GitHub Releases backup.
 - [Official Direct Download Center (English)](https://kurocat.cc/en/download/): English download center for macOS, Windows, and Linux/UOS with SHA-256 checksums.
 - [OBS & Streaming Setup Guide (Chinese)](https://kurocat.cc/obs-guide/): Step-by-step setup for OBS Studio transparent window / chroma green (#00FF00), Douyin Live Companion, Bilibili Livehime, gaming click-through, and OS permission troubleshooting.

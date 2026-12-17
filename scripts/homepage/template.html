@@ -133,9 +133,9 @@
     <!-- Hero -->
     <section class="scene hero stagefade" id="top" aria-label="{{hero_aria}}">
       <header class="nav" id="nav" data-ui>
-        <a class="brand" href="#top" aria-label="{{brand_aria}}">
+        <a class="brand" href="{{canonical}}" aria-label="{{brand_aria}}">
           <img class="brand-mark" src="/assets/favicon.svg" alt="" width="40" height="40" />
-          <span>KuroCat</span>
+          <span>KuroCat</span><span class="brand-tag">{{brand_official_tag}}</span>
         </a>
         <nav class="nav-pills" aria-label="{{nav_aria}}">
           <a class="pill pill-cream pill-hide-sm" href="#skins">{{nav_skins}}</a>
@@ -152,7 +152,7 @@
         </div>
       </header>
 
-      <h1 class="hero-h" data-ui><span class="sr">KuroCat · </span><span class="hero-h-a">{{hero_h_a}}</span> <span class="hero-h-b">{{hero_h_b}}</span></h1>
+      <h1 class="hero-h" data-ui><span class="sr">{{hero_sr}}</span><span class="hero-h-a">{{hero_h_a}}</span> <span class="hero-h-b">{{hero_h_b}}</span></h1>
 
       <button class="keycap kc1" type="button" data-tap tabindex="-1" aria-hidden="true">Fn</button>
       <button class="keycap kc2" type="button" data-tap tabindex="-1" aria-hidden="true">F1</button>
@@ -169,7 +169,7 @@
         <button class="thumb pet-skin-chip" type="button" role="radio" aria-checked="false" data-skin-id="mackerel-tabby" title="{{sk_tabby}}"><img src="{{base}}assets/skins/mackerel-tabby.webp" alt="{{sk_tabby}}" width="64" height="64" /></button>
         <button class="thumb pet-skin-chip" type="button" role="radio" aria-checked="false" data-skin-id="xiao-douni" title="{{sk_douni}}"><img src="{{base}}assets/skins/xiao-douni.webp" alt="{{sk_douni}}" width="64" height="64" /></button>
       </div>
-      <p class="promise" data-ui><b id="skinName">{{sk_black}}</b> {{hero_promise}}</p>
+      <p class="promise" data-ui><a class="promise-site" href="{{canonical}}">{{hero_site_badge}}</a> · <b id="skinName">{{sk_black}}</b> {{hero_promise}}</p>
 
       <p class="free" id="free">{{free}}</p>
       <p class="keys" id="keysLine" aria-live="off"><span class="keys-dot" aria-hidden="true"></span><span id="petKeyCounter">KEYS 0</span><span class="keys-hint">{{keys_hint}}</span></p>
@@ -457,6 +457,8 @@
       </div>
       <div class="foot-bottom">
         <div class="foot-legal">
+          <a class="foot-site" href="https://kurocat.cc/">{{foot_site_label}}</a>
+          <span class="foot-sep" aria-hidden="true">·</span>
           <span>© 2026 KuroCat · MIT License · Built by chanke17 &amp; contributors</span>
           <span class="foot-sep" aria-hidden="true">·</span>
           <a class="foot-icp" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">京ICP备2025127017号-4</a>
