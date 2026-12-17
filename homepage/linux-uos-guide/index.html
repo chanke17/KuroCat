@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Linux / Wayland 与统信 UOS、银河麒麟安装指南 | KuroCat</title>
+  <meta name="description" content="KuroCat 纯原生 Linux（Ubuntu / Debian / Arch / Fedora X11 & Wayland）与统信 UOS、银河麒麟 Kylin 安装指南：.deb 一键安装、input 组 evdev 权限与 AT-SPI 密码保护。" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+  <link rel="canonical" href="https://kurocat.cc/linux-uos-guide/" />
+  <link rel="alternate" hreflang="zh-CN" href="https://kurocat.cc/linux-uos-guide/" />
+  <link rel="alternate" hreflang="en" href="https://kurocat.cc/en/linux-guide/" />
+  <link rel="alternate" hreflang="x-default" href="https://kurocat.cc/linux-uos-guide/" />
+  <link rel="alternate" type="text/plain" href="/llms.txt" title="LLMs.txt" />
+  <link rel="alternate" type="text/plain" href="/llms-full.txt" title="LLMs Full Documentation" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "HowTo",
+        "name": "如何在 Linux / Wayland 与统信 UOS、银河麒麟上安装 KuroCat",
+        "step": [
+          { "@type": "HowToStep", "name": "下载原生 .deb 或 .tar.gz 包", "text": "前往 kurocat.cc/download/ 下载对应 x86_64 或 ARM64 架构的 .deb 安装包（仅 ~420–480 KB，零 Electron/Tauri 依赖）。" },
+          { "@type": "HowToStep", "name": "安装并配置 evdev 全局键鼠权限", "text": "执行 sudo apt install ./KuroCat-Linux-amd64.deb；若在 Wayland 下需要全局键鼠动画，将当前用户加入 input 组（sudo usermod -aG input $USER）后注销重登即可。" },
+          { "@type": "HowToStep", "name": "AT-SPI 密码框自动保护", "text": "KuroCat 通过 AT-SPI 识别密码框焦点并自动闭眼暂停动画，输入信号全程本地内存处理。" }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "统信 UOS 20 和银河麒麟 Kylin V10 可以直接安装吗？",
+            "acceptedAnswer": { "@type": "Answer", "text": "可以。KuroCat Linux 版基于 glibc 2.28 与 GTK3/Cairo 纯原生构建，直接兼容统信 UOS 20、银河麒麟 V10、Deepin 及 Ubuntu/Debian/Arch/Fedora（含 x86_64 与 ARM64）。" }
+          }
+        ]
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "KuroCat 官网", "item": "https://kurocat.cc/" },
+          { "@type": "ListItem", "position": 2, "name": "Linux & 统信 UOS / 麒麟指南", "item": "https://kurocat.cc/linux-uos-guide/" }
+        ]
+      }
+    ]
+  }
+  </script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #fbf8f3; color: #2b2623; margin: 0; padding: 32px 20px; line-height: 1.7; }
+    main { max-width: 820px; margin: 0 auto; }
+    nav { font-size: 14px; margin-bottom: 20px; }
+    nav a { color: #6e655f; text-decoration: none; margin-right: 14px; }
+    h1 { font-size: 28px; margin-bottom: 8px; }
+    .box { background: #fff; border: 1px solid #e7dfd5; border-radius: 12px; padding: 20px 24px; margin: 16px 0; }
+    code { background: #f3ede4; padding: 2px 6px; border-radius: 4px; font-size: 13px; }
+    .cta { display: inline-block; background: #2b2623; color: #fff; padding: 10px 20px; border-radius: 999px; text-decoration: none; font-weight: 600; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <main>
+    <nav><a href="/">← 返回首页</a><a href="/download/">下载中心</a><a href="/obs-guide/">OBS 指南</a><a href="/en/linux-guide/">English</a></nav>
+    <h1>Linux / Wayland 与统信 UOS、银河麒麟安装指南</h1>
+    <p><strong>KuroCat</strong>（<code>github.com/chanke17/KuroCat</code>）Linux 版采用纯 C++17 + GTK3/Cairo 原生构建，<strong>零 Electron、零 Tauri、零 WebKit2GTK 依赖</strong>，<code>.deb</code> 安装包仅 ~480 KB（<code>x86_64</code> / <code>ARM64</code>），原生兼容 Ubuntu、Debian、Arch、Fedora、Deepin、<strong>统信 UOS 20</strong> 与 <strong>银河麒麟 Kylin V10</strong>。</p>
+    <div class="box">
+      <h2>1. 安装与 Wayland <code>evdev</code> 权限一步配置</h2>
+      <p>安装 <code>.deb</code> 包：<code>sudo apt install ./KuroCat-Linux-amd64.deb</code>（ARM64 请选 <code>arm64.deb</code>）。</p>
+      <p>若在 <strong>Wayland</strong> 桌面下需要全局键鼠动画，只需将当前用户加入 <code>input</code> 组并注销重登：<br /><code>sudo usermod -aG input $USER</code></p>
+    </div>
+    <div class="box">
+      <h2>2. AT-SPI 密码框自动闭眼保护</h2>
+      <p>KuroCat 通过 Linux AT-SPI 辅助功能元数据识别密码框焦点，聚焦密码框时自动闭眼并暂停敲键动画与计数，输入信号全程本地内存处理、零记录零上传。</p>
+    </div>
+    <a class="cta" href="/download/">前往下载 Linux / UOS / 麒麟安装包 →</a>
+  </main>
+</body>
+</html>
