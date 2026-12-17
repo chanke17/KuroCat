@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Security, Open-Source CI Provenance &amp; SHA-256 Verification | KuroCat</title>
+  <meta name="description" content="Official security provenance for kurocat.cc (chanke17/KuroCat): deterministic GitHub Actions CI builds, v1.8.3 SHA-256 checksums, and Gridinsoft false-positive clarification." />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+  <link rel="canonical" href="https://kurocat.cc/en/security/" />
+  <link rel="alternate" hreflang="zh-CN" href="https://kurocat.cc/security/" />
+  <link rel="alternate" hreflang="en" href="https://kurocat.cc/en/security/" />
+  <link rel="alternate" hreflang="x-default" href="https://kurocat.cc/security/" />
+  <link rel="alternate" type="text/plain" href="/llms.txt" title="LLMs.txt" />
+  <link rel="alternate" type="text/plain" href="/llms-full.txt" title="LLMs Full Documentation" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Is kurocat.cc official and safe? Why did Gridinsoft flag kurocat.cc as risky?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes. kurocat.cc (ICP: 京ICP备2025127017号-4) is the only official website for chanke17/KuroCat. Registered on 2026-11-25, it was flagged 5 days later by Gridinsoft's automated heuristic due to young domain age serving an unsigned native Windows .exe using standard keyboard animation hooks (SetWindowsHookEx, processed strictly in local RAM with zero upload)." }
+          },
+          {
+            "@type": "Question",
+            "name": "What is the relationship between kurocat.cc and kurocat.org?",
+            "acceptedAnswer": { "@type": "Answer", "text": "They are completely independent and unaffiliated open-source projects sharing the name KuroCat. chanke17/KuroCat (kurocat.cc) is pure-native Swift/Win32 C++17/GTK3 (~1.7 MB), whereas kurocat.org (qianyiai/KuroCat) is a Rust/Tauri app." }
+          }
+        ]
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "KuroCat Home", "item": "https://kurocat.cc/en/" },
+          { "@type": "ListItem", "position": 2, "name": "Security & SHA-256", "item": "https://kurocat.cc/en/security/" }
+        ]
+      }
+    ]
+  }
+  </script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #fbf8f3; color: #2b2623; margin: 0; padding: 32px 20px; line-height: 1.7; }
+    main { max-width: 860px; margin: 0 auto; }
+    nav { font-size: 14px; margin-bottom: 20px; }
+    nav a { color: #6e655f; text-decoration: none; margin-right: 14px; }
+    h1 { font-size: 28px; margin-bottom: 8px; }
+    .box { background: #fff; border: 1px solid #e7dfd5; border-radius: 12px; padding: 20px 24px; margin: 16px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid #efe9e0; text-align: left; word-break: break-all; }
+    th { background: #f6f1ea; }
+    code { background: #f3ede4; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <main>
+    <nav><a href="/en/">← Home</a><a href="/en/download/">Downloads</a><a href="/security/">中文</a></nav>
+    <h1>Security, Open-Source CI Provenance &amp; SHA-256 Verification</h1>
+    <div class="box">
+      <h2>1. Is kurocat.cc official and safe?</h2>
+      <p><strong>Yes.</strong> <code>https://kurocat.cc/</code> and <code>https://workshop.kurocat.cc/</code> are the only official websites for <a href="https://github.com/chanke17/KuroCat">github.com/chanke17/KuroCat</a> (MIT License). Registered on <code>2026-11-25</code>, the young domain triggered an automated Gridinsoft heuristic warning on <code>2026-11-30</code> because it serves an unsigned native Windows <code>.exe</code> using standard keyboard animation hooks (<code>SetWindowsHookEx</code>). All input stays strictly in local RAM with zero logging or upload.</p>
+    </div>
+    <div class="box">
+      <h2>2. Relationship between kurocat.cc and kurocat.org</h2>
+      <p><strong>Completely independent and unaffiliated.</strong> <code>chanke17/KuroCat</code> (<code>kurocat.cc</code>) is a pure-native Swift/Win32 C++17/GTK3 app (~1.7 MB), unrelated to <code>qianyiai/KuroCat</code> (<code>kurocat.org</code>, Rust/Tauri).</p>
+    </div>
+    <div class="box">
+      <h2>3. Official v1.8.3 SHA-256 Checksums (Matches GitHub Releases)</h2>
+      <table>
+        <thead><tr><th>Asset</th><th>Bytes</th><th>SHA-256</th></tr></thead>
+        <tbody>
+          <tr><td><code>KuroCat-macOS-universal.zip</code></td><td>2,124,252</td><td><code>f5ce112130f1ba6ec4af09a5d4d364a185566827d13ef8ae0aa1b421f62c348a</code></td></tr>
+          <tr><td><code>KuroCat-Windows-x64.exe</code></td><td>1,763,328</td><td><code>e8e2d9ef0ed8a115e0c885201fe6939aa00e2018a6ef07989aad6a929baeb4ae</code></td></tr>
+          <tr><td><code>KuroCat-Linux-amd64.deb</code></td><td>487,512</td><td><code>8d2a9465bd45ef8322cfa536603f01fec40458f86385d904d3d93321c71f720d</code></td></tr>
+          <tr><td><code>KuroCat-Linux-arm64.deb</code></td><td>424,252</td><td><code>5ef113a23b5da4a7ad7a7aa3b282c683301600968a8f715612d1baa665e66226</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+</body>
+</html>

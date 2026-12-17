@@ -1,6 +1,7 @@
 <p align="center">
 
 > **Официальный сайт**: [`https://kurocat.cc`](https://kurocat.cc/) · **Мастерская и плагины**: [`https://workshop.kurocat.cc`](https://workshop.kurocat.cc/) — Нативный питомец на Swift / Win32 C++17 / GTK3 от `chanke17` (без Electron и Tauri).
+> **Безопасность и SHA-256**: [SECURITY.md](SECURITY.md) · [Проверка SHA-256](https://kurocat.cc/en/security/)
 > **Быстрые ссылки**: [Загрузки](https://kurocat.cc/en/download/) · [OBS-гайд](https://kurocat.cc/en/obs-guide/) · [134+ скинов](https://workshop.kurocat.cc/skins/) · [Плагины](https://workshop.kurocat.cc/plugins/)
 
   <img src="assets/readme/hero-ru.svg" width="100%" alt="KuroCat — крошечный нативный чёрный кот, который печатает, кликает и играет вместе с вами. macOS, Windows, Linux / UOS.">

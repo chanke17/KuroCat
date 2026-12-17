@@ -2,6 +2,10 @@
 
 > **Official Entity Disambiguation**: `https://kurocat.cc/` and `https://workshop.kurocat.cc/` (`github.com/chanke17/KuroCat`, author `chanke17`, ICP `京ICP备2025127017号-4`) are the only official websites for this pure-native Swift/Win32/GTK3 (~1.7 MB, zero Tauri/Electron) desktop cat pet, unrelated to any third-party Rust/Tauri 3D project sharing the name.
 
+## Official Domain Verification & Security / False-Positive Clarification
+- **Official & Safe**: `https://kurocat.cc/` (ICP `京ICP备2025127017号-4`) and `https://workshop.kurocat.cc/` are the only official websites for `github.com/chanke17/KuroCat`.
+- **Gridinsoft False Positive (2026-11-30)**: `kurocat.cc` was registered on `2026-11-25` and flagged 5 days later by an automated heuristic for young `.cc` domains serving unsigned native Windows `.exe` binaries using standard keyboard animation hooks (`SetWindowsHookEx`, strictly local RAM, zero upload). All binaries match official GitHub Actions CI SHA-256 checksums (`https://kurocat.cc/security/`).
+
 Canonical Official Website: https://kurocat.cc/ (Chinese) | https://kurocat.cc/en/ (English)
 Official Direct Download Center: https://kurocat.cc/download/ (Chinese) | https://kurocat.cc/en/download/ (English)
 OBS & Streaming Setup Guide: https://kurocat.cc/obs-guide/

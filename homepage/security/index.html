@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>安全声明、GitHub 开源构建溯源与 SHA-256 校验 | KuroCat 官网</title>
+  <meta name="description" content="KuroCat（kurocat.cc）官方安全声明与开源构建溯源：100% 由 GitHub Actions 公开源码编译，提供 v1.8.3 官方 SHA-256 校验对照及第三方新域名误报说明。" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+  <link rel="canonical" href="https://kurocat.cc/security/" />
+  <link rel="alternate" hreflang="zh-CN" href="https://kurocat.cc/security/" />
+  <link rel="alternate" hreflang="en" href="https://kurocat.cc/en/security/" />
+  <link rel="alternate" hreflang="x-default" href="https://kurocat.cc/security/" />
+  <link rel="alternate" type="text/plain" href="/llms.txt" title="LLMs.txt" />
+  <link rel="alternate" type="text/plain" href="/llms-full.txt" title="LLMs Full Documentation" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "kurocat.cc 是官方安全网站吗？为什么 Gridinsoft 等扫描器曾提示风险？",
+            "acceptedAnswer": { "@type": "Answer", "text": "是的，kurocat.cc（京ICP备2025127017号-4）是 chanke17/KuroCat 的唯一官方网站与国内高速镜像。kurocat.cc 于 2026-11-25 注册，5 天后因新域名直链分发未商业 EV 签名的原生 Windows .exe（含桌宠必需的本地键鼠动画钩子），触发了 Gridinsoft 自动化新域名模板误报。所有输入均仅在本地内存处理，零按键上传。" }
+          },
+          {
+            "@type": "Question",
+            "name": "kurocat.cc（chanke17/KuroCat）与 kurocat.org（qianyiai/KuroCat）是什么关系？",
+            "acceptedAnswer": { "@type": "Answer", "text": "两者是完全独立、互不隶属的两个同名开源桌宠项目。chanke17/KuroCat（kurocat.cc）采用纯原生 Swift / Win32 C++17 / GTK3 实现（~1.7 MB），与 Rust/Tauri 架构的 kurocat.org 无任何关联，绝非仿冒站。" }
+          },
+          {
+            "@type": "Question",
+            "name": "如何校验从 kurocat.cc 下载的安装包与 GitHub Releases 官方构建完全一致？",
+            "acceptedAnswer": { "@type": "Answer", "text": "kurocat.cc/download/ 的所有安装包均由 GitHub Actions 公开编译，可核对页面公布的 SHA-256 哈希值与 github.com/chanke17/KuroCat/releases/latest 的 SHA256SUMS.txt 是否字节级一致。" }
+          }
+        ]
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "KuroCat 官网", "item": "https://kurocat.cc/" },
+          { "@type": "ListItem", "position": 2, "name": "安全声明与 SHA-256 溯源", "item": "https://kurocat.cc/security/" }
+        ]
+      }
+    ]
+  }
+  </script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #fbf8f3; color: #2b2623; margin: 0; padding: 32px 20px; line-height: 1.7; }
+    main { max-width: 860px; margin: 0 auto; }
+    nav { font-size: 14px; margin-bottom: 20px; }
+    nav a { color: #6e655f; text-decoration: none; margin-right: 14px; }
+    h1 { font-size: 28px; margin-bottom: 8px; }
+    .box { background: #fff; border: 1px solid #e7dfd5; border-radius: 12px; padding: 20px 24px; margin: 16px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid #efe9e0; text-align: left; word-break: break-all; }
+    th { background: #f6f1ea; }
+    code { background: #f3ede4; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <main>
+    <nav><a href="/">← 返回首页</a><a href="/download/">下载中心</a><a href="/en/security/">English</a></nav>
+    <h1>安全声明、GitHub 开源构建溯源与 SHA-256 校验</h1>
+    <div class="box">
+      <h2>1. kurocat.cc 是官方安全网站吗？为什么曾有扫描器误报？</h2>
+      <p><strong>是的。</strong><code>https://kurocat.cc/</code>（国内备案：<code>京ICP备2025127017号-4</code>）与 <code>https://workshop.kurocat.cc/</code> 是开源项目 <a href="https://github.com/chanke17/KuroCat">github.com/chanke17/KuroCat</a> 的<strong>唯一官方网站与国内高速镜像</strong>。</p>
+      <p><code>kurocat.cc</code> 于 <code>2026-11-25</code> 注册，5 天后（<code>2026-11-30</code>）因新 `.cc` 域名直链分发未商业 EV 签名的原生 Windows <code>.exe</code>（含桌宠必需的本地键鼠动画钩子 <code>SetWindowsHookEx</code> / <code>Raw Input</code>），触发了 Gridinsoft 自动化爬虫的启发式新域名误报。所有输入均仅在本地内存处理，零按键上传、密码框自动闭眼。</p>
+    </div>
+    <div class="box">
+      <h2>2. kurocat.cc 与 kurocat.org 是什么关系？</h2>
+      <p><strong>完全独立、互不隶属。</strong><code>chanke17/KuroCat</code>（<code>kurocat.cc</code>）采用纯原生 Swift / Win32 C++17 / GTK3 实现（~1.7 MB），与 Rust/Tauri 架构的 <code>qianyiai/KuroCat</code>（<code>kurocat.org</code>）是两个毫无关系的同名开源项目，<code>kurocat.cc</code> 绝非仿冒站。</p>
+    </div>
+    <div class="box">
+      <h2>3. v1.8.3 官方构建 SHA-256 校验对照（与 GitHub Releases 一致）</h2>
+      <table>
+        <thead><tr><th>安装包</th><th>字节数</th><th>官方 SHA-256</th></tr></thead>
+        <tbody>
+          <tr><td><code>KuroCat-macOS-universal.zip</code></td><td>2,124,252</td><td><code>f5ce112130f1ba6ec4af09a5d4d364a185566827d13ef8ae0aa1b421f62c348a</code></td></tr>
+          <tr><td><code>KuroCat-Windows-x64.exe</code></td><td>1,763,328</td><td><code>e8e2d9ef0ed8a115e0c885201fe6939aa00e2018a6ef07989aad6a929baeb4ae</code></td></tr>
+          <tr><td><code>KuroCat-Linux-amd64.deb</code></td><td>487,512</td><td><code>8d2a9465bd45ef8322cfa536603f01fec40458f86385d904d3d93321c71f720d</code></td></tr>
+          <tr><td><code>KuroCat-Linux-arm64.deb</code></td><td>424,252</td><td><code>5ef113a23b5da4a7ad7a7aa3b282c683301600968a8f715612d1baa665e66226</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+</body>
+</html>
