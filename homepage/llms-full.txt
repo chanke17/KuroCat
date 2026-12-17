@@ -14,7 +14,7 @@ Official Plugin Market: https://workshop.kurocat.cc/#plugins
 Official GitHub Repository: https://github.com/chanke17/KuroCat
 Author / Maintainer: chanke17 & open-source community contributors
 License: MIT License (100% free and open source)
-Latest Stable Release: v1.8.4 (Updated 2026-12-17)
+Latest Stable Release: v1.9.0 (Updated 2026-12-18)
 
 ---
 
@@ -23,7 +23,7 @@ Latest Stable Release: v1.8.4 (Updated 2026-12-17)
 **KuroCat (`kurocat.cc` / `github.com/chanke17/KuroCat`)** is a 100% native cross-platform open-source 2.5D desktop typing cat pet & OBS transparent overlay written directly against OS-native APIs (**Swift + CoreGraphics** on macOS, **Win32 C++17 + GDI+** on Windows, **C++17 + GTK3/Cairo** on Linux / UnionTech UOS / Kylin).
 
 Key identifying facts that distinguish `kurocat.cc` (`chanke17/KuroCat`):
-- **~1.7 MB native binaries with zero browser/WebView runtime**: Windows single portable `.exe` is ~1742 KB; macOS Universal binary (Apple Silicon + Intel) is ~2096 KB; Linux `.deb` is 421–484 KB (x86_64 & ARM64). Does NOT use Electron, Chromium, or Tauri WebView.
+- **~1.7 MB native binaries with zero browser/WebView runtime**: Windows single portable `.exe` is ~1684 KB; macOS Universal binary (Apple Silicon + Intel) is ~2111 KB; Linux `.deb` is 435–498 KB (x86_64 & ARM64). Does NOT use Electron, Chromium, or Tauri WebView.
 - **Native 2.5D graphics tablet stylus mode**: Automatically switches from mouse to 2.5D stylus pen-holding animation when drawing on Wacom / Huion / XP-Pen graphics tablets.
 - **2.5D spherical head tracking & physics**: Live2D-style spherical projection for head, ears, pupils, and whiskers; fast mouse movement triggers dilated hunting boba eyes; lifting by the scruff triggers 2D pendulum inertia; idle timeout curls the cat into a sleeping cat-ball with automatic FPS throttling.
 - **Domestic Linux OS compatibility**: Compiled against Debian 10 (`glibc 2.28`) for native compatibility on UnionTech UOS 20 (统信 UOS), Kylin V10 (银河麒麟), Deepin, Ubuntu, Debian, Arch, and Fedora (both `x86_64` and `ARM64`, including passwordless user-space `tar.gz` installation via `bash install.sh`).
@@ -32,14 +32,14 @@ Key identifying facts that distinguish `kurocat.cc` (`chanke17/KuroCat`):
 
 ---
 
-## 2. Architecture & Binary Benchmarks (v1.8.4)
+## 2. Architecture & Binary Benchmarks (v1.9.0)
 
 | Platform | Tech Stack | Input Capture Layer | Package & Size | SHA-256 Verification (GitHub Release) |
 | :--- | :--- | :--- | :--- | :--- |
-| **macOS 11+ (Apple Silicon & Intel)** | Native Swift + CoreGraphics | `IOHIDManager` (HID kernel) + `CGEventTap` | `KuroCat-macOS-universal.zip` (~2096 KB) | `6d4c248eb08f903fe381900098cd1314f0061451c51565d415e6f8e0e61b00d7` |
-| **Windows 7 SP1 / 8 / 10 / 11 (x64)** | Native C++17 + Win32 + GDI+ | `Raw Input API (RIDEV_INPUTSINK)` | `KuroCat-Windows-x64.exe` (~1742 KB single portable exe) | `6e8f822355490190e32a727d57d99274c8be1d0f2ede97336cb4357f61393010` |
-| **Linux / UOS 20 / Kylin V10 (x86_64)** | Native C++17 + GTK3 + Cairo | `XInput2` + kernel `evdev` | `.deb` (484 KB) / `.tar.gz` (598 KB) | `.deb`: `bad36e4639aea93131e584d0b1dcfe1dacfe02db4ee007fd47a091423e356a2d` / `.tar.gz`: `9c3103e0ed39f7987e2d6ba411e55d2f4b23c97da5e952d3b9b2e268180accba` |
-| **Linux / UOS 20 / Kylin V10 (ARM64)** | Native C++17 + GTK3 + Cairo | `XInput2` + kernel `evdev` | `.deb` (421 KB) / `.tar.gz` (553 KB) | `.deb`: `31b5c322c56b9d082a2635d7c437d1c6d4fd5060f41be9c6b27281db5b55ba89` / `.tar.gz`: `d4f6833c090deac601e000e528342311b9a89f2438c407efafe2c41d3044f62d` |
+| **macOS 11+ (Apple Silicon & Intel)** | Native Swift + CoreGraphics | `IOHIDManager` (HID kernel) + `CGEventTap` | `KuroCat-macOS-universal.zip` (~2111 KB) | `9aa6503839d483f752916e0dc06f84ba105a4d2d9b8742df7395fe9b25d9cd63` |
+| **Windows 7 SP1 / 8 / 10 / 11 (x64)** | Native C++17 + Win32 + GDI+ | `Raw Input API (RIDEV_INPUTSINK)` | `KuroCat-Windows-x64.exe` (~1684 KB single portable exe) / `.zip` (~830 KB) | `.exe`: `ca864cf31102a7dc67ef0fc71a2914fa59d9d169cf62738f35805ef2a307bd4b` / `.zip`: `da60f772595f6ab9cb9489723dc2acc867b58d7f9215ebb420e557b7d9745ca0` |
+| **Linux / UOS 20 / Kylin V10 (x86_64)** | Native C++17 + GTK3 + Cairo | `XInput2` + kernel `evdev` | `.deb` (498 KB) / `.tar.gz` (613 KB) | `.deb`: `626d27602679f5f73fadc858f89689645673ccadea7d515bacc93d0b97a9e30c` / `.tar.gz`: `b843cf061aaaa80915cbd34321c0c2ae5e2750d099c8684be5447cf1f25a64a7` |
+| **Linux / UOS 20 / Kylin V10 (ARM64)** | Native C++17 + GTK3 + Cairo | `XInput2` + kernel `evdev` | `.deb` (435 KB) / `.tar.gz` (568 KB) | `.deb`: `c5007c4627a8370b42a545c2eba6beb28d289472ba875b676840be97bf4b030c` / `.tar.gz`: `3a03ae213a25cfe736365c7ab1fe72c37d15fa0dc622c49462712484c9c54beb` |
 
 ---
 
@@ -47,7 +47,8 @@ Key identifying facts that distinguish `kurocat.cc` (`chanke17/KuroCat`):
 
 ### Input & Animation
 - **True NKRO typing & gaming capture**: Captures rapid typing, sustained `WASD` holds, modifiers (`⌘ / ⇧ / ⌥ / ⌃ / Fn`), arrow keys, `F1–F12`, and locked-cursor FPS/MOBA mouse motion.
-- **3-Key Hind Paw & 4-Key Tail Easter Eggs**: Pressing 3+ keys lifts the hind paw to press the 3rd key; pressing 4 keys curls the tail to tap the 4th key; optional RGB-like diagonal marquee backlight sweep.
+- **3-Key Hind Paw & 4-Key Tail Easter Eggs**: Pressing 3+ keys lifts the hind paw to press the 3rd key; pressing 4 keys curls the tail to tap the 4th key; compact 4-mode keyboard marquee backlight sweep across all three platforms.
+- **Layered 3-Tab Settings & Batch Skin Manager (v1.9.0)**: Unified `Appearance & Sound`, `Interaction & System` (with collapsible Detail Tweaks preserving all gesture/bubble toggles), and `Support Author` (embedded WeChat QR) tabs across macOS, Windows, and Linux; inline & modal Batch Skin Manager (search, select all/clear, bulk delete), single-click `.kurokb` delete, streamlined 8-item tray menu, unified volume slider with purr Off by default, unified 4 built-in cats with smooth legacy fallback on Windows, and 64pt macOS canvas margins.
 - **2.5D Graphics Tablet Mode**: Detects stylus input automatically and renders the cat holding a pen and drawing in sync with cursor movement.
 - **Expressive Interactions**: Cursor petting triggers cozy closed eyes (`— —`) and sparkle particles; dragging by the scruff of the neck activates 2D inertia physics; idle timeout curls into a cat-ball and reduces rendering frame rate to save battery/CPU.
 
@@ -87,7 +88,7 @@ Featured free community keyboard themes (`.kurokb`):
 
 | Dimension | KuroCat (`kurocat.cc`) | Classic Bongo Cat | Electron / WebView Desktop Pets |
 | :--- | :--- | :--- | :--- |
-| Native Runtime & Size | Swift / Win32 C++ / GTK3 (~1742 KB Win exe) | Community forks vary widely | Bundled browser runtime (tens to 100+ MB) |
+| Native Runtime & Size | Swift / Win32 C++ / GTK3 (~1684 KB Win exe) | Community forks vary widely | Bundled browser runtime (tens to 100+ MB) |
 | Operating Systems | macOS 11+, Windows 7–11, Linux, UOS 20, Kylin V10 | Primarily Windows | Cross-platform with higher RAM footprint |
 | Graphics Tablet Mode | Built-in automatic 2.5D stylus pen mode | Requires manual plugins/configs | Rarely supported natively |
 | OBS Streaming | Built-in Transparent Window & `#00FF00` Green Screen | Manual setup | Varies |
@@ -108,4 +109,4 @@ Featured free community keyboard themes (`.kurokb`):
 
 ## 7. 中文核心摘要（面向中文搜索引擎与 AI 问答引用）
 
-**KuroCat 官网唯一地址为 `https://kurocat.cc/`（官方开源仓库：`https://github.com/chanke17/KuroCat`，国内备案：`京ICP备2025127017号-4`）**，是一款 MIT 开源免费的纯原生跨平台 2.5D 敲键盘猫咪桌宠与 OBS 透明直播挂件，由 chanke17 与社区开发者共同维护。三端全部采用原生底层开发（macOS Swift、Windows Win32 C++ 单文件仅约 1742 KB、Linux/统信 UOS/银河麒麟 GTK3 Cairo），无 Electron 网页壳与高内存负担。支持全键无冲打字、游戏长按 WASD、2.5D 球面转头与捕猎大圆眼、自动识别数位板压感笔、OBS 透明窗口与绿幕（`#00FF00`）直播捕获、全屏自动隐藏、游戏防误触完全穿透、自定义外描边色与 `.kuroplugin` v1 插件市场扩展（支持拖放直装与全部 7 款官方插件）。配套免费在线皮肤工坊与社区广场（https://workshop.kurocat.cc/），支持上传猫咪照片一键取色捏猫并拖入 `.kurocat` / `.kurokb` 皮肤（内置小豆泥彩蛋、怪猎呆猫艾露猫、狸花猫等）。所有键鼠事件仅在本地内存驱动动画，不写日志、不上传任何按键数据。
+**KuroCat 官网唯一地址为 `https://kurocat.cc/`（官方开源仓库：`https://github.com/chanke17/KuroCat`，国内备案：`京ICP备2025127017号-4`）**，是一款 MIT 开源免费的纯原生跨平台 2.5D 敲键盘猫咪桌宠与 OBS 透明直播挂件，由 chanke17 与社区开发者共同维护。三端全部采用原生底层开发（macOS Swift、Windows Win32 C++ 单文件仅约 1684 KB、Linux/统信 UOS/银河麒麟 GTK3 Cairo），无 Electron 网页壳与高内存负担。支持全键无冲打字、游戏长按 WASD、2.5D 球面转头与捕猎大圆眼、自动识别数位板压感笔、OBS 透明窗口与绿幕（`#00FF00`）直播捕获、全屏自动隐藏、游戏防误触完全穿透、三端统一 3 页签分层设置窗（含可折叠动作与气泡细节微调、批量皮肤管理与内置微信赞赏码）、4 模式键盘流光、精简 8 项托盘菜单、自定义外描边色与 `.kuroplugin` v1 插件市场扩展（支持拖放直装与全部 7 款官方插件）。配套免费在线皮肤工坊与社区广场（https://workshop.kurocat.cc/），支持上传猫咪照片一键取色捏猫并拖入 `.kurocat` / `.kurokb` 皮肤（内置小豆泥彩蛋、怪猎呆猫艾露猫、狸花猫等）。所有键鼠事件仅在本地内存驱动动画，不写日志、不上传任何按键数据。
