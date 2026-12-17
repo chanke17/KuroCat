@@ -47,7 +47,7 @@ SUPPORT_URL = f"https://github.com/{REPO_SLUG}/issues"
 COPYRIGHT_TEXT = "Copyright (c) 2026 chanke17"
 MACOS_ASSET_NAME = "KuroCat-macOS-universal.zip"
 WINDOWS_ASSET_NAME = "KuroCat-Windows-x64.exe"
-MANIFEST_VERSION = "1.9.0"
+MANIFEST_VERSION = "1.28.0"
 
 SEMVER_RE = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
 SHA256_RE = re.compile(r"^[0-9a-fA-F]{64}$")
@@ -463,8 +463,7 @@ def render_homebrew_cask(version: str, macos_sha256: str) -> str:
         f'  version "{version}"\n'
         f'  sha256 "{macos_sha256}"\n'
         "\n"
-        f'  url "https://github.com/{REPO_SLUG}/releases/download/v#{{version}}/{MACOS_ASSET_NAME}",\n'
-        f'      verified: "github.com/{REPO_SLUG}/"\n'
+        f'  url "https://github.com/{REPO_SLUG}/releases/download/v#{{version}}/{MACOS_ASSET_NAME}"\n'
         f'  name "{PACKAGE_NAME}"\n'
         '  desc "Native Swift/CoreGraphics desktop keyboard pet mirroring real-time input"\n'
         f'  homepage "{HOMEPAGE_URL}"\n'
@@ -530,17 +529,18 @@ def render_winget_manifests(
         f"LicenseUrl: {LICENSE_URL}\n"
         f"Copyright: {COPYRIGHT_TEXT}\n"
         f"CopyrightUrl: {LICENSE_URL}\n"
-        "ShortDescription: Pure native Win32 C++17 desktop keyboard pet with zero Electron or Tauri overhead.\n"
+        "ShortDescription: Pure native Win32 C++17 desktop keyboard pet and OBS streaming overlay\n"
         "Description: |-\n"
-        "  KuroCat is a lightweight, pure native Win32 C++17 desktop keyboard pet (zero Electron, zero Tauri, zero WebView runtime) that mirrors your real-time keyboard, mouse, and gamepad input with 2.5D head tracking, hunting mode, OBS transparent overlay support, custom skins, and optional plugins.\n"
+        "  KuroCat is a lightweight, pure native Win32 C++17 desktop keyboard pet and OBS streaming tool (zero Electron, zero Tauri, zero WebView runtime) that mirrors your real-time keyboard, mouse, and gamepad input with 2.5D head tracking, hunting mode, OBS transparent/chroma-key overlay support, custom skins, and optional plugins.\n"
         "Moniker: kurocat\n"
         "Tags:\n"
-        "- bongo-cat\n"
         "- cpp\n"
         "- desktop-pet\n"
+        "- gamepad\n"
         "- keyboard-pet\n"
         "- native\n"
         "- obs-overlay\n"
+        "- streaming\n"
         "- win32\n"
         f"ReleaseNotesUrl: {release_notes_url}\n"
         "ManifestType: defaultLocale\n"
@@ -564,15 +564,16 @@ def render_winget_manifests(
         f"LicenseUrl: {LICENSE_URL}\n"
         f"Copyright: {COPYRIGHT_TEXT}\n"
         f"CopyrightUrl: {LICENSE_URL}\n"
-        "ShortDescription: 纯原生 Win32 C++17 桌面键鼠桌宠，零 Electron、零 Tauri 轻量化实时同步键鼠与手柄操作。\n"
+        "ShortDescription: 纯原生 Win32 C++17 桌面键鼠桌宠与 OBS 直播叠加工具\n"
         "Description: |-\n"
-        "  KuroCat 是一款开源、纯原生 Win32 C++17 编写的桌面键盘鼠标小黑猫桌宠（零 Electron、零 Tauri、零 WebView 运行时），通过 Raw Input 实时同步键鼠与手柄操作，支持 2.5D 球面视线追踪、狩猎模式、OBS 透明直播叠加、自定义皮肤工坊与按需扩展插件。\n"
+        "  KuroCat 是一款开源、纯原生 Win32 C++17 编写的桌面键盘鼠标小黑猫桌宠与 OBS 直播叠加工具（零 Electron、零 Tauri、零 WebView 运行时），通过 Raw Input 实时同步键鼠与手柄操作，支持 2.5D 球面视线追踪、狩猎模式、OBS 透明/绿幕直播叠加、自定义皮肤工坊与按需扩展插件。\n"
         "Tags:\n"
-        "- bongo-cat\n"
         "- desktop-pet\n"
         "- keyboard-pet\n"
         "- obs\n"
+        "- streaming\n"
         "- 桌宠\n"
+        "- 直播\n"
         "- 键盘猫\n"
         f"ReleaseNotesUrl: {release_notes_url}\n"
         "ManifestType: locale\n"
@@ -635,18 +636,14 @@ def validate_homebrew_cask(cask_path: Path, *, check_ruby: bool = True) -> dict[
     expected_url = (
         f"https://github.com/{REPO_SLUG}/releases/download/v#{{version}}/{MACOS_ASSET_NAME}"
     )
-    url = _check_single_match(r'^  url "([^"]+)",?\s*$', text, "url", cask_path)
+    url = _check_single_match(r'^  url "([^"]+)"\s*$', text, "url", cask_path)
     if url != expected_url:
         raise ValidationError(
             f"{cask_path}: url {url!r} does not match expected {expected_url!r}"
         )
-
-    verified = _check_single_match(
-        r'^\s+verified: "([^"]+)"\s*$', text, "verified", cask_path
-    )
-    if verified != f"github.com/{REPO_SLUG}/":
+    if re.search(r"^\s+verified:", text, flags=re.MULTILINE):
         raise ValidationError(
-            f"{cask_path}: verified {verified!r} must be 'github.com/{REPO_SLUG}/'"
+            f"{cask_path}: deprecated `verified:` parameter must not be used in `url` stanza"
         )
 
     name = _check_single_match(r'^  name "([^"]+)"\s*$', text, "name", cask_path)

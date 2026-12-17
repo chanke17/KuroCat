@@ -47,9 +47,15 @@ python3 -m unittest discover -s tests/packaging -v
 
 ## 二、Homebrew Cask（macOS）
 
-### 1. 立即可用的本地安装方式
+### 1. 官方 Homebrew Tap（立即可用）
 
-在尚未合入上游 `Homebrew/homebrew-cask` 之前，macOS 用户可在克隆本仓库后直接安装：
+通过官方 tap `chanke17/homebrew-tap` 即可一键安装（无需等待合入上游 `Homebrew/homebrew-cask`）：
+
+```bash
+brew install --cask chanke17/tap/kurocat
+```
+
+或在克隆本仓库后从本地文件直接安装：
 
 ```bash
 brew install --cask ./packaging/homebrew/Casks/kurocat.rb
@@ -67,7 +73,7 @@ brew uninstall --zap --cask kurocat
 - **前置条件（Notability & 审核门槛）**：
   - 仓库满足 Homebrew Cask 知名度要求（通常为 GitHub Stars ≥ 75、Forks ≥ 30 或 Watchers ≥ 30，且有稳定非预发布版本、持续维护）；
   - `KuroCat-macOS-universal.zip` 下载链接与 `SHA-256` 来自官方 GitHub Release，且与 `livecheck`（`strategy :github_latest`）一致；
-  - 若面向未签名/自签名版本提交，需留意 `Homebrew/homebrew-cask` 当前对 macOS 公证（Notarization）与 Gatekeeper 策略的审核要求。
+  - `Homebrew/homebrew-cask` 当前对新 Cask 强制执行两项在线审计要求：① 通过 Apple Developer ID 签名与公证（Gatekeeper 校验，自签名应用会被 `brew audit --new --online` 拒绝）；② GitHub 仓库创建时间不少于 30 天。满足上述两项前置条件前，macOS 用户优先通过官方 tap `chanke17/tap/kurocat` 安装。
 - **本地校验与 PR 流程**：
   1. Fork 并克隆 `Homebrew/homebrew-cask`，将 `packaging/homebrew/Casks/kurocat.rb` 复制到 `Casks/k/kurocat.rb`；
   2. 运行 Homebrew 官方风格与审计检查：
@@ -87,7 +93,7 @@ brew uninstall --zap --cask kurocat
 
 ## 三、Winget（Windows）
 
-本目录中的多文件清单严格遵循微软官方 Winget Manifest Schema `1.9.0`（`InstallerType: portable`、`Commands: [kurocat]`、`Architecture: x64`）。
+本目录中的多文件清单严格遵循微软官方 Winget Manifest Schema `1.28.0`（`InstallerType: portable`、`Commands: [kurocat]`、`Architecture: x64`）。
 
 ### 1. 本地校验与测试安装（Windows）
 
