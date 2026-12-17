@@ -3133,7 +3133,8 @@ static void showSettingsWindow() {
         gtk_container_add(GTK_CONTAINER(expander), dg);
         g_signal_connect(expander, "notify::expanded", G_CALLBACK(+[](GObject*, GParamSpec*, gpointer) {
             if (g_app && g_app->settingsWindow) {
-                int cw = 520, ch = 486;
+                int cw = 520;
+                int ch = 486;
                 gtk_window_get_size(GTK_WINDOW(g_app->settingsWindow), &cw, &ch);
                 gtk_window_resize(GTK_WINDOW(g_app->settingsWindow), cw, 1);
             }
