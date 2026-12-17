@@ -300,9 +300,13 @@ inline void drawOverlays(Gdiplus::Graphics& g, const kuro_plugin::OverlaySnapsho
     if (ov.showComboPill) {
         float w = 96.0f, h = 24.0f, x = 10.0f, y = 10.0f;
         if (ov.showPomodoro && ov.pomodoroPosition == "top-left") {
-            float bottomLimit = ov.pomodoroDrawerOpen
-                ? std::max(ov.pomodoroBounds.y + ov.pomodoroBounds.h, ov.pomodoroDrawerBounds.y + ov.pomodoroDrawerBounds.h)
-                : (ov.pomodoroBounds.y + ov.pomodoroBounds.h);
+            float bottomLimit = ov.pomodoroBounds.y + ov.pomodoroBounds.h;
+            if (ov.pomodoroDrawerOpen && ov.pomodoroDrawerBounds.w > 0.0f) {
+                bottomLimit = std::max(bottomLimit, ov.pomodoroDrawerBounds.y + ov.pomodoroDrawerBounds.h);
+            }
+            if (ov.pomodoroAlertActive && ov.pomodoroAlertBounds.w > 0.0f) {
+                bottomLimit = std::max(bottomLimit, ov.pomodoroAlertBounds.y + ov.pomodoroAlertBounds.h);
+            }
             y = bottomLimit + 6.0f;
         }
         Color borderCol(190, 251, 191, 36);
@@ -329,14 +333,25 @@ inline void drawOverlays(Gdiplus::Graphics& g, const kuro_plugin::OverlaySnapsho
         g.DrawString(text.c_str(), -1, &fontSmall, Gdiplus::RectF(x + 4.0f, y, w - 8.0f, h), &fmtCenter, &tb);
     }
 
-    // 7. Pomodoro interactive floating widget + inline time-adjust drawer
+    // 7. Pomodoro interactive floating widget + inline time-adjust drawer + PhaseAlert bar
     if (ov.showPomodoro) {
         const auto& b = ov.pomodoroBounds;
         float pulseExpand = ov.pomodoroPulse * 1.4f;
         Color accent(255, ov.pomodoroColor.r, ov.pomodoroColor.g, ov.pomodoroColor.b);
+        if (ov.pomodoroAlertActive) {
+            float ap = std::clamp(ov.pomodoroAlertPhase, 0.0f, 1.0f);
+            BYTE haloA = (BYTE)std::round(24.0f + 44.0f * ap);
+            fillRoundedPill(g, b.x - 2.6f, b.y - 2.6f, b.w + 5.2f, b.h + 5.2f, 12.2f,
+                            Color(haloA, ov.pomodoroColor.r, ov.pomodoroColor.g, ov.pomodoroColor.b),
+                            Color(0, 0, 0, 0), 0.0f);
+        }
+        BYTE borderA = ov.pomodoroAlertActive
+            ? (BYTE)std::round(175.0f + 75.0f * std::clamp(ov.pomodoroAlertPhase, 0.0f, 1.0f))
+            : 155;
         fillRoundedPill(g, b.x - pulseExpand * 0.5f, b.y - pulseExpand * 0.5f,
                         b.w + pulseExpand, b.h + pulseExpand, 10.0f,
-                        Color(244, 255, 253, 249), Color(155, ov.pomodoroColor.r, ov.pomodoroColor.g, ov.pomodoroColor.b), 1.3f);
+                        Color(244, 255, 253, 249), Color(borderA, ov.pomodoroColor.r, ov.pomodoroColor.g, ov.pomodoroColor.b),
+                        ov.pomodoroAlertActive ? 1.6f : 1.3f);
 
         // Left mode progress ring (clickable to cycle mode)
         float rr = ov.pomodoroCompact ? 8.8f : 11.2f;
@@ -407,6 +422,43 @@ inline void drawOverlays(Gdiplus::Graphics& g, const kuro_plugin::OverlaySnapsho
         g.DrawString(L"\u21BA", -1, &fontBold,
                      Gdiplus::RectF(ov.pomodoroResetBtn.x, ov.pomodoroResetBtn.y, ov.pomodoroResetBtn.w, ov.pomodoroResetBtn.h),
                      &fmtCenter, &resetBr);
+
+        // PhaseAlert notification bar (glow border + status message + primary action + dismiss)
+        if (ov.pomodoroAlertActive && ov.pomodoroAlertBounds.w > 0.0f) {
+            const auto& ab = ov.pomodoroAlertBounds;
+            const float ap = std::clamp(ov.pomodoroAlertPhase, 0.0f, 1.0f);
+            BYTE haloA = (BYTE)std::round(22.0f + 40.0f * ap);
+            fillRoundedPill(g, ab.x - 2.2f, ab.y - 2.2f, ab.w + 4.4f, ab.h + 4.4f, 11.5f,
+                            Color(haloA, ov.pomodoroColor.r, ov.pomodoroColor.g, ov.pomodoroColor.b),
+                            Color(0, 0, 0, 0), 0.0f);
+            fillRoundedPill(g, ab.x, ab.y + 1.8f, ab.w, ab.h, 10.0f, Color(26, 23, 25, 30), Color(0, 0, 0, 0), 0.0f);
+            Color alertBd = lightPomoAccent
+                ? Color((BYTE)std::round(96.0f + 60.0f * ap), 23, 25, 30)
+                : Color((BYTE)std::round(165.0f + 85.0f * ap), ov.pomodoroColor.r, ov.pomodoroColor.g, ov.pomodoroColor.b);
+            fillRoundedPill(g, ab.x, ab.y, ab.w, ab.h, 10.0f, Color(248, 255, 253, 249), alertBd, 1.4f);
+
+            // Soft indicator dot + crisp single-line alert message
+            SolidBrush dotBr(accent);
+            g.FillEllipse(&dotBr, ab.x + 8.0f, ab.y + 9.0f, 5.5f, 5.5f);
+            SolidBrush msgBr(Color(255, 23, 25, 30));
+            std::wstring wMsg = toW(ov.pomodoroAlertText);
+            g.DrawString(wMsg.c_str(), -1, &fontSmall,
+                         Gdiplus::RectF(ab.x + 17.0f, ab.y + 3.5f, ab.w - 39.0f, 16.5f), &fmtLeft, &msgBr);
+
+            // Dismiss (×) button at top-right
+            const auto& db = ov.pomodoroAlertDismissBtn;
+            SolidBrush disBr(Color(185, 100, 116, 139));
+            g.DrawString(L"\u00D7", -1, &fontBold, Gdiplus::RectF(db.x, db.y - 0.5f, db.w, db.h), &fmtCenter, &disBr);
+
+            // Primary action pill button
+            const auto& pb = ov.pomodoroAlertPrimaryBtn;
+            Color pBd = lightPomoAccent ? Color(70, 23, 25, 30) : accent;
+            Color pFg = lightPomoAccent ? Color(255, 23, 25, 30) : Color(255, 255, 255, 255);
+            fillRoundedPill(g, pb.x, pb.y, pb.w, pb.h, 6.0f, accent, pBd, 0.9f);
+            SolidBrush actBr(pFg);
+            std::wstring wAct = toW(ov.pomodoroAlertActionText);
+            g.DrawString(wAct.c_str(), -1, &fontTiny, Gdiplus::RectF(pb.x + 4.0f, pb.y, pb.w - 8.0f, pb.h), &fmtCenter, &actBr);
+        }
 
         // Inline Time Adjustment Drawer
         if (ov.pomodoroDrawerOpen && ov.pomodoroMode != "stopwatch") {

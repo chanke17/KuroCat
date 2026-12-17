@@ -51,7 +51,7 @@ struct CatSettings {
     bool keyboardMarquee = true;
     int keySoundProfile = 0; // keysound::Profile: 0 = off, 1 = linear, 2 = tactile, 3 = clicky, 4 = mahjong
     int keySoundVolume = 60; // 0..100
-    int purrMode = 1;        // keysound::PurrMode: 0 = off, 1 = pet/sleep (default), 2 = always
+    int purrMode = 0;        // keysound::PurrMode: 0 = off (default), 1 = pet/sleep, 2 = always
     int purrVolume = 55;     // 0..100
     bool skinSwapAnimation = true;
     bool levelKeyboard = true;

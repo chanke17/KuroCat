@@ -28,6 +28,140 @@ private final class WeakScriptMessageProxy: NSObject, WKScriptMessageHandler {
     }
 }
 
+private final class PomodoroAlertBannerView: NSView {
+    private let dotView = NSView()
+    private let messageLabel = NSTextField(labelWithString: "")
+    private let dismissButton = NSButton(title: "×", target: nil, action: nil)
+    private let actionButton = NSButton(title: "", target: nil, action: nil)
+    private var accentColor = NSColor(calibratedRed: 180.0 / 255.0, green: 83.0 / 255.0, blue: 9.0 / 255.0, alpha: 1.0)
+    private var pulseStarted = false
+
+    var onPrimaryAction: (() -> Void)?
+    var onDismiss: (() -> Void)?
+
+    override var isFlipped: Bool { true }
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        wantsLayer = true
+        layer?.backgroundColor = NSColor(calibratedRed: 1.0, green: 0.992, blue: 0.976, alpha: 0.97).cgColor
+        layer?.cornerRadius = 10
+        layer?.borderWidth = 1.5
+        layer?.borderColor = accentColor.withAlphaComponent(0.85).cgColor
+        layer?.shadowColor = accentColor.cgColor
+        layer?.shadowOpacity = 0.28
+        layer?.shadowRadius = 4.0
+        layer?.shadowOffset = .zero
+
+        dotView.wantsLayer = true
+        dotView.layer?.cornerRadius = 3.0
+        dotView.layer?.backgroundColor = accentColor.cgColor
+        addSubview(dotView)
+
+        messageLabel.font = .systemFont(ofSize: 10.0, weight: .semibold)
+        messageLabel.textColor = NSColor(calibratedRed: 23.0 / 255.0, green: 25.0 / 255.0, blue: 30.0 / 255.0, alpha: 1.0)
+        messageLabel.lineBreakMode = .byTruncatingTail
+        messageLabel.maximumNumberOfLines = 1
+        addSubview(messageLabel)
+
+        dismissButton.isBordered = false
+        dismissButton.font = .systemFont(ofSize: 12.0, weight: .bold)
+        dismissButton.contentTintColor = NSColor(calibratedRed: 100.0 / 255.0, green: 116.0 / 255.0, blue: 139.0 / 255.0, alpha: 0.9)
+        dismissButton.target = self
+        dismissButton.action = #selector(handleDismiss)
+        addSubview(dismissButton)
+
+        actionButton.isBordered = false
+        actionButton.wantsLayer = true
+        actionButton.layer?.cornerRadius = 6.0
+        actionButton.font = .systemFont(ofSize: 9.5, weight: .bold)
+        actionButton.target = self
+        actionButton.action = #selector(handlePrimary)
+        addSubview(actionButton)
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    @objc private func handlePrimary() { onPrimaryAction?() }
+    @objc private func handleDismiss() { onDismiss?() }
+
+    private static func parseHexColor(_ hex: String) -> NSColor {
+        var s = hex.trimmingCharacters(in: .whitespacesAndNewlines)
+        if s.hasPrefix("#") { s.removeFirst() }
+        guard s.count == 6, let v = UInt32(s, radix: 16) else {
+            return NSColor(calibratedRed: 180.0 / 255.0, green: 83.0 / 255.0, blue: 9.0 / 255.0, alpha: 1.0)
+        }
+        return NSColor(
+            calibratedRed: CGFloat((v >> 16) & 0xFF) / 255.0,
+            green: CGFloat((v >> 8) & 0xFF) / 255.0,
+            blue: CGFloat(v & 0xFF) / 255.0,
+            alpha: 1.0
+        )
+    }
+
+    private static func isLight(_ color: NSColor) -> Bool {
+        guard let c = color.usingColorSpace(.sRGB) else { return false }
+        let lum = 0.2126 * c.redComponent + 0.7152 * c.greenComponent + 0.0722 * c.blueComponent
+        return lum > 0.62
+    }
+
+    func update(text: String, actionText: String, accentHex: String, restartPulse: Bool) {
+        accentColor = Self.parseHexColor(accentHex)
+        let light = Self.isLight(accentColor)
+        let fg: NSColor = light
+            ? NSColor(calibratedRed: 23.0 / 255.0, green: 25.0 / 255.0, blue: 30.0 / 255.0, alpha: 1.0)
+            : .white
+        layer?.borderColor = (light
+            ? NSColor(calibratedRed: 23.0 / 255.0, green: 25.0 / 255.0, blue: 30.0 / 255.0, alpha: 0.55)
+            : accentColor.withAlphaComponent(0.92)).cgColor
+        layer?.shadowColor = accentColor.cgColor
+        dotView.layer?.backgroundColor = accentColor.cgColor
+        messageLabel.stringValue = text
+
+        let attrTitle = NSAttributedString(
+            string: actionText,
+            attributes: [
+                .font: NSFont.systemFont(ofSize: 9.5, weight: .bold),
+                .foregroundColor: fg
+            ]
+        )
+        actionButton.attributedTitle = attrTitle
+        actionButton.layer?.backgroundColor = accentColor.cgColor
+
+        if restartPulse || !pulseStarted {
+            pulseStarted = true
+            layer?.removeAnimation(forKey: "pomoAlertGlow")
+            // 3 smooth breathing cycles (5 s each = 15 s total), then settles at steady highlight.
+            let pulse = CABasicAnimation(keyPath: "shadowOpacity")
+            pulse.fromValue = 0.42
+            pulse.toValue = 0.12
+            pulse.duration = 2.5
+            pulse.autoreverses = true
+            pulse.repeatCount = 3
+            pulse.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            pulse.isRemovedOnCompletion = true
+            layer?.shadowOpacity = 0.36
+            layer?.add(pulse, forKey: "pomoAlertGlow")
+        }
+        needsLayout = true
+    }
+
+    func resetPulse() {
+        pulseStarted = false
+        layer?.removeAnimation(forKey: "pomoAlertGlow")
+    }
+
+    override func layout() {
+        super.layout()
+        let w = bounds.width
+        let h = bounds.height
+        dotView.frame = NSRect(x: 9, y: 10, width: 6, height: 6)
+        dismissButton.frame = NSRect(x: w - 22, y: 4, width: 18, height: 18)
+        messageLabel.frame = NSRect(x: 19, y: 5, width: max(40, w - 43), height: 16)
+        actionButton.frame = NSRect(x: 8, y: max(24, h - 22), width: max(40, w - 16), height: 17)
+    }
+}
+
 final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
     private struct VisualPatch {
         var opacity: CGFloat?
@@ -41,7 +175,7 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
     private final class PomodoroRuntime {
         var mode = "pomodoro"
         var phase = "focus"
-        var status = "idle" // idle, running, paused, completed
+        var status = "idle" // idle, running, paused, completed, phaseAlert
         var durationMs: Double = 25 * 60_000
         var remainingMs: Double = 25 * 60_000
         var deadlineMs: Double? = nil
@@ -51,6 +185,12 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
         var cycleId: Int = 0
         var completionHandled = false
         var celebrateUntilMs: Double = 0
+        var alertActive = false
+        var alertText = ""
+        var alertActionText = ""
+        var alertAutoAdvanceAtMs: Double? = nil
+        var alertFinishedBreak = false
+        var alertSourceMode = "pomodoro"
 
         func toJSON() -> [String: Any] {
             var dict: [String: Any] = [
@@ -63,7 +203,10 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
                 "laps": laps.map { Int($0.rounded()) },
                 "cycleId": cycleId,
                 "completionHandled": completionHandled,
-                "celebrateUntilMs": Int(celebrateUntilMs.rounded())
+                "celebrateUntilMs": Int(celebrateUntilMs.rounded()),
+                "alertActive": alertActive,
+                "alertText": alertText,
+                "alertActionText": alertActionText
             ]
             if let dl = deadlineMs { dict["deadlineMs"] = Int(dl.rounded()) } else { dict["deadlineMs"] = NSNull() }
             if let st = startedAtMs { dict["startedAtMs"] = Int(st.rounded()) } else { dict["startedAtMs"] = NSNull() }
@@ -112,6 +255,7 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
     private var appObserver: NSObjectProtocol?
     private var toastLabel: NSTextField?
     private var toastHideWork: DispatchWorkItem?
+    private var pomoAlertView: PomodoroAlertBannerView?
 
     private var typingTimestamps: [Double] = []
     private var typingBeatSeq = 0
@@ -164,11 +308,18 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
             toast.removeFromSuperview()
             containerView.addSubview(toast)
         }
+        if let alertView = pomoAlertView {
+            alertView.removeFromSuperview()
+            containerView.addSubview(alertView)
+        }
         relayoutOverlays()
     }
 
-    /// Hit-tests ONLY interactive plugin WKWebViews (never non-interactive overlays or toastLabel).
+    /// Hit-tests ONLY interactive plugin WKWebViews and interactive Pomodoro alert banner (never non-interactive overlays or toastLabel).
     func hitTestInteractiveOverlay(at pointInContainer: NSPoint) -> Bool {
+        if let alertView = pomoAlertView, !alertView.isHidden, alertView.frame.contains(pointInContainer) {
+            return true
+        }
         for session in sessionsById.values {
             guard let wv = session.webView, wv.isInteractiveOverlay, !wv.isHidden else { continue }
             if wv.frame.contains(pointInContainer) {
@@ -251,6 +402,7 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
             let w = min(container.bounds.width - 20, max(96, toast.frame.width + 20))
             toast.frame = NSRect(x: (container.bounds.width - w) * 0.5, y: 12, width: w, height: 24)
         }
+        layoutPomodoroAlertBanner()
     }
 
     // MARK: - Host Event Dispatchers (strictly permission-gated & sanitized)
@@ -390,6 +542,7 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
         if sessionsById["pomodoro-timer"] == nil {
             pomoTimer?.invalidate()
             pomoTimer = nil
+            hidePomodoroAlertBanner()
         }
     }
 
@@ -862,6 +1015,7 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
             rt.laps.removeAll()
             rt.completionHandled = false
             rt.celebrateUntilMs = 0
+            clearPomodoroAlert(rt)
             let target = pomodoroTargetMs(cfg: session.plugin.config, mode: mode, phase: "focus")
             rt.durationMs = target
             rt.remainingMs = target
@@ -870,6 +1024,9 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
             rt.durationMs = target
             rt.remainingMs = target
             if rt.status == "completed" { rt.status = "idle"; rt.completionHandled = false }
+        } else if rt.status == "phaseAlert" {
+            // Keep active PhaseAlert banner visible during cosmetic config changes.
+            refreshPomodoroAlertBanner(for: session, nowMs: Date().timeIntervalSince1970 * 1000.0, restartPulse: false)
         } else if rt.status == "paused" {
             // Immediately refresh paused remaining time when configured phase duration changes,
             // while keeping elapsed pause progress intact for purely cosmetic config tweaks.
@@ -896,6 +1053,128 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
         recomputeVisuals()
     }
 
+    private func clearPomodoroAlert(_ rt: PomodoroRuntime) {
+        rt.alertActive = false
+        rt.alertText = ""
+        rt.alertActionText = ""
+        rt.alertAutoAdvanceAtMs = nil
+        hidePomodoroAlertBanner()
+    }
+
+    private func pomodoroActionLabel(for rt: PomodoroRuntime, nowMs: Double) -> String {
+        let base: String
+        if rt.alertSourceMode == "countdown" {
+            base = L("再来一次", "Repeat", "Повтор")
+        } else if !rt.alertFinishedBreak {
+            base = L("开始休息", "Start Break", "Перерыв")
+        } else {
+            base = L("开始专注", "Start Focus", "Фокус")
+        }
+        if let autoAt = rt.alertAutoAdvanceAtMs {
+            let secLeft = max(1, Int(ceil((autoAt - nowMs) / 1000.0)))
+            return "\(base) (\(secLeft)s)"
+        }
+        return base
+    }
+
+    private func advancePomodoroFromAlert(_ session: PluginSession, nowMs: Double, autoRun: Bool) {
+        guard let rt = session.pomodoro else { return }
+        clearPomodoroAlert(rt)
+        rt.celebrateUntilMs = 0
+        rt.completionHandled = false
+        if rt.mode == "pomodoro" {
+            rt.phase = (rt.phase == "focus") ? "break" : "focus"
+            let target = pomodoroTargetMs(cfg: session.plugin.config, mode: "pomodoro", phase: rt.phase)
+            rt.durationMs = target
+            rt.remainingMs = target
+        } else if rt.mode == "countdown" {
+            let target = pomodoroTargetMs(cfg: session.plugin.config, mode: "countdown", phase: "focus")
+            rt.durationMs = target
+            rt.remainingMs = target
+        } else {
+            rt.durationMs = 0
+            rt.remainingMs = 0
+        }
+        if autoRun {
+            rt.status = "running"
+            rt.deadlineMs = nowMs + rt.remainingMs
+            ensurePomodoroTimer()
+        } else {
+            rt.status = "idle"
+            rt.deadlineMs = nil
+        }
+        applyPomodoroMood(session, nowMs: nowMs)
+        updatePomodoroTimerCadence(session, nowMs: nowMs)
+        session.revision += 1
+        broadcastStateSync(session, source: "command", configChanged: false)
+    }
+
+    private func layoutPomodoroAlertBanner() {
+        guard let container = containerView, let alertView = pomoAlertView, !alertView.isHidden else { return }
+        let bounds = container.bounds
+        let scale = max(0.75, min(1.0, bounds.width / 360.0))
+        let aw = min(bounds.width - 16, 184 * scale)
+        let ah: CGFloat = 46
+        let pad: CGFloat = 8
+        let session = sessionsById["pomodoro-timer"]
+        let pos = session?.plugin.config["position"]?.stringValue ?? "top-right"
+        let isLeft = (pos == "top-left" || pos == "bottom-left")
+        let isTop = (pos == "top-left" || pos == "top-right")
+        let x: CGFloat = isLeft ? pad : max(pad, bounds.width - aw - pad)
+        let anchorFrame = session?.webView?.frame
+        let y: CGFloat
+        if container.isFlipped {
+            if let wf = anchorFrame {
+                let candidate = isTop ? (wf.maxY + 4) : (wf.minY - ah - 4)
+                y = max(pad, min(bounds.height - ah - pad, candidate))
+            } else {
+                y = isTop ? (pad + 54) : max(pad, bounds.height - ah - pad - 54)
+            }
+        } else {
+            if let wf = anchorFrame {
+                let candidate = isTop ? (wf.minY - ah - 4) : (wf.maxY + 4)
+                y = max(pad, min(bounds.height - ah - pad, candidate))
+            } else {
+                y = isTop ? max(pad, bounds.height - ah - pad - 54) : (pad + 54)
+            }
+        }
+        alertView.frame = NSRect(x: x, y: y, width: aw, height: ah)
+    }
+
+    private func refreshPomodoroAlertBanner(for session: PluginSession, nowMs: Double, restartPulse: Bool) {
+        guard let container = containerView, let rt = session.pomodoro, rt.alertActive else {
+            hidePomodoroAlertBanner()
+            return
+        }
+        let view: PomodoroAlertBannerView
+        if let existing = pomoAlertView {
+            view = existing
+        } else {
+            let v = PomodoroAlertBannerView(frame: .zero)
+            v.onPrimaryAction = { [weak self] in
+                guard let self, let sess = self.sessionsById["pomodoro-timer"] else { return }
+                self.advancePomodoroFromAlert(sess, nowMs: Date().timeIntervalSince1970 * 1000.0, autoRun: true)
+            }
+            v.onDismiss = { [weak self] in
+                guard let self, let sess = self.sessionsById["pomodoro-timer"] else { return }
+                self.advancePomodoroFromAlert(sess, nowMs: Date().timeIntervalSince1970 * 1000.0, autoRun: false)
+            }
+            container.addSubview(v)
+            pomoAlertView = v
+            view = v
+        }
+        rt.alertActionText = pomodoroActionLabel(for: rt, nowMs: nowMs)
+        let accentHex = session.plugin.config["accentColor"]?.stringValue ?? "#B45309"
+        view.update(text: rt.alertText, actionText: rt.alertActionText, accentHex: accentHex, restartPulse: restartPulse)
+        view.isHidden = false
+        layoutPomodoroAlertBanner()
+    }
+
+    private func hidePomodoroAlertBanner() {
+        pomoAlertView?.resetPulse()
+        pomoAlertView?.isHidden = true
+    }
+
     private func settlePomodoro(_ session: PluginSession, nowMs: Double, allowNotify: Bool) -> Bool {
         guard let rt = session.pomodoro else { return false }
         var changed = false
@@ -903,6 +1182,16 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
             rt.celebrateUntilMs = 0
             applyPomodoroMood(session, nowMs: nowMs)
             changed = true
+        }
+        if rt.status == "phaseAlert" && rt.alertActive {
+            if let autoAt = rt.alertAutoAdvanceAtMs {
+                if nowMs >= autoAt {
+                    advancePomodoroFromAlert(session, nowMs: nowMs, autoRun: true)
+                    return false // advancePomodoroFromAlert already broadcasted
+                }
+                refreshPomodoroAlertBanner(for: session, nowMs: nowMs, restartPulse: false)
+            }
+            return changed
         }
         guard rt.status == "running", rt.mode != "stopwatch" else { return changed }
         if rt.deadlineMs == nil {
@@ -914,53 +1203,36 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
             rt.remainingMs = rem
             return changed
         }
-        if rt.mode == "countdown" {
-            if !rt.completionHandled {
-                rt.remainingMs = 0
-                rt.deadlineMs = nil
-                rt.status = "completed"
-                rt.completionHandled = true
-                rt.cycleId += 1
-                rt.celebrateUntilMs = nowMs + 5000
-                physics?.triggerPluginBounce()
-                applyPomodoroMood(session, nowMs: nowMs)
-                if allowNotify {
-                    showToast(L("倒计时完成啦！和小猫休息一下吧", "Countdown finished! Take a breather.", "Таймер завершён! Время отдохнуть."))
-                }
-                changed = true
-            }
-            return changed
-        }
-        // Pomodoro rollover
-        let focusMs = pomodoroTargetMs(cfg: session.plugin.config, mode: "pomodoro", phase: "focus")
-        let breakMs = pomodoroTargetMs(cfg: session.plugin.config, mode: "pomodoro", phase: "break")
-        var cursor = rt.deadlineMs ?? nowMs
-        var lastCompleted = rt.phase
-        var guardCount = 0
-        while cursor <= nowMs && guardCount < 400 {
-            lastCompleted = rt.phase
-            rt.phase = (rt.phase == "focus") ? "break" : "focus"
-            let nextDur = (rt.phase == "break") ? breakMs : focusMs
-            rt.durationMs = nextDur
-            cursor += nextDur
-            rt.cycleId += 1
-            guardCount += 1
-        }
-        if cursor <= nowMs {
-            let nextDur = (rt.phase == "break") ? breakMs : focusMs
-            rt.durationMs = nextDur
-            cursor = nowMs + nextDur
-        }
-        rt.deadlineMs = cursor
-        rt.remainingMs = max(0, cursor - nowMs)
-        rt.completionHandled = false
+
+        // Countdown / Pomodoro reached 00:00 -> enter PhaseAlert state.
+        let wasAlertActive = rt.alertActive
+        let soundAlert = session.plugin.config["soundAlert"]?.boolValue ?? true
+        let autoStartNext = (rt.mode == "pomodoro") && (session.plugin.config["autoStartNext"]?.boolValue ?? false)
+
+        rt.remainingMs = 0
+        rt.deadlineMs = nil
+        rt.status = "phaseAlert"
+        rt.completionHandled = true
+        rt.cycleId += 1
         rt.celebrateUntilMs = nowMs + 5000
+        rt.alertActive = true
+        rt.alertFinishedBreak = (rt.phase == "break")
+        rt.alertSourceMode = rt.mode
+        rt.alertAutoAdvanceAtMs = autoStartNext ? (nowMs + 8000) : nil
+        if rt.mode == "countdown" {
+            rt.alertText = L("倒计时完成", "Countdown Done", "Таймер завершён")
+        } else if !rt.alertFinishedBreak {
+            rt.alertText = L("专注完成 · 休息一下", "Focus Done · Take a Break", "Фокус готов · Перерыв")
+        } else {
+            rt.alertText = L("休息结束 · 开始专注", "Break Over · Start Focus", "Перерыв всё · Фокус")
+        }
+        rt.alertActionText = pomodoroActionLabel(for: rt, nowMs: nowMs)
+
         physics?.triggerPluginBounce()
         applyPomodoroMood(session, nowMs: nowMs)
-        if allowNotify {
-            showToast(lastCompleted == "focus"
-                ? L("专注完成！进入小憩休息阶段", "Focus complete! Starting short break.", "Фокус завершён! Начинаем перерыв.")
-                : L("休息结束，开始新一轮专注吧", "Break over! Starting next focus session.", "Перерыв окончен! Начинаем фокус."))
+        refreshPomodoroAlertBanner(for: session, nowMs: nowMs, restartPulse: true)
+        if allowNotify && !wasAlertActive && soundAlert {
+            KeySoundEngine.shared.playPomodoroChime()
         }
         return true
     }
@@ -970,8 +1242,18 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
         let nowMs = Date().timeIntervalSince1970 * 1000.0
         _ = settlePomodoro(session, nowMs: nowMs, allowNotify: false)
         switch command {
+        case "advanceAlert":
+            advancePomodoroFromAlert(session, nowMs: nowMs, autoRun: true)
+            return
+        case "dismissAlert":
+            advancePomodoroFromAlert(session, nowMs: nowMs, autoRun: false)
+            return
         case "start":
             if rt.status == "running" { return }
+            if rt.status == "phaseAlert" || rt.alertActive {
+                advancePomodoroFromAlert(session, nowMs: nowMs, autoRun: true)
+                return
+            }
             if rt.mode == "stopwatch" {
                 rt.startedAtMs = nowMs
                 rt.status = "running"
@@ -998,6 +1280,7 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
             rt.status = "paused"
             rt.celebrateUntilMs = 0
         case "restart":
+            clearPomodoroAlert(rt)
             let target = pomodoroTargetMs(cfg: session.plugin.config, mode: rt.mode, phase: rt.phase)
             rt.durationMs = target
             rt.remainingMs = target
@@ -1007,6 +1290,7 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
             rt.celebrateUntilMs = 0
             ensurePomodoroTimer()
         case "reset":
+            clearPomodoroAlert(rt)
             rt.status = "idle"
             rt.deadlineMs = nil
             rt.startedAtMs = nil
@@ -1023,6 +1307,7 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
             }
         case "addTime":
             guard rt.mode != "stopwatch" else { return }
+            clearPomodoroAlert(rt)
             let delta = max(1, min(60, Int((PluginSpec.strictNumber(payload["deltaMinutes"]) ?? 1).rounded())))
             let maxMs: Double = (rt.mode == "pomodoro" && rt.phase == "break") ? 120 * 60_000 : 720 * 60_000
             let addMs = Double(delta) * 60_000
@@ -1030,14 +1315,16 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
             rt.remainingMs = min(maxMs, curRem + addMs)
             rt.durationMs = min(maxMs, max(rt.durationMs, rt.remainingMs))
             if rt.status == "running" { rt.deadlineMs = nowMs + rt.remainingMs }
-            if rt.status == "completed" { rt.status = "paused"; rt.completionHandled = false }
+            if rt.status == "completed" || rt.status == "phaseAlert" { rt.status = "paused"; rt.completionHandled = false }
         case "skipPhase":
             guard rt.mode == "pomodoro" else { return }
+            clearPomodoroAlert(rt)
             rt.phase = (rt.phase == "focus") ? "break" : "focus"
             let target = pomodoroTargetMs(cfg: session.plugin.config, mode: "pomodoro", phase: rt.phase)
             rt.durationMs = target
             rt.remainingMs = target
             rt.deadlineMs = (rt.status == "running") ? (nowMs + target) : nil
+            rt.status = (rt.status == "running") ? "running" : "idle"
             rt.celebrateUntilMs = 0
         case "lap":
             guard rt.mode == "stopwatch", rt.status == "running" else { return }
@@ -1055,7 +1342,9 @@ final class PluginHost: NSObject, WKNavigationDelegate, WKUIDelegate {
 
     private func updatePomodoroTimerCadence(_ session: PluginSession, nowMs: Double) {
         guard let rt = session.pomodoro else { return }
-        let needsTick = (rt.status == "running") || (rt.celebrateUntilMs > nowMs)
+        let needsTick = (rt.status == "running")
+            || (rt.celebrateUntilMs > nowMs)
+            || (rt.alertActive && rt.alertAutoAdvanceAtMs != nil)
         if needsTick {
             ensurePomodoroTimer()
         } else {

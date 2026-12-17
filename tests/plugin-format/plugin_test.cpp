@@ -4,6 +4,8 @@
 #include "PasswordFocusState.hpp"
 #include "HuntDizzy.hpp"
 #include "SkinSwap.hpp"
+#include "TabletFilter.hpp"
+#include "WaylandCursor.hpp"
 #include <cassert>
 #include <clocale>
 #include <cmath>
@@ -1541,6 +1543,343 @@ static void testIssue151SkinSwapTracker() {
     assert(!tr.active());
 }
 
+static void testIssue173TabletFilterAndArbitration() {
+    using namespace tabletfilter;
+
+    // 1. Device-name keyword blacklist (case-insensitive)
+    const char* blockedNames[] = {
+        "Logitech MX Ergo TrackBall",
+        "Kensington Orbit Rollerball",
+        "USB Optical Pointing Device",
+        "Gaming Mouse Wireless",
+        "Precision TouchPad HID",
+        "Apple Magic Trackpad",
+        "Wacom Intuos Mouse",
+        "Virtual Pen Digitizer"
+    };
+    for (const char* name : blockedNames) {
+        assert(hasExcludedDeviceNameKeyword(name));
+        DeviceDescriptor d;
+        d.vendorId = 0x056A; // Even with whitelisted VID, mouse/trackball name must be excluded
+        d.productName = name;
+        d.isExternalPhysical = true;
+        d.isDigitizerOrVendorTabletInterface = true;
+        d.isExplicitPenInterface = true;
+        assert(!canStaticEnumActivateTablet(d));
+        assert(!canAcceptLivePenEvent(d));
+    }
+
+    // 2. Non-tablet mouse/trackball vendor VID blacklist
+    const uint32_t blockedVids[] = { 0x046D, 0x047D, 0x056E, 0x1532, 0x1038, 0x1B1C };
+    for (uint32_t vid : blockedVids) {
+        assert(isBlacklistedNonTabletVid(vid));
+        DeviceDescriptor d;
+        d.vendorId = vid;
+        d.productName = "Composite HID";
+        d.isExternalPhysical = true;
+        d.isDigitizerOrVendorTabletInterface = true;
+        d.isExplicitPenInterface = true;
+        assert(!canStaticEnumActivateTablet(d));
+        assert(!canAcceptLivePenEvent(d));
+    }
+
+    // 3. Whitelisted tablet VIDs pass static hardware enumeration
+    const uint32_t allowedVids[] = { 0x056A, 0x256C, 0x28BD, 0x5543, 0x2FEB, 0x0B57, 0x2179, 0x34A0, 0x33F8, 0x2FBB };
+    for (uint32_t vid : allowedVids) {
+        assert(isWhitelistedTabletVid(vid));
+        DeviceDescriptor d;
+        d.vendorId = vid;
+        d.productName = "Drawing Tablet Pen";
+        d.isExternalPhysical = true;
+        d.isDigitizerOrVendorTabletInterface = true;
+        d.isExplicitPenInterface = true;
+        assert(canStaticEnumActivateTablet(d));
+        assert(canAcceptLivePenEvent(d));
+    }
+
+    // 4. Non-whitelisted composite HID device MUST NOT activate statically, only via live pen event
+    {
+        DeviceDescriptor composite;
+        composite.vendorId = 0x1234;
+        composite.productName = "Composite USB Device";
+        composite.isExternalPhysical = true;
+        composite.isDigitizerOrVendorTabletInterface = true;
+        composite.isExplicitPenInterface = true;
+        assert(!canStaticEnumActivateTablet(composite));
+        assert(canAcceptLivePenEvent(composite));
+
+        ArbitrationState st;
+        st.whitelistedHardwarePresent = false;
+        assert(!isTabletModeActive(st, 10.0));
+        // Live pen event newer than regular mouse activates tablet mode
+        st.lastRegularMouseEventTime = 5.0;
+        st.lastTabletEventTime = 10.0;
+        assert(isTabletModeActive(st, 10.2));
+        // As soon as regular mouse input dominates, falls back to mouse mode
+        st.lastRegularMouseEventTime = 10.3;
+        assert(!isTabletModeActive(st, 10.4));
+    }
+
+    // 5. Whitelisted tablet activates initially, holds during brief mouse bump (<= 1.2s),
+    //    and smoothly falls back to mouse mode once relative mouse continues > 1.2s without pen events
+    {
+        ArbitrationState st;
+        st.whitelistedHardwarePresent = true;
+        st.hardwareDetectedTime = 1.0;
+        assert(isTabletModeActive(st, 1.5));
+
+        st.lastTabletEventTime = 10.0;
+        st.lastRegularMouseEventTime = 10.8; // within 1.2s grace
+        assert(isTabletModeActive(st, 11.0));
+
+        st.lastRegularMouseEventTime = 11.35; // > 1.2s after last pen event
+        assert(!isTabletModeActive(st, 11.4));
+
+        // New pen event immediately re-activates tablet mode
+        st.lastTabletEventTime = 12.0;
+        assert(isTabletModeActive(st, 12.05));
+    }
+}
+
+static void testIssue173PomodoroPhaseAlert() {
+    auto cx = [](const RectF& r) { return r.x + r.w * 0.5f; };
+    auto cy = [](const RectF& r) { return r.y + r.h * 0.5f; };
+
+    // 1. Backward-compatible legacy manifest (no soundAlert / autoStartNext in schema)
+    {
+        std::string tmpDir = "/tmp/kurocat_pomo_alert_legacy_" + std::to_string(std::rand());
+        PluginLibrary lib;
+        lib.setDirectoryOverride(tmpDir);
+        PluginRuntime rt;
+        std::string idOut, err;
+        std::string legacyBundle = makeValidBundle(
+            "pomodoro-timer",
+            R"(["events:typing-rhythm","cat:visual-state","overlay:render"])",
+            "<div>pomo</div>", "1", "\"interactiveOverlay\":true,",
+            R"({"supported":true})",
+            R"({"mode":"pomodoro","focusMinutes":1,"breakMinutes":1,"countdownMinutes":1,"accentColor":"#B45309","compact":false,"position":"bottom-right"})",
+            R"([
+                {"key":"mode","type":"select","label":"模式","labelEn":"Mode","options":[
+                    {"value":"pomodoro","label":"番茄","labelEn":"Pomodoro"},
+                    {"value":"countdown","label":"倒计时","labelEn":"Countdown"},
+                    {"value":"stopwatch","label":"秒表","labelEn":"Stopwatch"}
+                ]},
+                {"key":"focusMinutes","type":"number","label":"专注","labelEn":"Focus","min":1,"max":720,"step":1},
+                {"key":"breakMinutes","type":"number","label":"休息","labelEn":"Break","min":1,"max":120,"step":1},
+                {"key":"countdownMinutes","type":"number","label":"倒计时","labelEn":"Countdown","min":1,"max":720,"step":1},
+                {"key":"accentColor","type":"color","label":"颜色","labelEn":"Color"},
+                {"key":"compact","type":"boolean","label":"紧凑","labelEn":"Compact"},
+                {"key":"position","type":"select","label":"位置","labelEn":"Position","options":[
+                    {"value":"top-right","label":"右上","labelEn":"Top Right"},
+                    {"value":"bottom-right","label":"右下","labelEn":"Bottom Right"}
+                ]}
+            ])"
+        );
+        assert(lib.importBytes(legacyBundle, idOut, err, true));
+        rt.syncWithLibrary(lib);
+        assert(rt.pomodoroSoundAlertEnabled() == true);
+        assert(rt.pomodoroAutoStartNextEnabled() == false);
+
+        // Run 60s focus timer to 00:00
+        rt.togglePomodoro();
+        assert(rt.pomodoroStatus() == PomoStatus::Running);
+        double t = 1.0;
+        bool sawBounce = false;
+        for (int i = 0; i < 605; ++i) {
+            rt.tick(t, 0.1f);
+            t += 0.1;
+            if (rt.visual().bounceTriggered) sawBounce = true;
+            if (rt.overlay().pomodoroAlertActive) break;
+        }
+        assert(sawBounce);
+        assert(rt.pomodoroStatus() == PomoStatus::PhaseAlert);
+        assert(rt.overlay().pomodoroAlertActive);
+        assert(rt.overlay().pomodoroTimeText == "00:00");
+        assert(rt.overlay().pomodoroAlertText == "专注完成 · 休息一下");
+        assert(rt.visual().mood == Mood::Happy);
+        assert(rt.hasActiveAnimation());
+
+        // Bottom-right stack must account for the alert bar without overlapping Caps/Hover pills
+        OverlaySnapshot stacked = rt.overlay();
+        stacked.showCapsBadge = true;
+        stacked.capsActive = true;
+        stacked.capsPosition = "bottom-right";
+        stacked.showHoverPill = true;
+        BottomRightStackLayout br = computeBottomRightStack(stacked);
+        assert(br.hasPomodoro && br.hasCaps && br.hasHover);
+        assert(br.capsVisual.y + br.capsVisual.h + 5.9f <= br.pomodoroVisual.y);
+
+        // During 15s breathing pulse, phase varies in [0, 1]
+        float minPhase = 1.0f, maxPhase = 0.0f;
+        for (int i = 0; i < 160; ++i) {
+            rt.tick(t, 0.1f);
+            t += 0.1;
+            minPhase = std::min(minPhase, rt.overlay().pomodoroAlertPhase);
+            maxPhase = std::max(maxPhase, rt.overlay().pomodoroAlertPhase);
+        }
+        assert(minPhase < 0.1f && maxPhase > 0.9f);
+        // After 15s (3 breathing cycles), settles to steady highlight 1.0f with 0 idle animation & stable signature
+        assert(rt.overlay().pomodoroAlertActive);
+        assert(std::fabs(rt.overlay().pomodoroAlertPhase - 1.0f) < 1e-4f);
+        assert(!rt.hasActiveAnimation());
+        uint64_t sig1 = rt.overlayVisualSignature();
+        rt.tick(t + 1.0, 0.1f);
+        assert(rt.overlayVisualSignature() == sig1);
+
+        // Clicking primary action button starts Break phase cleanly
+        assert(rt.hitTestInteractive(cx(rt.overlay().pomodoroAlertPrimaryBtn), cy(rt.overlay().pomodoroAlertPrimaryBtn)));
+        assert(rt.handleClick(cx(rt.overlay().pomodoroAlertPrimaryBtn), cy(rt.overlay().pomodoroAlertPrimaryBtn), &lib));
+        rt.tick(t + 1.1, 0.016f);
+        assert(!rt.overlay().pomodoroAlertActive);
+        assert(rt.pomodoroStatus() == PomoStatus::Running);
+        assert(rt.pomodoroBreak() == true);
+
+        // Run 60s break to 00:00 -> Break Over alert -> click dismiss returns to Focus Idle
+        for (int i = 0; i < 610; ++i) {
+            rt.tick(t + 1.2 + i * 0.1, 0.1f);
+            if (rt.overlay().pomodoroAlertActive) break;
+        }
+        assert(rt.overlay().pomodoroAlertActive);
+        assert(rt.overlay().pomodoroAlertText == "休息结束 · 开始专注");
+        assert(rt.handleClick(cx(rt.overlay().pomodoroAlertDismissBtn), cy(rt.overlay().pomodoroAlertDismissBtn), &lib));
+        rt.tick(t + 70.0, 0.016f);
+        assert(!rt.overlay().pomodoroAlertActive);
+        assert(rt.pomodoroStatus() == PomoStatus::Idle);
+        assert(rt.pomodoroBreak() == false);
+
+        assert(lib.remove("pomodoro-timer"));
+        std::remove((tmpDir + "/plugins-state.json").c_str());
+        rmdir(tmpDir.c_str());
+    }
+
+    // 2. Explicit autoStartNext == true & soundAlert == false + countdown mode
+    {
+        std::string tmpDir = "/tmp/kurocat_pomo_alert_auto_" + std::to_string(std::rand());
+        PluginLibrary lib;
+        lib.setDirectoryOverride(tmpDir);
+        PluginRuntime rt;
+        std::string idOut, err;
+        std::string modernBundle = makeValidBundle(
+            "pomodoro-timer",
+            R"(["events:typing-rhythm","cat:visual-state","overlay:render"])",
+            "<div>pomo</div>", "1", "\"interactiveOverlay\":true,",
+            R"({"supported":true})",
+            R"({"mode":"pomodoro","focusMinutes":1,"breakMinutes":1,"countdownMinutes":1,"soundAlert":false,"autoStartNext":true})",
+            R"([
+                {"key":"mode","type":"select","label":"模式","labelEn":"Mode","options":[
+                    {"value":"pomodoro","label":"番茄","labelEn":"Pomodoro"},
+                    {"value":"countdown","label":"倒计时","labelEn":"Countdown"}
+                ]},
+                {"key":"focusMinutes","type":"number","label":"专注","labelEn":"Focus","min":1,"max":720,"step":1},
+                {"key":"breakMinutes","type":"number","label":"休息","labelEn":"Break","min":1,"max":120,"step":1},
+                {"key":"countdownMinutes","type":"number","label":"倒计时","labelEn":"Countdown","min":1,"max":720,"step":1},
+                {"key":"soundAlert","type":"boolean","label":"提示音","labelEn":"Sound Alert"},
+                {"key":"autoStartNext","type":"boolean","label":"自动下一阶段","labelEn":"Auto Start Next"}
+            ])"
+        );
+        assert(lib.importBytes(modernBundle, idOut, err, true));
+        rt.syncWithLibrary(lib);
+        assert(rt.pomodoroSoundAlertEnabled() == false);
+        assert(rt.pomodoroAutoStartNextEnabled() == true);
+
+        rt.togglePomodoro();
+        double t = 1.0;
+        for (int i = 0; i < 605; ++i) {
+            rt.tick(t, 0.1f);
+            t += 0.1;
+            if (rt.overlay().pomodoroAlertActive) break;
+        }
+        assert(rt.overlay().pomodoroAlertActive);
+        assert(rt.pomodoroStatus() == PomoStatus::PhaseAlert);
+        // Still showing alert banner at 4s
+        for (int i = 0; i < 40; ++i) { rt.tick(t, 0.1f); t += 0.1; }
+        assert(rt.overlay().pomodoroAlertActive);
+        // After 8s total, automatically transitions into Running Break phase!
+        for (int i = 0; i < 45; ++i) { rt.tick(t, 0.1f); t += 0.1; }
+        assert(!rt.overlay().pomodoroAlertActive);
+        assert(rt.pomodoroStatus() == PomoStatus::Running);
+        assert(rt.pomodoroBreak() == true);
+
+        // Countdown mode stays stopped at 00:00 in PhaseAlert even when autoStartNext == true (Workshop PR #279)
+        ConfigMap cdPatch;
+        cdPatch["mode"] = ConfigValue::makeString("countdown");
+        cdPatch["autoStartNext"] = ConfigValue::makeBool(true);
+        assert(rt.patchPluginConfig(lib, "pomodoro-timer", cdPatch));
+        rt.togglePomodoro();
+        for (int i = 0; i < 605; ++i) {
+            rt.tick(t, 0.1f);
+            t += 0.1;
+            if (rt.overlay().pomodoroAlertActive) break;
+        }
+        assert(rt.overlay().pomodoroAlertActive);
+        assert(rt.overlay().pomodoroTimeText == "00:00");
+        assert(rt.overlay().pomodoroAlertText == "倒计时完成");
+        // Advance 10s (> 8s): countdown MUST remain stopped at 00:00 in PhaseAlert, never auto-restarting
+        for (int i = 0; i < 100; ++i) { rt.tick(t, 0.1f); t += 0.1; }
+        assert(rt.overlay().pomodoroAlertActive);
+        assert(rt.pomodoroStatus() == PomoStatus::PhaseAlert);
+        assert(rt.overlay().pomodoroTimeText == "00:00");
+
+        assert(lib.remove("pomodoro-timer"));
+        std::remove((tmpDir + "/plugins-state.json").c_str());
+        rmdir(tmpDir.c_str());
+    }
+}
+
+static void testIssue110WaylandCursorTracking() {
+    using namespace wayland_cursor;
+
+    // 1. XQueryPointer over Wayland desktop (child == 0) with changing root coords MUST be accepted
+    assert(shouldAcceptXQuerySample(false, 0.0f, 0.0f, 0, 100.0f, 200.0f, 0));
+    assert(shouldAcceptXQuerySample(true, 100.0f, 200.0f, 0, 120.0f, 210.0f, 0));
+    assert(!shouldAcceptXQuerySample(true, 120.0f, 210.0f, 0, 120.0f, 210.0f, 0));
+    assert(shouldAcceptXQuerySample(true, 120.0f, 210.0f, 0, 120.0f, 210.0f, 42));
+
+    // 2. Wayland desktop movement with child == 0 and NO evdev permissions updates cursor smoothly
+    State st;
+    float relDx = 0.0f, relDy = 0.0f;
+    CursorSample s1;
+    s1.waylandSession = true;
+    s1.hasXCursor = true;
+    s1.newXCursor = true;
+    s1.xCursorOnWindow = false; // child == 0 (DDE desktop / Wayland surface)
+    s1.xCursorX = 800.0f;
+    s1.xCursorY = 450.0f;
+    s1.rootWidth = 1920;
+    s1.rootHeight = 1080;
+    resolve(st, s1, relDx, relDy);
+    st.initialized = true;
+    assert(st.curX == 800.0f && st.curY == 450.0f);
+    assert(st.positionExact);
+    assert(st.usesX11RootPixels);
+
+    // Next frame stationary over desktop: keeps exact position (petting does not flicker off)
+    CursorSample s2 = s1;
+    s2.newXCursor = false;
+    resolve(st, s2, relDx, relDy);
+    assert(st.curX == 800.0f && st.curY == 450.0f);
+    assert(st.positionExact);
+
+    // 3. Frozen XWayland coordinates over native Wayland app -> integrates evdev deltas and re-anchors later
+    CursorSample s3 = s2;
+    s3.evdevDx = 35.0f;
+    s3.evdevDy = -20.0f;
+    resolve(st, s3, relDx, relDy);
+    assert(st.curX == 835.0f && st.curY == 430.0f);
+    assert(!st.positionExact);
+    assert(relDx == 35.0f && relDy == -20.0f);
+
+    // Local GTK motion overrides in logical pixels with exactness restored
+    CursorSample s4 = s2;
+    s4.hasLocalCursor = true;
+    s4.localX = 410.0f;
+    s4.localY = 215.0f;
+    resolve(st, s4, relDx, relDy);
+    assert(st.curX == 410.0f && st.curY == 215.0f);
+    assert(st.positionExact);
+    assert(!st.usesX11RootPixels);
+}
+
 static void testOfficialWorkshopPluginsIfPresent(const char* workshopDir) {
     if (!workshopDir || !workshopDir[0]) return;
     const char* slugs[] = {
@@ -1588,6 +1927,9 @@ int main(int argc, char** argv) {
     testBottomRightStackAndContrastHelpers();
     testIssue157TypingComboNeverTriggersDizzy();
     testIssue151SkinSwapTracker();
+    testIssue173TabletFilterAndArbitration();
+    testIssue173PomodoroPhaseAlert();
+    testIssue110WaylandCursorTracking();
     if (argc >= 2) {
         testOfficialWorkshopPluginsIfPresent(argv[1]);
     }

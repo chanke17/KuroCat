@@ -171,6 +171,35 @@ enum KeySoundSynth {
         return out
     }
 
+    /// Gentle ~350 ms dual-tone wind-chime (C6 -> G6 warm fifth) with zero external audio assets.
+    static func synthesizeChime() -> [Float] {
+        let durationSec: Float = 0.35
+        var out = [Float](repeating: 0, count: Int(durationSec * Float(sampleRate)))
+
+        // Note 1 (0 ms): warm C6 chime + soft overtones
+        addMode(&out, KeySoundMode(0.000, 1046.50, 0.24, 0.140, 0.0040))
+        addMode(&out, KeySoundMode(0.000, 2093.00, 0.06, 0.075, 0.0030))
+        addMode(&out, KeySoundMode(0.000, 3139.50, 0.02, 0.045, 0.0020))
+
+        // Note 2 (115 ms): rising G6 fifth + subtle warm body resonance
+        addMode(&out, KeySoundMode(0.115, 1567.98, 0.26, 0.155, 0.0040))
+        addMode(&out, KeySoundMode(0.115, 3135.96, 0.065, 0.085, 0.0030))
+        addMode(&out, KeySoundMode(0.115, 783.99,  0.050, 0.120, 0.0050))
+
+        var rawPeak: Float = 1e-6
+        for s in out { rawPeak = max(rawPeak, abs(s)) }
+        let ceiling: Float = 0.42
+        let gain = min(1.0, ceiling / rawPeak)
+        let fade = min(out.count, sampleRate / 65) // ~15 ms tail fade
+        for i in 0..<out.count {
+            var g = gain
+            let left = out.count - i
+            if left < fade { g *= Float(left) / Float(fade) }
+            out[i] *= g
+        }
+        return out
+    }
+
     /// Volume slider (0...100) to linear gain; perceptual curve so 50 is clearly "half".
     static func volumeGain(_ volume: Int) -> Float {
         let v = Float(max(0, min(100, volume))) / 100
@@ -207,6 +236,8 @@ private struct PurrSynth {
     private var lp1: Float = 0
     private var lp2: Float = 0
     private var hp: Float = 0
+    private var outHpX: Float = 0
+    private var outHpY: Float = 0
     private var previewRemaining: Int = 0
 
     mutating func setState(targetLevel: Float, volumeGain: Float) {
@@ -239,6 +270,9 @@ private struct PurrSynth {
         let alphaHp: Float = 1 - 0.9950
         let alphaLpExhale: Float = 0.030
         let alphaLpInhale: Float = 0.048
+        // 32 Hz 1st-order output HPF + soft headroom limiter (matching shared/KeySound.hpp)
+        let outHpfR: Float = 1.0 / (1.0 + (twoPi * 32.0) / sr)
+        let headroom: Float = 0.72
 
         var wrote = false
         for i in 0..<frames {
@@ -252,7 +286,11 @@ private struct PurrSynth {
             if step > env { env = min(step, env + attack) }
             else { env = max(step, env - release) }
 
-            if env <= 1e-5 { continue }
+            if env <= 1e-5 {
+                outHpX = 0
+                outHpY = 0
+                continue
+            }
 
             breathPhase += breathInc
             if breathPhase >= 1 { breathPhase -= 1 }
@@ -297,7 +335,11 @@ private struct PurrSynth {
             hp += alphaHp * (lp2 - hp)
             let airwayNoise = (lp2 - hp) * 3.8
 
-            out[i] += (harmonic * 0.14 + airwayNoise * noiseWeight * pulseMod * 0.18) * breathEnv * env
+            let raw = (harmonic * 0.14 + airwayNoise * noiseWeight * pulseMod * 0.18) * breathEnv * env
+            let filtered = outHpfR * (outHpY + raw - outHpX)
+            outHpX = raw
+            outHpY = filtered
+            out[i] += headroom * tanh(filtered / headroom)
             wrote = true
         }
         return wrote
@@ -323,9 +365,10 @@ final class KeySoundEngine {
     private var clips: [[Float]] = []
     private var counter: UInt32 = 1
 
-    private var purrMode: PurrMode = .petOrSleep
+    private var purrMode: PurrMode = .off
     private var purrGain: Float = KeySoundSynth.volumeGain(55)
     private var lastPurrTarget: Float = 0
+    private var chimeClip: [Float] = []
 
     private let lock: UnsafeMutablePointer<os_unfair_lock> = {
         let p = UnsafeMutablePointer<os_unfair_lock>.allocate(capacity: 1)
@@ -430,6 +473,22 @@ final class KeySoundEngine {
 
     func keyDown(wide: Bool) { play(down: true, wide: wide) }
     func keyUp(wide: Bool) { play(down: false, wide: wide) }
+
+    /// Play gentle synthesized ~350 ms dual-tone wind-chime once for Pomodoro alerts.
+    /// Automatically stops and releases AVAudioEngine once idle.
+    func playPomodoroChime() {
+        if chimeClip.isEmpty {
+            chimeClip = KeySoundSynth.synthesizeChime()
+        }
+        guard !chimeClip.isEmpty else { return }
+        os_unfair_lock_lock(lock)
+        if voices.count >= Self.maxVoices { voices.removeFirst() }
+        voices.append(Voice(samples: chimeClip, pos: 0, gain: 0.85))
+        os_unfair_lock_unlock(lock)
+        stopWork?.cancel()
+        startEngineIfNeeded()
+        scheduleStop()
+    }
 
     /// Short press + release, used when the user picks a switch type or volume in settings.
     func preview() {

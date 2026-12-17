@@ -314,10 +314,13 @@ inline void drawOverlays(cairo_t* cr, const kuro_plugin::OverlaySnapshot& ov) {
     if (ov.showComboPill) {
         double w = 96.0, h = 24.0, x = 10.0, y = 10.0;
         if (ov.showPomodoro && ov.pomodoroPosition == "top-left") {
-            double bottomLimit = ov.pomodoroDrawerOpen
-                ? std::max((double)(ov.pomodoroBounds.y + ov.pomodoroBounds.h),
-                           (double)(ov.pomodoroDrawerBounds.y + ov.pomodoroDrawerBounds.h))
-                : (double)(ov.pomodoroBounds.y + ov.pomodoroBounds.h);
+            double bottomLimit = (double)(ov.pomodoroBounds.y + ov.pomodoroBounds.h);
+            if (ov.pomodoroDrawerOpen && ov.pomodoroDrawerBounds.w > 0.0f) {
+                bottomLimit = std::max(bottomLimit, (double)(ov.pomodoroDrawerBounds.y + ov.pomodoroDrawerBounds.h));
+            }
+            if (ov.pomodoroAlertActive && ov.pomodoroAlertBounds.w > 0.0f) {
+                bottomLimit = std::max(bottomLimit, (double)(ov.pomodoroAlertBounds.y + ov.pomodoroAlertBounds.h));
+            }
             y = bottomLimit + 6.0;
         }
         double br = 0.98, bg = 0.75, bb = 0.14, ba = 0.75, bw = 1.2;
@@ -340,13 +343,21 @@ inline void drawOverlays(cairo_t* cr, const kuro_plugin::OverlaySnapshot& ov) {
         drawTextCentered(cr, text, x + w * 0.5, y + h * 0.5, 9.0, tr, tg, tb, 1.0);
     }
 
-    // 7. Pomodoro interactive floating widget + inline time-adjust drawer
+    // 7. Pomodoro interactive floating widget + inline time-adjust drawer + PhaseAlert bar
     if (ov.showPomodoro) {
         const auto& b = ov.pomodoroBounds;
         double pulse = ov.pomodoroPulse * 1.4;
         double crR = ov.pomodoroColor.r / 255.0, crG = ov.pomodoroColor.g / 255.0, crB = ov.pomodoroColor.b / 255.0;
+        if (ov.pomodoroAlertActive) {
+            double ap = std::clamp((double)ov.pomodoroAlertPhase, 0.0, 1.0);
+            drawPill(cr, b.x - 2.6, b.y - 2.6, b.w + 5.2, b.h + 5.2, 12.2,
+                     crR, crG, crB, 0.10 + 0.17 * ap, 0, 0, 0, 0, 0);
+        }
+        double borderA = ov.pomodoroAlertActive
+            ? (0.68 + 0.30 * std::clamp((double)ov.pomodoroAlertPhase, 0.0, 1.0))
+            : 0.60;
         drawPill(cr, b.x - pulse * 0.5, b.y - pulse * 0.5, b.w + pulse, b.h + pulse, 10.0,
-                 1.0, 0.99, 0.97, 0.96, crR, crG, crB, 0.60, 1.3);
+                 1.0, 0.99, 0.97, 0.96, crR, crG, crB, borderA, ov.pomodoroAlertActive ? 1.6 : 1.3);
 
         // Left mode progress ring (clickable to cycle mode)
         double rr = ov.pomodoroCompact ? 8.8 : 11.2;
@@ -446,6 +457,60 @@ inline void drawOverlays(cairo_t* cr, const kuro_plugin::OverlaySnapshot& ov) {
         cairo_line_to(cr, rcx - 1.0, rcy - 4.2);
         cairo_line_to(cr, rcx - 2.0, rcy - 1.6);
         cairo_stroke(cr);
+
+        // PhaseAlert notification bar (glow border + status message + primary action + dismiss)
+        if (ov.pomodoroAlertActive && ov.pomodoroAlertBounds.w > 0.0f) {
+            const auto& ab = ov.pomodoroAlertBounds;
+            const double ap = std::clamp((double)ov.pomodoroAlertPhase, 0.0, 1.0);
+            drawPill(cr, ab.x - 2.2, ab.y - 2.2, ab.w + 4.4, ab.h + 4.4, 11.5,
+                     crR, crG, crB, 0.09 + 0.16 * ap, 0, 0, 0, 0, 0);
+            drawPill(cr, ab.x, ab.y + 1.8, ab.w, ab.h, 10.0, 0.09, 0.10, 0.12, 0.11, 0, 0, 0, 0, 0);
+            if (lightPomoAccent) {
+                drawPill(cr, ab.x, ab.y, ab.w, ab.h, 10.0, 1.0, 0.99, 0.97, 0.97,
+                         23.0 / 255.0, 25.0 / 255.0, 30.0 / 255.0, 0.38 + 0.24 * ap, 1.4);
+            } else {
+                drawPill(cr, ab.x, ab.y, ab.w, ab.h, 10.0, 1.0, 0.99, 0.97, 0.97,
+                         crR, crG, crB, 0.65 + 0.33 * ap, 1.4);
+            }
+
+            // Indicator dot + clipped single-line alert message
+            cairo_set_source_rgba(cr, crR, crG, crB, 1.0);
+            cairo_new_path(cr);
+            cairo_arc(cr, ab.x + 10.8, ab.y + 11.8, 2.8, 0.0, pi * 2.0);
+            cairo_fill(cr);
+
+            cairo_save(cr);
+            cairo_rectangle(cr, ab.x + 17.0, ab.y + 3.0, ab.w - 39.0, 17.5);
+            cairo_clip(cr);
+            drawTextLeft(cr, ov.pomodoroAlertText, ab.x + 17.0, ab.y + 11.8, 8.5, 0.09, 0.10, 0.12, 1.0);
+            cairo_restore(cr);
+
+            // Dismiss (×) icon at top-right
+            const auto& db = ov.pomodoroAlertDismissBtn;
+            double dcx = db.x + db.w * 0.5, dcy = db.y + db.h * 0.5;
+            cairo_set_source_rgba(cr, 0.39, 0.45, 0.55, 0.88);
+            cairo_set_line_width(cr, 1.35);
+            cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
+            cairo_new_path(cr);
+            cairo_move_to(cr, dcx - 3.0, dcy - 3.0);
+            cairo_line_to(cr, dcx + 3.0, dcy + 3.0);
+            cairo_move_to(cr, dcx + 3.0, dcy - 3.0);
+            cairo_line_to(cr, dcx - 3.0, dcy + 3.0);
+            cairo_stroke(cr);
+
+            // Primary action pill button
+            const auto& pb = ov.pomodoroAlertPrimaryBtn;
+            if (lightPomoAccent) {
+                drawPill(cr, pb.x, pb.y, pb.w, pb.h, 6.0, crR, crG, crB, 1.0,
+                         23.0 / 255.0, 25.0 / 255.0, 30.0 / 255.0, 0.28, 0.9);
+                drawTextCentered(cr, ov.pomodoroAlertActionText, pb.x + pb.w * 0.5, pb.y + pb.h * 0.5,
+                                 8.2, 23.0 / 255.0, 25.0 / 255.0, 30.0 / 255.0, 1.0);
+            } else {
+                drawPill(cr, pb.x, pb.y, pb.w, pb.h, 6.0, crR, crG, crB, 1.0, crR, crG, crB, 1.0, 0.9);
+                drawTextCentered(cr, ov.pomodoroAlertActionText, pb.x + pb.w * 0.5, pb.y + pb.h * 0.5,
+                                 8.2, 1.0, 1.0, 1.0, 1.0);
+            }
+        }
 
         // Inline Time Adjustment Drawer
         if (ov.pomodoroDrawerOpen && ov.pomodoroMode != "stopwatch") {

@@ -464,6 +464,14 @@ static void updateInputShape(LinuxApp& app) {
                 };
                 cairo_region_union_rectangle(reg, &dBox);
             }
+            if (ov.pomodoroAlertActive && ov.pomodoroAlertBounds.w > 0.0f && ov.pomodoroAlertBounds.h > 0.0f) {
+                const auto& a = ov.pomodoroAlertBounds;
+                cairo_rectangle_int_t aBox = {
+                    (int)std::floor(a.x * s), (int)std::floor(a.y * s),
+                    (int)std::ceil(a.w * s), (int)std::ceil(a.h * s)
+                };
+                cairo_region_union_rectangle(reg, &aBox);
+            }
         }
         gtk_widget_input_shape_combine_region(app.window, reg);
         cairo_region_destroy(reg);
@@ -520,6 +528,14 @@ static void updateInputShape(LinuxApp& app) {
                 (int)std::ceil(d.w * s), (int)std::ceil(d.h * s)
             };
             cairo_region_union_rectangle(reg, &dBox);
+        }
+        if (ov.pomodoroAlertActive && ov.pomodoroAlertBounds.w > 0.0f && ov.pomodoroAlertBounds.h > 0.0f) {
+            const auto& a = ov.pomodoroAlertBounds;
+            cairo_rectangle_int_t aBox = {
+                (int)std::floor(a.x * s), (int)std::floor(a.y * s),
+                (int)std::ceil(a.w * s), (int)std::ceil(a.h * s)
+            };
+            cairo_region_union_rectangle(reg, &aBox);
         }
     }
     gtk_widget_input_shape_combine_region(app.window, reg);
@@ -4480,7 +4496,12 @@ static gboolean onFrameTick(gpointer) {
         }
         bool hadPomo = g_app->pluginRuntime.overlay().showPomodoro;
         bool hadPomoDrawer = g_app->pluginRuntime.overlay().pomodoroDrawerOpen;
+        bool hadPomoAlert = g_app->pluginRuntime.overlay().pomodoroAlertActive;
         g_app->pluginRuntime.tick(now, dt);
+        if (!hadPomoAlert && g_app->pluginRuntime.overlay().pomodoroAlertActive &&
+            g_app->pluginRuntime.pomodoroSoundAlertEnabled()) {
+            g_app->keySound.playPomodoroChime();
+        }
         const auto& pv = g_app->pluginRuntime.visual();
         g_app->physics.pluginOpacity = pv.opacity;
         g_app->physics.pluginPrivacyCover = pv.privacyCover;
@@ -4489,7 +4510,8 @@ static gboolean onFrameTick(gpointer) {
         g_app->physics.pluginMood = (int)pv.mood;
         if (pv.bounceTriggered) g_app->physics.triggerPluginBounce();
         if (hadPomo != g_app->pluginRuntime.overlay().showPomodoro
-            || hadPomoDrawer != g_app->pluginRuntime.overlay().pomodoroDrawerOpen) {
+            || hadPomoDrawer != g_app->pluginRuntime.overlay().pomodoroDrawerOpen
+            || hadPomoAlert != g_app->pluginRuntime.overlay().pomodoroAlertActive) {
             updateInputShape(*g_app);
         }
     } else {

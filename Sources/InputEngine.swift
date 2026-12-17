@@ -59,6 +59,7 @@ final class InputEngine {
     private(set) var penPressure: CGFloat = 0.0
     private(set) var isPenInProximity = false
     private var tabletHardwareDevices = Set<UInt>()
+    private var tabletHardwareDetectedTime: CFTimeInterval = 0
     private var lastTabletEventTime: CFTimeInterval = 0
     private var lastRegularMouseEventTime: CFTimeInterval = 0
     private var tabletHIDManager: IOHIDManager?
@@ -69,15 +70,22 @@ final class InputEngine {
     private var pointerHIDManager: IOHIDManager?
 
     var isTabletConnected: Bool {
-        if !tabletHardwareDevices.isEmpty { return true }
-        guard lastTabletEventTime > 0 else { return false }
         let now = CACurrentMediaTime()
+        if !tabletHardwareDevices.isEmpty {
+            let baseline = lastTabletEventTime > 0
+                ? max(lastTabletEventTime, tabletHardwareDetectedTime)
+                : tabletHardwareDetectedTime
+            if lastRegularMouseEventTime > baseline + 1.2 && (now - baseline) > 1.2 {
+                return false
+            }
+            return true
+        }
+        guard lastTabletEventTime > 0 else { return false }
         let sincePen = now - lastTabletEventTime
-        let timeout: CFTimeInterval = isPenInProximity ? 25.0 : 15.0
+        let timeout: CFTimeInterval = isPenInProximity ? 25.0 : 20.0
         if sincePen >= timeout { return false }
-        // If no external tablet hardware is plugged in and regular mouse/trackpad input resumed, fall back cleanly to mouse
-        if lastRegularMouseEventTime > lastTabletEventTime + 1.2 { return false }
-        return true
+        // Non-whitelisted devices require active pen input strictly newer than regular mouse input.
+        return lastTabletEventTime > lastRegularMouseEventTime
     }
 
     // Stats
@@ -402,12 +410,40 @@ final class InputEngine {
     private static let knownTabletVendorIDs: Set<Int> = [
         0x056A, // Wacom
         0x256C, // Huion / Gaomon
-        0x28BD, // XP-Pen / UGEE / Xencelabs
+        0x28BD, // XP-Pen / UGEE
         0x5543, // UC-Logic / UGEE
         0x2FEB, // Veikk
-        0x2179, // Hanvon
-        0x33F8, // Xencelabs
+        0x0B57, // Hanvon
+        0x2179, // Hanvon (alt VID)
+        0x34A0, // Xencelabs
+        0x33F8, // Xencelabs (alt VID)
         0x2FBB  // Parblo
+    ]
+
+    private static let blacklistedNonTabletVendorIDs: Set<Int> = [
+        // Trackball / gaming mouse / pointing vendors (Issue #173)
+        0x046D, // Logitech
+        0x047D, // Kensington
+        0x056E, // Elecom
+        0x1532, // Razer
+        0x1038, // SteelSeries
+        0x1B1C, // Corsair
+        // Built-in laptop touchpads, touchscreens & Apple trackpads/mice
+        0x05AC, // Apple USB
+        0x004C, // Apple Bluetooth
+        0x1B96, // N-Trig built-in digitizer
+        0x045E, // Microsoft Surface built-in digitizer
+        0x06CB, // Synaptics Precision Touchpad
+        0x04F3, // ELAN laptop touchpad/touchscreen
+        0x0488, // Cirque touchpad
+        0x27C6, // Goodix touchscreen
+        0x222A  // ILI Technology touchscreen
+    ]
+
+    private static let excludedTabletKeywords: [String] = [
+        "trackball", "rollerball", "pointing", "mouse",
+        "touchpad", "trackpad", "touchscreen", "touch screen",
+        "virtual", "sidecar", "remote", "keyboard", "tablet mode"
     ]
 
     private func isDrawingTabletDevice(_ device: IOHIDDevice) -> Bool {
@@ -418,33 +454,24 @@ final class InputEngine {
         let transport = (IOHIDDeviceGetProperty(device, kIOHIDTransportKey as CFString) as? String ?? "").lowercased()
         let product = (IOHIDDeviceGetProperty(device, kIOHIDProductKey as CFString) as? String ?? "").lowercased()
 
-        // 1. Reject built-in laptop hardware, Apple trackpads/mice (USB 0x05AC & Bluetooth 0x004C), and virtual/residual driver stubs
-        if builtIn || vid == 0x05AC || vid == 0x004C || vid == 0x1B96 { return false }
+        // 1. Reject built-in hardware and blacklisted mouse/trackball/touch vendors
+        if builtIn || Self.blacklistedNonTabletVendorIDs.contains(vid) { return false }
         let isPhysicalExternal = transport == "usb" || transport == "bluetooth" || transport == "bluetoothlowenergy"
         if !isPhysicalExternal { return false }
 
-        // 2. Reject touchpads, touchscreens, virtual displays, remotes, and plain mice/keyboards by product name
-        let excludedKeywords = ["touchpad", "trackpad", "touchscreen", "touch screen", "virtual", "sidecar", "remote", "mouse", "keyboard"]
-        for kw in excludedKeywords where product.contains(kw) { return false }
+        // 2. Reject trackballs, pointing devices, mice, touchpads, touchscreens, keyboards & virtual stubs
+        for kw in Self.excludedTabletKeywords where product.contains(kw) { return false }
 
-        // 3. Dedicated graphics tablet vendors: must expose a Digitizer (0x0D) or vendor-specific (>= 0xFF00) tablet interface
-        if Self.knownTabletVendorIDs.contains(vid) {
-            return usagePage == kHIDPage_Digitizer || usagePage >= 0xFF00
-        }
-
-        // 4. Other USB/BT vendors: require EXPLICIT Pen usage (0x02) — never generic Digitizer (0x01) / TouchScreen (0x04) / TouchPad (0x05)
-        return usagePage == kHIDPage_Digitizer && usage == kHIDUsage_Dig_Pen
+        // 3. Static hardware enumeration is strictly restricted to whitelisted graphics tablet vendors.
+        // Non-whitelisted composite HID devices must rely on live pen/pressure events instead.
+        guard Self.knownTabletVendorIDs.contains(vid) else { return false }
+        return usagePage == kHIDPage_Digitizer || usagePage >= 0xFF00 || (usagePage == kHIDPage_Digitizer && usage == kHIDUsage_Dig_Pen)
     }
 
     private func startTabletHardwareMonitor() {
         guard tabletHIDManager == nil else { return }
         let manager = IOHIDManagerCreate(kCFAllocatorDefault, IOOptionBits(kIOHIDOptionsTypeNone))
-        var matches: [[String: Any]] = [
-            [
-                kIOHIDDeviceUsagePageKey as String: kHIDPage_Digitizer,
-                kIOHIDDeviceUsageKey as String: kHIDUsage_Dig_Pen
-            ]
-        ]
+        var matches: [[String: Any]] = []
         for vid in Self.knownTabletVendorIDs {
             matches.append([kIOHIDVendorIDKey as String: vid])
         }
@@ -454,7 +481,11 @@ final class InputEngine {
             guard let ctx else { return }
             let engine = Unmanaged<InputEngine>.fromOpaque(ctx).takeUnretainedValue()
             if engine.isDrawingTabletDevice(device) {
+                let wasEmpty = engine.tabletHardwareDevices.isEmpty
                 engine.tabletHardwareDevices.insert(UInt(bitPattern: Unmanaged.passUnretained(device).toOpaque()))
+                if wasEmpty {
+                    engine.tabletHardwareDetectedTime = CACurrentMediaTime()
+                }
             }
         }, context)
         IOHIDManagerRegisterDeviceRemovalCallback(manager, { ctx, _, _, device in
@@ -467,8 +498,12 @@ final class InputEngine {
         if res == kIOReturnSuccess {
             tabletHIDManager = manager
             if let set = IOHIDManagerCopyDevices(manager) as? Set<IOHIDDevice> {
+                let wasEmpty = tabletHardwareDevices.isEmpty
                 for dev in set where isDrawingTabletDevice(dev) {
                     tabletHardwareDevices.insert(UInt(bitPattern: Unmanaged.passUnretained(dev).toOpaque()))
+                }
+                if wasEmpty && !tabletHardwareDevices.isEmpty {
+                    tabletHardwareDetectedTime = CACurrentMediaTime()
                 }
             }
         } else {

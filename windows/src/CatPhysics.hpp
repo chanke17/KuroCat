@@ -64,7 +64,7 @@ struct CatSettings {
     bool keyboardMarquee = true;
     int keySoundProfile = 0; // keysound::Profile: 0 = off, 1 = linear, 2 = tactile, 3 = clicky, 4 = mahjong
     int keySoundVolume = 60; // 0..100
-    int purrMode = 1;        // keysound::PurrMode: 0 = off, 1 = pet/sleep (default), 2 = always
+    int purrMode = 0;        // keysound::PurrMode: 0 = off (default), 1 = pet/sleep, 2 = always
     int purrVolume = 55;     // 0..100
     bool skinSwapAnimation = true;
     bool levelKeyboard = true;
@@ -132,7 +132,7 @@ struct CatSettings {
         keyboardMarquee  = readDword(L"KeyboardMarquee", 1) != 0;
         keySoundProfile  = std::clamp(static_cast<int>(readDword(L"KeySoundProfile", 0)), 0, 4);
         keySoundVolume   = std::clamp(static_cast<int>(readDword(L"KeySoundVolume", 60)), 0, 100);
-        purrMode         = std::clamp(static_cast<int>(readDword(L"PurrMode", 1)), 0, 2);
+        purrMode         = std::clamp(static_cast<int>(readDword(L"PurrMode", 0)), 0, 2);
         purrVolume       = std::clamp(static_cast<int>(readDword(L"PurrVolume", 55)), 0, 100);
         skinSwapAnimation = readDword(L"SkinSwapAnimation", 1) != 0;
         levelKeyboard    = readDword(L"LevelKeyboard", 1) != 0;

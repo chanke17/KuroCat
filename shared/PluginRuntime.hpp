@@ -12,7 +12,7 @@ namespace kuro_plugin {
 
 enum class PrivacyStyle : int { Off = 0, Paws = 1, Peek = 2, ClosedEyes = 3 };
 enum class Mood : int { Normal = 0, Focused = 1, Happy = 2, Excited = 3 };
-enum class PomoStatus : int { Idle = 0, Running = 1, Paused = 2, Completed = 3 };
+enum class PomoStatus : int { Idle = 0, Running = 1, Paused = 2, Completed = 3, PhaseAlert = 4 };
 
 struct StateSyncEvent {
     std::string pluginId;
@@ -131,6 +131,14 @@ struct OverlaySnapshot {
     RectF pomodoroPlusBtn;
     RectF pomodoroPresetBtns[4];
     int pomodoroPresets[4] = {15, 25, 45, 60};
+    // Pomodoro PhaseAlert read-only snapshot fields
+    bool pomodoroAlertActive = false;
+    float pomodoroAlertPhase = 0.0f; // 0..1 breathing pulse (3 cycles -> steady 1.0f highlight)
+    std::string pomodoroAlertText;   // e.g. "专注完成 · 休息一下" / "休息结束 · 开始专注" / "倒计时完成"
+    std::string pomodoroAlertActionText;
+    RectF pomodoroAlertBounds;
+    RectF pomodoroAlertPrimaryBtn;
+    RectF pomodoroAlertDismissBtn;
 
     // 5. typing-combo-fx
     bool showComboPill = false;
@@ -180,19 +188,25 @@ inline BottomRightStackLayout computeBottomRightStack(const OverlaySnapshot& ov)
 
     float bottomRightTopY = kCanvasH - kMargin;
 
-    // 1. Pomodoro (when docked at bottom-right; includes upward drawer when open)
+    // 1. Pomodoro (when docked at bottom-right; includes upward drawer or alert bar when open)
     if (ov.showPomodoro && ov.pomodoroPosition == "bottom-right") {
         out.hasPomodoro = true;
-        float topY = ov.pomodoroDrawerOpen
-            ? std::min(ov.pomodoroBounds.y, ov.pomodoroDrawerBounds.y)
-            : ov.pomodoroBounds.y;
-        float leftX = ov.pomodoroDrawerOpen
-            ? std::min(ov.pomodoroBounds.x, ov.pomodoroDrawerBounds.x)
-            : ov.pomodoroBounds.x;
-        float rightX = ov.pomodoroDrawerOpen
-            ? std::max(ov.pomodoroBounds.x + ov.pomodoroBounds.w, ov.pomodoroDrawerBounds.x + ov.pomodoroDrawerBounds.w)
-            : (ov.pomodoroBounds.x + ov.pomodoroBounds.w);
+        float topY = ov.pomodoroBounds.y;
+        float leftX = ov.pomodoroBounds.x;
+        float rightX = ov.pomodoroBounds.x + ov.pomodoroBounds.w;
         float bottomY = ov.pomodoroBounds.y + ov.pomodoroBounds.h;
+        if (ov.pomodoroDrawerOpen && ov.pomodoroDrawerBounds.w > 0.0f) {
+            topY = std::min(topY, ov.pomodoroDrawerBounds.y);
+            leftX = std::min(leftX, ov.pomodoroDrawerBounds.x);
+            rightX = std::max(rightX, ov.pomodoroDrawerBounds.x + ov.pomodoroDrawerBounds.w);
+            bottomY = std::max(bottomY, ov.pomodoroDrawerBounds.y + ov.pomodoroDrawerBounds.h);
+        }
+        if (ov.pomodoroAlertActive && ov.pomodoroAlertBounds.w > 0.0f) {
+            topY = std::min(topY, ov.pomodoroAlertBounds.y);
+            leftX = std::min(leftX, ov.pomodoroAlertBounds.x);
+            rightX = std::max(rightX, ov.pomodoroAlertBounds.x + ov.pomodoroAlertBounds.w);
+            bottomY = std::max(bottomY, ov.pomodoroAlertBounds.y + ov.pomodoroAlertBounds.h);
+        }
         constexpr float kPomoPad = 1.5f; // pulse expand + stroke
         out.pomodoroVisual = { leftX - kPomoPad, topY - kPomoPad, (rightX - leftX) + kPomoPad * 2.0f, (bottomY - topY) + kPomoPad * 2.0f };
         bottomRightTopY = std::min(bottomRightTopY, out.pomodoroVisual.y - kGap);
@@ -386,6 +400,7 @@ public:
             pomoEditBreak_ = false;
             pomoPulse_ = 0.0f;
             pomoCelebrateRemaining_ = 0.0f;
+            clearPomodoroAlertState();
         }
     }
 
@@ -423,6 +438,13 @@ public:
     double pomodoroRemainingSec() const { return pomoRemainingSec_; }
     double pomodoroDurationSec() const { return pomoDurationSec_; }
     const std::string& pomodoroMode() const { return pomoMode_; }
+    bool pomodoroBreak() const { return pomoBreak_; }
+    bool pomodoroSoundAlertEnabled() const {
+        return pomoPlugin_ ? cfgBool(*pomoPlugin_, "soundAlert", true) : true;
+    }
+    bool pomodoroAutoStartNextEnabled() const {
+        return pomoPlugin_ ? cfgBool(*pomoPlugin_, "autoStartNext", false) : false;
+    }
 
     /// True only while a transient plugin animation is actively moving (never true for static idle badges).
     bool hasActiveAnimation() const {
@@ -431,7 +453,10 @@ public:
         if (!particles_.empty()) return true;
         if (theaterPlugin_ && theaterRemaining_ > 0.0f) return true;
         if (appFocusPlugin_ && appFocusRemaining_ > 0.0f) return true;
-        if (pomoPlugin_ && (pomoPulse_ > 0.01f || pomoCelebrateRemaining_ > 0.0f)) return true;
+        if (pomoPlugin_) {
+            if (pomoPulse_ > 0.01f || pomoCelebrateRemaining_ > 0.0f) return true;
+            if (pomoAlertActive_ && (pomoAlertElapsed_ < kAlertPulseTotalSec || pomoAlertAutoCountdown_ > 0.0f)) return true;
+        }
         return false;
     }
 
@@ -552,6 +577,18 @@ public:
     bool handleClick(float lx, float ly, PluginLibrary* library) {
         if (!pomoPlugin_ || !overlay_.showPomodoro) return false;
 
+        if (overlay_.pomodoroAlertActive && overlay_.pomodoroAlertBounds.contains(lx, ly)) {
+            if (overlay_.pomodoroAlertDismissBtn.contains(lx, ly)) {
+                dismissPomodoroAlert();
+                return true;
+            }
+            if (overlay_.pomodoroAlertPrimaryBtn.contains(lx, ly)) {
+                advancePomodoroFromAlert(true);
+                return true;
+            }
+            return true;
+        }
+
         if (overlay_.pomodoroResetBtn.contains(lx, ly)) {
             pomoDrawerOpen_ = false;
             resetPomodoro();
@@ -566,6 +603,9 @@ public:
         }
 
         if (overlay_.pomodoroTimeBtn.contains(lx, ly)) {
+            if (pomoAlertActive_) {
+                dismissPomodoroAlert();
+            }
             if (pomoMode_ != "stopwatch") {
                 pomoDrawerOpen_ = !pomoDrawerOpen_;
                 if (pomoDrawerOpen_ && pomoMode_ == "pomodoro") {
@@ -644,11 +684,44 @@ public:
         if (!pomoPlugin_ || !overlay_.showPomodoro) return false;
         if (overlay_.pomodoroBounds.contains(lx, ly)) return true;
         if (overlay_.pomodoroDrawerOpen && overlay_.pomodoroDrawerBounds.contains(lx, ly)) return true;
+        if (overlay_.pomodoroAlertActive && overlay_.pomodoroAlertBounds.contains(lx, ly)) return true;
         return false;
+    }
+
+    void advancePomodoroFromAlert(bool autoRun = true) {
+        if (!pomoPlugin_) return;
+        clearPomodoroAlertState();
+        pomoCelebrateRemaining_ = 0.0f;
+        pomoCompleted_ = false;
+        if (pomoMode_ == "pomodoro") {
+            pomoBreak_ = !pomoBreak_;
+            double target = currentPomodoroTargetSec("pomodoro", pomoBreak_);
+            pomoDurationSec_ = target;
+            pomoRemainingSec_ = target;
+        } else if (pomoMode_ == "countdown") {
+            double target = currentPomodoroTargetSec("countdown", false);
+            pomoDurationSec_ = target;
+            pomoRemainingSec_ = target;
+        } else {
+            pomoDurationSec_ = 0.0;
+            pomoRemainingSec_ = 0.0;
+        }
+        pomoStatus_ = autoRun ? PomoStatus::Running : PomoStatus::Idle;
+        pomoRunning_ = autoRun;
+        bumpPluginRevision("pomodoro-timer", "command", false);
+    }
+
+    void dismissPomodoroAlert() {
+        if (!pomoPlugin_ || !pomoAlertActive_) return;
+        advancePomodoroFromAlert(false);
     }
 
     void togglePomodoro() {
         if (!pomoPlugin_) return;
+        if (pomoStatus_ == PomoStatus::PhaseAlert || pomoAlertActive_) {
+            advancePomodoroFromAlert(true);
+            return;
+        }
         if (pomoStatus_ == PomoStatus::Completed || pomoCompleted_) {
             resetPomodoro();
             pomoStatus_ = PomoStatus::Running;
@@ -674,6 +747,7 @@ public:
         pomoCompleted_ = false;
         pomoBreak_ = false;
         pomoCelebrateRemaining_ = 0.0f;
+        clearPomodoroAlertState();
         pomoElapsedSec_ = 0.0;
         double target = 0.0;
         if (pomoMode_ == "stopwatch") {
@@ -921,6 +995,12 @@ public:
             mixStr(overlay_.pomodoroPosition);
             mixStr(overlay_.pomodoroMode);
             mixCol(overlay_.pomodoroColor);
+            mix(overlay_.pomodoroAlertActive ? 1u : 0u);
+            if (overlay_.pomodoroAlertActive) {
+                mix((uint64_t)std::llround(overlay_.pomodoroAlertPhase * 32.0f));
+                mixStr(overlay_.pomodoroAlertText);
+                mixStr(overlay_.pomodoroAlertActionText);
+            }
             if (overlay_.pomodoroDrawerOpen) {
                 for (int i = 0; i < 4; ++i) mix((uint64_t)overlay_.pomodoroPresets[i]);
             }
@@ -984,6 +1064,10 @@ private:
     bool capsLockKnown_ = false;
 
     // Pomodoro state
+    static constexpr float kAlertPulseCycleSec = 5.0f;   // 1 breathing cycle = 5.0 s
+    static constexpr float kAlertPulseTotalSec = 15.0f;  // 3 complete cycles -> steady highlight (0 idle redraws)
+    static constexpr float kAlertAutoStartSec  = 8.0f;   // autoStartNext == true banner hold duration
+
     bool pomoInitialized_ = false;
     std::string pomoMode_ = "pomodoro";
     PomoStatus pomoStatus_ = PomoStatus::Idle;
@@ -1000,6 +1084,18 @@ private:
     double pomoElapsedSec_ = 0.0;
     float pomoPulse_ = 0.0f;
     float pomoCelebrateRemaining_ = 0.0f;
+    bool pomoAlertActive_ = false;
+    float pomoAlertElapsed_ = 0.0f;
+    float pomoAlertAutoCountdown_ = 0.0f;
+    bool pomoAlertFinishedBreak_ = false;
+    std::string pomoAlertSourceMode_ = "pomodoro";
+
+    void clearPomodoroAlertState() {
+        pomoAlertActive_ = false;
+        pomoAlertElapsed_ = 0.0f;
+        pomoAlertAutoCountdown_ = 0.0f;
+        pomoAlertFinishedBreak_ = false;
+    }
 
     std::map<std::string, uint64_t> revisionById_;
     StateSyncEvent lastStateSync_;
@@ -1234,6 +1330,8 @@ private:
                 pomoStatus_ = PomoStatus::Idle;
                 pomoCompleted_ = false;
             }
+        } else if (pomoStatus_ == PomoStatus::PhaseAlert) {
+            // Preserve active alert state on cosmetic config updates.
         } else if (pomoStatus_ == PomoStatus::Paused) {
             // Immediately refresh paused duration & remaining time when duration config changes,
             // while preserving remaining time when only cosmetic settings (color/compact/position) change.
@@ -1256,25 +1354,35 @@ private:
             pomoCelebrateRemaining_ = std::max(0.0f, pomoCelebrateRemaining_ - dt);
         }
 
+        if (pomoAlertActive_) {
+            pomoAlertElapsed_ = std::min(kAlertPulseTotalSec + 1.0f, pomoAlertElapsed_ + dt);
+            if (pomoAlertAutoCountdown_ > 0.0f) {
+                pomoAlertAutoCountdown_ = std::max(0.0f, pomoAlertAutoCountdown_ - dt);
+                if (pomoAlertAutoCountdown_ <= 0.0f) {
+                    advancePomodoroFromAlert(true);
+                }
+            }
+        }
+
         if (pomoStatus_ == PomoStatus::Running) {
             if (pomoMode_ == "stopwatch") {
                 pomoElapsedSec_ += dt;
             } else {
                 pomoRemainingSec_ -= dt;
                 if (pomoRemainingSec_ <= 0.0) {
+                    pomoRemainingSec_ = 0.0;
+                    pomoDrawerOpen_ = false;
                     pomoCelebrateRemaining_ = 5.0f;
                     pendingBounce_ = true;
-                    if (pomoMode_ == "countdown") {
-                        pomoRemainingSec_ = 0.0;
-                        pomoStatus_ = PomoStatus::Completed;
-                        pomoRunning_ = false;
-                        pomoCompleted_ = true;
-                    } else {
-                        pomoBreak_ = !pomoBreak_;
-                        double target = currentPomodoroTargetSec("pomodoro", pomoBreak_);
-                        pomoDurationSec_ = target;
-                        pomoRemainingSec_ = target;
-                    }
+                    pomoStatus_ = PomoStatus::PhaseAlert;
+                    pomoRunning_ = false;
+                    pomoCompleted_ = true;
+                    pomoAlertActive_ = true;
+                    pomoAlertElapsed_ = 0.0f;
+                    pomoAlertFinishedBreak_ = pomoBreak_;
+                    pomoAlertSourceMode_ = pomoMode_;
+                    const bool autoStart = (pomoMode_ == "pomodoro") && cfgBool(*pomoPlugin_, "autoStartNext", false);
+                    pomoAlertAutoCountdown_ = autoStart ? kAlertAutoStartSec : 0.0f;
                     bumpPluginRevision("pomodoro-timer", "tick", false);
                 }
             }
@@ -1303,6 +1411,34 @@ private:
         overlay_.pomodoroDrawerOpen = pomoDrawerOpen_;
         overlay_.pomodoroEditBreak = (pomoMode_ == "pomodoro") ? pomoEditBreak_ : false;
         overlay_.pomodoroEditMinutes = currentPomodoroEditMinutes();
+        overlay_.pomodoroAlertActive = pomoAlertActive_;
+        if (pomoAlertActive_) {
+            if (pomoAlertElapsed_ < kAlertPulseTotalSec) {
+                constexpr float kTwoPi = 6.283185307f;
+                overlay_.pomodoroAlertPhase = 0.5f + 0.5f * std::cos(kTwoPi * (pomoAlertElapsed_ / kAlertPulseCycleSec));
+            } else {
+                // Completed 3 breathing cycles: settle on steady highlight to avoid continuous idle redraws.
+                overlay_.pomodoroAlertPhase = 1.0f;
+            }
+            if (pomoAlertSourceMode_ == "countdown") {
+                overlay_.pomodoroAlertText = kuro_i18n::tr("倒计时完成", "Countdown Done", "Таймер завершён");
+                overlay_.pomodoroAlertActionText = kuro_i18n::tr("再来一次", "Repeat", "Повтор");
+            } else if (!pomoAlertFinishedBreak_) {
+                overlay_.pomodoroAlertText = kuro_i18n::tr("专注完成 · 休息一下", "Focus Done · Take a Break", "Фокус готов · Перерыв");
+                overlay_.pomodoroAlertActionText = kuro_i18n::tr("开始休息", "Start Break", "Перерыв");
+            } else {
+                overlay_.pomodoroAlertText = kuro_i18n::tr("休息结束 · 开始专注", "Break Over · Start Focus", "Перерыв всё · Фокус");
+                overlay_.pomodoroAlertActionText = kuro_i18n::tr("开始专注", "Start Focus", "Фокус");
+            }
+            if (pomoAlertAutoCountdown_ > 0.0f) {
+                int secLeft = std::max(1, (int)std::ceil(pomoAlertAutoCountdown_));
+                overlay_.pomodoroAlertActionText += " (" + std::to_string(secLeft) + "s)";
+            }
+        } else {
+            overlay_.pomodoroAlertPhase = 0.0f;
+            overlay_.pomodoroAlertText.clear();
+            overlay_.pomodoroAlertActionText.clear();
+        }
 
         if (pomoMode_ == "pomodoro" && pomoEditBreak_) {
             overlay_.pomodoroPresets[0] = 5;
@@ -1334,9 +1470,11 @@ private:
                 : kuro_i18n::tr("倒计时", "TIMER", "ТАЙМЕР");
             overlay_.pomodoroProgress = pomoDurationSec_ > 0.0 ? (float)std::clamp(1.0 - pomoRemainingSec_ / pomoDurationSec_, 0.0, 1.0) : 0.0f;
         } else {
-            overlay_.pomodoroPhaseText = pomoBreak_
-                ? kuro_i18n::tr("休息中", "BREAK", "ПЕРЕРЫВ")
-                : (pomoRunning_ ? kuro_i18n::tr("专注中", "FOCUS", "ФОКУС") : kuro_i18n::tr("番茄钟", "POMO", "ПОМО"));
+            overlay_.pomodoroPhaseText = pomoAlertActive_
+                ? kuro_i18n::tr("时间到", "TIME UP", "ГОТОВО")
+                : (pomoBreak_
+                    ? kuro_i18n::tr("休息中", "BREAK", "ПЕРЕРЫВ")
+                    : (pomoRunning_ ? kuro_i18n::tr("专注中", "FOCUS", "ФОКУС") : kuro_i18n::tr("番茄钟", "POMO", "ПОМО")));
             overlay_.pomodoroProgress = pomoDurationSec_ > 0.0 ? (float)std::clamp(1.0 - pomoRemainingSec_ / pomoDurationSec_, 0.0, 1.0) : 0.0f;
         }
 
@@ -1358,6 +1496,22 @@ private:
         overlay_.pomodoroTimeBtn = {bx + modeW, by, midW, timeH};
         overlay_.pomodoroToggleBtn = {bx + modeW, by + timeH, midW, hBox - timeH};
         overlay_.pomodoroResetBtn = {bx + w - resetW, by, resetW, hBox};
+
+        if (overlay_.pomodoroAlertActive) {
+            float aw = 176.0f;
+            float ah = 44.0f;
+            float ax = isLeft ? bx : (bx + w - aw);
+            ax = std::clamp(ax, 6.0f, 360.0f - aw - 6.0f);
+            float ay = isBottom ? (by - ah - 5.0f) : (by + hBox + 5.0f);
+            ay = std::clamp(ay, 6.0f, 320.0f - ah - 6.0f);
+            overlay_.pomodoroAlertBounds = {ax, ay, aw, ah};
+            overlay_.pomodoroAlertDismissBtn = {ax + aw - 20.0f, ay + 4.0f, 16.0f, 16.0f};
+            overlay_.pomodoroAlertPrimaryBtn = {ax + 8.0f, ay + 23.0f, aw - 16.0f, 17.0f};
+        } else {
+            overlay_.pomodoroAlertBounds = {};
+            overlay_.pomodoroAlertDismissBtn = {};
+            overlay_.pomodoroAlertPrimaryBtn = {};
+        }
 
         if (overlay_.pomodoroDrawerOpen) {
             float dw = 148.0f;
