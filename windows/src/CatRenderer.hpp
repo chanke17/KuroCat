@@ -1927,11 +1927,16 @@ private:
         // A comet of light sweeps diagonally under the keycaps: bright head, long fading tail.
         Color glowCol = eyePrimary(eyeTheme, 215);
         float mqHead = physics.marqueePhase - std::floor(physics.marqueePhase);
+        int mqMode = physics.effectiveMarqueeMode;
         // One full hue cycle per sweep, so the deck reads as RGB backlight rather than paint.
         Color mqCol = hsvColor(mqHead + 0.52f, 0.55f, 1.0f);
-        auto mqWave = [mqHead, marquee](float t) {
+        auto mqWave = [mqHead, marquee, mqMode](float t) {
             if (!marquee) return 0.0f;
-            float d = mqHead - t;
+            if (mqMode == 2) {
+                float fromCenter = std::fabs(t - 0.5f) * 2.0f;
+                return std::exp(-std::fabs(mqHead - fromCenter) / 0.10f);
+            }
+            float d = (mqMode == 1) ? std::fmod(mqHead - t, 1.0f) : (mqHead - t);
             if (d < 0.0f) d += 1.0f;
             return std::exp(-d / 0.125f);
         };
@@ -1953,18 +1958,31 @@ private:
             band.SetInterpolationColors(mqColors, mqPos, kN);
             g.FillPath(&band, &deckPath);
 
-            // White-hot lamp at the head of the comet, clipped to the deck.
-            Pt head = { tl.x + bandDx * mqHead, tl.y + bandDy * mqHead };
+            // White-hot lamp(s) at the head of the comet, clipped to the deck.
+            float headTs[2] = { mqHead, 0.0f };
+            int headCount = 1;
+            if (mqMode == 1 && mqHead > 0.85f) {
+                headTs[1] = mqHead - 1.0f;
+                headCount = 2;
+            } else if (mqMode == 2) {
+                float half = mqHead * 0.5f;
+                headTs[0] = 0.5f - half;
+                headTs[1] = 0.5f + half;
+                headCount = 2;
+            }
             float hr = 44.0f;
-            GraphicsPath hp;
-            hp.AddEllipse(head.x - hr, head.y - hr, hr * 2.0f, hr * 2.0f);
-            PathGradientBrush hb(&hp);
-            hb.SetCenterPoint(PointF(head.x, head.y));
-            hb.SetCenterColor(Color(150, 240, 252, 255));
-            Color hSurr[1] = { Color(0, mqCol.GetR(), mqCol.GetG(), mqCol.GetB()) };
-            INT hCnt = 1;
-            hb.SetSurroundColors(hSurr, &hCnt);
-            g.FillPath(&hb, &hp);
+            for (int hi = 0; hi < headCount; ++hi) {
+                Pt head = { tl.x + bandDx * headTs[hi], tl.y + bandDy * headTs[hi] };
+                GraphicsPath hp;
+                hp.AddEllipse(head.x - hr, head.y - hr, hr * 2.0f, hr * 2.0f);
+                PathGradientBrush hb(&hp);
+                hb.SetCenterPoint(PointF(head.x, head.y));
+                hb.SetCenterColor(Color(150, 240, 252, 255));
+                Color hSurr[1] = { Color(0, mqCol.GetR(), mqCol.GetG(), mqCol.GetB()) };
+                INT hCnt = 1;
+                hb.SetSurroundColors(hSurr, &hCnt);
+                g.FillPath(&hb, &hp);
+            }
             g.Restore(mqState);
         }
 

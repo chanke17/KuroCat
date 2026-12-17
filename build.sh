@@ -31,6 +31,7 @@ SWIFT_SOURCES=(
     "$ROOT/Sources/CatRenderer.swift"
     "$ROOT/Sources/KeySound.swift"
     "$ROOT/Sources/CoatPatterns.swift"
+    "$ROOT/Sources/RewardQrPng.swift"
     "$ROOT/Sources/OverlayWindow.swift"
     "$ROOT/Sources/NowPlayingMonitor.swift"
     "$ROOT/Sources/AppDelegate.swift"

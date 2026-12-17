@@ -59,6 +59,7 @@ struct CatSettings {
     bool footEasterEgg = true;
     bool tailEasterEgg = true;
     bool keyboardMarquee = true;
+    int marqueeMode = 3; // 0 = sweep, 1 = loop, 2 = ripple, 3 = all (auto-rotate)
     int keySoundProfile = 0; // keysound::Profile: 0 = off, 1 = linear, 2 = tactile, 3 = clicky, 4 = mahjong
     int keySoundVolume = 60; // 0..100
     int purrMode = 0;        // keysound::PurrMode: 0 = off (default), 1 = pet/sleep, 2 = always
@@ -136,6 +137,7 @@ struct CatSettings {
         footEasterEgg    = readDword(L"FootEasterEgg", 1) != 0;
         tailEasterEgg    = readDword(L"TailEasterEgg", 1) != 0;
         keyboardMarquee  = readDword(L"KeyboardMarquee", 1) != 0;
+        marqueeMode      = std::clamp(static_cast<int>(readDword(L"MarqueeMode", 3)), 0, 3);
         keySoundProfile  = std::clamp(static_cast<int>(readDword(L"KeySoundProfile", 0)), 0, 4);
         purrMode         = std::clamp(static_cast<int>(readDword(L"PurrMode", 0)), 0, 2);
         {
@@ -278,6 +280,7 @@ struct CatSettings {
         writeDword(L"FootEasterEgg", footEasterEgg ? 1 : 0);
         writeDword(L"TailEasterEgg", tailEasterEgg ? 1 : 0);
         writeDword(L"KeyboardMarquee", keyboardMarquee ? 1 : 0);
+        writeDword(L"MarqueeMode", static_cast<DWORD>(std::clamp(marqueeMode, 0, 3)));
         writeDword(L"KeySoundProfile", static_cast<DWORD>(keySoundProfile));
         writeDword(L"KeySoundVolume", static_cast<DWORD>(keySoundVolume));
         writeDword(L"PurrMode", static_cast<DWORD>(purrMode));
@@ -457,6 +460,9 @@ public:
     float tailFlickCooldown = 0.0f;
     // Keyboard marquee: normalized position (0..1) of the light head, plus its speed boost.
     float marqueePhase = 0.0f;
+    float marqueeRotationElapsed = 0.0f;
+    int marqueeRotationIndex = 0;
+    int effectiveMarqueeMode = 0;
     // Skin-swap transition: new cat slides in, bumps heads, old cat slides out (shared/SkinSwap.hpp).
     skinswap::Tracker skinSwap;
     bool isSkinSwapping() const { return skinSwap.active(); }
@@ -1345,6 +1351,16 @@ public:
             marqueeBoost.target = std::clamp(((float)activeKeys.size() - 2.0f) / 5.0f, 0.0f, 1.0f);
             marqueeBoost.step(dt, 90.0f, 20.0f);
             marqueePhase = std::fmod(marqueePhase + dt * (0.42f + 0.40f * marqueeBoost.value), 1.0f);
+            if (settings.marqueeMode == 3) {
+                marqueeRotationElapsed += dt;
+                if (marqueeRotationElapsed >= 10.0f) {
+                    marqueeRotationElapsed -= 10.0f;
+                    marqueeRotationIndex = (marqueeRotationIndex + 1) % 3;
+                }
+                effectiveMarqueeMode = marqueeRotationIndex;
+            } else {
+                effectiveMarqueeMode = std::clamp(settings.marqueeMode, 0, 2);
+            }
         }
         PhysicalKey tailKey = PhysicalKey::None;
         if (tailTyping.target > 0.0f) {

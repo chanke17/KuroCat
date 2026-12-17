@@ -49,6 +49,7 @@ struct CatSettings {
     bool footEasterEgg = true;
     bool tailEasterEgg = true;
     bool keyboardMarquee = true;
+    int marqueeMode = 3; // 0 = sweep, 1 = loop, 2 = ripple, 3 = all (auto-rotate)
     int keySoundProfile = 0; // keysound::Profile: 0 = off, 1 = linear, 2 = tactile, 3 = clicky, 4 = mahjong
     int keySoundVolume = 60; // 0..100
     int purrMode = 0;        // keysound::PurrMode: 0 = off (default), 1 = pet/sleep, 2 = always
@@ -125,6 +126,7 @@ struct CatSettings {
                 else if (k == "footEasterEgg") footEasterEgg = (std::stoi(v) != 0);
                 else if (k == "tailEasterEgg") tailEasterEgg = (std::stoi(v) != 0);
                 else if (k == "keyboardMarquee") keyboardMarquee = (std::stoi(v) != 0);
+                else if (k == "marqueeMode") marqueeMode = std::clamp(std::stoi(v), 0, 3);
                 else if (k == "keySoundProfile") keySoundProfile = std::clamp(std::stoi(v), 0, 4);
                 else if (k == "keySoundVolume") { keySoundVolume = std::clamp(std::stoi(v), 0, 100); hasKeySoundVol = true; }
                 else if (k == "purrMode") purrMode = std::clamp(std::stoi(v), 0, 2);
@@ -195,6 +197,7 @@ struct CatSettings {
           << "footEasterEgg=" << (footEasterEgg ? 1 : 0) << "\n"
           << "tailEasterEgg=" << (tailEasterEgg ? 1 : 0) << "\n"
           << "keyboardMarquee=" << (keyboardMarquee ? 1 : 0) << "\n"
+          << "marqueeMode=" << std::clamp(marqueeMode, 0, 3) << "\n"
           << "keySoundProfile=" << keySoundProfile << "\n"
           << "keySoundVolume=" << keySoundVolume << "\n"
           << "purrMode=" << purrMode << "\n"
@@ -377,6 +380,9 @@ public:
     float tailFlickCooldown = 0.0f;
     // Keyboard marquee: normalized position (0..1) of the light head, plus its speed boost.
     float marqueePhase = 0.0f;
+    float marqueeRotationElapsed = 0.0f;
+    int marqueeRotationIndex = 0;
+    int effectiveMarqueeMode = 0;
     // Skin-swap transition: new cat slides in, bumps heads, old cat slides out (shared/SkinSwap.hpp).
     skinswap::Tracker skinSwap;
     bool isSkinSwapping() const { return skinSwap.active(); }
@@ -1275,6 +1281,16 @@ public:
             marqueeBoost.target = std::clamp(((float)activeKeys.size() - 2.0f) / 5.0f, 0.0f, 1.0f);
             marqueeBoost.step(dt, 90.0f, 20.0f);
             marqueePhase = std::fmod(marqueePhase + dt * (0.42f + 0.40f * marqueeBoost.value), 1.0f);
+            if (settings.marqueeMode == 3) {
+                marqueeRotationElapsed += dt;
+                if (marqueeRotationElapsed >= 10.0f) {
+                    marqueeRotationElapsed -= 10.0f;
+                    marqueeRotationIndex = (marqueeRotationIndex + 1) % 3;
+                }
+                effectiveMarqueeMode = marqueeRotationIndex;
+            } else {
+                effectiveMarqueeMode = std::clamp(settings.marqueeMode, 0, 2);
+            }
         }
         PhysicalKey tailKey = PhysicalKey::None;
         if (tailTyping.target > 0.0f) {

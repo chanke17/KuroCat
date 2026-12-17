@@ -1472,19 +1472,416 @@ private final class KuroLinkButton: NSButton {
     }
 }
 
-/// Consolidated KuroCat Preferences window (pure-white/system-dark adaptive cards, 2 tabs, fixed 520x486, releases contentView on close).
+/// Clickable disclosure header for the collapsible "Animation & Bubble Details" card.
+private final class KuroDisclosureHeaderView: NSView {
+    var isExpanded: Bool = false { didSet { needsDisplay = true } }
+    var title: String = "" { didSet { needsDisplay = true } }
+    var subtitle: String = "" { didSet { needsDisplay = true } }
+    var onToggle: (() -> Void)?
+    private var hovered = false
+    private var tracking: NSTrackingArea?
+    override var isFlipped: Bool { true }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let tracking { removeTrackingArea(tracking) }
+        let area = NSTrackingArea(
+            rect: bounds,
+            options: [.mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect],
+            owner: self,
+            userInfo: nil
+        )
+        addTrackingArea(area)
+        tracking = area
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        hovered = true
+        needsDisplay = true
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        hovered = false
+        needsDisplay = true
+    }
+
+    override func resetCursorRects() {
+        addCursorRect(bounds, cursor: .pointingHand)
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        onToggle?()
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        if hovered {
+            let bg = NSBezierPath(roundedRect: bounds.insetBy(dx: 2, dy: 2), xRadius: 8, yRadius: 8)
+            KuroUITheme.surfaceHover.withAlphaComponent(0.65).setFill()
+            bg.fill()
+        }
+        let titleAttrs: [NSAttributedString.Key: Any] = [
+            .font: NSFont.systemFont(ofSize: 13, weight: .semibold),
+            .foregroundColor: KuroUITheme.ink
+        ]
+        (title as NSString).draw(at: NSPoint(x: 16, y: 10), withAttributes: titleAttrs)
+
+        let subAttrs: [NSAttributedString.Key: Any] = [
+            .font: NSFont.systemFont(ofSize: 11, weight: .regular),
+            .foregroundColor: KuroUITheme.secondaryInk
+        ]
+        let subRect = NSRect(x: 16, y: 29, width: bounds.width - 56, height: 15)
+        (subtitle as NSString).draw(in: subRect, withAttributes: subAttrs)
+
+        let chevron = isExpanded ? "▾" : "▸"
+        let chevAttrs: [NSAttributedString.Key: Any] = [
+            .font: NSFont.systemFont(ofSize: 14, weight: .semibold),
+            .foregroundColor: KuroUITheme.secondaryInk
+        ]
+        let sz = (chevron as NSString).size(withAttributes: chevAttrs)
+        (chevron as NSString).draw(at: NSPoint(x: bounds.width - 16 - sz.width, y: bounds.midY - sz.height * 0.5 - 1), withAttributes: chevAttrs)
+    }
+}
+
+/// Color swatch dot showing a skin's body & iris colors in the batch skin manager sheet.
+private final class SkinSwatchDotView: NSView {
+    private let coatColor: NSColor
+    private let eyeColor: NSColor?
+
+    init(frame: NSRect, coatColor: NSColor, eyeColor: NSColor?) {
+        self.coatColor = coatColor
+        self.eyeColor = eyeColor
+        super.init(frame: frame)
+    }
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let r = bounds.insetBy(dx: 1, dy: 1)
+        let circle = NSBezierPath(ovalIn: r)
+        coatColor.setFill()
+        circle.fill()
+        KuroUITheme.border.setStroke()
+        circle.lineWidth = 1
+        circle.stroke()
+        if let eye = eyeColor {
+            let dot = NSBezierPath(ovalIn: NSRect(x: r.midX - 3, y: r.midY - 3, width: 6, height: 6))
+            eye.setFill()
+            dot.fill()
+        }
+    }
+}
+
+/// Selectable row inside the batch skin management sheet.
+private final class SkinBatchRowView: NSView {
+    var isSelectedRow: Bool = false { didSet { needsDisplay = true } }
+    var onToggle: (() -> Void)?
+    override var isFlipped: Bool { true }
+
+    override func mouseDown(with event: NSEvent) {
+        onToggle?()
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let rect = bounds.insetBy(dx: 0.5, dy: 0.5)
+        let path = NSBezierPath(roundedRect: rect, xRadius: 8, yRadius: 8)
+        (isSelectedRow ? KuroUITheme.surfaceHover : KuroUITheme.cardBg).setFill()
+        path.fill()
+        (isSelectedRow ? KuroUITheme.accent.withAlphaComponent(0.45) : KuroUITheme.border).setStroke()
+        path.lineWidth = isSelectedRow ? 1.2 : 1.0
+        path.stroke()
+    }
+}
+
+/// Lightweight in-place modal Sheet for batch-deleting imported `.kurocat` skins.
+final class SkinBatchSheetController: NSObject, NSSearchFieldDelegate {
+    var onBatchDelete: (([String]) -> Bool)?
+    var onDismiss: (() -> Void)?
+
+    private(set) var sheetWindow: NSWindow?
+    private weak var parentWindow: NSWindow?
+    private var selectedIds: Set<String> = []
+    private var query: String = ""
+    private var searchField: NSSearchField?
+    private var listDoc: FlippedView?
+    private var countLabel: NSTextField?
+    private var deleteBtn: KuroThemedButton?
+
+    private func tr(_ zh: String, _ en: String, _ ru: String) -> String {
+        L(zh, en, ru)
+    }
+
+    func buildWindow(initialSelectedIds: Set<String> = []) -> NSWindow {
+        selectedIds = initialSelectedIds
+        query = ""
+        let winW: CGFloat = 452
+        let winH: CGFloat = 446
+        let win = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: winW, height: winH),
+            styleMask: [.titled],
+            backing: .buffered,
+            defer: false
+        )
+        win.isReleasedWhenClosed = false
+        win.backgroundColor = KuroUITheme.windowBg
+        sheetWindow = win
+        rebuildUI(in: win)
+        return win
+    }
+
+    func presentAsSheet(on parent: NSWindow) {
+        parentWindow = parent
+        let win = buildWindow()
+        parent.beginSheet(win) { [weak self] _ in
+            self?.cleanup()
+            self?.onDismiss?()
+        }
+    }
+
+    private func cleanup() {
+        selectedIds.removeAll()
+        query = ""
+        searchField = nil
+        listDoc = nil
+        countLabel = nil
+        deleteBtn = nil
+        sheetWindow?.contentView = nil
+        sheetWindow = nil
+    }
+
+    private func filteredSkins() -> [SkinSpec] {
+        let all = SkinLibrary.shared.skins
+        let q = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !q.isEmpty else { return all }
+        return all.filter {
+            SkinLibrary.shared.displayName(for: $0).lowercased().contains(q)
+                || $0.name.lowercased().contains(q)
+                || $0.author.lowercased().contains(q)
+                || $0.id.lowercased().contains(q)
+        }
+    }
+
+    func controlTextDidChange(_ obj: Notification) {
+        query = searchField?.stringValue ?? ""
+        rebuildListRows()
+    }
+
+    private func makeBtn(_ title: String, variant: KuroThemedButton.Variant, action: Selector, frame: NSRect) -> KuroThemedButton {
+        let btn = KuroThemedButton(title: title, target: self, action: action)
+        btn.isBordered = false
+        btn.variant = variant
+        btn.fontSize = 11.5
+        btn.frame = frame
+        return btn
+    }
+
+    private func rebuildUI(in win: NSWindow) {
+        let winW: CGFloat = 452
+        let winH: CGFloat = 446
+        let padX: CGFloat = 18
+        let innerW = winW - padX * 2
+        let root = FlippedView(frame: NSRect(x: 0, y: 0, width: winW, height: winH))
+
+        let titleLbl = NSTextField(labelWithString: tr("批量管理自定义皮肤", "Batch Manage Custom Skins", "Управление скинами"))
+        titleLbl.font = .systemFont(ofSize: 16, weight: .semibold)
+        titleLbl.textColor = KuroUITheme.ink
+        titleLbl.frame = NSRect(x: padX, y: 14, width: innerW, height: 22)
+        root.addSubview(titleLbl)
+
+        let subLbl = NSTextField(labelWithString: tr(
+            "勾选不需要的 .kurocat 皮肤一次删除；内置 4 款基础猫不可删除",
+            "Check imported .kurocat skins to delete at once; built-in 4 cats stay safe",
+            "Отметьте скины .kurocat для удаления; 4 встроенных кота защищены"
+        ))
+        subLbl.font = .systemFont(ofSize: 11.5)
+        subLbl.textColor = KuroUITheme.secondaryInk
+        subLbl.lineBreakMode = .byTruncatingTail
+        subLbl.frame = NSRect(x: padX, y: 38, width: innerW, height: 16)
+        root.addSubview(subLbl)
+
+        let sf = NSSearchField(frame: NSRect(x: padX, y: 62, width: innerW, height: 26))
+        sf.placeholderString = tr("搜索皮肤名称或作者…", "Filter by skin name or author…", "Поиск по имени или автору…")
+        sf.delegate = self
+        root.addSubview(sf)
+        searchField = sf
+
+        let toolY: CGFloat = 96
+        root.addSubview(makeBtn(tr("全选", "Select All", "Выбрать все"), variant: .secondary, action: #selector(onSelectAll), frame: NSRect(x: padX, y: toolY, width: 72, height: 24)))
+        root.addSubview(makeBtn(tr("取消全选", "Clear", "Сбросить"), variant: .secondary, action: #selector(onClearAll), frame: NSRect(x: padX + 78, y: toolY, width: 78, height: 24)))
+
+        let cnt = NSTextField(labelWithString: "")
+        cnt.font = .systemFont(ofSize: 11.5, weight: .medium)
+        cnt.textColor = KuroUITheme.secondaryInk
+        cnt.alignment = .right
+        cnt.frame = NSRect(x: padX + 164, y: toolY + 4, width: innerW - 164, height: 16)
+        root.addSubview(cnt)
+        countLabel = cnt
+
+        let scrollY: CGFloat = 128
+        let scrollH: CGFloat = winH - scrollY - 56
+        let scroll = NSScrollView(frame: NSRect(x: padX, y: scrollY, width: innerW, height: scrollH))
+        scroll.hasVerticalScroller = true
+        scroll.autohidesScrollers = true
+        scroll.drawsBackground = false
+        scroll.borderType = .noBorder
+        let doc = FlippedView(frame: NSRect(x: 0, y: 0, width: innerW, height: scrollH))
+        scroll.documentView = doc
+        root.addSubview(scroll)
+        listDoc = doc
+
+        let div = NSView(frame: NSRect(x: padX, y: winH - 48, width: innerW, height: 1))
+        div.wantsLayer = true
+        div.layer?.backgroundColor = KuroUITheme.divider.cgColor
+        root.addSubview(div)
+
+        root.addSubview(makeBtn(tr("关闭", "Close", "Закрыть"), variant: .secondary, action: #selector(onClose), frame: NSRect(x: padX, y: winH - 38, width: 82, height: 28)))
+        let del = makeBtn(tr("删除选中", "Delete Selected", "Удалить"), variant: .danger, action: #selector(onConfirmDelete), frame: NSRect(x: winW - padX - 134, y: winH - 38, width: 134, height: 28))
+        root.addSubview(del)
+        deleteBtn = del
+
+        win.contentView = root
+        rebuildListRows()
+    }
+
+    private func rebuildListRows() {
+        guard let doc = listDoc else { return }
+        doc.subviews.forEach { $0.removeFromSuperview() }
+        let innerW = doc.bounds.width
+        let skins = filteredSkins()
+        let total = SkinLibrary.shared.skins.count
+        let activeId = CatSettings.shared.customSkin
+
+        if skins.isEmpty {
+            let emptyText = total == 0
+                ? tr("还没有导入自定义皮肤（内置 4 款猫不可删）", "No imported custom skins yet", "Нет импортированных скинов")
+                : tr("没有匹配的皮肤", "No matching skins", "Нет совпадений")
+            let lbl = NSTextField(labelWithString: emptyText)
+            lbl.alignment = .center
+            lbl.font = .systemFont(ofSize: 12.5)
+            lbl.textColor = KuroUITheme.secondaryInk
+            lbl.frame = NSRect(x: 12, y: 96, width: innerW - 24, height: 20)
+            doc.addSubview(lbl)
+            doc.frame = NSRect(x: 0, y: 0, width: innerW, height: 220)
+        } else {
+            let rowH: CGFloat = 46
+            let gap: CGFloat = 6
+            for (idx, sk) in skins.enumerated() {
+                let ry = CGFloat(idx) * (rowH + gap)
+                let isSel = selectedIds.contains(sk.id)
+                let row = SkinBatchRowView(frame: NSRect(x: 0, y: ry, width: innerW, height: rowH))
+                row.isSelectedRow = isSel
+                let skinId = sk.id
+                row.onToggle = { [weak self] in
+                    guard let self else { return }
+                    if self.selectedIds.contains(skinId) { self.selectedIds.remove(skinId) }
+                    else { self.selectedIds.insert(skinId) }
+                    self.rebuildListRows()
+                }
+
+                let check = NSButton(checkboxWithTitle: "", target: self, action: #selector(onRowCheck(_:)))
+                check.state = isSel ? .on : .off
+                check.identifier = NSUserInterfaceItemIdentifier(skinId)
+                check.frame = NSRect(x: 10, y: 13, width: 20, height: 20)
+                row.addSubview(check)
+
+                let coatCol: NSColor
+                if sk.renderStyle == .beagle {
+                    coatCol = NSColor(srgbRed: 0.78, green: 0.56, blue: 0.37, alpha: 1)
+                } else if sk.renderStyle == .douni {
+                    coatCol = NSColor(srgbRed: 0.96, green: 0.95, blue: 0.93, alpha: 1)
+                } else {
+                    coatCol = sk.palette.body.srgbNS
+                }
+                row.addSubview(SkinSwatchDotView(frame: NSRect(x: 34, y: 14, width: 18, height: 18), coatColor: coatCol, eyeColor: sk.palette.iris?.srgbNS))
+
+                let isWearing = (sk.id == activeId)
+                let nameLbl = NSTextField(labelWithString: SkinLibrary.shared.displayName(for: sk))
+                nameLbl.font = .systemFont(ofSize: 13, weight: .semibold)
+                nameLbl.textColor = KuroUITheme.ink
+                nameLbl.lineBreakMode = .byTruncatingTail
+                nameLbl.frame = NSRect(x: 60, y: 6, width: innerW - (isWearing ? 128 : 74), height: 18)
+                row.addSubview(nameLbl)
+
+                if isWearing {
+                    row.addSubview(KuroBadgePillView(
+                        frame: NSRect(x: innerW - 64, y: 7, width: 52, height: 17),
+                        text: tr("正在穿", "Active", "Надет"),
+                        bg: KuroUITheme.accent,
+                        fg: KuroUITheme.accentForeground
+                    ))
+                }
+
+                let authorPart = sk.author.isEmpty ? tr("无署名", "Anonymous", "Без автора") : sk.author
+                let sub = NSTextField(labelWithString: "\(authorPart) · \(sk.id.prefix(8))")
+                sub.font = .systemFont(ofSize: 11)
+                sub.textColor = KuroUITheme.secondaryInk
+                sub.lineBreakMode = .byTruncatingTail
+                sub.frame = NSRect(x: 60, y: 25, width: innerW - 74, height: 15)
+                row.addSubview(sub)
+
+                doc.addSubview(row)
+            }
+            let totalH = CGFloat(skins.count) * (rowH + gap)
+            doc.frame = NSRect(x: 0, y: 0, width: innerW, height: max(220, totalH))
+        }
+
+        let selCount = selectedIds.count
+        countLabel?.stringValue = tr("已选 \(selCount) / \(total)", "\(selCount) / \(total) selected", "Выбрано: \(selCount) / \(total)")
+        deleteBtn?.title = selCount > 0
+            ? tr("删除选中 (\(selCount))", "Delete (\(selCount))", "Удалить (\(selCount))")
+            : tr("删除选中", "Delete Selected", "Удалить")
+        deleteBtn?.isEnabled = (selCount > 0)
+    }
+
+    @objc private func onRowCheck(_ sender: NSButton) {
+        guard let id = sender.identifier?.rawValue else { return }
+        if sender.state == .on { selectedIds.insert(id) }
+        else { selectedIds.remove(id) }
+        rebuildListRows()
+    }
+
+    @objc private func onSelectAll() {
+        for sk in filteredSkins() { selectedIds.insert(sk.id) }
+        rebuildListRows()
+    }
+
+    @objc private func onClearAll() {
+        selectedIds.removeAll()
+        rebuildListRows()
+    }
+
+    @objc private func onClose() {
+        if let parent = parentWindow, let sheet = sheetWindow {
+            parent.endSheet(sheet)
+        } else {
+            sheetWindow?.close()
+        }
+    }
+
+    @objc private func onConfirmDelete() {
+        let ids = Array(selectedIds)
+        guard !ids.isEmpty else { return }
+        if onBatchDelete?(ids) == true {
+            let valid = Set(SkinLibrary.shared.skins.map { $0.id })
+            selectedIds = selectedIds.intersection(valid)
+            rebuildListRows()
+        }
+    }
+}
+
+/// Consolidated KuroCat Preferences window (3 tabs: Appearance & Sound | Interaction & System | Support Author, progressive disclosure for detail toggles, in-place batch skin sheet).
 final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     var onSettingsChanged: (() -> Void)?
     var onScaleChanged: ((CGFloat) -> Void)?
     var onResetPoseAndPosition: (() -> Void)?
     var onRenameSkin: ((String) -> Void)?
     var onDeleteSkin: ((String) -> Void)?
+    var onBatchDeleteSkins: (([String]) -> Bool)?
     var onImportSkinFiles: (() -> Void)?
     var onImportKeyboardSkin: (() -> Void)?
     var onDeleteKeyboardSkin: ((String) -> Void)?
     var onOpenSkinsFolder: (() -> Void)?
     var onOpenSkinWorkshop: (() -> Void)?
     var onOpenWebsite: (() -> Void)?
+    var onOpenGitHub: (() -> Void)?
     var onOpenChangelog: (() -> Void)?
     var onApplyWindowLevel: (() -> Void)?
     var onApplyOBSMode: (() -> Void)?
@@ -1494,9 +1891,14 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     var onLanguageChanged: (() -> Void)?
 
     private var activeTab: Int = 0
+    private var detailsExpanded: Bool = false
+    private var batchSheet: SkinBatchSheetController?
+
     private var skinPopup: NSPopUpButton?
     private var eyePopup: NSPopUpButton?
     private var kbPopup: NSPopUpButton?
+    private var marqueeSwitch: KuroSwitchControl?
+    private var marqueeModePopup: NSPopUpButton?
     private var keySoundPopup: NSPopUpButton?
     private var keySoundSlider: NSSlider?
     private var keySoundValLabel: NSTextField?
@@ -1507,10 +1909,11 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     private var outlineColorWell: NSColorWell?
     private var scaleSlider: NSSlider?
     private var scaleValLabel: NSTextField?
+    private var rotSlider: NSSlider?
+    private var rotValLabel: NSTextField?
     private var flipSwitch: KuroSwitchControl?
     private var levelKeyboardSwitch: KuroSwitchControl?
 
-    private var badgesSwitch: KuroSwitchControl?
     private var autoHeadphonesSwitch: KuroSwitchControl?
     private var alwaysHuntSwitch: KuroSwitchControl?
     private var gamepadPopup: NSPopUpButton?
@@ -1524,12 +1927,22 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     private var obsHideSwitch: KuroSwitchControl?
     private var langSeg: NSSegmentedControl?
 
+    // Collapsible detail switches
+    private var keyBadgesSwitch: KuroSwitchControl?
+    private var mouseBadgesSwitch: KuroSwitchControl?
+    private var legendsSwitch: KuroSwitchControl?
+    private var skinSwapSwitch: KuroSwitchControl?
+    private var typingLimbPopup: NSPopUpButton?
+    private var dragAnimSwitch: KuroSwitchControl?
+    private var angerSwitch: KuroSwitchControl?
+    private var petInteractionSwitch: KuroSwitchControl?
+
     private var skinIds: [String] = []
     private var kbIds: [String] = []
 
     init() {
         let win = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 520, height: 486),
+            contentRect: NSRect(x: 0, y: 0, width: 520, height: 536),
             styleMask: [.titled, .closable],
             backing: .buffered,
             defer: false
@@ -1552,14 +1965,22 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         L(zh, en, ru)
     }
 
+    private static func marqueeModeTitles() -> [String] {
+        let zh = ["循环播放全部（自动轮换）", "单向扫描（左 → 右）", "循环环绕（无缝衔接）", "涟漪扩散（中心向两侧）"]
+        let en = ["Cycle All (Auto-Rotate)", "Single Sweep (L → R)", "Loop Wrap (Seamless)", "Ripple (Center → Edges)"]
+        let ru = ["Все по кругу (автосмена)", "Одна волна (слева направо)", "Бесшовный цикл", "Рябь (от центра к краям)"]
+        return KeyboardMarqueeMode.allCases.enumerated().map { i, _ in L(zh[i], en[i], ru[i]) }
+    }
+
     func windowWillClose(_ notification: Notification) {
-        // Drop the view hierarchy & backing layers when closed so idle memory stays near zero.
         clearControlRefs()
+        batchSheet = nil
         window?.contentView = nil
     }
 
     private func clearControlRefs() {
         skinPopup = nil; eyePopup = nil; kbPopup = nil
+        marqueeSwitch = nil; marqueeModePopup = nil
         keySoundPopup = nil; keySoundSlider = nil; keySoundValLabel = nil; purrPopup = nil
         if let well = outlineColorWell {
             well.deactivate()
@@ -1567,14 +1988,18 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             well.action = nil
         }
         whiteOutlineSwitch = nil; outlineSwatches = []; outlineColorWell = nil
-        scaleSlider = nil; scaleValLabel = nil
+        scaleSlider = nil; scaleValLabel = nil; rotSlider = nil; rotValLabel = nil
         flipSwitch = nil; levelKeyboardSwitch = nil
 
-        badgesSwitch = nil; autoHeadphonesSwitch = nil; alwaysHuntSwitch = nil
+        autoHeadphonesSwitch = nil; alwaysHuntSwitch = nil
         gamepadPopup = nil; tabletPopup = nil; trackpadPopup = nil
         fullscreenOverlaySwitch = nil; autoHideSwitch = nil
         clickThroughSwitch = nil; autoStartSwitch = nil
         obsPopup = nil; obsHideSwitch = nil; langSeg = nil
+
+        keyBadgesSwitch = nil; mouseBadgesSwitch = nil; legendsSwitch = nil
+        skinSwapSwitch = nil; typingLimbPopup = nil
+        dragAnimSwitch = nil; angerSwitch = nil; petInteractionSwitch = nil
     }
 
     func syncWindowLevel() {
@@ -1592,6 +2017,16 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         showWindow(nil)
         window?.makeKeyAndOrderFront(nil)
         window?.orderFrontRegardless()
+    }
+
+    func selectTab(_ tab: Int) {
+        activeTab = max(0, min(2, tab))
+        rebuildUI()
+    }
+
+    func setDetailsExpanded(_ expanded: Bool) {
+        detailsExpanded = expanded
+        rebuildUI()
     }
 
     func refresh() {
@@ -1617,7 +2052,25 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         return (btn, w)
     }
 
-    private func rebuildUI() {
+    private func resizeWindowKeepingTop(to contentSize: NSSize) {
+        guard let win = window else { return }
+        let targetFrame = win.frameRect(forContentRect: NSRect(origin: .zero, size: contentSize))
+        let oldFrame = win.frame
+        if abs(oldFrame.size.width - targetFrame.size.width) < 0.5 && abs(oldFrame.size.height - targetFrame.size.height) < 0.5 {
+            return
+        }
+        var newOriginY = oldFrame.maxY - targetFrame.size.height
+        if let screen = win.screen ?? NSScreen.main {
+            let vis = screen.visibleFrame
+            if newOriginY < vis.minY + 12 {
+                newOriginY = vis.minY + 12
+            }
+        }
+        let nextFrame = NSRect(x: oldFrame.origin.x, y: newOriginY, width: targetFrame.size.width, height: targetFrame.size.height)
+        win.setFrame(nextFrame, display: true, animate: false)
+    }
+
+    func rebuildUI() {
         guard let win = window else { return }
         clearControlRefs()
         let s = CatSettings.shared
@@ -1625,10 +2078,16 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         win.backgroundColor = KuroUITheme.windowBg
 
         let winW: CGFloat = 520
-        let winH: CGFloat = 486
         let padX: CGFloat = 20
         let cardW: CGFloat = winW - padX * 2
-        activeTab = max(0, min(1, activeTab))
+        activeTab = max(0, min(2, activeTab))
+
+        let baseWinH: CGFloat = 536
+        let detailRowH: CGFloat = 37
+        let detailRowsCount: CGFloat = 5
+        let detailExpandedExtraH: CGFloat = detailRowsCount * detailRowH + 8
+        let winH: CGFloat = (activeTab == 1 && detailsExpanded) ? (baseWinH + detailExpandedExtraH) : baseWinH
+        resizeWindowKeepingTop(to: NSSize(width: winW, height: winH))
 
         let root = FlippedView(frame: NSRect(x: 0, y: 0, width: winW, height: winH))
         let ver = AppDelegate.currentVersion
@@ -1660,11 +2119,12 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         )
         root.addSubview(verPill)
 
-        // MARK: 2-Tab Minimal Segmented Switcher
+        // MARK: 3-Tab Minimal Segmented Switcher
         let tabBar = KuroTabBarView(frame: NSRect(x: padX, y: 56, width: cardW, height: 30))
         tabBar.titles = [
             tr("外观与声音", "Appearance & Sound", "Вид и звук"),
-            tr("互动与系统", "Behavior & System", "Поведение и система")
+            tr("互动与系统", "Interaction & System", "Поведение и система"),
+            tr("赞赏作者", "Support Author", "Поддержать")
         ]
         tabBar.selectedIndex = activeTab
         tabBar.onSelect = { [weak self] idx in
@@ -1673,48 +2133,55 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         }
         root.addSubview(tabBar)
 
-        // MARK: Fixed Single-Card Body (No ScrollView, 8 rows x 41pt + 6pt = 334pt)
-        let rowH: CGFloat = 41
-        let cardY: CGFloat = 96
-        let cardH: CGFloat = 8 * rowH + 6
-        let card = SettingsCardView(frame: NSRect(x: padX, y: cardY, width: cardW, height: cardH))
-        root.addSubview(card)
-
-        func addRowDivider(_ yPos: CGFloat) {
+        func addRowDivider(in parent: NSView, yPos: CGFloat) {
             let div = NSView(frame: NSRect(x: 16, y: yPos, width: cardW - 32, height: 1))
             div.wantsLayer = true
             div.layer?.backgroundColor = KuroUITheme.divider.cgColor
-            card.addSubview(div)
+            parent.addSubview(div)
         }
 
-        func addMidDivider(_ yPos: CGFloat) {
-            let div = NSView(frame: NSRect(x: 240, y: yPos + 10, width: 1, height: rowH - 20))
+        func addMidDivider(in parent: NSView, yPos: CGFloat, rowH: CGFloat) {
+            let div = NSView(frame: NSRect(x: 240, y: yPos + 9, width: 1, height: rowH - 18))
             div.wantsLayer = true
             div.layer?.backgroundColor = KuroUITheme.divider.cgColor
-            card.addSubview(div)
+            parent.addSubview(div)
         }
 
-        func makeLabel(_ text: String, x: CGFloat = 16, yPos: CGFloat, width: CGFloat = 260) -> NSTextField {
+        func makeLabel(_ text: String, x: CGFloat = 16, yPos: CGFloat, rowH: CGFloat, width: CGFloat = 260) -> NSTextField {
             let lbl = NSTextField(labelWithString: text)
-            lbl.font = .systemFont(ofSize: 13, weight: .regular)
+            lbl.font = .systemFont(ofSize: 12.5, weight: .regular)
             lbl.textColor = KuroUITheme.ink
             lbl.lineBreakMode = .byTruncatingTail
-            lbl.frame = NSRect(x: x, y: yPos + 11, width: width, height: 19)
+            lbl.frame = NSRect(x: x, y: yPos + (rowH - 18) * 0.5, width: width, height: 18)
             return lbl
         }
 
-        func makeSwitch(_ on: Bool, action: Selector, x: CGFloat = cardW - 16 - 36, yPos: CGFloat) -> KuroSwitchControl {
+        func makeSwitch(_ on: Bool, action: Selector, x: CGFloat = cardW - 16 - 36, yPos: CGFloat, rowH: CGFloat) -> KuroSwitchControl {
             let sw = KuroSwitchControl(isOn: on, target: self, action: action)
             sw.frame = NSRect(x: x, y: yPos + (rowH - 20) * 0.5, width: 36, height: 20)
             return sw
         }
 
+        let cardY: CGFloat = 96
+
         if activeTab == 0 {
-            // Row 0: Cat Skin + inline Rename / Delete (only when custom skin active)
+            // 10 compact rows x 37.6pt + 6pt = 382pt (fits 536pt cleanly with zero scroll)
+            let rowH: CGFloat = 37.6
+            let cardH: CGFloat = 10 * rowH + 6
+            let card = SettingsCardView(frame: NSRect(x: padX, y: cardY, width: cardW, height: cardH))
+            root.addSubview(card)
+
+            // Row 0: Cat Skin + [Delete] (when custom active) + [Batch Manage...]
             let r0: CGFloat = 3
             let hasCustomActive = !s.customSkin.isEmpty && SkinLibrary.shared.skin(id: s.customSkin) != nil
-            card.addSubview(makeLabel(tr("猫咪皮肤", "Cat Skin", "Скин кота"), yPos: r0, width: 82))
-            let popup = NSPopUpButton(frame: NSRect(x: 104, y: r0 + 8, width: hasCustomActive ? 236 : 360, height: 24), pullsDown: false)
+            let batchTitle = customCount > 0
+                ? tr("批量管理 (\(customCount))…", "Manage (\(customCount))…", "Скины (\(customCount))…")
+                : tr("批量管理…", "Manage…", "Управление…")
+            let batchW: CGFloat = customCount > 0 ? 104 : 88
+            let delW: CGFloat = 52
+            let popupW: CGFloat = hasCustomActive ? (360 - batchW - delW - 12) : (360 - batchW - 6)
+            card.addSubview(makeLabel(tr("猫咪皮肤", "Cat Skin", "Скин кота"), yPos: r0, rowH: rowH, width: 82))
+            let popup = NSPopUpButton(frame: NSRect(x: 104, y: r0 + 6.5, width: popupW, height: 24), pullsDown: false)
             skinIds = []
             for coat in CatCoatTheme.allCases {
                 popup.addItem(withTitle: coat.localizedName)
@@ -1734,31 +2201,31 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             card.addSubview(popup)
             skinPopup = popup
             if hasCustomActive {
-                card.addSubview(makeBtn(tr("改名", "Rename", "Переим."), variant: .secondary, action: #selector(onTapRenameSkin), frame: NSRect(x: 346, y: r0 + 8, width: 56, height: 24)))
-                card.addSubview(makeBtn(tr("删除", "Delete", "Удалить"), variant: .danger, action: #selector(onTapDeleteSkin), frame: NSRect(x: 408, y: r0 + 8, width: 56, height: 24)))
+                let delX = 104 + popupW + 6
+                card.addSubview(makeBtn(tr("删除", "Delete", "Удалить"), variant: .danger, action: #selector(onTapDeleteSkin), frame: NSRect(x: delX, y: r0 + 6.5, width: delW, height: 24)))
             }
-            addRowDivider(r0 + rowH)
+            let batchBtn = makeBtn(batchTitle, variant: .secondary, action: #selector(onTapBatchManageSkins), frame: NSRect(x: cardW - 16 - batchW, y: r0 + 6.5, width: batchW, height: 24))
+            card.addSubview(batchBtn)
+            addRowDivider(in: card, yPos: r0 + rowH)
 
             // Row 1: Eye Color (6 colors)
             let r1 = r0 + rowH
-            card.addSubview(makeLabel(tr("瞳色", "Eye Color", "Цвет глаз"), yPos: r1, width: 82))
-            let eyeP = NSPopUpButton(frame: NSRect(x: 104, y: r1 + 8, width: 360, height: 24), pullsDown: false)
-            for eye in EyeColorTheme.allCases {
-                eyeP.addItem(withTitle: eye.localizedName)
-            }
+            card.addSubview(makeLabel(tr("瞳色", "Eye Color", "Цвет глаз"), yPos: r1, rowH: rowH, width: 82))
+            let eyeP = NSPopUpButton(frame: NSRect(x: 104, y: r1 + 6.5, width: 360, height: 24), pullsDown: false)
+            for eye in EyeColorTheme.allCases { eyeP.addItem(withTitle: eye.localizedName) }
             if let idx = EyeColorTheme.allCases.firstIndex(of: s.eyeTheme) { eyeP.selectItem(at: idx) }
             eyeP.target = self
             eyeP.action = #selector(onEyeSelected)
             card.addSubview(eyeP)
             eyePopup = eyeP
-            addRowDivider(r1 + rowH)
+            addRowDivider(in: card, yPos: r1 + rowH)
 
-            // Row 2: Keyboard (3 built-in + .kurokb) + [Import...] + [Delete] when custom .kurokb active
+            // Row 2: Keyboard Theme + [Import...] + [Delete] when custom .kurokb active
             let r2 = r0 + rowH * 2
-            card.addSubview(makeLabel(tr("键盘配色", "Keyboard", "Клавиатура"), yPos: r2, width: 82))
+            card.addSubview(makeLabel(tr("键盘配色", "Keyboard", "Клавиатура"), yPos: r2, rowH: rowH, width: 82))
             KeyboardSkinLibrary.shared.reload()
             let hasCustomKB = !s.customKeyboard.isEmpty && KeyboardSkinLibrary.shared.skin(id: s.customKeyboard) != nil
-            let kbP = NSPopUpButton(frame: NSRect(x: 104, y: r2 + 8, width: hasCustomKB ? 232 : 282, height: 24), pullsDown: false)
+            let kbP = NSPopUpButton(frame: NSRect(x: 104, y: r2 + 6.5, width: hasCustomKB ? 236 : 284, height: 24), pullsDown: false)
             kbIds = []
             for kb in KeyboardTheme.allCases {
                 kbP.addItem(withTitle: kb.localizedName)
@@ -1778,22 +2245,39 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             card.addSubview(kbP)
             kbPopup = kbP
             if hasCustomKB {
-                card.addSubview(makeBtn(tr("导入…", "Import…", "Импорт…"), variant: .secondary, action: #selector(onTapImportKB), frame: NSRect(x: 342, y: r2 + 8, width: 60, height: 24)))
-                card.addSubview(makeBtn(tr("删除", "Delete", "Удалить"), variant: .danger, action: #selector(onTapDeleteKB), frame: NSRect(x: 408, y: r2 + 8, width: 56, height: 24)))
+                card.addSubview(makeBtn(tr("导入…", "Import…", "Импорт…"), variant: .secondary, action: #selector(onTapImportKB), frame: NSRect(x: 346, y: r2 + 6.5, width: 60, height: 24)))
+                card.addSubview(makeBtn(tr("删除", "Delete", "Удалить"), variant: .danger, action: #selector(onTapDeleteKB), frame: NSRect(x: 412, y: r2 + 6.5, width: 52, height: 24)))
             } else {
-                card.addSubview(makeBtn(tr("导入…", "Import…", "Импорт…"), variant: .secondary, action: #selector(onTapImportKB), frame: NSRect(x: 392, y: r2 + 8, width: 72, height: 24)))
+                card.addSubview(makeBtn(tr("导入…", "Import…", "Импорт…"), variant: .secondary, action: #selector(onTapImportKB), frame: NSRect(x: 394, y: r2 + 6.5, width: 70, height: 24)))
             }
-            addRowDivider(r2 + rowH)
+            addRowDivider(in: card, yPos: r2 + rowH)
 
-            // Row 3: Outline toggle + 5 swatches + native color well
+            // Row 3: Keyboard Glow (Marquee Switch + Mode Dropdown in 1 compact row!)
             let r3 = r0 + rowH * 3
-            card.addSubview(makeLabel(tr("轮廓描边", "Outline", "Обводка"), yPos: r3, width: 120))
+            card.addSubview(makeLabel(tr("键盘流光", "RGB Glow", "Подсветка"), yPos: r3, rowH: rowH, width: 82))
+            let mmP = NSPopUpButton(frame: NSRect(x: 104, y: r3 + 6.5, width: 312, height: 24), pullsDown: false)
+            mmP.addItems(withTitles: Self.marqueeModeTitles())
+            mmP.selectItem(at: KeyboardMarqueeMode.allCases.firstIndex(of: s.marqueeMode) ?? 0)
+            mmP.target = self
+            mmP.action = #selector(onMarqueeModeSelected)
+            mmP.isEnabled = s.keyboardMarquee
+            mmP.alphaValue = s.keyboardMarquee ? 1.0 : 0.48
+            card.addSubview(mmP)
+            marqueeModePopup = mmP
+            let marqSw = makeSwitch(s.keyboardMarquee, action: #selector(onToggleMarquee), yPos: r3, rowH: rowH)
+            card.addSubview(marqSw)
+            marqueeSwitch = marqSw
+            addRowDivider(in: card, yPos: r3 + rowH)
+
+            // Row 4: Outline toggle + 5 swatches + native color well
+            let r4 = r0 + rowH * 4
+            card.addSubview(makeLabel(tr("轮廓描边", "Outline", "Обводка"), yPos: r4, rowH: rowH, width: 120))
             outlineSwatches = []
             let normHex = OutlineColor.normalizeHex(s.outlineColor)
             let swatchSize: CGFloat = 20
             let swatchGap: CGFloat = 7
             let swatchStartX: CGFloat = 176
-            let swatchY = r3 + (rowH - swatchSize) * 0.5
+            let swatchY = r4 + (rowH - swatchSize) * 0.5
             for (i, preset) in OutlineColor.presets.enumerated() {
                 let sw = KuroColorSwatchControl(
                     hex: preset.hex,
@@ -1802,20 +2286,14 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
                 sw.isSelected = (normHex == preset.hex)
                 sw.isEnabled = s.whiteOutline
                 sw.toolTip = "\(preset.localizedName) (\(preset.hex))"
-                sw.onSelect = { [weak self] hex in
-                    self?.selectOutlineColor(hex)
-                }
+                sw.onSelect = { [weak self] hex in self?.selectOutlineColor(hex) }
                 card.addSubview(sw)
                 outlineSwatches.append(sw)
             }
             let wellX = swatchStartX + CGFloat(OutlineColor.presets.count) * (swatchSize + swatchGap) + 4
-            let well = NSColorWell(frame: NSRect(x: wellX, y: r3 + (rowH - 22) * 0.5, width: 38, height: 22))
-            if #available(macOS 13.0, *) {
-                well.colorWellStyle = .minimal
-            }
-            if #available(macOS 14.0, *) {
-                well.supportsAlpha = false
-            }
+            let well = NSColorWell(frame: NSRect(x: wellX, y: r4 + (rowH - 22) * 0.5, width: 38, height: 22))
+            if #available(macOS 13.0, *) { well.colorWellStyle = .minimal }
+            if #available(macOS 14.0, *) { well.supportsAlpha = false }
             well.color = OutlineColor.nsColor(normHex, alpha: 1.0)
             well.isEnabled = s.whiteOutline
             well.alphaValue = s.whiteOutline ? 1.0 : 0.35
@@ -1824,47 +2302,64 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             well.action = #selector(onOutlineColorWellChanged(_:))
             card.addSubview(well)
             outlineColorWell = well
-
-            let outlineSw = makeSwitch(s.whiteOutline, action: #selector(onToggleWhiteOutline), yPos: r3)
+            let outlineSw = makeSwitch(s.whiteOutline, action: #selector(onToggleWhiteOutline), yPos: r4, rowH: rowH)
             card.addSubview(outlineSw)
             whiteOutlineSwitch = outlineSw
-            addRowDivider(r3 + rowH)
+            addRowDivider(in: card, yPos: r4 + rowH)
 
-            // Row 4: Scale (0.45...2.50) + value label + [Reset Pose]
-            let r4 = r0 + rowH * 4
-            card.addSubview(makeLabel(tr("桌宠大小", "Scale", "Размер"), yPos: r4, width: 82))
+            // Row 5: Scale (0.45...2.50) + value + [Reset Pose]
+            let r5 = r0 + rowH * 5
+            card.addSubview(makeLabel(tr("桌宠大小", "Scale", "Размер"), yPos: r5, rowH: rowH, width: 82))
             let sSl = NSSlider(value: Double(s.scale), minValue: 0.45, maxValue: 2.50, target: self, action: #selector(onScaleSliderChanged))
             sSl.trackFillColor = KuroUITheme.accent
-            sSl.frame = NSRect(x: 104, y: r4 + 10, width: 216, height: 20)
+            sSl.frame = NSRect(x: 104, y: r5 + 8.5, width: 222, height: 20)
             card.addSubview(sSl)
             scaleSlider = sSl
             let sVal = NSTextField(labelWithString: "\(Int((s.scale * 100).rounded()))%")
             sVal.font = .monospacedDigitSystemFont(ofSize: 12, weight: .medium)
             sVal.textColor = KuroUITheme.secondaryInk
             sVal.alignment = .right
-            sVal.frame = NSRect(x: 324, y: r4 + 11, width: 44, height: 18)
+            sVal.frame = NSRect(x: 330, y: r5 + 10, width: 42, height: 18)
             card.addSubview(sVal)
             scaleValLabel = sVal
-            card.addSubview(makeBtn(tr("重置姿势", "Reset Pose", "Сбросить"), variant: .secondary, action: #selector(onTapResetPose), frame: NSRect(x: 374, y: r4 + 8, width: 90, height: 24)))
-            addRowDivider(r4 + rowH)
+            card.addSubview(makeBtn(tr("重置姿势", "Reset Pose", "Сбросить"), variant: .secondary, action: #selector(onTapResetPose), frame: NSRect(x: 378, y: r5 + 6.5, width: 86, height: 24)))
+            addRowDivider(in: card, yPos: r5 + rowH)
 
-            // Row 5: Layout (2 switches in 1 row: Horizontal Flip + Level Keyboard)
-            let r5 = r0 + rowH * 5
-            card.addSubview(makeLabel(tr("水平翻转", "Flip Horizontal", "Отразить"), x: 16, yPos: r5, width: 174))
-            let flipSw = makeSwitch(s.flipHorizontal, action: #selector(onToggleFlip), x: 194, yPos: r5)
+            // Row 6: Tilt Angle (-180°...180°) + [Reset 0°]
+            let r6 = r0 + rowH * 6
+            card.addSubview(makeLabel(tr("倾斜角度", "Tilt Angle", "Наклон"), yPos: r6, rowH: rowH, width: 82))
+            let rSl = NSSlider(value: Double(s.rotationDeg), minValue: -180.0, maxValue: 180.0, target: self, action: #selector(onRotationChanged))
+            rSl.trackFillColor = KuroUITheme.accent
+            rSl.frame = NSRect(x: 104, y: r6 + 8.5, width: 222, height: 20)
+            card.addSubview(rSl)
+            rotSlider = rSl
+            let rVal = NSTextField(labelWithString: "\(Int(s.rotationDeg.rounded()))°")
+            rVal.font = .monospacedDigitSystemFont(ofSize: 12, weight: .medium)
+            rVal.textColor = KuroUITheme.secondaryInk
+            rVal.alignment = .right
+            rVal.frame = NSRect(x: 330, y: r6 + 10, width: 42, height: 18)
+            card.addSubview(rVal)
+            rotValLabel = rVal
+            card.addSubview(makeBtn(tr("回正 0°", "Reset 0°", "На 0°"), variant: .secondary, action: #selector(onResetRotation), frame: NSRect(x: 378, y: r6 + 6.5, width: 86, height: 24)))
+            addRowDivider(in: card, yPos: r6 + rowH)
+
+            // Row 7: Flip Horizontal | Level Keyboard
+            let r7 = r0 + rowH * 7
+            card.addSubview(makeLabel(tr("水平翻转", "Flip Horizontal", "Отразить"), x: 16, yPos: r7, rowH: rowH, width: 174))
+            let flipSw = makeSwitch(s.flipHorizontal, action: #selector(onToggleFlip), x: 194, yPos: r7, rowH: rowH)
             card.addSubview(flipSw)
             flipSwitch = flipSw
-            addMidDivider(r5)
-            card.addSubview(makeLabel(tr("水平键盘", "Level Keyboard", "Ровная клав."), x: 252, yPos: r5, width: 170))
-            let lvlSw = makeSwitch(s.levelKeyboard, action: #selector(onToggleLevelKeyboard), x: 428, yPos: r5)
+            addMidDivider(in: card, yPos: r7, rowH: rowH)
+            card.addSubview(makeLabel(tr("水平键盘", "Level Keyboard", "Ровная клав."), x: 252, yPos: r7, rowH: rowH, width: 170))
+            let lvlSw = makeSwitch(s.levelKeyboard, action: #selector(onToggleLevelKeyboard), x: 428, yPos: r7, rowH: rowH)
             card.addSubview(lvlSw)
             levelKeyboardSwitch = lvlSw
-            addRowDivider(r5 + rowH)
+            addRowDivider(in: card, yPos: r7 + rowH)
 
-            // Row 6: Keyboard Sound
-            let r6 = r0 + rowH * 6
-            card.addSubview(makeLabel(tr("键盘音效", "Key Sound", "Звук клавиш"), yPos: r6, width: 82))
-            let soundP = NSPopUpButton(frame: NSRect(x: 104, y: r6 + 8, width: 360, height: 24), pullsDown: false)
+            // Row 8: Keyboard Sound
+            let r8 = r0 + rowH * 8
+            card.addSubview(makeLabel(tr("键盘音效", "Key Sound", "Звук клавиш"), yPos: r8, rowH: rowH, width: 82))
+            let soundP = NSPopUpButton(frame: NSRect(x: 104, y: r8 + 6.5, width: 360, height: 24), pullsDown: false)
             soundP.addItems(withTitles: [
                 tr("关闭", "Off", "Выкл."),
                 tr("红轴（线性 · 沉稳）", "Linear (Red Switch)", "Линейные (красные)"),
@@ -1877,12 +2372,12 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             soundP.action = #selector(onKeySoundSelected)
             card.addSubview(soundP)
             keySoundPopup = soundP
-            addRowDivider(r6 + rowH)
+            addRowDivider(in: card, yPos: r8 + rowH)
 
-            // Row 7: Purr & Shared Volume (purrPopup + single keySoundSlider)
-            let r7 = r0 + rowH * 7
-            card.addSubview(makeLabel(tr("呼噜与音量", "Purr & Vol", "Мурлыканье"), yPos: r7, width: 82))
-            let purrP = NSPopUpButton(frame: NSRect(x: 104, y: r7 + 8, width: 168, height: 24), pullsDown: false)
+            // Row 9: Purr & Shared Volume (purrPopup + single volume slider)
+            let r9 = r0 + rowH * 9
+            card.addSubview(makeLabel(tr("呼噜与音量", "Purr & Vol", "Мурлыканье"), yPos: r9, rowH: rowH, width: 82))
+            let purrP = NSPopUpButton(frame: NSRect(x: 104, y: r9 + 6.5, width: 168, height: 24), pullsDown: false)
             purrP.addItems(withTitles: [
                 tr("关闭", "Off", "Выкл."),
                 tr("摸头与睡觉", "Pet & Sleep", "Поглаживание и сон"),
@@ -1898,7 +2393,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             let initialVol = (s.keySoundProfile == 0 && s.purrMode != 0 && hasPurrVol) ? s.purrVolume : s.keySoundVolume
             let volSl = NSSlider(value: Double(initialVol), minValue: 0, maxValue: 100, target: self, action: #selector(onKeySoundVolumeChanged))
             volSl.trackFillColor = KuroUITheme.accent
-            volSl.frame = NSRect(x: 280, y: r7 + 10, width: 138, height: 20)
+            volSl.frame = NSRect(x: 280, y: r9 + 8.5, width: 138, height: 20)
             volSl.isEnabled = (s.keySoundProfile != 0 || s.purrMode != 0)
             card.addSubview(volSl)
             keySoundSlider = volSl
@@ -1907,35 +2402,34 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             volVal.font = .monospacedDigitSystemFont(ofSize: 12, weight: .medium)
             volVal.textColor = KuroUITheme.secondaryInk
             volVal.alignment = .right
-            volVal.frame = NSRect(x: 422, y: r7 + 11, width: 42, height: 18)
+            volVal.frame = NSRect(x: 422, y: r9 + 10, width: 42, height: 18)
             card.addSubview(volVal)
             keySoundValLabel = volVal
-        } else {
-            // Row 0: Input Badges (combined Key + Mouse badges)
-            let r0: CGFloat = 3
-            card.addSubview(makeLabel(tr("显示按键与鼠标点击提示", "Show Key & Mouse Badges", "Показывать пузырьки клавиш и кликов"), yPos: r0, width: 380))
-            let badgesSw = makeSwitch(s.showKeyBadges || s.showMouseBadges, action: #selector(onToggleBadges), yPos: r0)
-            card.addSubview(badgesSw)
-            badgesSwitch = badgesSw
-            addRowDivider(r0 + rowH)
 
-            // Row 1: Behavior (2 switches in 1 row: Auto Headphones + Always Hunt)
-            let r1 = r0 + rowH
-            card.addSubview(makeLabel(tr("听歌自动戴耳机", "Music Headphones", "Наушники под музыку"), x: 16, yPos: r1, width: 174))
-            let hpSw = makeSwitch(s.autoHeadphonesOnMusic, action: #selector(onToggleAutoHeadphones), x: 194, yPos: r1)
+        } else if activeTab == 1 {
+            // MARK: Tab 1 — Core Interaction & System Card (7 rows) + Progressive Disclosure Details Card
+            let rowH: CGFloat = 43.5
+            let topCardH: CGFloat = 7 * rowH + 6 // 310.5pt
+            let card = SettingsCardView(frame: NSRect(x: padX, y: cardY, width: cardW, height: topCardH))
+            root.addSubview(card)
+
+            // Row 0: Auto Headphones | Always Hunt
+            let r0: CGFloat = 3
+            card.addSubview(makeLabel(tr("听歌自动戴耳机", "Music Headphones", "Наушники под музыку"), x: 16, yPos: r0, rowH: rowH, width: 174))
+            let hpSw = makeSwitch(s.autoHeadphonesOnMusic, action: #selector(onToggleAutoHeadphones), x: 194, yPos: r0, rowH: rowH)
             card.addSubview(hpSw)
             autoHeadphonesSwitch = hpSw
-            addMidDivider(r1)
-            card.addSubview(makeLabel(tr("始终狩猎姿态", "Always Hunt Pose", "Поза охоты"), x: 252, yPos: r1, width: 170))
-            let huntSw = makeSwitch(s.alwaysHunt, action: #selector(onToggleAlwaysHunt), x: 428, yPos: r1)
+            addMidDivider(in: card, yPos: r0, rowH: rowH)
+            card.addSubview(makeLabel(tr("始终狩猎姿态", "Always Hunt Pose", "Поза охоты"), x: 252, yPos: r0, rowH: rowH, width: 170))
+            let huntSw = makeSwitch(s.alwaysHunt, action: #selector(onToggleAlwaysHunt), x: 428, yPos: r0, rowH: rowH)
             card.addSubview(huntSw)
             alwaysHuntSwitch = huntSw
-            addRowDivider(r1 + rowH)
+            addRowDivider(in: card, yPos: r0 + rowH)
 
-            // Row 2: Gamepad Mode
-            let r2 = r0 + rowH * 2
-            card.addSubview(makeLabel(tr("手柄模式", "Gamepad", "Геймпад"), yPos: r2, width: 88))
-            let gamepad = NSPopUpButton(frame: NSRect(x: 110, y: r2 + 8, width: 354, height: 24), pullsDown: false)
+            // Row 1: Gamepad Mode
+            let r1 = r0 + rowH
+            card.addSubview(makeLabel(tr("手柄模式", "Gamepad", "Геймпад"), yPos: r1, rowH: rowH, width: 88))
+            let gamepad = NSPopUpButton(frame: NSRect(x: 110, y: r1 + 9.5, width: 354, height: 24), pullsDown: false)
             gamepad.addItems(withTitles: [
                 tr("自动询问", "Ask Automatically", "Спрашивать при подключении"),
                 "Xbox",
@@ -1948,12 +2442,12 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             gamepad.action = #selector(onGamepadModeSelected(_:))
             card.addSubview(gamepad)
             gamepadPopup = gamepad
-            addRowDivider(r2 + rowH)
+            addRowDivider(in: card, yPos: r1 + rowH)
 
-            // Row 3: Tablet & Trackpad (paired on 1 row)
-            let r3 = r0 + rowH * 3
-            card.addSubview(makeLabel(tr("数位板", "Tablet", "Планш."), x: 16, yPos: r3, width: 56))
-            let tabP = NSPopUpButton(frame: NSRect(x: 74, y: r3 + 8, width: 158, height: 24), pullsDown: false)
+            // Row 2: Tablet | Trackpad
+            let r2 = r0 + rowH * 2
+            card.addSubview(makeLabel(tr("数位板", "Tablet", "Планш."), x: 16, yPos: r2, rowH: rowH, width: 56))
+            let tabP = NSPopUpButton(frame: NSRect(x: 74, y: r2 + 9.5, width: 158, height: 24), pullsDown: false)
             tabP.addItems(withTitles: [
                 tr("自动检测", "Auto-Detect", "Авто"),
                 tr("始终数位板", "Always Tablet", "Всегда планшет"),
@@ -1964,9 +2458,9 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             tabP.action = #selector(onTabletSelected)
             card.addSubview(tabP)
             tabletPopup = tabP
-            addMidDivider(r3)
-            card.addSubview(makeLabel(tr("触控板", "Trackpad", "Трекп."), x: 248, yPos: r3, width: 62))
-            let padP = NSPopUpButton(frame: NSRect(x: 312, y: r3 + 8, width: 152, height: 24), pullsDown: false)
+            addMidDivider(in: card, yPos: r2, rowH: rowH)
+            card.addSubview(makeLabel(tr("触控板", "Trackpad", "Трекп."), x: 248, yPos: r2, rowH: rowH, width: 62))
+            let padP = NSPopUpButton(frame: NSRect(x: 312, y: r2 + 9.5, width: 152, height: 24), pullsDown: false)
             padP.addItems(withTitles: [
                 tr("自动检测", "Auto-Detect", "Авто"),
                 tr("始终触控板", "Always Trackpad", "Всегда трекпад"),
@@ -1977,38 +2471,38 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             padP.action = #selector(onTrackpadSelected)
             card.addSubview(padP)
             trackpadPopup = padP
-            addRowDivider(r3 + rowH)
+            addRowDivider(in: card, yPos: r2 + rowH)
 
-            // Row 4: Window Level (2 switches in 1 row: Over Fullscreen + Auto-Hide in Fullscreen)
-            let r4 = r0 + rowH * 4
-            card.addSubview(makeLabel(tr("全屏上方置顶", "Over Fullscreen", "Поверх полн. экрана"), x: 16, yPos: r4, width: 174))
-            let fsSw = makeSwitch(s.fullScreenOverlay, action: #selector(onToggleFullscreenOverlay), x: 194, yPos: r4)
+            // Row 3: Over Fullscreen | Auto-Hide Fullscreen
+            let r3 = r0 + rowH * 3
+            card.addSubview(makeLabel(tr("全屏上方置顶", "Over Fullscreen", "Поверх полн. экрана"), x: 16, yPos: r3, rowH: rowH, width: 174))
+            let fsSw = makeSwitch(s.fullScreenOverlay, action: #selector(onToggleFullscreenOverlay), x: 194, yPos: r3, rowH: rowH)
             card.addSubview(fsSw)
             fullscreenOverlaySwitch = fsSw
-            addMidDivider(r4)
-            card.addSubview(makeLabel(tr("全屏自动隐藏", "Auto-Hide Fullscreen", "Скрывать в полн."), x: 252, yPos: r4, width: 170))
-            let ahSw = makeSwitch(s.autoHideFullscreen, action: #selector(onToggleAutoHide), x: 428, yPos: r4)
+            addMidDivider(in: card, yPos: r3, rowH: rowH)
+            card.addSubview(makeLabel(tr("全屏自动隐藏", "Auto-Hide Fullscreen", "Скрывать в полн."), x: 252, yPos: r3, rowH: rowH, width: 170))
+            let ahSw = makeSwitch(s.autoHideFullscreen, action: #selector(onToggleAutoHide), x: 428, yPos: r3, rowH: rowH)
             card.addSubview(ahSw)
             autoHideSwitch = ahSw
-            addRowDivider(r4 + rowH)
+            addRowDivider(in: card, yPos: r3 + rowH)
 
-            // Row 5: Click-Through & Auto-Start (2 switches in 1 row)
-            let r5 = r0 + rowH * 5
-            card.addSubview(makeLabel(tr("鼠标穿透 (⌥拖动)", "Click-Through (⌥)", "Пропуск кликов (⌥)"), x: 16, yPos: r5, width: 174))
-            let ctSw = makeSwitch(s.fullClickThrough, action: #selector(onToggleClickThrough), x: 194, yPos: r5)
+            // Row 4: Click-Through | Launch at Login
+            let r4 = r0 + rowH * 4
+            card.addSubview(makeLabel(tr("鼠标穿透 (⌥拖动)", "Click-Through (⌥)", "Пропуск кликов (⌥)"), x: 16, yPos: r4, rowH: rowH, width: 174))
+            let ctSw = makeSwitch(s.fullClickThrough, action: #selector(onToggleClickThrough), x: 194, yPos: r4, rowH: rowH)
             card.addSubview(ctSw)
             clickThroughSwitch = ctSw
-            addMidDivider(r5)
-            card.addSubview(makeLabel(tr("开机自动启动", "Launch at Login", "Автозапуск"), x: 252, yPos: r5, width: 170))
-            let asSw = makeSwitch(getAutoStart?() ?? false, action: #selector(onToggleAutoStart), x: 428, yPos: r5)
+            addMidDivider(in: card, yPos: r4, rowH: rowH)
+            card.addSubview(makeLabel(tr("开机自动启动", "Launch at Login", "Автозапуск"), x: 252, yPos: r4, rowH: rowH, width: 170))
+            let asSw = makeSwitch(getAutoStart?() ?? false, action: #selector(onToggleAutoStart), x: 428, yPos: r4, rowH: rowH)
             card.addSubview(asSw)
             autoStartSwitch = asSw
-            addRowDivider(r5 + rowH)
+            addRowDivider(in: card, yPos: r4 + rowH)
 
-            // Row 6: OBS Capture (obsPopup + obsHideSwitch)
-            let r6 = r0 + rowH * 6
-            card.addSubview(makeLabel(tr("OBS 捕获", "OBS Capture", "Захват OBS"), yPos: r6, width: 88))
-            let obsP = NSPopUpButton(frame: NSRect(x: 110, y: r6 + 8, width: 196, height: 24), pullsDown: false)
+            // Row 5: OBS Capture + Hide Desktop
+            let r5 = r0 + rowH * 5
+            card.addSubview(makeLabel(tr("OBS 捕获", "OBS Capture", "Захват OBS"), yPos: r5, rowH: rowH, width: 88))
+            let obsP = NSPopUpButton(frame: NSRect(x: 110, y: r5 + 9.5, width: 196, height: 24), pullsDown: false)
             obsP.addItems(withTitles: [
                 tr("关闭（正常悬浮）", "Off (Normal)", "Выкл. (обычно)"),
                 tr("OBS 透明窗口", "Transparent Window", "Прозрачное окно"),
@@ -2025,26 +2519,167 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             hideLbl.textColor = KuroUITheme.secondaryInk
             hideLbl.alignment = .right
             hideLbl.lineBreakMode = .byTruncatingTail
-            hideLbl.frame = NSRect(x: 312, y: r6 + 12, width: 110, height: 17)
+            hideLbl.frame = NSRect(x: 312, y: r5 + 13, width: 110, height: 17)
             card.addSubview(hideLbl)
-
-            let ohSw = makeSwitch(s.obsHideDesktop, action: #selector(onToggleOBSHide), x: 428, yPos: r6)
+            let ohSw = makeSwitch(s.obsHideDesktop, action: #selector(onToggleOBSHide), x: 428, yPos: r5, rowH: rowH)
             ohSw.isEnabled = (s.obsCaptureMode > 0)
             card.addSubview(ohSw)
             obsHideSwitch = ohSw
-            addRowDivider(r6 + rowH)
+            addRowDivider(in: card, yPos: r5 + rowH)
 
-            // Row 7: Language
-            let r7 = r0 + rowH * 7
-            card.addSubview(makeLabel("语言 / Language / Язык", yPos: r7, width: 190))
+            // Row 6: Language
+            let r6 = r0 + rowH * 6
+            card.addSubview(makeLabel("语言 / Language / Язык", yPos: r6, rowH: rowH, width: 190))
             let lgSeg = NSSegmentedControl(labels: ["简体中文", "English", "Русский"], trackingMode: .selectOne, target: self, action: #selector(onLangChanged))
             lgSeg.selectedSegment = AppLanguage.allCases.firstIndex(of: s.appLanguage) ?? 0
-            lgSeg.frame = NSRect(x: cardW - 16 - 230, y: r7 + 8, width: 230, height: 24)
+            lgSeg.frame = NSRect(x: cardW - 16 - 230, y: r6 + 9.5, width: 230, height: 24)
             card.addSubview(lgSeg)
             langSeg = lgSeg
+
+            // MARK: Progressive Disclosure Card — Animation & Bubble Detail Toggles
+            let discY: CGFloat = cardY + topCardH + 10
+            let headerH: CGFloat = 54
+            let discH: CGFloat = detailsExpanded ? (headerH + detailExpandedExtraH) : headerH
+            let discCard = SettingsCardView(frame: NSRect(x: padX, y: discY, width: cardW, height: discH))
+            root.addSubview(discCard)
+
+            let discHeader = KuroDisclosureHeaderView(frame: NSRect(x: 0, y: 0, width: cardW, height: headerH))
+            discHeader.isExpanded = detailsExpanded
+            discHeader.title = tr("动作与气泡细节微调", "Animation & Bubble Details", "Детали анимации и подсказок")
+            discHeader.subtitle = detailsExpanded
+                ? tr("点击收起细节开关（所有设置实时生效并保存）", "Click to collapse (all toggles save immediately)", "Нажмите, чтобы свернуть (сохраняется сразу)")
+                : tr("气泡字符 · 尾巴打字 · 拎起挣扎 · 快打生气 · 换肤动画 · 摸头互动", "Keycap legends · Tail typing · Scruff drag · Fast-type anger · Swap & pet", "Символы · Хвост · За шкирку · Злость · Смена скина · Поглаживание")
+            discHeader.onToggle = { [weak self] in
+                guard let self else { return }
+                self.detailsExpanded.toggle()
+                self.rebuildUI()
+            }
+            discCard.addSubview(discHeader)
+
+            if detailsExpanded {
+                addRowDivider(in: discCard, yPos: headerH)
+                let d0: CGFloat = headerH + 4
+
+                // Detail Row 0: Key Badges | Mouse Click Badges (independent!)
+                discCard.addSubview(makeLabel(tr("按键提示气泡", "Key Badges", "Пузырьки клавиш"), x: 16, yPos: d0, rowH: detailRowH, width: 174))
+                let kbSw = makeSwitch(s.showKeyBadges, action: #selector(onToggleKeyBadges), x: 194, yPos: d0, rowH: detailRowH)
+                discCard.addSubview(kbSw)
+                keyBadgesSwitch = kbSw
+                addMidDivider(in: discCard, yPos: d0, rowH: detailRowH)
+                discCard.addSubview(makeLabel(tr("鼠标点击提示", "Mouse Badges", "Клики мыши"), x: 252, yPos: d0, rowH: detailRowH, width: 170))
+                let mbSw = makeSwitch(s.showMouseBadges, action: #selector(onToggleMouseBadges), x: 428, yPos: d0, rowH: detailRowH)
+                discCard.addSubview(mbSw)
+                mouseBadgesSwitch = mbSw
+                addRowDivider(in: discCard, yPos: d0 + detailRowH)
+
+                // Detail Row 1: Show Keycap Legends | Skin Swap Animation
+                let d1 = d0 + detailRowH
+                discCard.addSubview(makeLabel(tr("显示键盘字符", "Keycap Legends", "Символы клавиш"), x: 16, yPos: d1, rowH: detailRowH, width: 174))
+                let legSw = makeSwitch(s.showKeyLegends, action: #selector(onToggleLegends), x: 194, yPos: d1, rowH: detailRowH)
+                discCard.addSubview(legSw)
+                legendsSwitch = legSw
+                addMidDivider(in: discCard, yPos: d1, rowH: detailRowH)
+                discCard.addSubview(makeLabel(tr("换肤顶头动画", "Skin Swap Anim", "Смена скина"), x: 252, yPos: d1, rowH: detailRowH, width: 170))
+                let swSw = makeSwitch(s.skinSwapAnimation, action: #selector(onToggleSkinSwap), x: 428, yPos: d1, rowH: detailRowH)
+                discCard.addSubview(swSw)
+                skinSwapSwitch = swSw
+                addRowDivider(in: discCard, yPos: d1 + detailRowH)
+
+                // Detail Row 2: Multi-Key Typing Style (Hind Foot + Tail / Foot Only / Tail Only / Two Front Paws Only)
+                let d2 = d0 + detailRowH * 2
+                discCard.addSubview(makeLabel(tr("多键打字方式", "Multi-Key Typing", "Многоклавишный"), yPos: d2, rowH: detailRowH, width: 96))
+                let limbP = NSPopUpButton(frame: NSRect(x: 114, y: d2 + 6.5, width: 350, height: 24), pullsDown: false)
+                limbP.addItems(withTitles: [
+                    tr("后脚 + 尾巴（3键后脚 / 4键尾巴）", "Hind Foot + Tail (3-Key / 4-Key)", "Задняя лапа + хвост (3 / 4 клавиши)"),
+                    tr("仅后脚打字（关闭尾巴打字）", "Hind Foot Only (No Tail)", "Только задняя лапа (без хвоста)"),
+                    tr("仅尾巴打字", "Tail Typing Only", "Только хвост"),
+                    tr("仅两只前爪打字（关闭后脚与尾巴）", "Two Front Paws Only", "Только две передние лапы")
+                ])
+                let limbIdx: Int = s.footEasterEgg && s.tailEasterEgg ? 0 : (s.footEasterEgg ? 1 : (s.tailEasterEgg ? 2 : 3))
+                limbP.selectItem(at: limbIdx)
+                limbP.target = self
+                limbP.action = #selector(onTypingLimbSelected)
+                discCard.addSubview(limbP)
+                typingLimbPopup = limbP
+                addRowDivider(in: discCard, yPos: d2 + detailRowH)
+
+                // Detail Row 3: Scruff-Drag Struggle Animation | Fast-Typing Angry Expression
+                let d3 = d0 + detailRowH * 3
+                discCard.addSubview(makeLabel(tr("拎起挣扎动画", "Scruff Lift Anim", "Аним. за шкирку"), x: 16, yPos: d3, rowH: detailRowH, width: 174))
+                let drSw = makeSwitch(s.enableDragAnimation, action: #selector(onToggleDragAnim), x: 194, yPos: d3, rowH: detailRowH)
+                discCard.addSubview(drSw)
+                dragAnimSwitch = drSw
+                addMidDivider(in: discCard, yPos: d3, rowH: detailRowH)
+                discCard.addSubview(makeLabel(tr("快打生气表情", "Fast-Type Anger", "Злость при наборе"), x: 252, yPos: d3, rowH: detailRowH, width: 170))
+                let angSw = makeSwitch(s.enableAnger, action: #selector(onToggleAnger), x: 428, yPos: d3, rowH: detailRowH)
+                discCard.addSubview(angSw)
+                angerSwitch = angSw
+                addRowDivider(in: discCard, yPos: d3 + detailRowH)
+
+                // Detail Row 4: Head Petting Interaction
+                let d4 = d0 + detailRowH * 4
+                discCard.addSubview(makeLabel(tr("摸头互动反应（抚摸头部眯眼呼噜）", "Head Petting Reaction", "Реакция на поглаживание головы"), x: 16, yPos: d4, rowH: detailRowH, width: 390))
+                let petSw = makeSwitch(s.petInteraction, action: #selector(onTogglePetInteraction), x: 428, yPos: d4, rowH: detailRowH)
+                discCard.addSubview(petSw)
+                petInteractionSwitch = petSw
+            }
+
+        } else {
+            // MARK: Tab 2 — Support Author (Warm, restrained native card with embedded WeChat Reward QR)
+            let cardH: CGFloat = 382
+            let card = SettingsCardView(frame: NSRect(x: padX, y: cardY, width: cardW, height: cardH))
+            root.addSubview(card)
+
+            let heading = NSTextField(labelWithString: tr("感谢喜欢 KuroCat 🐾", "Thank you for loving KuroCat 🐾", "Спасибо за любовь к KuroCat 🐾"))
+            heading.font = .systemFont(ofSize: 16, weight: .semibold)
+            heading.textColor = KuroUITheme.ink
+            heading.alignment = .center
+            heading.frame = NSRect(x: 20, y: 14, width: cardW - 40, height: 22)
+            card.addSubview(heading)
+
+            let note = NSTextField(wrappingLabelWithString: tr(
+                "KuroCat 完全免费开源、无广告、零隐私收集。如果这只小猫陪伴了你的日常工作、学习与直播，欢迎微信扫码请作者喝杯咖啡，助力持续维护更新 ☕",
+                "KuroCat is free, open-source, ad-free, and zero-telemetry. If this little cat keeps you company during work, study, or streams, scan with WeChat to buy the author a coffee ☕",
+                "KuroCat полностью бесплатен, с открытым исходным кодом и без телеметрии. Если котёнок радует вас во время работы или стримов, поддержите автора через WeChat ☕"
+            ))
+            note.font = .systemFont(ofSize: 11.5)
+            note.textColor = KuroUITheme.secondaryInk
+            note.alignment = .center
+            note.frame = NSRect(x: 28, y: 39, width: cardW - 56, height: 36)
+            card.addSubview(note)
+
+            // Crisp pure-white rounded frame so QR stays 100% scannable even in macOS Dark Mode
+            let qrFrameW: CGFloat = 240
+            let qrFrameH: CGFloat = 258
+            let qrFrame = NSView(frame: NSRect(x: (cardW - qrFrameW) * 0.5, y: 84, width: qrFrameW, height: qrFrameH))
+            qrFrame.wantsLayer = true
+            qrFrame.layer?.backgroundColor = NSColor.white.cgColor
+            qrFrame.layer?.cornerRadius = 14
+            qrFrame.layer?.borderWidth = 1
+            qrFrame.layer?.borderColor = NSColor(srgbRed: 0.89, green: 0.89, blue: 0.91, alpha: 1).cgColor
+            qrFrame.layer?.masksToBounds = true
+            card.addSubview(qrFrame)
+
+            if let qrImg = RewardQrPng.image {
+                let imgView = NSImageView(frame: NSRect(x: 6, y: 5, width: qrFrameW - 12, height: qrFrameH - 10))
+                imgView.image = qrImg
+                imgView.imageScaling = .scaleProportionallyUpOrDown
+                qrFrame.addSubview(imgView)
+            }
+
+            let caption = NSTextField(labelWithString: tr(
+                "打开微信扫一扫赞赏 · 也欢迎去 GitHub 点颗 ⭐ Star",
+                "Scan with WeChat · Stars on GitHub are also warmly appreciated ⭐",
+                "Сканируйте в WeChat · Будем рады звёздочке на GitHub ⭐"
+            ))
+            caption.font = .systemFont(ofSize: 11)
+            caption.textColor = KuroUITheme.secondaryInk
+            caption.alignment = .center
+            caption.frame = NSRect(x: 20, y: 352, width: cardW - 40, height: 18)
+            card.addSubview(caption)
         }
 
-        // MARK: Fixed Footer Bar (always visible)
+        // MARK: Fixed Footer Bar (always visible across all 3 tabs)
         let footerLine = NSView(frame: NSRect(x: padX, y: winH - 48, width: cardW, height: 1))
         footerLine.wantsLayer = true
         footerLine.layer?.backgroundColor = KuroUITheme.divider.cgColor
@@ -2055,8 +2690,8 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         var linkX: CGFloat = padX
         let links: [(String, Selector)] = [
             (tr("官网", "Website", "Сайт"), #selector(onTapOpenWebsite)),
-            (tr("工坊", "Workshop", "Мастерская"), #selector(onTapOpenSkinWorkshop)),
-            (tr("更新日志", "Changelog", "Изменения"), #selector(onTapOpenChangelog)),
+            (tr("皮肤工坊", "Workshop", "Мастерская"), #selector(onTapOpenSkinWorkshop)),
+            (tr("GitHub ⭐", "GitHub ⭐", "GitHub ⭐"), #selector(onTapOpenGitHub)),
             (tr("皮肤目录", "Skins Folder", "Папка скинов"), #selector(onTapOpenSkinsFolder))
         ]
         for (idx, item) in links.enumerated() {
@@ -2069,7 +2704,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             tr("导入皮肤…", "Import Skin…", "Импорт скина…"),
             variant: .primary,
             action: #selector(onTapImportSkinFiles),
-            frame: NSRect(x: winW - padX - 128, y: footerY, width: 128, height: footerH),
+            frame: NSRect(x: winW - padX - 122, y: footerY, width: 122, height: footerH),
             fontSize: 12
         )
         root.addSubview(importFooterBtn)
@@ -2103,16 +2738,24 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         rebuildUI()
     }
 
-    @objc private func onTapRenameSkin() {
-        let id = CatSettings.shared.customSkin
-        guard !id.isEmpty else { return }
-        onRenameSkin?(id)
-    }
-
     @objc private func onTapDeleteSkin() {
         let id = CatSettings.shared.customSkin
         guard !id.isEmpty else { return }
         onDeleteSkin?(id)
+    }
+
+    @objc private func onTapBatchManageSkins() {
+        guard let win = window else { return }
+        let sheet = SkinBatchSheetController()
+        sheet.onBatchDelete = { [weak self] ids in
+            self?.onBatchDeleteSkins?(ids) ?? false
+        }
+        sheet.onDismiss = { [weak self] in
+            self?.batchSheet = nil
+            self?.rebuildUI()
+        }
+        batchSheet = sheet
+        sheet.presentAsSheet(on: win)
     }
 
     @objc private func onEyeSelected() {
@@ -2146,6 +2789,22 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         let id = CatSettings.shared.customKeyboard
         guard !id.isEmpty else { return }
         onDeleteKeyboardSkin?(id)
+    }
+
+    @objc private func onToggleMarquee() {
+        let on = (marqueeSwitch?.isOn == true)
+        CatSettings.shared.keyboardMarquee = on
+        marqueeModePopup?.isEnabled = on
+        marqueeModePopup?.alphaValue = on ? 1.0 : 0.48
+        onSettingsChanged?()
+    }
+
+    @objc private func onMarqueeModeSelected() {
+        guard let popup = marqueeModePopup else { return }
+        let idx = popup.indexOfSelectedItem
+        guard idx >= 0 && idx < KeyboardMarqueeMode.allCases.count else { return }
+        CatSettings.shared.marqueeMode = KeyboardMarqueeMode.allCases[idx]
+        onSettingsChanged?()
     }
 
     @objc private func onToggleWhiteOutline() {
@@ -2187,6 +2846,25 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         UserDefaults.standard.synchronize()
         onResetPoseAndPosition?()
         rebuildUI()
+    }
+
+    @objc private func onRotationChanged() {
+        guard let sl = rotSlider else { return }
+        var deg = CGFloat(sl.doubleValue)
+        for snap in [-180.0, -90.0, 0.0, 90.0, 180.0] as [CGFloat] {
+            if abs(deg - snap) < 4.0 { deg = snap; break }
+        }
+        CatSettings.shared.rotationDeg = deg
+        rotValLabel?.stringValue = "\(Int(deg.rounded()))°"
+        onSettingsChanged?()
+    }
+
+    @objc private func onResetRotation() {
+        CatSettings.shared.rotationDeg = 0
+        rotSlider?.doubleValue = 0
+        rotValLabel?.stringValue = "0°"
+        UserDefaults.standard.synchronize()
+        onSettingsChanged?()
     }
 
     @objc private func onToggleFlip() {
@@ -2236,7 +2914,6 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         keySoundValLabel?.stringValue = "\(vol)%"
         KeySoundEngine.shared.configure(profile: CatSettings.shared.keySoundProfile, volume: vol)
         KeySoundEngine.shared.configurePurr(mode: CatSettings.shared.purrMode, volume: vol)
-        // Preview once the drag ends, not on every step.
         if NSApp.currentEvent?.type == .leftMouseUp {
             if CatSettings.shared.keySoundProfile != 0 {
                 KeySoundEngine.shared.preview()
@@ -2244,13 +2921,6 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
                 KeySoundEngine.shared.previewPurr()
             }
         }
-    }
-
-    @objc private func onToggleBadges() {
-        let on = (badgesSwitch?.isOn == true)
-        CatSettings.shared.showKeyBadges = on
-        CatSettings.shared.showMouseBadges = on
-        onSettingsChanged?()
     }
 
     @objc private func onToggleAutoHeadphones() {
@@ -2322,9 +2992,55 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         rebuildUI()
     }
 
+    // Detail switches
+    @objc private func onToggleKeyBadges() {
+        CatSettings.shared.showKeyBadges = (keyBadgesSwitch?.isOn == true)
+        onSettingsChanged?()
+    }
+
+    @objc private func onToggleMouseBadges() {
+        CatSettings.shared.showMouseBadges = (mouseBadgesSwitch?.isOn == true)
+        onSettingsChanged?()
+    }
+
+    @objc private func onToggleLegends() {
+        CatSettings.shared.showKeyLegends = (legendsSwitch?.isOn == true)
+        onSettingsChanged?()
+    }
+
+    @objc private func onToggleSkinSwap() {
+        CatSettings.shared.skinSwapAnimation = (skinSwapSwitch?.isOn == true)
+        UserDefaults.standard.synchronize()
+        onSettingsChanged?()
+    }
+
+    @objc private func onTypingLimbSelected() {
+        guard let popup = typingLimbPopup else { return }
+        let idx = popup.indexOfSelectedItem
+        CatSettings.shared.footEasterEgg = (idx == 0 || idx == 1)
+        CatSettings.shared.tailEasterEgg = (idx == 0 || idx == 2)
+        onSettingsChanged?()
+    }
+
+    @objc private func onToggleDragAnim() {
+        CatSettings.shared.enableDragAnimation = (dragAnimSwitch?.isOn == true)
+        onSettingsChanged?()
+    }
+
+    @objc private func onToggleAnger() {
+        CatSettings.shared.enableAnger = (angerSwitch?.isOn == true)
+        onSettingsChanged?()
+    }
+
+    @objc private func onTogglePetInteraction() {
+        CatSettings.shared.petInteraction = (petInteractionSwitch?.isOn == true)
+        onSettingsChanged?()
+    }
+
     @objc private func onTapImportSkinFiles() { onImportSkinFiles?() }
     @objc private func onTapOpenSkinsFolder() { onOpenSkinsFolder?() }
     @objc private func onTapOpenSkinWorkshop() { onOpenSkinWorkshop?() }
     @objc private func onTapOpenWebsite() { onOpenWebsite?() }
+    @objc private func onTapOpenGitHub() { onOpenGitHub?() }
     @objc private func onTapOpenChangelog() { onOpenChangelog?() }
 }

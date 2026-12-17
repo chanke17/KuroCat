@@ -1192,6 +1192,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             ctrl.onDeleteSkin = { [weak self] id in
                 self?.performDeleteSkin(id: id)
             }
+            ctrl.onBatchDeleteSkins = { [weak self] ids in
+                self?.performBatchDeleteSkins(ids: ids) ?? false
+            }
             ctrl.onImportKeyboardSkin = { [weak self] in
                 self?.promptImportKeyboardSkin()
             }
@@ -1206,6 +1209,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             ctrl.onOpenWebsite = { [weak self] in
                 self?.openWebsite()
+            }
+            ctrl.onOpenGitHub = { [weak self] in
+                self?.openGitHubRepo()
             }
             ctrl.onOpenChangelog = { [weak self] in
                 self?.openChangelog()
@@ -1691,6 +1697,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    @objc private func openGitHubRepo() {
+        if let url = URL(string: "https://github.com/chanke17/KuroCat") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
     @objc private func openSkinsFolder() {
         let dir = SkinLibrary.directory
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -1785,6 +1797,46 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if CatSettings.shared.customSkin == id { CatSettings.shared.customSkin = "" }
         wakeToActive(immediateRedraw: true)
         settingsWindow?.refresh()
+    }
+
+    private func performBatchDeleteSkins(ids: [String]) -> Bool {
+        let targets = ids.compactMap { SkinLibrary.shared.skin(id: $0) }
+        guard !targets.isEmpty else { return false }
+        let previewNames = targets.prefix(6).map { "• " + SkinLibrary.shared.displayName(for: $0) }.joined(separator: "\n")
+        let extra = targets.count > 6
+            ? L("\n……等共 \(targets.count) 款皮肤", "\n...and \(targets.count - 6) more", "\n...и ещё \(targets.count - 6)")
+            : ""
+
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = L("确认批量删除这 \(targets.count) 款皮肤？", "Delete \(targets.count) selected skin(s)?", "Удалить выбранные скины (\(targets.count))?")
+        alert.informativeText = L(
+            "以下 .kurocat 文件会从皮肤文件夹中删除，删除后需重新导入：\n\n",
+            "These .kurocat files will be permanently removed from your skins folder:\n\n",
+            "Эти файлы .kurocat будут удалены из папки скинов без возможности восстановления:\n\n") + previewNames + extra
+        let delBtn = alert.addButton(withTitle: L("🗑 删除选中 (\(targets.count))", "🗑 Delete (\(targets.count))", "🗑 Удалить (\(targets.count))"))
+        if #available(macOS 11.0, *) { delBtn.hasDestructiveAction = true }
+        alert.addButton(withTitle: L("取消", "Cancel", "Отмена"))
+        guard runModalAlert(alert) == .alertFirstButtonReturn else { return false }
+
+        let targetIDs = targets.map { $0.id }
+        let result = SkinLibrary.shared.removeMany(ids: targetIDs)
+        if result.removed.contains(CatSettings.shared.customSkin) {
+            CatSettings.shared.customSkin = ""
+        }
+        if !result.failed.isEmpty {
+            let failedAlert = NSAlert()
+            failedAlert.alertStyle = .warning
+            failedAlert.messageText = L("部分皮肤未能删除", "Some skins could not be deleted", "Не все скины удалось удалить")
+            failedAlert.informativeText = L(
+                "已删除 \(result.removed.count) 款，有 \(result.failed.count) 款文件无法删除。",
+                "Deleted \(result.removed.count), failed \(result.failed.count).",
+                "Удалено: \(result.removed.count), не удалось: \(result.failed.count).")
+            runModalAlert(failedAlert)
+        }
+        wakeToActive(immediateRedraw: true)
+        settingsWindow?.refresh()
+        return !result.removed.isEmpty
     }
 
     private func performDeleteKeyboardSkin(id: String) {
