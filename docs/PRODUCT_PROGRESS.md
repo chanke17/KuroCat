@@ -3,7 +3,7 @@
 > **所有 AI Agent 与开发者在修改代码、回退提交或发版前，必须先完整阅读本文档！**  
 > 每次完成功能改动、Bug 修复或版本发布后，必须同步更新本文档对应条目。
 
-最后更新：2026-12-16（当前最新线上版本：`v1.8.3`）
+最后更新：2026-12-17（当前最新线上版本：`v1.8.4`）
 
 ---
 
@@ -104,6 +104,26 @@
 ---
 
 ## 三、历史版本更新与 Bug 修复全量记录
+
+### `v1.8.4`（2026-12-17）
+
+- **轨迹球/复合鼠标防误判数位板与主动鼠标 `1.2s` 回退（#173 / PR #174，三端）**：
+  - 新增跨端共享头文件 `shared/TabletFilter.hpp` 并在三端（`Sources/InputEngine.swift`、`windows/src/InputEngine.hpp`、`linux/src/InputEngine.hpp`）严格镜像一致规则：基于设备名黑名单（`trackball`/`rollerball`/`pointing`/`mouse`/`touchpad`/`trackpad` 等）与鼠标/轨迹球厂商 VID 黑名单（Logitech、Kensington、Elecom、Razer、SteelSeries、Corsair）剔除误判设备；Windows 动态调用 `hid.dll` (`HidD_GetProductString`) 读取真实 HID 产品名（零额外链接库体积）。
+  - 落地「主动输入优先」仲裁机制：仅白名单数位板厂商（Wacom、Huion、XP-Pen、UC-Logic、Veikk、Hanvon、Xencelabs、Parblo）允许静态激活，并在无笔输入持续移动普通鼠标 `>1.2s` 后平滑回退至鼠标模式；非白名单复合 HID 必须收到新于鼠标移动的真实压感笔事件才切换。
+- **番茄钟到点提醒态 `PhaseAlert`、三端提醒 UI 与零素材 350ms 温暖轻风铃（#173 / PR #174，三端 + 工坊 PR #279）**：
+  - `shared/PluginRuntime.hpp` 与 `Sources/PluginHost.swift` 新增 `PhaseAlert` 状态机（与皮肤工坊 PR #279 严格对齐：`soundAlert` 默认 `true`、`autoStartNext` 默认 `false` 且仅作用于 `pomodoro` 模式，`countdown` 模式到点 `00:00` 始终停止并提醒）；
+  - 三端原生覆盖层新增到点提醒横幅、3 周期（15s）呼吸光环（之后回落稳态高亮，保持空闲 0 重绘）、主操作/关闭按钮、右下角堆叠防碰撞与 Linux 穿透模式点击区放行，同步触发小猫 `Happy` 情绪弹跳；
+  - 在 `shared/KeySound.hpp` / `Sources/KeySound.swift` 纯代码合成约 350ms 温暖双音轻风铃（零音频资源），仅在提醒上升沿播放一次，空闲自动释放音频设备。
+- **Windows 注册表 `Scancode Map` 改键双发与单键重复气泡去重（#112 / #75 / PR #174，Windows）**：
+  - 将 `RIM_TYPEKEYBOARD`、`WH_KEYBOARD_LL`、`GetAsyncKeyState` 与 `layoutKeyBadge` 统一至系统映射后虚拟键（`mapMappedVirtualKey`），彻底消除 Colemak 等注册表改键下的原键+目标键双气泡；
+  - 在 `windows/src/KeyboardState.hpp` 中新增活跃 Raw Input 窗口钩子抑制（`shouldSuppressHookDown`）、80ms 跨源按 VK 匹配及 30ms 双 HID 镜像设备去重，同时保留云桌面钩子回退与同设备快速连击。
+- **VoiceMeeter 呼噜声防失真爆音与全新安装呼噜声默认关闭（#99 / PR #174，三端）**：
+  - Windows `waveOut` 流式音频块 `kChunk` 从 `480`（10ms）增至 `960`（20ms × 6 = 120ms 缓冲）；三端 `PurrSynth` 新增 32Hz 一阶高通滤波与 `0.72` 软限幅余量；三端全新安装默认 `purrMode` 改为关闭（`0`），不覆盖老用户已保存偏好。
+- **Windows 多显示器高刷拖拽平顺化与 Linux Wayland 光标追踪/X11 稳定性（PR #109 精选 / #110 / #111 / PR #174）**：
+  - 从外部 PR #109 仅精选纯多显示器刷新率拖拽节拍、原子 `UpdateLayeredWindow` 拖拽移动、`isRectVisibleOnAnyMonitor` 跨屏可见区保护与按显示器范围的全屏检测合入 `windows/src/main.cpp`；
+  - 抽离 `shared/WaylandCursor.hpp` 修复 Linux `pollAndDrain()` 仍以 `child != 0` 门控导致 XWayland 桌面区域无 evdev 权限时光标追踪冻结的遗留问题，并巩固 X11 `BadWindow` 捕获。
+- **皮肤工坊与生态协同（KuroCat-Workshop PR #279）**：
+  - 网页端皮肤工坊（`https://workshop.kurocat.cc`）上线 `#169` 配饰抽屉自动避让悬浮预览窗与左右停靠按钮、7 款官方插件 WebViewer 实时预览及 `kurocat-mcp` v2.0.0。
 
 ### `v1.8.3`（2026-12-16）
 

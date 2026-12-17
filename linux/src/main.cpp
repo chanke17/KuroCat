@@ -48,7 +48,7 @@
 #include <fcntl.h>
 #include <glib-unix.h>
 
-#define KUROCAT_VERSION_STR "1.8.3"
+#define KUROCAT_VERSION_STR "1.8.4"
 static constexpr const char* APP_VERSION = KUROCAT_VERSION_STR;
 // Other KuroCat builds scan installed binaries for this marker (see readBinaryVersion) to find the
 // newest copy WITHOUT executing it. Always derived from KUROCAT_VERSION_STR.
@@ -3401,12 +3401,15 @@ static void showChangelogDialog() {
     auto tr = [&](const char* zh, const char* eng, const char* ru) -> const char* { return kuro_i18n::pick(lang, zh, eng, ru); };
     std::string heading = std::string(tr("✨ KuroCat v", "✨ What's New in KuroCat v", "✨ Что нового в KuroCat v")) + APP_VERSION + (lang == kuro_i18n::LANG_ZH ? " 更新日志" : "");
     std::string body = tr(
-        "• 修复打字连击插件误触发摇鼠眩晕（#157）：抽离共享物理逻辑，将插件兴奋态（`typing-combo-fx`）与真实高速摇鼠计时器彻底隔离，连续高连击打字不再误晕倒在键盘旁，并统一光标瞬移限幅与帧率无关速度衰减。\n\n"
-        "• 顶头换肤动画全链路打磨（#151）：修复启动未初始化、切肤首帧闪跳与旧猫滑出瞳色快照错乱，补齐禁用换肤动画或切至小豆泥/比格犬时的即时取消以及睡眠/眩晕态顺滑唤醒。",
-        "• Fixed Typing Combo Plugin Triggering Mouse-Shake Dizzy (#157): Isolated plugin excited mood (`typing-combo-fx`) from real cursor-shake dizzy accumulation via shared physics logic so sustained typing combos no longer cause false fainting, with clamped pointer speed spikes and frame-rate-independent decay.\n\n"
-        "• Hardened Head-Bump Skin Swap Animation (#151): Seeded startup skin state, synced skin-swap state immediately before redraw to avoid first-frame snap, preserved the outgoing cat's own eye-color snapshot while sliding out, and added instant cancellation plus sleep/dizzy wake-up.",
-        "• Исправлено ложное головокружение при наборе текста с плагином комбо (#157): настроение плагина (`typing-combo-fx`) полностью отделено от таймера встряхивания мыши, а скачки скорости курсора ограничены.\n\n"
-        "• Улучшена анимация смены скина столкновением головами (#151): исправлены инициализация при запуске и скачок на первом кадре, сохранён цвет глаз уходящего кота и добавлены мгновенная отмена и пробуждение из сна/головокружения."
+        "• 轨迹球防误判与主动鼠标 1.2s 回退（#173）：引入共享设备过滤与主动输入优先仲裁，轨迹球与复合鼠标不再误触发数位板模式，普通鼠标移动 1.2 秒后自动回退。\n\n"
+        "• 番茄钟到点提醒与温暖轻风铃（#173）：新增 PhaseAlert 到点提醒横幅、柔和呼吸光环、穿透模式点击区域保护及零素材 350ms 温暖双音轻风铃。\n\n"
+        "• Wayland 光标追踪恢复与音频优化（#110/#111/#99）：修复 XWayland 桌面区域（child == 0）无 evdev 权限时光标追踪冻结，巩固 X11 BadWindow 错误捕获；为呼噜声新增 32Hz 高通与限幅，新装默认关闭呼噜声。",
+        "• Trackball Tablet-Filter & 1.2s Mouse Fallback (#173): Added shared device filtering and Active-Input-First arbitration so trackballs and composite mice no longer lock tablet mode, falling back smoothly after 1.2s of regular mouse motion.\n\n"
+        "• Pomodoro PhaseAlert & Warm Wind-Chime (#173): Added PhaseAlert completion banner, breathing highlight ring, click-through button region support, and a zero-asset 350ms dual-tone wind-chime.\n\n"
+        "• Wayland Cursor Tracking & Purr Audio Polish (#110/#111/#99): Fixed XWayland desktop cursor tracking (`child == 0`) without evdev permissions, hardened X11 `BadWindow` protection, added 32Hz HPF + soft limiter to purr synthesis, and defaulted fresh installs to purr OFF.",
+        "• Фильтр трекболов и возврат к мыши за 1.2 с (#173): трекболы и составные мыши больше не фиксируют режим планшета, при движении мыши 1.2 с происходит плавный возврат.\n\n"
+        "• Оповещения Pomodoro и тёплый перезвон (#173): добавлены баннер PhaseAlert, мягкое свечение, кликабельная зона в режиме прозрачности и синтезированный 350 мс колокольчик.\n\n"
+        "• Отслеживание курсора Wayland и звук мурлыканья (#110/#111/#99): восстановлено слежение за курсором на рабочем столе XWayland (`child == 0`), защищена обработка X11 `BadWindow`, добавлен ФВЧ 32 Гц для мурлыканья (при чистой установке выключено)."
     );
     GtkWidget* dlg = gtk_message_dialog_new(
         nullptr, GTK_DIALOG_DESTROY_WITH_PARENT, GTK_MESSAGE_INFO, GTK_BUTTONS_NONE,

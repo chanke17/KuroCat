@@ -99,7 +99,7 @@ __CRT_UUID_DECL(IAudioMeterInformation, 0xc02216f6, 0x8c67, 0x4b5b,
 
 namespace {
 
-constexpr const wchar_t* APP_VERSION = L"1.8.3";
+constexpr const wchar_t* APP_VERSION = L"1.8.4";
 constexpr const wchar_t* VERSION_PROP = L"KuroCatVersion"; // set on the tray owner window so newer builds can take over older ones
 constexpr const wchar_t* TRAY_OWNER_CLASS = L"KuroCatTrayOwnerClass";
 constexpr const wchar_t* OVERLAY_CLASS = L"KuroCatOverlayWindowClass";
@@ -5999,12 +5999,15 @@ void showChangelogWindow(AppState& app) {
         ? (L"Добро пожаловать в KuroCat v" + std::wstring(APP_VERSION))
         : (L"\u6B22\u8FCE\u4F7F\u7528 KuroCat v" + std::wstring(APP_VERSION) + L"\uFF01\u672C\u6B21\u6838\u5FC3\u5347\u7EA7\uFF1A");
     std::wstring body = pickLang(lang,
-        L"• 修复打字连击插件误触发摇鼠眩晕（#157）：抽离共享物理逻辑，将插件兴奋态（`typing-combo-fx`）与真实高速摇鼠计时器彻底隔离，连续高连击打字不再误晕倒在键盘旁，并统一光标瞬移限幅与帧率无关速度衰减。\n\n"
-        L"• 顶头换肤动画全链路打磨（#151）：修复启动未初始化与旧猫滑出瞳色快照错乱，补齐禁用换肤动画或切至小豆泥/比格犬时的即时取消以及睡眠/眩晕态顺滑唤醒。",
-        L"• Fixed Typing Combo Plugin Triggering Mouse-Shake Dizzy (#157): Isolated plugin excited mood (`typing-combo-fx`) from real cursor-shake dizzy accumulation via shared physics logic so sustained typing combos no longer cause false fainting, with clamped pointer speed spikes and frame-rate-independent decay.\n\n"
-        L"• Hardened Head-Bump Skin Swap Animation (#151): Seeded startup skin state, preserved the outgoing cat's own eye-color snapshot while sliding out, and added instant cancellation on unsupported styles or disabled animation plus clean sleep/dizzy wake-up.",
-        L"• Исправлено ложное головокружение при наборе текста с плагином комбо (#157): настроение плагина (`typing-combo-fx`) полностью отделено от таймера встряхивания мыши, а скачки скорости курсора ограничены.\n\n"
-        L"• Улучшена анимация смены скина столкновением головами (#151): исправлена инициализация при запуске, сохранён цвет глаз уходящего кота и добавлены мгновенная отмена и пробуждение из сна/головокружения."
+        L"• 轨迹球防误判与主动鼠标 1.2s 回退（#173）：通过动态读取 HID 设备名与厂商白名单过滤轨迹球和复合鼠标，不再误锁数位板姿态。\n\n"
+        L"• 番茄钟到点提醒与 350ms 温暖轻风铃（#173）：新增 PhaseAlert 到点提醒横幅、柔和呼吸光环、快捷操作按钮及零素材双音轻风铃。\n\n"
+        L"• 改键去重、VoiceMeeter 防爆音与多屏拖拽顺滑化（#112/#75/#99）：统一 Scancode Map 映射键位并去重双发气泡；扩充 120ms 音频缓冲与 32Hz 高通滤波（新装默认关闭呼噜声）；提升多显示器高刷屏拖拽跟手度与跨屏可见区保护。",
+        L"• Trackball Tablet-Filter & 1.2s Mouse Fallback (#173): Reads real HID product names and filters trackballs/gaming-mouse VIDs with Active-Input-First arbitration.\n\n"
+        L"• Pomodoro PhaseAlert & 350ms Wind-Chime (#173): Added completion alert banner, breathing glow ring, action buttons, and a zero-asset dual-tone wind-chime.\n\n"
+        L"• Scancode Map Dedup, VoiceMeeter Purr Fix & Multi-Monitor Drag (#112/#75/#99): Unified registry Scancode Map virtual keys to eliminate double bubbles; enlarged waveOut buffering to 120ms with 32Hz HPF (fresh installs default purr OFF); smoothed high-refresh multi-monitor dragging and visibility recovery.",
+        L"• Фильтр трекболов и возврат к мыши за 1.2 с (#173): чтение реальных HID-имён и арбитраж по активному вводу исключают ложный режим планшета.\n\n"
+        L"• Оповещения Pomodoro и перезвон 350 мс (#173): добавлены баннер завершения, мягкое свечение, кнопки действий и синтезированный колокольчик.\n\n"
+        L"• Дедупликация переназначенных клавиш, VoiceMeeter и мультимониторность (#112/#75/#99): устранены двойные нажатия Scancode Map, буфер звука расширен до 120 мс с ФВЧ 32 Гц (при чистой установке мурлыканье выключено), улучшена плавность перетаскивания на нескольких экранах."
     );
     showUpdateResultWindow(
         app, UpdateDialogKind::UpToDate, title, heading, body, false, false,
@@ -7923,7 +7926,7 @@ static LONG WINAPI kuroCrashFilter(EXCEPTION_POINTERS* ep) {
             char line[384] = {};
             int len = std::snprintf(
                 line, sizeof(line),
-                "%04u-%02u-%02u %02u:%02u:%02u.%03u v1.8.3 code=0x%08lX addr=0x%016llX mod=%s rva=0x%llX\r\n",
+                "%04u-%02u-%02u %02u:%02u:%02u.%03u v1.8.4 code=0x%08lX addr=0x%016llX mod=%s rva=0x%llX\r\n",
                 st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond, st.wMilliseconds,
                 static_cast<unsigned long>(code), static_cast<unsigned long long>(addrVal),
                 modUtf8, static_cast<unsigned long long>(rva));

@@ -94,7 +94,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var lastAnnouncedHour: Int = -1
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.8.3"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.8.4"
     }
 
     private var currentAppVersion: String { Self.currentVersion }
@@ -2039,9 +2039,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         CatSettings.shared.lastSeenChangelogVersion = currentAppVersion
         let title = L("KuroCat v\(currentAppVersion) 更新日志", "What's New in KuroCat v\(currentAppVersion)", "Что нового в KuroCat v\(currentAppVersion)")
         let message = L(
-            "• 修复打字连击插件误触发摇鼠眩晕（#157）：彻底隔离插件兴奋态（`typing-combo-fx`）与真实高速摇鼠计时器，连续高连击打字不再误晕倒在键盘旁，并加固光标瞬移限幅与情绪让位逻辑。\n\n• 顶头换肤动画全链路打磨（#151）：修复启动首帧闪跳、空闲态末尾帧提前停绘、旧猫滑出瞳色错乱与淡出透底重影，补齐开关关闭或切换特殊姿态时即时收敛与睡眠/眩晕唤醒。",
-            "• Fixed Typing Combo Plugin Triggering Mouse-Shake Dizzy (#157): Isolated plugin excited mood (`typing-combo-fx`) from real cursor-shake dizzy accumulation so sustained typing combos no longer cause false fainting, with clamped pointer speed spikes and clean mood priority.\n\n• Hardened Head-Bump Skin Swap Animation (#151): Fixed first-frame startup snap, idle final-frame skip, outgoing cat eye-color snapshot, and CoreGraphics fadeout transparency layer compositing, plus instant cancellation and sleep/dizzy wake-up.",
-            "• Исправлено ложное головокружение при наборе текста с плагином комбо (#157): настроение плагина (`typing-combo-fx`) полностью отделено от таймера встряхивания мыши, а скачки скорости курсора ограничены.\n\n• Улучшена анимация смены скина столкновением головами (#151): устранены скачок на первом кадре, пропуск финального кадра в простое, подмена цвета глаз уходящего кота и просвечивание при затухании."
+            "• 轨迹球/复合鼠标防误判数位板（#173）：新增跨端共享设备过滤与「主动输入优先」仲裁机制，过滤轨迹球及常见游戏鼠标厂商 VID，无笔输入持续移动普通鼠标 1.2 秒自动丝滑回退为鼠标模式。\n\n• 番茄钟到点提醒与温暖轻风铃（#173）：新增 PhaseAlert 到点提醒态（提醒横幅、柔和呼吸光环与继续/关闭操作）及零素材实时合成 350ms 温暖双音轻风铃。\n\n• 音频与三端体验打磨（#99）：优化小猫呼噜声 32Hz 高通滤波与防削波限幅，并将全新安装默认呼噜声调整为关闭（已有用户偏好不变）；同步优化三端稳定性与皮肤工坊预览体验。",
+            "• Trackball & Composite Mouse Tablet-Filter Fix (#173): Added shared device filtering and Active-Input-First arbitration to block trackballs and gaming-mouse VIDs from falsely locking tablet mode, smoothly falling back to mouse mode after 1.2s of regular mouse motion.\n\n• Pomodoro PhaseAlert & Warm Wind-Chime (#173): Added PhaseAlert completion UI (alert banner, breathing highlight ring, and quick actions) plus a zero-asset 350ms dual-tone wind-chime synthesizer.\n\n• Audio & Cross-Platform Polish (#99): Added 32Hz high-pass filtering and soft headroom limiting to purr synthesis, set fresh-install purr default to OFF (preserving existing user settings), and tightened cross-platform stability.",
+            "• Защита от ложного определения трекбола как планшета (#173): добавлены общий фильтр устройств и арбитраж по активному вводу — обычные мыши и трекболы больше не включают режим планшета, а при движении мыши 1.2 с происходит плавный возврат.\n\n• Оповещения Pomodoro и тёплый перезвон (#173): добавлено состояние PhaseAlert с баннером, мягким свечением и синтезированным 350 мс двойным колокольчиком без внешних файлов.\n\n• Улучшение звука и стабильности (#99): добавлен ФВЧ 32 Гц и мягкий лимитер для мурлыканья, при чистой установке мурлыканье по умолчанию выключено (существующие настройки сохраняются)."
         )
         presentNonModalUpdatePrompt(
             title: title,
