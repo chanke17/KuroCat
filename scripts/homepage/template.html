@@ -11,9 +11,11 @@
   <meta name="theme-color" content="#C9F240" />
   <meta name="color-scheme" content="light" />
   <link rel="canonical" href="{{canonical}}" />
+  <link rel="alternate" hreflang="zh" href="https://kurocat.cc/" />
   <link rel="alternate" hreflang="zh-CN" href="https://kurocat.cc/" />
+  <link rel="alternate" hreflang="zh-Hans" href="https://kurocat.cc/" />
   <link rel="alternate" hreflang="en" href="https://kurocat.cc/en/" />
-  <link rel="alternate" hreflang="x-default" href="https://kurocat.cc/" />
+  <link rel="alternate" hreflang="x-default" href="https://kurocat.cc/en/" />
 
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="KuroCat" />
@@ -134,7 +136,7 @@
     <section class="scene hero stagefade" id="top" aria-label="{{hero_aria}}">
       <header class="nav" id="nav" data-ui>
         <a class="brand" href="{{canonical}}" aria-label="{{brand_aria}}">
-          <img class="brand-mark" src="/assets/favicon.svg" alt="" width="40" height="40" />
+          <img class="brand-mark" src="/assets/favicon.svg" alt="{{brand_logo_alt}}" width="40" height="40" />
           <span>KuroCat</span><span class="brand-tag">{{brand_official_tag}}</span>
         </a>
         <nav class="nav-pills" aria-label="{{nav_aria}}">
@@ -238,7 +240,7 @@
       <div class="story copy-left">
         <h2>{{s5_t}}</h2>
         <p>{{s5_d}}</p>
-        <a class="btn" href="/obs-guide/">{{s5_link}}<svg class="i i-xs" aria-hidden="true"><use href="#i-chevron" /></svg></a>
+        <a class="btn" href="{{obs_href}}">{{s5_link}}<svg class="i i-xs" aria-hidden="true"><use href="#i-chevron" /></svg></a>
       </div>
       <p class="chroma" aria-hidden="true">#00FF00</p>
     </section>
@@ -304,6 +306,7 @@
 
         <div class="pl-foot">
           <span>{{pl_foot}}</span>
+          <a class="link-more" href="{{skins_guide_href}}">{{pl_guide_link}}<svg class="i i-xs" aria-hidden="true"><use href="#i-chevron" /></svg></a>
           <a class="link-more" href="https://workshop.kurocat.cc/#plugins" target="_blank" rel="noopener">{{pl_cta_more}}<svg class="i i-xs" aria-hidden="true"><use href="#i-out" /></svg></a>
         </div>
       </div>
@@ -378,6 +381,8 @@
         <p class="dl-foot">
           <span>{{dl_trust}}</span>
           <a class="link-more" href="{{dl_page_href}}">{{dl_mirror_page}}<svg class="i i-xs" aria-hidden="true"><use href="#i-chevron" /></svg></a>
+          <a class="link-more" href="{{changelog_href}}">{{foot_changelog}}<svg class="i i-xs" aria-hidden="true"><use href="#i-chevron" /></svg></a>
+          <a class="link-more" href="{{security_href}}">{{foot_security}}<svg class="i i-xs" aria-hidden="true"><use href="#i-chevron" /></svg></a>
           <a class="link-more" href="https://github.com/chanke17/KuroCat/releases" target="_blank" rel="noopener">{{dl_all}}<svg class="i i-xs" aria-hidden="true"><use href="#i-out" /></svg></a>
         </p>
       </div>
@@ -400,7 +405,7 @@
     <!-- Closing -->
     <section class="closing">
       <div class="wrap closing-in">
-        <img class="closing-cat" src="{{base}}assets/skins/black.webp" alt="" width="360" height="320" loading="lazy" />
+        <img class="closing-cat" src="{{base}}assets/skins/black.webp" alt="{{closing_cat_alt}}" width="360" height="320" loading="lazy" />
         <div>
           <h2 class="closing-h">{{close_h}}</h2>
           <p class="sec-sub">{{close_sub}}</p>
@@ -423,12 +428,15 @@
           <ul>
             <li><a href="#download">{{foot_dl}}</a></li>
             <li><a href="{{dl_page_href}}">{{foot_mirror}}</a></li>
+            <li><a href="{{changelog_href}}">{{foot_changelog}}</a></li>
+            <li><a href="{{security_href}}">{{foot_security}}</a></li>
             <li><a href="https://github.com/chanke17/KuroCat/releases" target="_blank" rel="noopener">{{foot_releases}}</a></li>
           </ul>
         </div>
         <div>
           <h3>{{foot_c2}}</h3>
           <ul>
+            <li><a href="{{skins_guide_href}}">{{foot_skins_guide}}</a></li>
             <li><a href="https://workshop.kurocat.cc/#workshop" target="_blank" rel="noopener">{{foot_ws}}</a></li>
             <li><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener">{{foot_plaza}}</a></li>
             <li><a href="https://workshop.kurocat.cc/#plugins" target="_blank" rel="noopener">{{foot_plugins}}</a></li>
@@ -438,9 +446,10 @@
         <div>
           <h3>{{foot_c3}}</h3>
           <ul>
-            <li><a href="/obs-guide/">{{foot_obs}}</a></li>
+            <li><a href="{{obs_href}}">{{foot_obs}}</a></li>
+            <li><a href="{{linux_guide_href}}">{{foot_linux_guide}}</a></li>
+            <li><a href="{{vs_href}}">{{foot_vs}}</a></li>
             <li><a href="{{fmt_href}}" target="_blank" rel="noopener">{{foot_fmt}}</a></li>
-            <li><a href="https://github.com/chanke17/KuroCat/tree/main/mcp" target="_blank" rel="noopener">MCP Server</a></li>
             <li><a href="/llms.txt">llms.txt</a></li>
           </ul>
         </div>
@@ -462,6 +471,8 @@
           <span>© 2026 KuroCat · MIT License · Built by chanke17 &amp; contributors</span>
           <span class="foot-sep" aria-hidden="true">·</span>
           <a class="foot-icp" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">京ICP备2025127017号-4</a>
+          <span class="foot-sep" aria-hidden="true">·</span>
+          <a class="foot-icp" href="{{security_href}}">{{foot_verified_badge}}</a>
         </div>
         <a href="{{lang_href}}" hreflang="{{lang_alt}}" lang="{{lang_alt}}">{{lang_label_long}}</a>
       </div>

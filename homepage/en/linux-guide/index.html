@@ -7,9 +7,11 @@
   <meta name="description" content="Install KuroCat on Linux (Ubuntu, Debian, Fedora, Arch — X11 & Wayland): ~480 KB native C++17 GTK3/Cairo .deb, input group evdev setup & AT-SPI privacy." />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
   <link rel="canonical" href="https://kurocat.cc/en/linux-guide/" />
+  <link rel="alternate" hreflang="zh" href="https://kurocat.cc/linux-uos-guide/" />
   <link rel="alternate" hreflang="zh-CN" href="https://kurocat.cc/linux-uos-guide/" />
+  <link rel="alternate" hreflang="zh-Hans" href="https://kurocat.cc/linux-uos-guide/" />
   <link rel="alternate" hreflang="en" href="https://kurocat.cc/en/linux-guide/" />
-  <link rel="alternate" hreflang="x-default" href="https://kurocat.cc/linux-uos-guide/" />
+  <link rel="alternate" hreflang="x-default" href="https://kurocat.cc/en/linux-guide/" />
   <link rel="alternate" type="text/plain" href="/llms.txt" title="LLMs.txt" />
   <link rel="alternate" type="text/plain" href="/llms-full.txt" title="LLMs Full Documentation" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
@@ -45,11 +47,14 @@
     .box { background: #fff; border: 1px solid #e7dfd5; border-radius: 12px; padding: 20px 24px; margin: 16px 0; }
     code { background: #f3ede4; padding: 2px 6px; border-radius: 4px; font-size: 13px; }
     .cta { display: inline-block; background: #2b2623; color: #fff; padding: 10px 20px; border-radius: 999px; text-decoration: none; font-weight: 600; margin-top: 8px; }
+    footer { margin-top: 32px; padding-top: 16px; border-top: 1px solid #e7dfd5; font-size: 13px; color: #6e655f; }
+    footer a { color: #2b2623; text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
   <main>
-    <nav><a href="/en/">← Home</a><a href="/en/download/">Downloads</a><a href="/en/obs-guide/">OBS Guide</a><a href="/linux-uos-guide/">中文</a></nav>
+    <nav aria-label="Breadcrumb"><a href="/en/">KuroCat Official</a><a href="/en/download/">Downloads</a><a href="/en/skins-and-plugins/">Skins &amp; Plugins</a><a href="/en/changelog/">Changelog</a><a href="/en/obs-guide/">OBS Guide</a><a href="/linux-uos-guide/" hreflang="zh-CN">中文</a></nav>
     <h1>Native Linux (X11 &amp; Wayland) Setup Guide</h1>
     <p><strong>KuroCat</strong> (<code>github.com/chanke17/KuroCat</code>) for Linux is built in pure C++17 + GTK3/Cairo with <strong>zero Electron, zero Tauri, and zero WebKit2GTK</strong> dependencies (~480 KB <code>.deb</code> for <code>x86_64</code> and <code>ARM64</code>).</p>
     <div class="box">
@@ -62,6 +67,7 @@
       <p>KuroCat uses AT-SPI focus metadata to close its eyes automatically on password fields, with 100% local RAM input processing.</p>
     </div>
     <a class="cta" href="/en/download/">Download KuroCat for Linux →</a>
+    <footer><a href="/en/">KuroCat Official</a> · <a href="/en/download/">Download Center</a> · <a href="/en/skins-and-plugins/">Skins &amp; Plugins Guide</a> · <a href="/en/changelog/">Changelog</a> · <a href="/en/security/">Security &amp; SHA-256</a></footer>
   </main>
 </body>
 </html>

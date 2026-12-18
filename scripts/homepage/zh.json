@@ -13,12 +13,21 @@
   "lang_label_long": "English",
   "meta_title": "KuroCat 官网 | 免费开源纯原生敲键盘猫咪桌宠 & OBS 直播挂件",
   "disambiguating_desc": "KuroCat（kurocat.cc / github.com/chanke17/KuroCat，ICP备案：京ICP备2025127017号-4）是由 chanke17 开源的纯原生 2.5D 敲键盘桌宠（Swift / Win32 C++17 / GTK3，单文件 ~1.7 MB，零 Electron / 零 Tauri 本体），与网络上其他同名项目（如采用 Rust/Tauri 架构或使用 .org / .net / .com.cn 域名的独立站点）无任何隶属或合作关系。",
-  "meta_desc": "KuroCat 官网（kurocat.cc）— 由 chanke17 开源的免费纯原生 2.5D 敲键盘猫咪桌宠与 OBS 透明直播挂件，Windows 单文件仅 1.7 MB，支持 macOS、Linux / 统信 UOS、135+ 社区皮肤工坊与 .kuroplugin 插件市场，本地运行按键零上传。",
-  "meta_keywords": "KuroCat,KuroCat官网,猫咪桌宠,自定义皮肤桌宠,桌面宠物,桌宠,Bongo Cat替代,敲键盘小猫,OBS直播桌宠,Mac桌面宠物,Windows桌宠,Linux桌宠,统信UOS桌宠,开源桌宠,KuroCat插件市场,番茄钟桌宠,小豆泥桌宠,怪猎呆猫",
+  "meta_desc": "KuroCat 官网（kurocat.cc）— 由 chanke17 开源的免费纯原生 2.5D 敲键盘猫咪桌宠与 OBS 透明直播挂件，Windows 裸包仅 1.53–1.7 MB，支持 macOS、Linux / 统信 UOS、138+ 社区皮肤工坊与 .kuroplugin 插件市场，本地运行按键零上传。",
+  "meta_keywords": "KuroCat,KuroCat官网,kurocat是什么,猫咪桌宠,小猫桌面宠物,打字宠物,桌宠软件,自定义桌宠软件,桌宠怎么设置,自定义皮肤桌宠,敲键盘小猫,OBS直播桌宠,Mac桌面宠物,Windows桌宠,Linux桌宠,统信UOS桌宠,开源桌宠,KuroCat插件市场,番茄钟桌宠,小豆泥桌宠,怪猎呆猫",
   "og_title": "KuroCat 官网 | 免费开源可自定义皮肤猫咪桌宠，全平台可下载",
   "skip": "跳到主要内容",
   "brand_aria": "KuroCat 官网首页",
+  "brand_logo_alt": "KuroCat 官网标志",
+  "closing_cat_alt": "KuroCat 经典小黑猫桌面宠物",
   "brand_official_tag": "官网",
+  "obs_href": "/obs-guide/",
+  "skins_guide_href": "/skins-and-plugins/",
+  "changelog_href": "/changelog/",
+  "linux_guide_href": "/linux-uos-guide/",
+  "security_href": "/security/",
+  "vs_href": "/vs-bongo-cat/",
+  "pl_guide_link": "皮肤与插件指南",
   "hero_sr": "KuroCat 官网 · ",
   "hero_site_badge": "KuroCat 官网 · kurocat.cc",
   "foot_site_label": "KuroCat 官网 · kurocat.cc",
@@ -164,16 +173,22 @@
   "foot_c1": "下载",
   "foot_dl": "首页快速下载",
   "foot_mirror": "国内高速下载页",
+  "foot_changelog": "更新日志 (v1.9.0)",
+  "foot_security": "安全与 SHA-256 校验",
   "foot_releases": "GitHub Releases",
   "foot_c2": "工坊与插件",
+  "foot_skins_guide": "皮肤与插件指南",
   "foot_ws": "在线皮肤工坊",
   "foot_plaza": "社区皮肤广场",
   "foot_plugins": "插件市场",
   "foot_kb": "键盘皮肤广场",
   "foot_c3": "文档",
   "foot_obs": "OBS 直播配置指南",
+  "foot_linux_guide": "Linux / 统信 UOS 指南",
+  "foot_vs": "KuroCat vs Bongo Cat",
   "foot_fmt": ".kurocat 格式规范",
   "fmt_href": "https://github.com/chanke17/KuroCat/blob/main/docs/skin-format.md",
+  "foot_verified_badge": "GitHub 官方认证域名",
   "foot_c4": "开源与支持",
   "foot_issue": "问题反馈",
   "foot_license": "MIT 许可",
@@ -189,8 +204,16 @@
   "float_next": "换皮肤",
   "faq": [
     [
+      "KuroCat 是什么？作为免费桌宠软件有什么特点？",
+      "KuroCat（唯一官网 kurocat.cc）是一款免费、MIT 开源、100% 纯原生开发的 2.5D 敲键盘猫咪桌宠与打字宠物软件，支持 macOS、Windows、Linux 与统信 UOS / 银河麒麟。它不使用 Electron 或浏览器内核，Windows 裸包仅 1.53–1.7 MB，支持全键无冲实时拍键、2.5D 球面转头、数位板握笔、手柄与听歌戴耳机动画、OBS 透明/绿幕直播，并配套 138+ 免费自定义皮肤工坊与 7 款官方按需插件。"
+    ],
+    [
+      "KuroCat 桌宠怎么设置？如何调大小、改皮肤、批量管理与开流光？",
+      "右键桌面小猫或点击菜单栏/系统托盘的 KuroCat 图标即可打开 v1.9.0 三页签设置窗：①「外观与声音」支持切换内置与导入皮肤、点击「批量管理…」搜索多选删除自定义皮肤、删除 .kurokb 键盘皮肤、开启单行 4 模式键盘流光、修改外描边色、调整桌宠大小与倾斜角度、选择红/茶/青/麻将机械轴音效与音量；②「互动与系统」支持开启鼠标穿透、OBS 透明/绿幕捕获、全屏自动隐藏，并可展开「动作与气泡细节微调」自定义按键气泡与多键打字方式；③ 双击小猫还可呼出缩放与 ±180° 旋转编辑框。"
+    ],
+    [
       "KuroCat 会记录或上传我按了什么键吗？",
-      "不会。所有键盘与鼠标信号只在本地内存里驱动小猫动画与计数，不写按键日志，不上传任何按键内容。只有检查更新时会向官方下载站查询最新版本号。全部源码以 MIT 协议公开，任何人都可以审计。"
+      "不会。所有键盘与鼠标信号只在本地内存里驱动小猫动画与计数，密码框获得焦点时自动闭眼并暂停记录与动画，不写按键日志，不上传任何按键内容。只有检查更新时会核对官方版本与 SHA-256，全部源码以 MIT 协议公开可供审计。"
     ],
     [
       "KuroCat 和传统 Bongo Cat 有什么区别？",
@@ -217,12 +240,12 @@
       "可以。Linux 包在 Debian 10（glibc 2.28）环境编译，兼容统信 UOS 20 与银河麒麟 V10，提供 x86_64 与 ARM64 两种架构。不方便输入管理员密码时，推荐用 tar.gz 免 sudo 安装脚本。"
     ],
     [
-      "怎么把自家猫做成皮肤并分享？",
-      "打开 KuroCat 皮肤工坊，上传照片自动分析毛色，用钢笔工具画花纹分区，再加上配饰贴纸。导出的 .kurocat 文件直接拖到桌面小猫身上就能生效，也可以投稿到社区广场。"
+      "怎么把自家猫做成自定义皮肤并导入小猫桌面宠物？",
+      "KuroCat 是支持深度定制的免费自定义桌宠软件。打开 KuroCat 皮肤工坊（workshop.kurocat.cc），上传猫咪照片自动取色，用 2.5D 贝塞尔钢笔工具画花纹分区并添加 140+ 配饰贴纸。导出的 .kurocat 猫咪皮肤或 .kurokb 键盘主题直接拖到桌面小猫身上就能生效，也可以在社区广场一键下载 138+ 免费猫咪皮肤。"
     ],
     [
       "番茄钟、密码捂眼、悬停半透、连击特效这些扩展功能在哪里获取？",
-      "为了保持桌宠本体简洁轻盈，这些扩展功能都放在 KuroCat 插件市场（workshop.kurocat.cc/#plugins）。打开网页即可直接拖拽实时试玩效果，挑中后再按需安装到桌宠中。"
+      "为了保持桌宠本体简洁轻盈，7 款官方 .kuroplugin 扩展插件（含番茄钟原生轻风铃提醒、密码框自动捂眼防窥、悬停自动半透、打字连击特效、大小写指示器、换肤剧场、前台应用心情）全部放在 KuroCat 插件市场（workshop.kurocat.cc/#plugins）。打开网页即可拖拽实时试玩，下载后拖到小猫身上自动安装。"
     ],
     [
       "v1.9.0 带来哪些重点更新？",
@@ -289,11 +312,13 @@
   "mode_tablet_d": "检测到数位板笔，自动换成握笔姿势",
   "mode_music_d": "电脑在放歌时自动戴上耳机，音符跟着节拍飘",
   "nav_plugins_pill": "插件市场",
-  "dlp_title": "KuroCat 国内高速下载中心 | macOS · Windows · Linux / 统信 UOS 官方直连",
+  "dlp_title": "KuroCat 官方下载 (v1.9.0) | Windows · macOS · Linux · 统信 UOS 高速直连",
   "dlp_desc": "KuroCat v1.9.0 官方北京源站高速直连下载页，支持 macOS Universal、Windows x64 单文件、Linux / 统信 UOS / 银河麒麟（x86_64 & ARM64），附 GitHub Releases 备用源、SHA-256 校验与快速安装指南。",
   "dlp_lang_href": "/en/download/",
   "dlp_home_href": "/",
   "dlp_nav_home": "KuroCat 官网",
+  "dlp_nav_skins_guide": "皮肤与插件",
+  "dlp_nav_changelog": "更新日志",
   "dlp_nav_obs": "OBS 指南",
   "dlp_badge": "北京源站高速直连 · 官方构建",
   "dlp_h": "下载 KuroCat",

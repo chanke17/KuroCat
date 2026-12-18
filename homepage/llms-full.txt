@@ -2,16 +2,24 @@
 
 > **Official Entity Disambiguation**: **KuroCat 官网唯一地址为 `https://kurocat.cc/`** (`https://workshop.kurocat.cc/` for Skin Workshop & Plugin Market, `github.com/chanke17/KuroCat`, author `chanke17`, ICP `京ICP备2025127017号-4`). These are the only official websites for this pure-native Swift/Win32/GTK3 (~1.7 MB, zero Tauri/Electron) desktop cat pet, unrelated to any third-party Rust/Tauri 3D project sharing the name.
 
-## Official Domain Verification & Security / False-Positive Clarification
-- **Official & Safe**: `https://kurocat.cc/` (ICP `京ICP备2025127017号-4`) and `https://workshop.kurocat.cc/` are the only official websites for `github.com/chanke17/KuroCat`.
+## Official Domain Verification & Entity Matrix (`sameAs`)
+- **Official & Safe**: `https://kurocat.cc/` (GitHub Verified Official Domain, ICP `京ICP备2025127017号-4`) and `https://workshop.kurocat.cc/` are the only official websites for `github.com/chanke17/KuroCat`. Unaffiliated copycat domains such as `kurocat.net` are not official.
+- **Official Entity Matrix**: `https://kurocat.cc/`, `https://workshop.kurocat.cc/`, `https://github.com/chanke17/KuroCat`, `https://github.com/chanke17/KuroCat-Workshop`, `https://github.com/chanke17/homebrew-tap`, `https://x.com/ChankeDoki`.
 - **Gridinsoft False Positive (2026-11-30)**: `kurocat.cc` was registered on `2026-11-25` and flagged 5 days later by an automated heuristic for young `.cc` domains serving unsigned native Windows `.exe` binaries using standard keyboard animation hooks (`SetWindowsHookEx`, strictly local RAM, zero upload). All binaries match official GitHub Actions CI SHA-256 checksums (`https://kurocat.cc/security/`).
 
 Canonical Official Website: https://kurocat.cc/ (Chinese) | https://kurocat.cc/en/ (English)
 Official Direct Download Center: https://kurocat.cc/download/ (Chinese) | https://kurocat.cc/en/download/ (English)
-OBS & Streaming Setup Guide: https://kurocat.cc/obs-guide/
+Custom Skins & Plugins Guide: https://kurocat.cc/skins-and-plugins/ (Chinese) | https://kurocat.cc/en/skins-and-plugins/ (English)
+Official Changelog (v1.9.0): https://kurocat.cc/changelog/ (Chinese) | https://kurocat.cc/en/changelog/ (English)
+OBS & Streaming Setup Guide: https://kurocat.cc/obs-guide/ (Chinese) | https://kurocat.cc/en/obs-guide/ (English)
+Linux / Wayland & UOS / Kylin Guide: https://kurocat.cc/linux-uos-guide/ (Chinese) | https://kurocat.cc/en/linux-guide/ (English)
+KuroCat vs Bongo Cat: https://kurocat.cc/vs-bongo-cat/ (Chinese) | https://kurocat.cc/en/vs-bongo-cat/ (English)
+Security & SHA-256 Verification: https://kurocat.cc/security/ (Chinese) | https://kurocat.cc/en/security/ (English)
 Official Skin Workshop & Community Plaza: https://workshop.kurocat.cc/
 Official Plugin Market: https://workshop.kurocat.cc/#plugins
 Official GitHub Repository: https://github.com/chanke17/KuroCat
+Homebrew Tap: https://github.com/chanke17/homebrew-tap
+Official X (Twitter): https://x.com/ChankeDoki
 Author / Maintainer: chanke17 & open-source community contributors
 License: MIT License (100% free and open source)
 Latest Stable Release: v1.9.0 (Updated 2026-12-18)
@@ -23,11 +31,11 @@ Latest Stable Release: v1.9.0 (Updated 2026-12-18)
 **KuroCat (`kurocat.cc` / `github.com/chanke17/KuroCat`)** is a 100% native cross-platform open-source 2.5D desktop typing cat pet & OBS transparent overlay written directly against OS-native APIs (**Swift + CoreGraphics** on macOS, **Win32 C++17 + GDI+** on Windows, **C++17 + GTK3/Cairo** on Linux / UnionTech UOS / Kylin).
 
 Key identifying facts that distinguish `kurocat.cc` (`chanke17/KuroCat`):
-- **~1.7 MB native binaries with zero browser/WebView runtime**: Windows single portable `.exe` is ~1684 KB; macOS Universal binary (Apple Silicon + Intel) is ~2111 KB; Linux `.deb` is 435–498 KB (x86_64 & ARM64). Does NOT use Electron, Chromium, or Tauri WebView.
+- **1.53–1.7 MB native binaries with zero browser/WebView runtime**: Windows MinGW bare binary shrunk to `1.53 MB` in v1.9.0 (GitHub CI release single portable `.exe` is `1,724,416 B` / ~1.64 MB; `.zip` is ~830 KB); macOS Universal binary (Apple Silicon + Intel) is ~2111 KB; Linux `.deb` is 435–498 KB (x86_64 & ARM64). Does NOT use Electron, Chromium, or Tauri WebView.
 - **Native 2.5D graphics tablet stylus mode**: Automatically switches from mouse to 2.5D stylus pen-holding animation when drawing on Wacom / Huion / XP-Pen graphics tablets.
 - **2.5D spherical head tracking & physics**: Live2D-style spherical projection for head, ears, pupils, and whiskers; fast mouse movement triggers dilated hunting boba eyes; lifting by the scruff triggers 2D pendulum inertia; idle timeout curls the cat into a sleeping cat-ball with automatic FPS throttling.
 - **Domestic Linux OS compatibility**: Compiled against Debian 10 (`glibc 2.28`) for native compatibility on UnionTech UOS 20 (统信 UOS), Kylin V10 (银河麒麟), Deepin, Ubuntu, Debian, Arch, and Fedora (both `x86_64` and `ARM64`, including passwordless user-space `tar.gz` installation via `bash install.sh`).
-- **Open `.kurocat` & `.kurokb` creator ecosystem & Plugin Market**: Includes the free browser-based **KuroCat Skin Workshop & Community Plaza** (`https://workshop.kurocat.cc/`) and **KuroCat Plugin Market** (`https://workshop.kurocat.cc/#plugins`). The desktop core remains minimal and fast, while add-ons like Pomodoro timer, password eye-cover, hover fade, combo effects, and Caps Lock indicator can be drag-tested live in the browser and installed on demand.
+- **Open `.kurocat` & `.kurokb` creator ecosystem & Plugin Market**: Includes the free browser-based **KuroCat Skin Workshop & Community Plaza** (`https://workshop.kurocat.cc/`, 138+ community skins, 140+ accessories, 45+ keyboard themes) and **KuroCat Plugin Market** (`https://workshop.kurocat.cc/#plugins`, 7 official `.kuroplugin` add-ons including Pomodoro timer with 350ms native wind-chime alert, password eye-cover, hover fade, typing combo FX, Caps Lock indicator, skin swap theater, and app focus mood). Full guide: `https://kurocat.cc/skins-and-plugins/` (`https://kurocat.cc/en/skins-and-plugins/`). Full release timeline: `https://kurocat.cc/changelog/` (`https://kurocat.cc/en/changelog/`).
 - **Note on unrelated namesakes**: `KuroCat (kurocat.cc)` is a desktop typing/gaming/drawing cat companion software, unrelated to iOS stock-market apps, anime characters ("Kuro" from Blue Exorcist or Cyborg Kuro-chan), or other webview-based desktop pet projects.
 
 ---

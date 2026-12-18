@@ -11,9 +11,11 @@
   <meta name="theme-color" content="#F7F6F0" />
   <meta name="color-scheme" content="light" />
   <link rel="canonical" href="{{dl_page_canonical}}" />
+  <link rel="alternate" hreflang="zh" href="https://kurocat.cc/download/" />
   <link rel="alternate" hreflang="zh-CN" href="https://kurocat.cc/download/" />
+  <link rel="alternate" hreflang="zh-Hans" href="https://kurocat.cc/download/" />
   <link rel="alternate" hreflang="en" href="https://kurocat.cc/en/download/" />
-  <link rel="alternate" hreflang="x-default" href="https://kurocat.cc/download/" />
+  <link rel="alternate" hreflang="x-default" href="https://kurocat.cc/en/download/" />
 
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="KuroCat" />
@@ -67,14 +69,15 @@
   <header class="topbar">
     <div class="wrap topbar-in">
       <a class="brand" href="{{dlp_home_href}}" aria-label="{{brand_aria}}">
-        <img class="brand-mark" src="/assets/favicon.svg" alt="" width="34" height="34" />
+        <img class="brand-mark" src="/assets/favicon.svg" alt="{{brand_logo_alt}}" width="34" height="34" />
         <span>KuroCat</span>
       </a>
       <nav class="top-nav" aria-label="{{nav_aria}}">
         <a class="pill pill-cream pill-hide-sm" href="{{dlp_home_href}}">{{dlp_nav_home}}</a>
-        <a class="pill pill-cream pill-hide-sm" href="https://workshop.kurocat.cc/" target="_blank" rel="noopener">{{nav_workshop}}</a>
+        <a class="pill pill-cream pill-hide-sm" href="{{skins_guide_href}}">{{dlp_nav_skins_guide}}</a>
         <a class="pill pill-amber" href="https://workshop.kurocat.cc/#plugins" target="_blank" rel="noopener">{{nav_plugins_pill}}</a>
-        <a class="pill pill-cream pill-hide-sm" href="/obs-guide/">{{dlp_nav_obs}}</a>
+        <a class="pill pill-cream pill-hide-sm" href="{{changelog_href}}">{{dlp_nav_changelog}}</a>
+        <a class="pill pill-cream pill-hide-sm" href="{{obs_href}}">{{dlp_nav_obs}}</a>
       </nav>
       <div class="top-end">
         <a class="pill pill-cream pill-lang" href="{{dlp_lang_href}}" hreflang="{{lang_alt}}" lang="{{lang_alt}}">{{lang_label}}</a>
@@ -115,7 +118,7 @@
               <p class="rec-kicker" id="recKicker">{{dlp_rec_fallback_kicker}}</p>
               <h2 class="rec-title" id="recTitle">{{dlp_rec_fallback_t}}</h2>
             </div>
-            <img class="rec-cat" src="/assets/skins/black.webp" alt="" width="112" height="100" />
+            <img class="rec-cat" src="/assets/skins/black.webp" alt="{{closing_cat_alt}}" width="112" height="100" />
           </div>
           <p class="rec-desc" id="recDesc">{{dlp_rec_fallback_d}}</p>
           <p class="rec-file" id="recFile" hidden><span id="recFileName"></span><span id="recFileSize"></span></p>
@@ -324,7 +327,7 @@
               <p>{{dlp_next_ws_d}}</p>
               <span class="next-link"><span>{{dlp_next_ws_a}}</span><svg class="i i-xs" aria-hidden="true"><use href="#i-out" /></svg></span>
             </a>
-            <a class="next-card" href="/obs-guide/">
+            <a class="next-card" href="{{obs_href}}">
               <span class="next-ico"><svg class="i" aria-hidden="true"><use href="#i-obs" /></svg></span>
               <h3>{{dlp_next_obs_t}}</h3>
               <p>{{dlp_next_obs_d}}</p>
@@ -346,12 +349,15 @@
             <li><a href="{{dlp_home_href}}">{{dlp_nav_home}}</a></li>
             <li><a href="{{dlp_home_href}}#download">{{foot_dl}}</a></li>
             <li><a href="{{dl_page_href}}">{{foot_mirror}}</a></li>
+            <li><a href="{{changelog_href}}">{{foot_changelog}}</a></li>
+            <li><a href="{{security_href}}">{{foot_security}}</a></li>
             <li><a href="https://github.com/chanke17/KuroCat/releases" target="_blank" rel="noopener">{{foot_releases}}</a></li>
           </ul>
         </div>
         <div>
           <h3>{{foot_c2}}</h3>
           <ul>
+            <li><a href="{{skins_guide_href}}">{{foot_skins_guide}}</a></li>
             <li><a href="https://workshop.kurocat.cc/#workshop" target="_blank" rel="noopener">{{foot_ws}}</a></li>
             <li><a href="https://workshop.kurocat.cc/#plaza" target="_blank" rel="noopener">{{foot_plaza}}</a></li>
             <li><a href="https://workshop.kurocat.cc/#plugins" target="_blank" rel="noopener">{{foot_plugins}}</a></li>
@@ -361,9 +367,10 @@
         <div>
           <h3>{{foot_c3}}</h3>
           <ul>
-            <li><a href="/obs-guide/">{{foot_obs}}</a></li>
+            <li><a href="{{obs_href}}">{{foot_obs}}</a></li>
+            <li><a href="{{linux_guide_href}}">{{foot_linux_guide}}</a></li>
+            <li><a href="{{vs_href}}">{{foot_vs}}</a></li>
             <li><a href="{{fmt_href}}" target="_blank" rel="noopener">{{foot_fmt}}</a></li>
-            <li><a href="https://github.com/chanke17/KuroCat/tree/main/mcp" target="_blank" rel="noopener">MCP Server</a></li>
             <li><a href="/llms.txt">llms.txt</a></li>
           </ul>
         </div>
@@ -384,6 +391,8 @@
           <span>© 2026 KuroCat · MIT License · Built by chanke17 &amp; contributors</span>
           <span class="foot-sep" aria-hidden="true">·</span>
           <a class="foot-icp" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">京ICP备2025127017号-4</a>
+          <span class="foot-sep" aria-hidden="true">·</span>
+          <a class="foot-icp" href="{{security_href}}">{{foot_verified_badge}}</a>
         </div>
         <a href="{{dlp_lang_href}}" hreflang="{{lang_alt}}" lang="{{lang_alt}}">{{lang_label_long}}</a>
       </div>
