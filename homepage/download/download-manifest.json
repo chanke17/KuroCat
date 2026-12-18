@@ -1,53 +1,53 @@
 {
   "schemaVersion": 1,
-  "version": "1.9.0",
-  "tag": "v1.9.0",
-  "date": "2026-12-18",
+  "version": "1.9.1",
+  "tag": "v1.9.1",
+  "date": "2026-12-19",
   "originPathTemplate": "/downloads/{tag}/{file}",
   "githubUrlTemplate": "https://github.com/chanke17/KuroCat/releases/download/{tag}/{file}",
-  "releasePageUrl": "https://github.com/chanke17/KuroCat/releases/tag/v1.9.0",
+  "releasePageUrl": "https://github.com/chanke17/KuroCat/releases/tag/v1.9.1",
   "assets": {
     "mac": {
       "file": "KuroCat-macOS-universal.zip",
-      "bytes": 2161205,
-      "sha256": "9aa6503839d483f752916e0dc06f84ba105a4d2d9b8742df7395fe9b25d9cd63",
-      "originUrl": "/downloads/v1.9.0/KuroCat-macOS-universal.zip",
-      "githubUrl": "https://github.com/chanke17/KuroCat/releases/download/v1.9.0/KuroCat-macOS-universal.zip"
+      "bytes": 2159813,
+      "sha256": "ffdf1cb0124031950de4be58487a623f700e43c0f693fc7e5f836b1e877d1ecf",
+      "originUrl": "/downloads/v1.9.1/KuroCat-macOS-universal.zip",
+      "githubUrl": "https://github.com/chanke17/KuroCat/releases/download/v1.9.1/KuroCat-macOS-universal.zip"
     },
     "win": {
       "file": "KuroCat-Windows-x64.exe",
       "bytes": 1724416,
-      "sha256": "ca864cf31102a7dc67ef0fc71a2914fa59d9d169cf62738f35805ef2a307bd4b",
-      "originUrl": "/downloads/v1.9.0/KuroCat-Windows-x64.exe",
-      "githubUrl": "https://github.com/chanke17/KuroCat/releases/download/v1.9.0/KuroCat-Windows-x64.exe"
+      "sha256": "1e9a6c72c3c3d84df3a41a8eaa303fc1fdbf2461e444729e57c972bc63d61dc4",
+      "originUrl": "/downloads/v1.9.1/KuroCat-Windows-x64.exe",
+      "githubUrl": "https://github.com/chanke17/KuroCat/releases/download/v1.9.1/KuroCat-Windows-x64.exe"
     },
     "linDebAmd": {
       "file": "KuroCat-Linux-amd64.deb",
-      "bytes": 509944,
-      "sha256": "626d27602679f5f73fadc858f89689645673ccadea7d515bacc93d0b97a9e30c",
-      "originUrl": "/downloads/v1.9.0/KuroCat-Linux-amd64.deb",
-      "githubUrl": "https://github.com/chanke17/KuroCat/releases/download/v1.9.0/KuroCat-Linux-amd64.deb"
+      "bytes": 510008,
+      "sha256": "68367384e08b9705bbc750005a003f99bef0570994e081933ae199cc8e481dd0",
+      "originUrl": "/downloads/v1.9.1/KuroCat-Linux-amd64.deb",
+      "githubUrl": "https://github.com/chanke17/KuroCat/releases/download/v1.9.1/KuroCat-Linux-amd64.deb"
     },
     "linTarAmd": {
       "file": "KuroCat-Linux-x86_64.tar.gz",
-      "bytes": 627828,
-      "sha256": "b843cf061aaaa80915cbd34321c0c2ae5e2750d099c8684be5447cf1f25a64a7",
-      "originUrl": "/downloads/v1.9.0/KuroCat-Linux-x86_64.tar.gz",
-      "githubUrl": "https://github.com/chanke17/KuroCat/releases/download/v1.9.0/KuroCat-Linux-x86_64.tar.gz"
+      "bytes": 627835,
+      "sha256": "e2c5d4b2e043b4e9eaa1b53850311d67fc5c10ff34c9169e4f7af711ed86785a",
+      "originUrl": "/downloads/v1.9.1/KuroCat-Linux-x86_64.tar.gz",
+      "githubUrl": "https://github.com/chanke17/KuroCat/releases/download/v1.9.1/KuroCat-Linux-x86_64.tar.gz"
     },
     "linDebArm": {
       "file": "KuroCat-Linux-arm64.deb",
-      "bytes": 445324,
-      "sha256": "c5007c4627a8370b42a545c2eba6beb28d289472ba875b676840be97bf4b030c",
-      "originUrl": "/downloads/v1.9.0/KuroCat-Linux-arm64.deb",
-      "githubUrl": "https://github.com/chanke17/KuroCat/releases/download/v1.9.0/KuroCat-Linux-arm64.deb"
+      "bytes": 445300,
+      "sha256": "b19a7b7bdb2ec50a38bfdc4482b29dd9d4099521acf9510eeb4517ae9c1990d8",
+      "originUrl": "/downloads/v1.9.1/KuroCat-Linux-arm64.deb",
+      "githubUrl": "https://github.com/chanke17/KuroCat/releases/download/v1.9.1/KuroCat-Linux-arm64.deb"
     },
     "linTarArm": {
       "file": "KuroCat-Linux-arm64.tar.gz",
-      "bytes": 581534,
-      "sha256": "3a03ae213a25cfe736365c7ab1fe72c37d15fa0dc622c49462712484c9c54beb",
-      "originUrl": "/downloads/v1.9.0/KuroCat-Linux-arm64.tar.gz",
-      "githubUrl": "https://github.com/chanke17/KuroCat/releases/download/v1.9.0/KuroCat-Linux-arm64.tar.gz"
+      "bytes": 581540,
+      "sha256": "4f9efe658f2ebebdaf6eef9f8e756263cd10069af98f5c169cc1cd91adb987a6",
+      "originUrl": "/downloads/v1.9.1/KuroCat-Linux-arm64.tar.gz",
+      "githubUrl": "https://github.com/chanke17/KuroCat/releases/download/v1.9.1/KuroCat-Linux-arm64.tar.gz"
     }
   }
 }
