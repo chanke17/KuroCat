@@ -29,7 +29,7 @@ echo "==> [2/4] Cross-compiling native Windows x64 ChibiPet.exe..."
     -mwindows -municode -DUNICODE -D_UNICODE -D_WIN32_WINNT=0x0601 \
     -static -static-libgcc -static-libstdc++ \
     "$SCRIPT_DIR/main.cpp" -o "$OUT_EXE" \
-    -lgdiplus -lgdi32 -luser32 -lshell32 -lole32
+    -lgdiplus -lgdi32 -luser32 -lshell32 -lole32 -lwinmm -lcomctl32 -ladvapi32
 
 file "$OUT_EXE"
 

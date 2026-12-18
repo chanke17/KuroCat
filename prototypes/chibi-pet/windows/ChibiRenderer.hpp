@@ -115,6 +115,21 @@ inline std::unique_ptr<Gdiplus::Bitmap> loadPremultipliedPng(const std::wstring&
     return dst;
 }
 
+enum class ObsBgMode : int {
+    Transparent = 0,
+    GreenScreen = 1, // #00FF00
+    BlueScreen = 2,  // #0000FF
+    MagentaScreen = 3 // #FF00FF
+};
+
+struct RenderOptions {
+    bool mirrorX = false;
+    bool showKeyBubble = true;
+    bool showKeyChar = true;
+    bool showMouseHighlight = true;
+    ObsBgMode obsBgMode = ObsBgMode::Transparent;
+};
+
 class ChibiRenderer {
 public:
     bool loadAssets(const std::wstring& charDir, const RigSpec& rig) {
@@ -159,10 +174,29 @@ public:
         return loadedCount > 0;
     }
 
-    void renderToDIB(void* dibBits, int bufW, int bufH, const ChibiPhysics& phys, double nowMs) const {
+    void renderToDIB(
+        void* dibBits,
+        int bufW,
+        int bufH,
+        const ChibiPhysics& phys,
+        double nowMs,
+        const RenderOptions& opts = RenderOptions{}
+    ) const {
         if (!dibBits || bufW <= 0 || bufH <= 0) return;
 
-        std::memset(dibBits, 0, static_cast<size_t>(bufW) * static_cast<size_t>(bufH) * 4u);
+        if (opts.obsBgMode == ObsBgMode::Transparent) {
+            std::memset(dibBits, 0, static_cast<size_t>(bufW) * static_cast<size_t>(bufH) * 4u);
+        } else {
+            uint32_t bgra = 0xFF00FF00u; // Green #00FF00
+            if (opts.obsBgMode == ObsBgMode::BlueScreen) {
+                bgra = 0xFF0000FFu;      // Blue #0000FF (BGRA little-endian: B=FF, G=00, R=00, A=FF)
+            } else if (opts.obsBgMode == ObsBgMode::MagentaScreen) {
+                bgra = 0xFFFF00FFu;      // Magenta #FF00FF
+            }
+            auto* px = static_cast<uint32_t*>(dibBits);
+            const size_t total = static_cast<size_t>(bufW) * static_cast<size_t>(bufH);
+            std::fill(px, px + total, bgra);
+        }
 
         Gdiplus::Bitmap surface(
             bufW, bufH, bufW * 4, PixelFormat32bppPARGB, static_cast<BYTE*>(dibBits)
@@ -181,23 +215,31 @@ public:
         const float scaleX = static_cast<float>(bufW) / W;
         const float scaleY = static_cast<float>(bufH) / H;
         g.ScaleTransform(scaleX, scaleY);
+        if (opts.mirrorX) {
+            g.TranslateTransform(W, 0.0f);
+            g.ScaleTransform(-1.0f, 1.0f);
+        }
 
         const ParallaxConfig& p = rig.parallax;
         const Anchors& anc = rig.anchors;
 
+        const double shockVal = clampVal(phys.shockJump.v, -0.35, 1.4);
+        const double shockLift = shockVal * 5.2;
+        const double shockBackTilt = -shockVal * 0.045;
+
         const double yaw = phys.headYaw.v;
-        const double pitch = phys.headPitch.v;
+        const double pitch = clampVal(phys.headPitch.v - shockVal * 0.28, -1.25, 1.15);
         const double shiftX = yaw * p.maxHeadShiftX;
         const double shiftY = pitch * p.maxHeadShiftY;
-        const double tiltRad = (yaw * p.maxHeadTiltDeg + phys.dizzy.v * std::sin(nowMs * 0.014) * 6.5) * kPi / 180.0;
+        const double tiltRad = (yaw * p.maxHeadTiltDeg + phys.dizzy.v * std::sin(nowMs * 0.014) * 6.5) * kPi / 180.0 + shockBackTilt;
         const double hairSwayPx = phys.hairSway.v * 5.2;
 
         const double breathY = std::sin(phys.breathPhase) * 1.45;
         const double squash = clampVal(phys.bodySquash.v, -0.35, 0.45);
         const double happyHop = phys.happyBounce.v * 3.8;
-        const double bodySy = 1.0 - squash * 0.045 + std::sin(phys.breathPhase) * 0.009;
-        const double bodySx = 1.0 + squash * 0.032;
-        const double headOffsetY = breathY * 1.15 - happyHop + squash * 3.6;
+        const double bodySy = 1.0 - squash * 0.045 + shockVal * 0.032 + std::sin(phys.breathPhase) * 0.009;
+        const double bodySx = 1.0 + squash * 0.032 - shockVal * 0.018;
+        const double headOffsetY = breathY * 1.15 - happyHop - shockLift + squash * 3.6;
 
         auto drawImageFull = [&](Gdiplus::Bitmap* img, float ox = 0.0f, float oy = 0.0f) {
             if (!img) return;
@@ -287,14 +329,14 @@ public:
             g.ScaleTransform(static_cast<Gdiplus::REAL>(bodySx), static_cast<Gdiplus::REAL>(bodySy));
             g.TranslateTransform(
                 static_cast<Gdiplus::REAL>(-anc.neck.x),
-                static_cast<Gdiplus::REAL>(-250.0 + breathY - happyHop * 0.5)
+                static_cast<Gdiplus::REAL>(-250.0 + breathY - happyHop * 0.5 - shockLift * 0.45)
             );
             drawImageFull(bodyImg);
             g.Restore(st);
         }
 
         // 4. Desk (mechanical keyboard + facing-viewer rounded mouse)
-        drawDesk(g, phys);
+        drawDesk(g, phys, opts);
 
         // 5 & 6. Exact 2D reach-solved arms drawn cleanly on top of desk
         auto drawSolvedArm = [&](Gdiplus::Bitmap* img, const SolvedArmTransform& tx) {
@@ -391,8 +433,8 @@ public:
         if (phys.dizzy.v > 0.12) {
             drawDizzyStars(g, nowMs, anc, shiftX, shiftY + headOffsetY, phys.dizzy.v);
         }
-        if (!phys.lastKeyLabel.empty() && (nowMs - phys.lastKeyTime) >= 0.0 && (nowMs - phys.lastKeyTime) < 680.0) {
-            drawKeyBubble(g, phys, nowMs);
+        if (opts.showKeyBubble && !phys.lastKeyLabel.empty() && (nowMs - phys.lastKeyTime) >= 0.0 && (nowMs - phys.lastKeyTime) < 680.0) {
+            drawKeyBubble(g, phys, nowMs, opts);
         }
     }
 
@@ -417,7 +459,7 @@ private:
         return it == accessories_.end() ? nullptr : it->second.get();
     }
 
-    void drawDesk(Gdiplus::Graphics& g, const ChibiPhysics& phys) const {
+    void drawDesk(Gdiplus::Graphics& g, const ChibiPhysics& phys, const RenderOptions& opts) const {
         const DeskStyle& d = phys.rig.desk;
         const KeyboardGeom& kb = d.keyboard;
         const MouseGeom& mg = d.mouse;
@@ -498,7 +540,7 @@ private:
         Gdiplus::SolidBrush pressInnerGlowBrush(toGdiColor(d.pressTop, 0.35));
 
         for (const auto& k : phys.layout.keys) {
-            const bool pressed = phys.activeKeyIndices.find(k.idx) != phys.activeKeyIndices.end();
+            const bool pressed = opts.showKeyBubble && (phys.activeKeyIndices.find(k.idx) != phys.activeKeyIndices.end());
             const float dip = pressed ? 1.8f : 0.0f;
             const float kx = static_cast<float>(k.x);
             const float ky = static_cast<float>(k.y);
@@ -547,7 +589,7 @@ private:
             g.DrawEllipse(&outlinePen, -rx, -(ry - 2.0f), rx * 2.0f, (ry - 2.0f) * 2.0f);
 
             // Primary-click highlight lobe pointing downward
-            if (phys.mousePressed) {
+            if (opts.showMouseHighlight && phys.mousePressed) {
                 Gdiplus::GraphicsState clipSt = g.Save();
                 Gdiplus::GraphicsPath mClip;
                 mClip.AddEllipse(-(rx - 1.0f), -(ry - 3.0f), (rx - 1.0f) * 2.0f, (ry - 3.0f) * 2.0f);
@@ -569,7 +611,7 @@ private:
             // Scroll wheel
             Gdiplus::GraphicsPath wheelPath;
             addRoundedRectPath(wheelPath, -2.6f, 4.5f, 5.2f, 8.0f, 2.5f);
-            Gdiplus::SolidBrush wheelBrush(toGdiColor(phys.mousePressed ? d.accentTop : d.mouseWheel));
+            Gdiplus::SolidBrush wheelBrush(toGdiColor((opts.showMouseHighlight && phys.mousePressed) ? d.accentTop : d.mouseWheel));
             Gdiplus::Pen wheelPen(toGdiColor(d.outline), 1.2f);
             g.FillPath(&wheelBrush, &wheelPath);
             g.DrawPath(&wheelPen, &wheelPath);
@@ -617,7 +659,7 @@ private:
         }
     }
 
-    void drawKeyBubble(Gdiplus::Graphics& g, const ChibiPhysics& phys, double nowMs) const {
+    void drawKeyBubble(Gdiplus::Graphics& g, const ChibiPhysics& phys, double nowMs, const RenderOptions& opts) const {
         const double age = (nowMs - phys.lastKeyTime) / 680.0;
         if (age < 0.0 || age >= 1.0) return;
 
@@ -626,8 +668,16 @@ private:
         const float bx = static_cast<float>(clampVal(phys.lastKeyX, 24.0, static_cast<double>(W) - 24.0));
         const float by = static_cast<float>(std::min(phys.rig.desk.keyboard.y - 12.0, phys.lastKeyY - 24.0) - age * 14.0);
 
-        std::wstring text = utf8ToWide(phys.lastKeyLabel);
+        std::wstring text = opts.showKeyChar ? utf8ToWide(phys.lastKeyLabel) : L"\x2022";
         if (text.empty()) return;
+
+        Gdiplus::GraphicsState bubbleState = g.Save();
+        if (opts.mirrorX) {
+            // Keep bubble text readable (un-mirrored) around bubble center
+            g.TranslateTransform(bx, by);
+            g.ScaleTransform(-1.0f, 1.0f);
+            g.TranslateTransform(-bx, -by);
+        }
 
         Gdiplus::FontFamily segoeFamily(L"Segoe UI");
         const Gdiplus::FontFamily* activeFamily = segoeFamily.IsAvailable()
@@ -654,6 +704,7 @@ private:
         g.DrawPath(&borderPen, &pill);
         Gdiplus::RectF textRect(bx - tw * 0.5f, by - th * 0.5f + 0.5f, tw, th);
         g.DrawString(text.c_str(), -1, &font, textRect, &fmt, &textBrush);
+        g.Restore(bubbleState);
     }
 };
 

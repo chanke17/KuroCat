@@ -10,26 +10,59 @@
   },
   "artScale": 2,
   "anchors": {
-    "neck": { "x": 179.1, "y": 204.4 },
-    "faceCenter": { "x": 180.0, "y": 166.7 },
-    "leftShoulder": { "x": 152.1, "y": 219.5 },
-    "rightShoulder": { "x": 205.5, "y": 219.5 },
-    "leftHandTip": { "x": 122.9, "y": 261.9 },
-    "rightHandTip": { "x": 235.1, "y": 263.2 }
+    "neck": {
+      "x": 179.1,
+      "y": 204.4
+    },
+    "faceCenter": {
+      "x": 180.0,
+      "y": 166.7
+    },
+    "leftShoulder": {
+      "x": 154.0,
+      "y": 225.0
+    },
+    "rightShoulder": {
+      "x": 203.5,
+      "y": 225.0
+    },
+    "leftHandTip": {
+      "x": 122.9,
+      "y": 261.9
+    },
+    "rightHandTip": {
+      "x": 235.1,
+      "y": 263.2
+    }
   },
   "parallax": {
     "maxHeadShiftX": 9.0,
     "maxHeadShiftY": 5.0,
     "maxHeadTiltDeg": 5.5,
     "backHair": -0.45,
-    "headBase": 0.40,
-    "face": 1.00,
-    "pupils": { "x": 3.4, "y": 2.2 },
+    "headBase": 0.4,
+    "face": 1.0,
+    "pupils": {
+      "x": 3.4,
+      "y": 2.2
+    },
     "frontHair": 1.25
   },
   "eyeSockets": [
-    { "cx": 150.7, "cy": 171.2, "rx": 13.6, "ry": 8.4, "rotDeg": 3 },
-    { "cx": 209.2, "cy": 171.4, "rx": 13.4, "ry": 8.2, "rotDeg": -3 }
+    {
+      "cx": 150.7,
+      "cy": 171.2,
+      "rx": 13.6,
+      "ry": 8.4,
+      "rotDeg": 3
+    },
+    {
+      "cx": 209.2,
+      "cy": 171.4,
+      "rx": 13.4,
+      "ry": 8.2,
+      "rotDeg": -3
+    }
   ],
   "petZone": {
     "cx": 180,
@@ -39,8 +72,20 @@
   },
   "desk": {
     "mousePlacement": "left",
-    "keyboard": { "x": 138, "y": 248, "w": 156, "h": 48, "radius": 10, "depth": 7 },
-    "mouse": { "cx": 107, "cy": 272, "rx": 22, "ry": 20 },
+    "keyboard": {
+      "x": 138,
+      "y": 248,
+      "w": 156,
+      "h": 48,
+      "radius": 10,
+      "depth": 7
+    },
+    "mouse": {
+      "cx": 107,
+      "cy": 272,
+      "rx": 22,
+      "ry": 20
+    },
     "outline": "#3B537B",
     "caseTop": "#EEF5FF",
     "caseSide": "#B9CEE8",

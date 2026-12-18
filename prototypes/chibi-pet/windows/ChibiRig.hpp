@@ -188,6 +188,8 @@ inline double expApproach(double current, double target, double tauSec, double d
 
 /**
  * Exact 2D Shoulder-to-Target arm reach solver (1:1 aligned with chibi-engine.js).
+ * Keeps the shoulder pivot strictly riveted inside the torso socket (zero dislocation)
+ * while stretching smoothly along the arm axis so every keycap lands dead-center.
  */
 inline SolvedArmTransform solveArmTransform(
     const Vec2& shoulder,
@@ -205,29 +207,22 @@ inline SolvedArmTransform solveArmTransform(
     const double effTargetX = targetX;
     const double effTargetY = targetY + 2.0 * clampVal(press01, 0.0, 1.0);
 
-    const double baseSx = shoulder.x;
-    const double baseSy = shoulder.y + shoulderBobY;
+    // Strictly riveted shoulder pivot: zero horizontal/vertical dislocation off torso
+    const double finalSx = shoulder.x;
+    const double finalSy = shoulder.y + shoulderBobY;
 
-    const double followX = clampVal((effTargetX - baseSx) * 0.16, -10.0, 10.0);
-    const double followY = clampVal((effTargetY - baseSy) * 0.16, -4.0, 8.0);
-    const double shiftSx = baseSx + followX;
-    const double shiftSy = baseSy + followY;
-
-    const double vx = effTargetX - shiftSx;
-    const double vy = effTargetY - shiftSy;
+    const double vx = effTargetX - finalSx;
+    const double vy = effTargetY - finalSy;
     const double Lt = std::hypot(vx, vy);
     const double at = Lt > 1e-4 ? std::atan2(vy, vx) : a0;
     const double dAngle = at - a0;
 
-    const double sLen = clampVal(Lt / L0, 0.78, 1.48);
-    const double sPerp = clampVal(1.0 / std::sqrt(sLen), 0.85, 1.12);
+    // Smooth along-arm stretch covering all 44 keycaps & mouse without pulling shoulder away
+    const double sLen = clampVal(Lt / L0, 0.62, 2.15);
+    const double sPerp = clampVal(std::pow(sLen, -0.32), 0.84, 1.16);
 
-    const double rem = Lt - L0 * sLen;
     const double ux = Lt > 1e-4 ? vx / Lt : std::cos(a0);
     const double uy = Lt > 1e-4 ? vy / Lt : std::sin(a0);
-    const double finalSx = shiftSx + rem * ux;
-    const double finalSy = shiftSy + rem * uy;
-
     const double actualHandX = finalSx + L0 * sLen * ux;
     const double actualHandY = finalSy + L0 * sLen * uy;
 

@@ -175,9 +175,8 @@
 
   /**
    * Exact 2D Shoulder-to-Target arm reach solver.
-   * Maps the layer's resting hand tip onto (targetX, targetY + 2 * press01)
-   * using subtle shoulder follow, along-arm stretch with width preservation,
-   * and residual reach offset so the hand lands dead-center across the entire desk.
+   * Keeps the shoulder pivot strictly riveted inside the torso socket (zero dislocation)
+   * while stretching smoothly along the arm axis so the hand lands dead-center across the desk.
    */
   function solveArmTransform(shoulder, handTip, targetX, targetY, press01 = 0, shoulderBobY = 0) {
     const v0x = handTip.x - shoulder.x;
@@ -188,31 +187,22 @@
     const effTargetX = targetX;
     const effTargetY = targetY + 2.0 * clamp(press01, 0, 1);
 
-    const baseSx = shoulder.x;
-    const baseSy = shoulder.y + shoulderBobY;
+    // Strictly riveted shoulder pivot: zero horizontal/vertical dislocation off torso
+    const finalSx = shoulder.x;
+    const finalSy = shoulder.y + shoulderBobY;
 
-    // Subtle natural shoulder follow so reaching far keys feels organic and stays attached to torso
-    const followX = clamp((effTargetX - baseSx) * 0.16, -10, 10);
-    const followY = clamp((effTargetY - baseSy) * 0.16, -4, 8);
-    const shiftSx = baseSx + followX;
-    const shiftSy = baseSy + followY;
-
-    const vx = effTargetX - shiftSx;
-    const vy = effTargetY - shiftSy;
+    const vx = effTargetX - finalSx;
+    const vy = effTargetY - finalSy;
     const Lt = Math.hypot(vx, vy);
     const at = Lt > 1e-4 ? Math.atan2(vy, vx) : a0;
     const dAngle = at - a0;
 
-    // Along-arm stretch with perpendicular width preservation so puffy sleeves stay plump
-    const sLen = clamp(Lt / L0, 0.78, 1.48);
-    const sPerp = clamp(1 / Math.sqrt(sLen), 0.85, 1.12);
+    // Smooth along-arm stretch covering all 44 keycaps & mouse without pulling shoulder away
+    const sLen = clamp(Lt / L0, 0.62, 2.15);
+    const sPerp = clamp(Math.pow(sLen, -0.32), 0.84, 1.16);
 
-    // Add any remaining offset as residual shift so hand tip lands exact on target
-    const rem = Lt - L0 * sLen;
     const ux = Lt > 1e-4 ? vx / Lt : Math.cos(a0);
     const uy = Lt > 1e-4 ? vy / Lt : Math.sin(a0);
-    const finalSx = shiftSx + rem * ux;
-    const finalSy = shiftSy + rem * uy;
 
     const actualHandX = finalSx + L0 * sLen * ux;
     const actualHandY = finalSy + L0 * sLen * uy;
@@ -348,6 +338,7 @@
         mouseY: { v: 0, vel: 0 },
         dizzy: { v: 0, vel: 0 },
         happyBounce: { v: 0, vel: 0 },
+        shockJump: { v: 0, vel: 0 },
       };
 
       // Targets & interaction state
@@ -399,10 +390,28 @@
       this.expressionLock = null; // null = live auto mode
       this.currentExpression = 'normal';
       this.dizzyUntil = 0;
+      this.shockedUntil = 0;
       this.happyUntil = 0;
       this.blinkEndAt = 0;
       this.nextBlinkAt = performance.now() + 2600 + Math.random() * 2200;
       this.breathPhase = 0;
+
+      // Shocked expression multi-scenario trackers
+      this.enableShocked = true;
+      this.enableDizzy = true;
+      this.enablePet = true;
+      this.lastInputAt = performance.now();
+      this._lastShockImpulseAt = -10000;
+      this._recentKeyTimes = [];
+      this._recentClickTimes = [];
+      this._heldKeys = new Set();
+      this._canvasDrag = {
+        active: false,
+        moved: false,
+        lastX: 0,
+        lastY: 0,
+        lastAt: 0,
+      };
 
       // Shake (dizzy) & head-pet trackers
       this._shake = {
@@ -607,6 +616,10 @@
         this.expressionLock = null;
       } else if (this.rig && this.rig.expressions && this.rig.expressions[exprId]) {
         this.expressionLock = exprId;
+        if (exprId === 'shocked') {
+          this.springs.shockJump.vel += 10.5;
+          this.springs.bodySquash.vel -= 3.2;
+        }
       }
       this._markActive();
       if (this.options.onStateChange) this.options.onStateChange();
@@ -616,9 +629,26 @@
       return this.expressionLock;
     }
 
-    triggerKeyPress(code, label = '') {
+    triggerShocked(durationMs = 1400, allowImpulse = true) {
+      if (!this.enableShocked) return;
       const now = performance.now();
       this._markActive(now);
+      const wasShocked = now < this.shockedUntil;
+      this.shockedUntil = Math.max(this.shockedUntil, now + durationMs);
+      if (allowImpulse && (!wasShocked || now - this._lastShockImpulseAt >= 900)) {
+        this.springs.shockJump.vel += 11.5;
+        this.springs.bodySquash.vel -= 3.6;
+        this.springs.hairSway.vel += Math.random() >= 0.5 ? 4.8 : -4.8;
+        this._lastShockImpulseAt = now;
+      }
+    }
+
+    triggerKeyPress(code, label = '') {
+      const now = performance.now();
+      // Scenario 4: Idle Startle (>= 45s without keyboard/mouse input, then sudden first key)
+      const wasLongIdle = now - this.lastInputAt >= 45000;
+      this._markActive(now);
+      this.lastInputAt = now;
       let idx = this.codeToKeyIndex.get(code);
       if (idx === undefined) {
         // Fallback deterministically by code hash
@@ -626,6 +656,23 @@
       }
       const key = this.keys[idx];
       this.activeKeyIndices.set(idx, now + 170);
+      if (code) this._heldKeys.add(code);
+
+      // Track fast typing burst (1.5s window)
+      this._recentKeyTimes.push(now);
+      while (this._recentKeyTimes.length && now - this._recentKeyTimes[0] > 1500) {
+        this._recentKeyTimes.shift();
+      }
+      if (wasLongIdle) {
+        this.triggerShocked(900);
+      }
+      // Scenario 1: Fast Typing Burst (>= 10 keys in 1.5s) or Multi-key Combo (>= 3 simultaneous keys)
+      if (this._recentKeyTimes.length >= 10 || this._heldKeys.size >= 3 || this.activeKeyIndices.size >= 3) {
+        this.triggerShocked(1400);
+        if (this._recentKeyTimes.length >= 10) {
+          this._recentKeyTimes.length = 0;
+        }
+      }
 
       if (key.hand === 'left') {
         this.targets.leftKeyX = key.cx;
@@ -685,6 +732,7 @@
     }
 
     triggerDizzy(durationMs = 2100) {
+      if (!this.enableDizzy) return;
       const now = performance.now();
       this._markActive(now);
       this.dizzyUntil = Math.max(this.dizzyUntil, now + durationMs);
@@ -692,6 +740,7 @@
     }
 
     triggerPet(durationMs = 1700) {
+      if (!this.enablePet) return;
       const now = performance.now();
       this._markActive(now);
       this.happyUntil = Math.max(this.happyUntil, now + durationMs);
@@ -760,8 +809,10 @@
     _bindHandlers() {
       this._onPointerMove = (e) => this._handlePointerMove(e);
       this._onPointerDown = (e) => this._handlePointerDown(e);
-      this._onPointerUp = () => this._handlePointerUp();
+      this._onPointerUp = (e) => this._handlePointerUp(e);
       this._onKeyDown = (e) => this._handleKeyDown(e);
+      this._onKeyUp = (e) => this._handleKeyUp(e);
+      this._onWindowBlur = () => this._heldKeys.clear();
       this._onResize = () => this.resize();
 
       window.addEventListener('pointermove', this._onPointerMove, { passive: true });
@@ -769,6 +820,8 @@
       window.addEventListener('pointerup', this._onPointerUp, { passive: true });
       window.addEventListener('pointercancel', this._onPointerUp, { passive: true });
       window.addEventListener('keydown', this._onKeyDown);
+      window.addEventListener('keyup', this._onKeyUp);
+      window.addEventListener('blur', this._onWindowBlur);
       window.addEventListener('resize', this._onResize, { passive: true });
     }
 
@@ -778,6 +831,8 @@
       window.removeEventListener('pointerup', this._onPointerUp);
       window.removeEventListener('pointercancel', this._onPointerUp);
       window.removeEventListener('keydown', this._onKeyDown);
+      window.removeEventListener('keyup', this._onKeyUp);
+      window.removeEventListener('blur', this._onWindowBlur);
       window.removeEventListener('resize', this._onResize);
     }
 
@@ -793,7 +848,7 @@
 
     _isIdle(now) {
       if (now - this.lastActivityAt < 2000) return false;
-      if (now < this.dizzyUntil || now < this.happyUntil || now < this._demoActiveUntil) return false;
+      if (now < this.dizzyUntil || now < this.shockedUntil || now < this.happyUntil || now < this._demoActiveUntil) return false;
       if (this.mousePressed || this.activeKeyIndices.size > 0) return false;
       if (now < this.blinkEndAt) return false;
       return true;
@@ -821,6 +876,23 @@
       if (!this.rig) return;
       const now = performance.now();
       this._markActive(now);
+      this.lastInputAt = now;
+
+      // Scenario 2: Lift & Drag Surprise (fast drag while holding left button on canvas)
+      if (this._canvasDrag.active) {
+        const ddx = e.clientX - this._canvasDrag.lastX;
+        const ddy = e.clientY - this._canvasDrag.lastY;
+        const dist = Math.hypot(ddx, ddy);
+        if (dist >= 4) this._canvasDrag.moved = true;
+        const dtMs = Math.max(8, Math.min(now - this._canvasDrag.lastAt, 200));
+        const speed = (dist / dtMs) * 1000;
+        if (speed >= 850 || dist >= 22) {
+          this.triggerShocked(850);
+        }
+        this._canvasDrag.lastX = e.clientX;
+        this._canvasDrag.lastY = e.clientY;
+        this._canvasDrag.lastAt = now;
+      }
 
       const rect = this.canvas.getBoundingClientRect();
       const centerX = rect.left + rect.width * 0.5;
@@ -901,13 +973,31 @@
       if (!this.rig) return;
       const now = performance.now();
       this._markActive(now);
+      this.lastInputAt = now;
 
       // Ignore clicks on UI buttons so clicking pills doesn't confuse pet zone
       if (e.target && e.target.closest && e.target.closest('button, a, input, select')) {
         return;
       }
 
+      // Scenario 3: Rapid Click Burst (>= 7 clicks within 1.2s)
+      this._recentClickTimes.push(now);
+      while (this._recentClickTimes.length && now - this._recentClickTimes[0] > 1200) {
+        this._recentClickTimes.shift();
+      }
+      if (this._recentClickTimes.length >= 7) {
+        this.triggerShocked(1300);
+        this._recentClickTimes.length = 0;
+      }
+
       const pt = this._clientToLogical(e.clientX, e.clientY);
+      if (e.target === this.canvas) {
+        this._canvasDrag.active = true;
+        this._canvasDrag.moved = false;
+        this._canvasDrag.lastX = e.clientX;
+        this._canvasDrag.lastY = e.clientY;
+        this._canvasDrag.lastAt = now;
+      }
       if (pt && e.target === this.canvas && this._isInPetZone(pt)) {
         this.triggerPet(1600);
         return;
@@ -929,14 +1019,28 @@
 
     _handlePointerUp() {
       this.mousePressed = false;
+      if (this._canvasDrag.active) {
+        this._canvasDrag.active = false;
+        const now = performance.now();
+        if (this._canvasDrag.moved && this.shockedUntil > now + 420) {
+          this.shockedUntil = now + 420;
+        }
+      }
     }
 
     _handleKeyDown(e) {
       if (!this.rig) return;
-      // Don't hijack shortcuts with Cmd/Ctrl+R, etc., but still animate regular typing
+      // Don't hijack browser shortcuts like Cmd/Ctrl+R, but still allow multi-key chords on regular keys
       if (e.metaKey || e.ctrlKey) return;
+      if (e.repeat) return;
       const label = formatKeyLabel(e);
       this.triggerKeyPress(e.code, label);
+    }
+
+    _handleKeyUp(e) {
+      if (e && e.code) {
+        this._heldKeys.delete(e.code);
+      }
     }
 
     // --- Physics step ---
@@ -954,14 +1058,17 @@
         if (now >= exp) this.activeKeyIndices.delete(idx);
       }
 
-      // Compute active expression (respecting lock or natural priority: dizzy > happy > blink > normal)
-      const isDizzy = this.expressionLock === 'dizzy' || (!this.expressionLock && now < this.dizzyUntil);
-      const isHappy = this.expressionLock === 'happy' || (!this.expressionLock && now < this.happyUntil);
+      // Compute active expression (respecting lock or natural priority: dizzy > shocked > happy > blink > normal)
+      const isDizzy = this.expressionLock === 'dizzy' || (!this.expressionLock && this.enableDizzy && now < this.dizzyUntil);
+      const isShocked = this.expressionLock === 'shocked' || (!this.expressionLock && this.enableShocked && now < this.shockedUntil);
+      const isHappy = this.expressionLock === 'happy' || (!this.expressionLock && this.enablePet && now < this.happyUntil);
 
       if (this.expressionLock) {
         this.currentExpression = this.expressionLock;
       } else if (isDizzy && this.images.expressions.dizzy) {
         this.currentExpression = 'dizzy';
+      } else if (isShocked && this.images.expressions.shocked) {
+        this.currentExpression = 'shocked';
       } else if (isHappy && this.images.expressions.happy) {
         this.currentExpression = 'happy';
       } else {
@@ -980,6 +1087,7 @@
       // Springs update
       const targetDizzy = isDizzy ? 1 : 0;
       stepSpring(this.springs.dizzy, targetDizzy, 90, 12, dt);
+      stepSpring(this.springs.shockJump, isShocked ? 0.18 : 0, 210, 14, dt);
 
       const dizzyWobbleX = this.springs.dizzy.v * Math.sin(now * 0.015) * 0.42 * motionScale;
       const dizzyWobbleY = this.springs.dizzy.v * Math.cos(now * 0.019) * 0.22 * motionScale;
@@ -1067,19 +1175,23 @@
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
 
+      const shockVal = clamp(this.springs.shockJump.v, -0.35, 1.4) * motionScale;
+      const shockLift = shockVal * 5.2;
+      const shockBackTilt = -shockVal * 0.045;
+
       const yaw = this.springs.headYaw.v * motionScale;
-      const pitch = this.springs.headPitch.v * motionScale;
+      const pitch = clamp(this.springs.headPitch.v * motionScale - shockVal * 0.28, -1.25, 1.15);
       const shiftX = yaw * p.maxHeadShiftX;
       const shiftY = pitch * p.maxHeadShiftY;
-      const tiltRad = (yaw * p.maxHeadTiltDeg + this.springs.dizzy.v * Math.sin(now * 0.014) * 6.5 * motionScale) * Math.PI / 180;
+      const tiltRad = (yaw * p.maxHeadTiltDeg + this.springs.dizzy.v * Math.sin(now * 0.014) * 6.5 * motionScale) * Math.PI / 180 + shockBackTilt;
       const hairSwayPx = this.springs.hairSway.v * 5.2 * motionScale;
 
       const breathY = Math.sin(this.breathPhase) * 1.45 * motionScale;
       const squash = clamp(this.springs.bodySquash.v, -0.35, 0.45) * motionScale;
       const happyHop = this.springs.happyBounce.v * 3.8 * motionScale;
-      const bodySy = 1 - squash * 0.045 + Math.sin(this.breathPhase) * 0.009 * motionScale;
-      const bodySx = 1 + squash * 0.032;
-      const headOffsetY = breathY * 1.15 - happyHop + squash * 3.6;
+      const bodySy = 1 - squash * 0.045 + shockVal * 0.032 + Math.sin(this.breathPhase) * 0.009 * motionScale;
+      const bodySx = 1 + squash * 0.032 - shockVal * 0.018;
+      const headOffsetY = breathY * 1.15 - happyHop - shockLift + squash * 3.6;
 
       // Helper: draw full-canvas 720x640 layer transformed around neck anchor
       const drawHeadLayer = (img, parallaxFactor, extraX = 0, extraY = 0, extraTilt = 0) => {
@@ -1114,7 +1226,7 @@
         ctx.save();
         ctx.translate(anchors.neck.x, 250);
         ctx.scale(bodySx, bodySy);
-        ctx.translate(-anchors.neck.x, -250 + breathY - happyHop * 0.5);
+        ctx.translate(-anchors.neck.x, -250 + breathY - happyHop * 0.5 - shockLift * 0.45);
         ctx.drawImage(this.images.layers.body, 0, 0, W, H);
         ctx.restore();
       }
@@ -1124,7 +1236,7 @@
 
       // 5 & 6. Exact 2D Reach-Solved Arms drawn cleanly ON TOP of the desk
       const mouseOnLeft = this._isMouseLeft();
-      const shoulderBobY = breathY - happyHop * 0.4;
+      const shoulderBobY = breathY - happyHop * 0.4 - shockLift * 0.45;
       const mx = this.mouseGeom.cx + this.springs.mouseX.v * 7.5;
       const my = this.mouseGeom.cy + this.springs.mouseY.v * 4.5;
       const mousePalmX = mx;

@@ -7,6 +7,7 @@
 #include <deque>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 
 namespace chibi {
@@ -113,6 +114,7 @@ public:
     Spring mouseY;
     Spring dizzy;
     Spring happyBounce;
+    Spring shockJump;
 
     // Targets
     double targetHeadYaw = 0.0;
@@ -153,11 +155,18 @@ public:
     // Expression state
     std::string currentExpression = "normal";
     double dizzyUntil = 0.0;
+    double shockedUntil = 0.0;
     double happyUntil = 0.0;
     double blinkEndAt = 0.0;
     double nextBlinkAt = 3200.0;
     double breathPhase = 0.0;
     double lastActivityAt = 0.0;
+    double lastInputAt = 0.0;
+
+    // Interactive expression toggles (all enabled by default)
+    bool enableShocked = true;
+    bool enableDizzy = true;
+    bool enablePet = true;
 
     // Accessories enabled map
     std::unordered_map<std::string, bool> accessoryEnabled;
@@ -182,6 +191,12 @@ public:
         }
 
         lastActivityAt = nowMs;
+        lastInputAt = nowMs;
+        shockedUntil = 0.0;
+        lastShockImpulseAt_ = -10000.0;
+        recentKeyTimes_.clear();
+        recentClickTimes_.clear();
+        heldKeys_.clear();
         nextBlinkAt = nowMs + 2600.0 + nextUnitRand() * 2200.0;
         currentExpression = "normal";
     }
@@ -205,14 +220,54 @@ public:
 
     bool isIdle(double nowMs) const {
         if (nowMs - lastActivityAt < 2000.0) return false;
-        if (nowMs < dizzyUntil || nowMs < happyUntil) return false;
+        if (nowMs < dizzyUntil || nowMs < shockedUntil || nowMs < happyUntil) return false;
         if (mousePressed || !activeKeyIndices.empty()) return false;
         if (nowMs < blinkEndAt) return false;
         return true;
     }
 
-    void triggerKeyPress(const std::string& code, const std::string& label, double nowMs) {
+    void triggerShocked(double durationMs, double nowMs, bool allowImpulse = true) {
+        if (!enableShocked) return;
         markActive(nowMs);
+        const bool wasShocked = nowMs < shockedUntil;
+        if (nowMs + durationMs > shockedUntil) {
+            shockedUntil = nowMs + durationMs;
+        }
+        if (allowImpulse && (!wasShocked || (nowMs - lastShockImpulseAt_) >= 900.0)) {
+            shockJump.vel += 11.5;
+            bodySquash.vel -= 3.6;
+            hairSway.vel += (nextUnitRand() >= 0.5 ? 4.8 : -4.8);
+            lastShockImpulseAt_ = nowMs;
+        }
+    }
+
+    void onKeyRelease(const std::string& code) {
+        heldKeys_.erase(code);
+    }
+
+    void onDragMotion(double dxLogical, double dyLogical, double dtMs, double nowMs) {
+        markActive(nowMs);
+        lastInputAt = nowMs;
+        if (!enableShocked) return;
+        const double dist = std::hypot(dxLogical, dyLogical);
+        const double safeDt = std::max(8.0, std::min(dtMs, 200.0));
+        const double speedPxPerSec = (dist / safeDt) * 1000.0;
+        if (speedPxPerSec >= 850.0 || dist >= 22.0) {
+            triggerShocked(850.0, nowMs);
+        }
+    }
+
+    void onDragEnd(double nowMs) {
+        if (shockedUntil > nowMs + 420.0) {
+            shockedUntil = nowMs + 420.0;
+        }
+    }
+
+    void triggerKeyPress(const std::string& code, const std::string& label, double nowMs) {
+        // Scenario 4: Idle Startle (>= 45s without keyboard/mouse input, then sudden first key)
+        const bool wasLongIdle = (nowMs - lastInputAt) >= 45000.0;
+        markActive(nowMs);
+        lastInputAt = nowMs;
         if (layout.keys.empty()) return;
 
         int idx = -1;
@@ -226,6 +281,26 @@ public:
 
         const KeycapRect& key = layout.keys[static_cast<size_t>(idx)];
         activeKeyIndices[idx] = nowMs + 170.0;
+        if (!code.empty()) {
+            heldKeys_.insert(code);
+        }
+
+        // Track fast typing burst (1.5s window)
+        recentKeyTimes_.push_back(nowMs);
+        while (!recentKeyTimes_.empty() && (nowMs - recentKeyTimes_.front()) > 1500.0) {
+            recentKeyTimes_.pop_front();
+        }
+
+        if (wasLongIdle) {
+            triggerShocked(900.0, nowMs);
+        }
+        // Scenario 1: Fast Typing Burst (>= 10 keys in 1.5s) or Multi-key Combo (>= 3 simultaneous keys)
+        if (recentKeyTimes_.size() >= 10 || heldKeys_.size() >= 3 || activeKeyIndices.size() >= 3) {
+            triggerShocked(1400.0, nowMs);
+            if (recentKeyTimes_.size() >= 10) {
+                recentKeyTimes_.clear();
+            }
+        }
 
         if (key.isLeftHand) {
             targetLeftKeyX = key.cx;
@@ -262,6 +337,7 @@ public:
 
     void onMouseButton(bool pressed, double nowMs) {
         markActive(nowMs);
+        lastInputAt = nowMs;
         mousePressed = pressed;
         if (pressed) {
             if (rig.isMouseLeft()) {
@@ -270,10 +346,21 @@ public:
                 rightArmDown.vel += 10.0;
             }
             bodySquash.vel += 2.2;
+
+            // Scenario 3: Rapid Click Burst (>= 7 clicks within 1.2s)
+            recentClickTimes_.push_back(nowMs);
+            while (!recentClickTimes_.empty() && (nowMs - recentClickTimes_.front()) > 1200.0) {
+                recentClickTimes_.pop_front();
+            }
+            if (recentClickTimes_.size() >= 7) {
+                triggerShocked(1300.0, nowMs);
+                recentClickTimes_.clear();
+            }
         }
     }
 
     void triggerDizzy(double durationMs, double nowMs) {
+        if (!enableDizzy) return;
         markActive(nowMs);
         if (nowMs + durationMs > dizzyUntil) {
             dizzyUntil = nowMs + durationMs;
@@ -282,6 +369,7 @@ public:
     }
 
     void triggerPet(double durationMs, double nowMs) {
+        if (!enablePet) return;
         markActive(nowMs);
         if (nowMs + durationMs > happyUntil) {
             happyUntil = nowMs + durationMs;
@@ -307,6 +395,7 @@ public:
             const double dx = screenXLogical - lastScreenX_;
             if (std::abs(dx) >= 0.5 || std::abs(cx - targetHeadYaw) > 0.005 || std::abs(cy - targetHeadPitch) > 0.005) {
                 markActive(nowMs);
+                lastInputAt = nowMs;
                 hairSway.vel += clampVal(dx * 0.045, -2.2, 2.2);
                 trackShake(dx, nowMs);
             }
@@ -359,11 +448,14 @@ public:
             }
         }
 
-        // Expression state machine: dizzy > happy > blink > normal
-        const bool isDizzy = nowMs < dizzyUntil;
-        const bool isHappy = nowMs < happyUntil;
+        // Expression state machine: dizzy > shocked > happy > blink > normal
+        const bool isDizzy = enableDizzy && nowMs < dizzyUntil;
+        const bool isShocked = enableShocked && nowMs < shockedUntil;
+        const bool isHappy = enablePet && nowMs < happyUntil;
         if (isDizzy && rig.expressions.count("dizzy")) {
             currentExpression = "dizzy";
+        } else if (isShocked && rig.expressions.count("shocked")) {
+            currentExpression = "shocked";
         } else if (isHappy && rig.expressions.count("happy")) {
             currentExpression = "happy";
         } else {
@@ -380,6 +472,7 @@ public:
 
         // Springs
         stepSpring(dizzy, isDizzy ? 1.0 : 0.0, 90.0, 12.0, dt);
+        stepSpring(shockJump, isShocked ? 0.18 : 0.0, 210.0, 14.0, dt);
 
         const double dizzyWobbleX = dizzy.v * std::sin(nowMs * 0.015) * 0.42;
         const double dizzyWobbleY = dizzy.v * std::cos(nowMs * 0.019) * 0.22;
@@ -425,7 +518,8 @@ public:
         // Update solved arms so callers & tests can inspect exact hand landing coordinates
         const double breathY = std::sin(breathPhase) * 1.45;
         const double happyHop = happyBounce.v * 3.8;
-        const double shoulderBobY = breathY - happyHop * 0.4;
+        const double shockLift = clampVal(shockJump.v, -0.35, 1.4) * 5.2;
+        const double shoulderBobY = breathY - happyHop * 0.4 - shockLift * 0.45;
         const double mx = rig.desk.mouse.cx + mouseX.v * 7.5;
         const double my = rig.desk.mouse.cy + mouseY.v * 4.5;
         const double mousePalmX = mx;
@@ -469,6 +563,11 @@ private:
     double petLastY_ = 0.0;
     double petStrokeDist_ = 0.0;
     double petLastStrokeAt_ = 0.0;
+
+    std::deque<double> recentKeyTimes_;
+    std::deque<double> recentClickTimes_;
+    std::unordered_set<std::string> heldKeys_;
+    double lastShockImpulseAt_ = -10000.0;
 
     double nextUnitRand() {
         uint32_t x = rngState_;
