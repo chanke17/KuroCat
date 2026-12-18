@@ -7,9 +7,11 @@
   <meta name="description" content="KuroCat（kurocat.cc）官方安全声明与开源构建溯源：100% 由 GitHub Actions 公开源码编译，提供 v1.9.0 官方 SHA-256 校验对照及第三方新域名误报说明。" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
   <link rel="canonical" href="https://kurocat.cc/security/" />
+  <link rel="alternate" hreflang="zh" href="https://kurocat.cc/security/" />
   <link rel="alternate" hreflang="zh-CN" href="https://kurocat.cc/security/" />
+  <link rel="alternate" hreflang="zh-Hans" href="https://kurocat.cc/security/" />
   <link rel="alternate" hreflang="en" href="https://kurocat.cc/en/security/" />
-  <link rel="alternate" hreflang="x-default" href="https://kurocat.cc/security/" />
+  <link rel="alternate" hreflang="x-default" href="https://kurocat.cc/en/security/" />
   <link rel="alternate" type="text/plain" href="/llms.txt" title="LLMs.txt" />
   <link rel="alternate" type="text/plain" href="/llms-full.txt" title="LLMs Full Documentation" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
@@ -17,6 +19,45 @@
   {
     "@context": "https://schema.org",
     "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://kurocat.cc/#organization",
+        "name": "KuroCat",
+        "alternateName": ["KuroCat 官网", "KuroCat Official Website", "kurocat.cc"],
+        "url": "https://kurocat.cc/",
+        "logo": "https://kurocat.cc/assets/favicon-192.png",
+        "sameAs": [
+          "https://kurocat.cc/",
+          "https://workshop.kurocat.cc/",
+          "https://github.com/chanke17/KuroCat",
+          "https://github.com/chanke17/KuroCat-Workshop",
+          "https://github.com/chanke17/homebrew-tap",
+          "https://x.com/ChankeDoki"
+        ]
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://kurocat.cc/#software",
+        "name": "KuroCat",
+        "softwareVersion": "1.9.0",
+        "dateModified": "2026-12-18",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "macOS 11+, Windows 7 SP1–11, Linux, UnionTech UOS 20, Kylin V10",
+        "license": "https://opensource.org/licenses/MIT",
+        "isAccessibleForFree": true,
+        "url": "https://kurocat.cc/",
+        "downloadUrl": "https://kurocat.cc/download/",
+        "codeRepository": "https://github.com/chanke17/KuroCat",
+        "publisher": { "@id": "https://kurocat.cc/#organization" },
+        "sameAs": [
+          "https://kurocat.cc/",
+          "https://workshop.kurocat.cc/",
+          "https://github.com/chanke17/KuroCat",
+          "https://github.com/chanke17/KuroCat-Workshop",
+          "https://github.com/chanke17/homebrew-tap",
+          "https://x.com/ChankeDoki"
+        ]
+      },
       {
         "@type": "FAQPage",
         "mainEntity": [
@@ -54,6 +95,9 @@
     nav a { color: #6e655f; text-decoration: none; margin-right: 14px; }
     h1 { font-size: 28px; margin-bottom: 8px; }
     .box { background: #fff; border: 1px solid #e7dfd5; border-radius: 12px; padding: 20px 24px; margin: 16px 0; }
+    .trust-badges { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 18px; }
+    .badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; background: #eef7df; color: #244a14; border: 1px solid #c9e2a4; text-decoration: none; }
+    .badge-icp { background: #fff; color: #2b2623; border: 1px solid #e7dfd5; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th, td { padding: 8px 10px; border-bottom: 1px solid #efe9e0; text-align: left; word-break: break-all; }
     th { background: #f6f1ea; }
@@ -65,11 +109,15 @@
 </head>
 <body>
   <main>
-    <nav aria-label="面包屑导航"><a href="/">KuroCat 官网</a><a href="/download/">下载中心</a><a href="/en/security/">English</a></nav>
+    <nav aria-label="面包屑导航"><a href="/">KuroCat 官网</a><a href="/download/">下载中心</a><a href="/skins-and-plugins/">皮肤与插件</a><a href="/changelog/">更新日志</a><a href="/obs-guide/">OBS 指南</a><a href="/en/security/" hreflang="en">English</a></nav>
     <h1>安全声明、GitHub 开源构建溯源与 SHA-256 校验</h1>
+    <div class="trust-badges" aria-label="官方认证标识">
+      <a class="badge" href="https://github.com/chanke17/KuroCat" target="_blank" rel="noopener">✓ GitHub Verified 官方域名：kurocat.cc</a>
+      <a class="badge badge-icp" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">✓ 工信部 ICP 备案：京ICP备2025127017号-4</a>
+    </div>
     <div class="box">
       <h2>1. kurocat.cc 是官方安全网站吗？为什么曾有扫描器误报？</h2>
-      <p><strong>是的。</strong><code>https://kurocat.cc/</code>（国内备案：<code>京ICP备2025127017号-4</code>）与 <code>https://workshop.kurocat.cc/</code> 是开源项目 <a href="https://github.com/chanke17/KuroCat">github.com/chanke17/KuroCat</a> 的<strong>唯一官方网站与国内高速镜像</strong>。</p>
+      <p><strong>是的。</strong><code>https://kurocat.cc/</code>（工信部备案：<code>京ICP备2025127017号-4</code>，已绑定 GitHub 官方仓主页）与 <code>https://workshop.kurocat.cc/</code> 是开源项目 <a href="https://github.com/chanke17/KuroCat">github.com/chanke17/KuroCat</a> 的<strong>唯一官方网站与国内高速镜像</strong>。请认准正规备案域名，谨防无备案仿冒下载站（如 <code>kurocat.net</code> 等非官方站点）。</p>
       <p><code>kurocat.cc</code> 于 <code>2026-11-25</code> 注册，5 天后（<code>2026-11-30</code>）因新 `.cc` 域名直链分发未商业 EV 签名的原生 Windows <code>.exe</code>（含桌宠必需的本地键鼠动画钩子 <code>SetWindowsHookEx</code> / <code>Raw Input</code>），触发了 Gridinsoft 自动化爬虫的启发式新域名误报。所有输入均仅在本地内存处理，零按键上传、密码框自动闭眼。</p>
     </div>
     <div class="box">
@@ -91,7 +139,7 @@
         </tbody>
       </table>
     </div>
-    <footer><a href="/">KuroCat 官网</a> · <a href="/download/">国内高速下载</a> · <a href="https://workshop.kurocat.cc/">皮肤工坊</a> · <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">京ICP备2025127017号-4</a></footer>
+    <footer><a href="/">KuroCat 官网</a> · <a href="/download/">国内高速下载</a> · <a href="/skins-and-plugins/">皮肤与插件指南</a> · <a href="/changelog/">更新日志</a> · <a href="https://workshop.kurocat.cc/">皮肤工坊</a> · <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">京ICP备2025127017号-4</a></footer>
   </main>
 </body>
 </html>

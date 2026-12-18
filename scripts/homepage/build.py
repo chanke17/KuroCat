@@ -179,7 +179,8 @@ DISPLAY_KEYS = (
     "dl_cn", "lin_tar", "close_dl", "close_plugins", "mac_t", "win_t", "lin_t",
     "modes_h", "mode_gamepad", "mode_tablet", "mode_music",
     "foot_c1", "foot_c2", "foot_c3", "foot_c4", "rw_t",
-    "dlp_nav_home", "dlp_nav_obs", "dlp_h", "dlp_rec_fallback_t", "dlp_rec_btn",
+    "dlp_nav_home", "dlp_nav_obs", "dlp_nav_skins_guide", "dlp_nav_changelog",
+    "dlp_h", "dlp_rec_fallback_t", "dlp_rec_btn",
     "dlp_origin_btn", "dlp_verify_h", "dlp_next_h", "dlp_next_pl_t", "dlp_next_ws_t", "dlp_next_obs_t",
 )
 
@@ -233,13 +234,35 @@ def subset_display_font():
     print(f"wrote {dst.relative_to(ROOT)} ({dst.stat().st_size // 1024} KB, {len(text)} glyphs)")
 
 
+OFFICIAL_SAME_AS = [
+    "https://kurocat.cc/",
+    "https://workshop.kurocat.cc/",
+    "https://github.com/chanke17/KuroCat",
+    "https://github.com/chanke17/KuroCat-Workshop",
+    "https://github.com/chanke17/homebrew-tap",
+    "https://x.com/ChankeDoki",
+]
+
+
 def jsonld(lang, d, v):
     zh = lang == "zh"
     graph = [
         {
             "@type": "Person", "@id": "https://kurocat.cc/#creator", "name": "chanke17",
             "url": "https://github.com/chanke17",
-            "sameAs": ["https://github.com/chanke17", "https://github.com/chanke17/KuroCat"],
+            "sameAs": [
+                "https://github.com/chanke17",
+                "https://github.com/chanke17/KuroCat",
+                "https://x.com/ChankeDoki",
+            ],
+        },
+        {
+            "@type": "Organization", "@id": "https://kurocat.cc/#organization", "name": "KuroCat",
+            "alternateName": ["KuroCat 官网", "KuroCat Official Website", "kurocat.cc"],
+            "url": "https://kurocat.cc/",
+            "logo": "https://kurocat.cc/assets/favicon-192.png",
+            "founder": {"@id": "https://kurocat.cc/#creator"},
+            "sameAs": OFFICIAL_SAME_AS,
         },
         {
             "@type": "WebSite", "@id": "https://kurocat.cc/#website", "name": "KuroCat",
@@ -253,7 +276,7 @@ def jsonld(lang, d, v):
                 "Kuro Cat",
             ],
             "url": "https://kurocat.cc/", "inLanguage": ["zh-CN", "en"],
-            "publisher": {"@id": "https://kurocat.cc/#creator"},
+            "publisher": {"@id": "https://kurocat.cc/#organization"},
         },
         {
             "@type": "WebPage", "@id": f"{d['canonical']}#webpage", "url": d["canonical"],
@@ -289,11 +312,7 @@ def jsonld(lang, d, v):
             "downloadUrl": d["dl_page_canonical"],
             "installUrl": "https://github.com/chanke17/KuroCat/releases/latest",
             "codeRepository": "https://github.com/chanke17/KuroCat",
-            "sameAs": [
-                "https://github.com/chanke17/KuroCat",
-                "https://workshop.kurocat.cc/",
-                "https://workshop.kurocat.cc/#plugins",
-            ],
+            "sameAs": OFFICIAL_SAME_AS,
             "image": d["og_image"],
             "screenshot": [
                 "https://kurocat.cc/assets/preview_siamese.jpg",
@@ -304,7 +323,7 @@ def jsonld(lang, d, v):
             "description": d["meta_desc"],
             "inLanguage": d["html_lang"],
             "author": {"@id": "https://kurocat.cc/#creator"},
-            "publisher": {"@id": "https://kurocat.cc/#creator"},
+            "publisher": {"@id": "https://kurocat.cc/#organization"},
         },
         {
             "@type": "FAQPage",
@@ -354,6 +373,7 @@ def dl_jsonld(lang, d, v):
             "offers": {"@type": "Offer", "price": "0", "priceCurrency": "CNY" if zh else "USD"},
             "downloadUrl": d["dl_page_canonical"],
             "codeRepository": "https://github.com/chanke17/KuroCat",
+            "sameAs": OFFICIAL_SAME_AS,
         },
     ]
     text = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False, indent=2)

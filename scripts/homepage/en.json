@@ -11,14 +11,23 @@
   "lang_alt": "zh-CN",
   "lang_label": "中文",
   "lang_label_long": "简体中文",
-  "meta_title": "KuroCat — Free Open-Source Native Desktop Typing Cat & OBS Overlay",
-  "disambiguating_desc": "KuroCat (kurocat.cc / github.com/chanke17/KuroCat) is a pure-native 2.5D keyboard desktop pet by chanke17 (Swift / Win32 C++17 / GTK3, ~1.7 MB single binary, zero Electron/Tauri runtime). It is independent of and unaffiliated with other same-name projects (such as Rust/Tauri 3D apps or .org / .net / .com.cn sites).",
-  "meta_desc": "KuroCat Official Website (kurocat.cc) — Free open-source pure-native 2.5D typing cat desktop pet & OBS transparent overlay by chanke17 (1.7 MB on Windows) for macOS, Windows, Linux, 135+ community skins & .kuroplugin market, zero keystroke uploads.",
-  "meta_keywords": "KuroCat,desktop pet,desktop cat,Bongo Cat alternative,typing cat,OBS overlay cat,macOS desktop pet,Windows desktop pet,Linux desktop pet,open source desktop pet,KuroCat Plugin Market,Pomodoro desktop pet",
-  "og_title": "KuroCat Official | Free Open-Source Desktop Cat Pet (All Platforms)",
+  "meta_title": "KuroCat Official Website | Free Native Desktop Typing Cat",
+  "disambiguating_desc": "KuroCat (kurocat.cc / github.com/chanke17/KuroCat) is a pure-native 2.5D keyboard desktop pet by chanke17 (Swift / Win32 C++17 / GTK3, ~1.53–1.7 MB single binary, zero Electron/Tauri runtime). It is independent of and unaffiliated with other same-name projects (such as Rust/Tauri 3D apps or .org / .net / .com.cn sites).",
+  "meta_desc": "KuroCat Official Website (kurocat.cc) — Free open-source pure-native 2.5D cat keyboard & key cat desktop pet with OBS transparent overlay by chanke17 (~1.53–1.7 MB on Windows) for macOS, Windows, Linux, 138+ custom skins & .kuroplugin market, zero keystroke uploads.",
+  "meta_keywords": "KuroCat,KuroCat Official Website,cat keyboard,key cat,keyboard pet,custom desktop cat pet,desktop pet,desktop cat,typing cat,OBS overlay cat,macOS desktop pet,Windows desktop pet,Linux desktop pet,open source desktop pet,KuroCat Plugin Market,Pomodoro desktop pet",
+  "og_title": "KuroCat Official Website | Free Native Desktop Typing Cat",
   "skip": "Skip to main content",
   "brand_aria": "KuroCat Official Website",
+  "brand_logo_alt": "KuroCat Official Logo",
+  "closing_cat_alt": "KuroCat Classic Black Cat desktop pet",
   "brand_official_tag": "Official",
+  "obs_href": "/en/obs-guide/",
+  "skins_guide_href": "/en/skins-and-plugins/",
+  "changelog_href": "/en/changelog/",
+  "linux_guide_href": "/en/linux-guide/",
+  "security_href": "/en/security/",
+  "vs_href": "/en/vs-bongo-cat/",
+  "pl_guide_link": "Skins & Plugins Guide",
   "hero_sr": "KuroCat Official Website · ",
   "hero_site_badge": "KuroCat Official · kurocat.cc",
   "foot_site_label": "KuroCat Official · kurocat.cc",
@@ -164,16 +173,22 @@
   "foot_c1": "Download",
   "foot_dl": "Quick download",
   "foot_mirror": "Fast download page",
+  "foot_changelog": "Changelog (v1.9.0)",
+  "foot_security": "Security & SHA-256",
   "foot_releases": "GitHub Releases",
   "foot_c2": "Workshop & Plugins",
+  "foot_skins_guide": "Skins & Plugins Guide",
   "foot_ws": "Online Skin Workshop",
   "foot_plaza": "Community skin plaza",
   "foot_plugins": "Plugin Market",
   "foot_kb": "Keyboard skin plaza",
   "foot_c3": "Docs",
   "foot_obs": "OBS streaming guide",
+  "foot_linux_guide": "Linux setup guide",
+  "foot_vs": "KuroCat vs Bongo Cat",
   "foot_fmt": ".kurocat format spec",
   "fmt_href": "https://github.com/chanke17/KuroCat/blob/main/docs/skin-format.en.md",
+  "foot_verified_badge": "GitHub Verified Domain",
   "foot_c4": "Open source & support",
   "foot_issue": "Report an issue",
   "foot_signing": "Code signing policy",
@@ -189,8 +204,16 @@
   "float_next": "Next skin",
   "faq": [
     [
+      "What is KuroCat? How does this cat keyboard / key cat desktop pet work?",
+      "KuroCat (official website kurocat.cc) is a free, MIT open-source, 100% pure-native 2.5D cat keyboard and key cat desktop pet for macOS, Windows, and Linux. Written natively in Swift, Win32 C++17, and GTK3 (~1.53–1.7 MB on Windows with zero Electron or Tauri overhead), the cat sits behind a 65% mechanical keyboard, taps every physical key in real time (full NKRO), follows your mouse with 2.5D head tracking, adapts to graphics tablets, gamepads, and music playback, and supports 138+ custom skins plus 7 official drag-and-drop plugins."
+    ],
+    [
+      "How do I configure KuroCat settings, resize the cat, or batch-manage custom skins?",
+      "Right-click the cat or click the KuroCat icon in the menu bar / system tray to open v1.9.0's 3-tab Settings window: (1) Appearance & Sound lets you switch skins, open the modal Batch Manage… dialog to search and multi-delete custom skins, delete .kurokb keyboard themes, toggle the 4-mode keyboard marquee, customize outline color, scale, tilt, flip, mechanical switch sounds, and volume; (2) Interaction & System controls click-through, OBS transparent/green-screen capture, fullscreen hide, and collapsible Detail Tweaks. Double-click the cat anytime for live corner resize and ±180° rotation."
+    ],
+    [
       "Does KuroCat record or upload what I type?",
-      "No. Keyboard and mouse signals stay in local memory and only drive the animation and counters. Nothing is logged and no keystrokes are uploaded. The only network request is the update check against the official download site, and the full source is MIT licensed for anyone to audit."
+      "No. Keyboard and mouse signals stay strictly in local RAM to animate the cat and update local counters, and KuroCat automatically closes its eyes and pauses key animations whenever a password field is focused. Nothing is logged or uploaded, updates verify official GitHub SHA-256 hashes, and the full MIT source code is public for anyone to audit."
     ],
     [
       "How is KuroCat different from classic Bongo Cat?",
@@ -217,12 +240,12 @@
       "Yes. Linux builds target Debian 10 (glibc 2.28), which covers UOS 20 and Kylin V10, on both x86_64 and ARM64. If you can’t enter an admin password, use the no-sudo tar.gz installer."
     ],
     [
-      "How do I turn my own cat into a skin?",
-      "Open the KuroCat Skin Workshop, upload a photo to sample its coat colors, draw pattern regions with the pen tool and add accessory stickers. Drag the exported .kurocat file onto your desktop cat, or submit it to the community plaza."
+      "How do I customize my desktop cat pet with custom skins and keyboard themes?",
+      "Open the free KuroCat Skin Workshop (workshop.kurocat.cc), upload a photo of your cat to sample coat colors, paint 2.5D bezier pattern regions, and add 140+ sticker accessories. Drag any exported .kurocat cat skin or .kurokb 65% mechanical keyboard theme onto your desktop cat to apply it instantly, or pick from 138+ free community skins and 45+ keyboard themes."
     ],
     [
       "Where do I get Pomodoro, password eye-cover, hover fade, or combo effects?",
-      "To keep the KuroCat core tiny and uncluttered, all add-ons live in the KuroCat Plugin Market (workshop.kurocat.cc/#plugins). You can drag and try them live in your browser first, then install only the ones you want."
+      "To keep the KuroCat core tiny and uncluttered, all 7 official .kuroplugin add-ons (Pomodoro timer with native wind-chime alert, password eye-cover, hover fade, typing combo FX, Caps Lock indicator, skin swap theater, and app focus mood) live in the KuroCat Plugin Market (workshop.kurocat.cc/#plugins). Drag and test them live in your browser, then drag the downloaded .kuroplugin file onto your cat."
     ],
     [
       "What is new in KuroCat v1.9.0?",
@@ -289,11 +312,13 @@
   "mode_tablet_d": "A tablet pen switches it to a pen grip automatically",
   "mode_music_d": "Headphones go on by themselves while music plays, notes drift to the beat",
   "nav_plugins_pill": "Plugins",
-  "dlp_title": "Download KuroCat | Official Direct Origin & GitHub Releases (macOS, Windows, Linux)",
+  "dlp_title": "Download KuroCat v1.9.0 | Official macOS, Windows & Linux",
   "dlp_desc": "Official KuroCat v1.9.0 direct download center for macOS Universal, Windows x64 portable exe, and Linux / UOS / Kylin (x86_64 & ARM64) with GitHub Releases backup, SHA-256 verification and quick install tips.",
   "dlp_lang_href": "/download/",
   "dlp_home_href": "/en/",
   "dlp_nav_home": "KuroCat Official",
+  "dlp_nav_skins_guide": "Skins & Plugins",
+  "dlp_nav_changelog": "Changelog",
   "dlp_nav_obs": "OBS Guide",
   "dlp_badge": "Direct Origin · Official Automated Builds",
   "dlp_h": "Download KuroCat",
