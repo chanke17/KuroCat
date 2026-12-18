@@ -6018,13 +6018,17 @@ enum CatRenderer {
             rightEdge.append(CGPoint(x: p.x - nx * halfW, y: p.y - ny * halfW))
         }
 
+        // Trace limbPath with positive winding (rightEdge forward -> leftEdge reversed) so it matches
+        // CGMutablePath.addEllipse(in: pawRect). Combining both in a single non-zero winding clip path
+        // produces the exact union (limbPath ∪ pawRect) without wrist-overlap cancellation (#125) or
+        // macOS DisplayList nested-transparency-layer .destinationIn bounding-box leaks (#182).
         let limbPath = CGMutablePath()
-        limbPath.move(to: leftEdge[0])
-        for pt in leftEdge.dropFirst() { limbPath.addLine(to: pt) }
-        for pt in rightEdge.reversed() { limbPath.addLine(to: pt) }
+        limbPath.move(to: rightEdge[0])
+        for pt in rightEdge.dropFirst() { limbPath.addLine(to: pt) }
+        for pt in leftEdge.reversed() { limbPath.addLine(to: pt) }
         let tangent = quadTangent(start, control, end, t: 0)
         let length = max(0.001, hypot(tangent.x, tangent.y))
-        limbPath.addQuadCurve(to: leftEdge[0], control: CGPoint(
+        limbPath.addQuadCurve(to: rightEdge[0], control: CGPoint(
             x: start.x - tangent.x/length*startWidth*0.5,
             y: start.y - tangent.y/length*startWidth*0.5))
         limbPath.closeSubpath()
@@ -6092,6 +6096,16 @@ enum CatRenderer {
             ctx.endTransparencyLayer()
             ctx.restoreGState()
         }
+        func drawClippedLimbPartTexture(_ lt: SkinPartTexture) {
+            let unionPath = CGMutablePath()
+            unionPath.addPath(limbPath)
+            unionPath.addEllipse(in: pawRect)
+            ctx.saveGState()
+            ctx.addPath(unionPath)
+            ctx.clip()
+            drawLimbPartTexture(in: ctx, tex: lt, start: start, control: control, end: end, startWidth: startWidth, endWidth: endWidth, sideSign: sideSign)
+            ctx.restoreGState()
+        }
         ctx.saveGState()
         if let point = pal.points {
             // Colour-point chocolate-dipped socks gradient along the limb!
@@ -6139,18 +6153,7 @@ enum CatRenderer {
             }
 
             if let lt = limbTex {
-                ctx.saveGState()
-                ctx.beginTransparencyLayer(auxiliaryInfo: nil)
-                drawLimbPartTexture(in: ctx, tex: lt, start: start, control: control, end: end, startWidth: startWidth, endWidth: endWidth, sideSign: sideSign)
-                ctx.setBlendMode(.destinationIn)
-                ctx.beginTransparencyLayer(auxiliaryInfo: nil)
-                ctx.setFillColor(NSColor.white.cgColor)
-                ctx.addPath(limbPath)
-                ctx.fillPath()
-                ctx.fillEllipse(in: pawRect)
-                ctx.endTransparencyLayer()
-                ctx.endTransparencyLayer()
-                ctx.restoreGState()
+                drawClippedLimbPartTexture(lt)
             }
 
             // Clean outer edge outline on the arm (fading in below shoulder) so it reads crisply over light backgrounds
@@ -6208,18 +6211,7 @@ enum CatRenderer {
             if let lt = limbTex {
                 ctx.setFillColor(sc(limbPawCol, skin).cgColor)
                 ctx.fillEllipse(in: pawRect)
-                ctx.saveGState()
-                ctx.beginTransparencyLayer(auxiliaryInfo: nil)
-                drawLimbPartTexture(in: ctx, tex: lt, start: start, control: control, end: end, startWidth: startWidth, endWidth: endWidth, sideSign: sideSign)
-                ctx.setBlendMode(.destinationIn)
-                ctx.beginTransparencyLayer(auxiliaryInfo: nil)
-                ctx.setFillColor(NSColor.white.cgColor)
-                ctx.addPath(limbPath)
-                ctx.fillPath()
-                ctx.fillEllipse(in: pawRect)
-                ctx.endTransparencyLayer()
-                ctx.endTransparencyLayer()
-                ctx.restoreGState()
+                drawClippedLimbPartTexture(lt)
             } else if let limbGrad {
                 ctx.setFillColor(sc(limbGrad.to, skin).cgColor)
                 ctx.fillEllipse(in: pawRect)

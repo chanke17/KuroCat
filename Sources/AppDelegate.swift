@@ -88,7 +88,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var updatePromptController: UpdatePromptWindowController?
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.9.0"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.9.1"
     }
 
     private var currentAppVersion: String { Self.currentVersion }
@@ -1912,9 +1912,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         CatSettings.shared.lastSeenChangelogVersion = currentAppVersion
         let title = L("KuroCat v\(currentAppVersion) 更新日志", "What's New in KuroCat v\(currentAppVersion)", "Что нового в KuroCat v\(currentAppVersion)")
         let message = L(
-            "• 全新 3 页签分层设置窗与批量皮肤管理：将设置精简为「外观与声音」「互动与系统」「赞赏作者」三页签，首屏清爽紧凑并内嵌微信赞赏码；猫咪皮肤支持单删与模态「批量管理…」（实时搜索/全选/批量删除），支持 .kurokb 键盘皮肤单删与「键盘流光」4 种模式，同时通过渐进式折叠卡片「动作与气泡细节微调」100% 保留按键/鼠标气泡、键帽字符、尾巴/后脚打字、拎起挣扎、快打生气、换肤动画与摸头互动等全部自由开关。\n\n• 极简 8 项菜单栏与更紧凑画布：托盘/右键菜单精简至最常用 8 项；移除旧换装间大窗与整点报时，收紧小猫四周透明留白至 64pt 减少桌面误触。\n\n• 统一音量与三语体验：合并为单一音量滑块同时控制键盘音效与小猫呼噜声（新装默认关闭呼噜，保留老用户偏好），全面同步中/英/俄三语体验。",
-            "• Redesigned 3-Tab Layered Settings & Batch Skin Manager: Reorganized Preferences into Appearance & Sound, Interaction & System, and Support Author (with built-in WeChat QR), keeping the first screen clean while preserving 100% of gesture and bubble toggles inside the expandable Detail Tweaks card. Added in-place Batch Manage (search, select all, bulk delete) for custom skins, single-click .kurokb deletion, and compact 4-mode Keyboard Marquee controls.\n\n• Streamlined 8-Item Menu & Tighter Canvas: Trimmed the tray/context menu to 8 core items, retired the legacy Dressing Room window and hourly chime toast, and tightened the macOS pet canvas inset to 64pt.\n\n• Unified Sound Controls: Merged key-sound and purr volume into one unified slider with purr defaulting to Off on fresh installs (existing preferences preserved), across ZH/EN/RU.",
-            "• Новые 3-вкладочные настройки и пакетное управление скинами: окно настроек разделено на «Вид и звук», «Интерактив и система» и «Поддержать» (со встроенным QR WeChat). Все переключатели жестов и пузырьков полностью сохранены в раскрываемой секции «Тонкая настройка»; добавлены пакетное удаление скинов с поиском, удаление .kurokb и 4 режима подсветки клавиатуры.\n\n• Лаконичное меню из 8 пунктов и компактный холст: контекстное меню сокращено до 8 основных пунктов, убраны устаревшая примерочная и ежечасные тосты, а прозрачный отступ окна на macOS уменьшен до 64 pt.\n\n• Единая громкость и звуки: громкость клавиш и мурлыканья объединена в один ползунок, мурлыканье при чистой установке выключено по умолчанию (текущие настройки сохраняются)."
+            "• 修复鼠标猫爪贴图裁剪异常（#182）：修复 macOS 加载皮肤工坊编辑器导出的 .kurocat 皮肤时，搭在鼠标上的猫爪尖外侧露出倾斜矩形色块的问题，同时保持腕部自然衔接与全端一致。\n\n• 延续 v1.9.0 全新 3 页签分层设置窗、原位批量皮肤管理（搜索/全选/批量删除）、极简 8 项菜单、64pt 紧凑画布与统一音量滑块体验。",
+            "• Fixed Mouse Paw Texture Clipping (#182): Fixed an issue on macOS where .kurocat skins exported from the Workshop editor showed a tilted rectangular color block past the mouse paw tip, while preserving seamless wrist joints across all platforms.\n\n• Includes all v1.9.0 improvements: 3-tab layered Settings, in-place Batch Skin Manager, streamlined 8-item menu, tighter 64pt canvas, and unified sound volume.",
+            "• Исправлена обрезка текстуры лапы на мыши (#182): на macOS скины .kurocat, экспортированные из редактора Мастерской, больше не показывают наклонный прямоугольный артефакт за кончиком лапы на мыши.\n\n• Включает все улучшения v1.9.0: 3-вкладочные настройки, пакетное управление скинами, меню из 8 пунктов, компактный холст 64 pt и единый ползунок громкости."
         )
         presentNonModalUpdatePrompt(
             title: title,

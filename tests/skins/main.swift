@@ -13,7 +13,7 @@ final class RenderSettings {
  let keyboardMarquee = false
  var showsKeyboardMarquee: Bool { keyboardMarquee && obsCaptureMode != 2 }
  let obsCaptureMode = 0
- let flipHorizontal = false
+ var flipHorizontal = false
  let rotationDeg: CGFloat = 0
  var whiteOutline = true
  var outlineColor = "#FFFFFF"
@@ -642,4 +642,85 @@ do {
     p.syncSkinSwap(douni, eyeTheme: .iceCyan, overrideSkinIris: false)
     precondition(!p.isSkinSwapping, "Switching to Douni should cancel active swap")
     print("PASS: Issue #151 skin swap starts immediately, wakes cat, preserves outgoing eyeTheme, renders head-bump, and cancels cleanly")
+}
+
+// Regression test: Issue #182 — Workshop-exported partTextures.leftArm/rightArm with full-bleed
+// UV pixels (x in [0, 122]) must stay strictly clipped to (limbPath ∪ pawRect) on the mouse paw
+// without leaking a tilted rectangle past the paw tip, while preserving Issue #125 wrist overlap
+// (no winding-rule cancellation hole under normal or horizontally flipped rendering, colorpoint or standard).
+do {
+    func solidPNG(_ r: UInt8, _ g: UInt8, _ b: UInt8, w: Int = 130, h: Int = 28) -> String {
+        var bytes = [UInt8](repeating: 0, count: w * h * 4)
+        for i in 0..<(w * h) {
+            bytes[i * 4] = r; bytes[i * 4 + 1] = g; bytes[i * 4 + 2] = b; bytes[i * 4 + 3] = 255
+        }
+        let cs = CGColorSpace(name: CGColorSpace.sRGB)!
+        let ctx = CGContext(data: &bytes, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: cs,
+                            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue)!
+        let rep = NSBitmapImageRep(cgImage: ctx.makeImage()!)
+        return rep.representation(using: .png, properties: [:])!.base64EncodedString()
+    }
+
+    let magentaArm = solidPNG(255, 0, 255)
+    let stdSkin = try! SkinSpec.parse(Data("""
+    {"formatVersion":2,"name":"PawClipStd","palette":{"body":"#FAF7F1","legs":"#00FF00","paws":"#00FF00","earOuter":"#FAF7F1","tail":"#FAF7F1"},
+     "partTextures":{"leftArm":"\(magentaArm)"}}
+    """.utf8))
+    let cpSkin = try! SkinSpec.parse(Data("""
+    {"formatVersion":2,"name":"PawClipColorpoint","palette":{"body":"#FAF7F1","legs":"#00FF00","paws":"#00FF00","points":"#00FF00","pointsMid":"#00FF00","earOuter":"#FAF7F1","tail":"#FAF7F1"},
+     "partTextures":{"leftArm":"\(magentaArm)"}}
+    """.utf8))
+
+    for (label, spec) in [("standard", stdSkin), ("colorpoint", cpSkin)] {
+        for flip in [false, true] {
+            RenderSettings.shared.overrideSkin = spec
+            RenderSettings.shared.flipHorizontal = flip
+            let p = CatPhysics()
+            p.leftPaw.x.value = 78; p.leftPaw.y.value = 252; p.leftPawOnMouse = true
+            let ctx = CGContext(data: nil, width: 720, height: 640, bitsPerComponent: 8, bytesPerRow: 720 * 4,
+                                space: CGColorSpaceCreateDeviceRGB(),
+                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+            ctx.translateBy(x: 0, y: 640); ctx.scaleBy(x: 2, y: -2)
+            CurrentRenderer.draw(in: ctx, physics: p, showPermissionPill: false)
+            let buf = pixels(ctx)
+
+            let pawCenterX = flip ? (360 - 78) : 78
+            // 1. Inside the paw/wrist overlap (radius ~5 around paw center), magenta texture must cover green base with zero winding-rule hole
+            var greenHolePx = 0
+            var magentaPawPx = 0
+            for y in ((252 - 5) * 2)..<((252 + 5) * 2) {
+                for x in ((pawCenterX - 5) * 2)..<((pawCenterX + 5) * 2) {
+                    let i = (y * 720 + x) * 4
+                    let r = Int(buf[i]), g = Int(buf[i + 1]), b = Int(buf[i + 2]), a = Int(buf[i + 3])
+                    if a > 200 && g > 180 && r < 80 && b < 80 { greenHolePx += 1 }
+                    if a > 200 && r > 180 && b > 180 && g < 80 { magentaPawPx += 1 }
+                }
+            }
+            precondition(greenHolePx == 0 && magentaPawPx > 60,
+                         "Issue #182/#125 regression (\(label), flip=\(flip)): wrist/paw hole detected (green=\(greenHolePx), magenta=\(magentaPawPx))")
+
+            // 2. Past the mouse paw tip (y in 262..<278, x around paw tip bleed), zero magenta texture may leak outside pawRect
+            let bleedX0 = flip ? (360 - 92) : 52
+            let bleedX1 = flip ? (360 - 52) : 92
+            var leakedMagentaPx = 0
+            for y in (262 * 2)..<(278 * 2) {
+                for x in (bleedX0 * 2)..<(bleedX1 * 2) {
+                    let i = (y * 720 + x) * 4
+                    let r = Int(buf[i]), g = Int(buf[i + 1]), b = Int(buf[i + 2]), a = Int(buf[i + 3])
+                    if a > 40 && r > 140 && b > 140 && g < 80 { leakedMagentaPx += 1 }
+                }
+            }
+            precondition(leakedMagentaPx == 0,
+                         "Issue #182 regression (\(label), flip=\(flip)): arm partTexture leaked \(leakedMagentaPx) px beyond paw tip")
+            if !flip && label == "standard" { save(ctx, "issue-182-mouse-paw-clip.png") }
+        }
+    }
+    RenderSettings.shared.flipHorizontal = false
+    RenderSettings.shared.overrideSkin = nil
+
+    // 3. Guard against reintroducing nested transparency-layer .destinationIn (breaks under macOS kCGContextTypeDisplayList)
+    let rendererSrc = try! String(contentsOf: repoRoot.appendingPathComponent("Sources/CatRenderer.swift"), encoding: .utf8)
+    precondition(!rendererSrc.contains("setBlendMode(.destinationIn)"),
+                 "Sources/CatRenderer.swift must not use setBlendMode(.destinationIn) (leaks outside tight DisplayList bounds on macOS NSView)")
+    print("PASS: Issue #182 mouse-paw partTexture clips cleanly without leak or wrist hole (standard & colorpoint, normal & flipped)")
 }
