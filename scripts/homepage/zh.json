@@ -80,7 +80,7 @@
   "size_win": "KuroCat · Windows",
   "size_mac": "KuroCat · macOS 通用版",
   "size_electron": "常见 Electron 桌宠",
-  "size_cap": "安装包体积，按真实比例绘制。KuroCat 数据来自 v1.9.0 Release。",
+  "size_cap": "安装包体积，按真实比例绘制。KuroCat 数据来自 v1.9.1 Release。",
   "plat_mac": "Apple 芯片与 Intel 通用，macOS 11 及以上，常驻菜单栏，不占 Dock。",
   "plat_win": "Windows 7 SP1 到 11，免安装单文件，零运行库依赖，常驻托盘。",
   "plat_linux": "Ubuntu、Debian、Deepin、Arch、Fedora；X11 双击即用，Wayland 也支持。",
@@ -156,7 +156,7 @@
   "mac_note": "首次打开后，到「系统设置 → 隐私与安全性 → 输入监控」勾选 KuroCat，再从菜单栏重启一次即可。",
   "win_note": "如果 SmartScreen 提示不常见的应用，核对 SHA-256 后选择「仍要运行」。游戏或 WPS 以管理员身份运行时，KuroCat 也需要以管理员身份启动。",
   "lin_note": "tar.gz 解压后运行 bash install.sh 即可装到当前用户目录；纯 Wayland 会话需执行一次 sudo usermod -aG input $USER 并重新登录。",
-  "dl_trust": "当前版本 v1.9.0 · 2026 年 12 月 18 日发布",
+  "dl_trust": "当前版本 v1.9.1 · 2026 年 12 月 19 日发布",
   "dl_mirror_page": "独立国内下载页",
   "dl_all": "历史版本",
   "dl_page_href": "/download/",
@@ -173,7 +173,7 @@
   "foot_c1": "下载",
   "foot_dl": "首页快速下载",
   "foot_mirror": "国内高速下载页",
-  "foot_changelog": "更新日志 (v1.9.0)",
+  "foot_changelog": "更新日志 (v1.9.1)",
   "foot_security": "安全与 SHA-256 校验",
   "foot_releases": "GitHub Releases",
   "foot_c2": "工坊与插件",
@@ -248,8 +248,8 @@
       "为了保持桌宠本体简洁轻盈，7 款官方 .kuroplugin 扩展插件（含番茄钟原生轻风铃提醒、密码框自动捂眼防窥、悬停自动半透、打字连击特效、大小写指示器、换肤剧场、前台应用心情）全部放在 KuroCat 插件市场（workshop.kurocat.cc/#plugins）。打开网页即可拖拽实时试玩，下载后拖到小猫身上自动安装。"
     ],
     [
-      "v1.9.0 带来哪些重点更新？",
-      "v1.9.0 全面升级三端统一 3 页签分层设置窗（外观与声音、互动与系统含可折叠动作与气泡细节微调、赞赏作者内置微信赞赏码）、原位与模态批量皮肤管理、三端统一 .kurokb 删除与紧凑 4 模式键盘流光、精简 8 项托盘/右键菜单、统一单音量滑块（新装默认关闭呼噜声）、Windows 统一 4 款内置毛色平滑回退及 macOS 64pt 紧致画布留白。"
+      "v1.9.1 / v1.9.0 带来哪些重点更新？",
+      "v1.9.1 修复了 macOS 加载皮肤工坊编辑器导出或 v2 皮肤时鼠标猫爪尖外侧露出倾斜矩形色块的裁剪异常（#182），同步三端一致；并完整延续 v1.9.0 的三端 3 页签分层设置窗、原位与模态批量皮肤管理、单行 4 模式键盘流光、精简 8 项托盘/右键菜单、统一单音量滑块与 macOS 64pt 紧致画布留白。"
     ],
     [
       "KuroCat 官网（唯一官方网站）与开源仓库是什么？和其他同名项目有什么区别？",
@@ -312,8 +312,8 @@
   "mode_tablet_d": "检测到数位板笔，自动换成握笔姿势",
   "mode_music_d": "电脑在放歌时自动戴上耳机，音符跟着节拍飘",
   "nav_plugins_pill": "插件市场",
-  "dlp_title": "KuroCat 官方下载 (v1.9.0) | Windows · macOS · Linux · 统信 UOS 高速直连",
-  "dlp_desc": "KuroCat v1.9.0 官方北京源站高速直连下载页，支持 macOS Universal、Windows x64 单文件、Linux / 统信 UOS / 银河麒麟（x86_64 & ARM64），附 GitHub Releases 备用源、SHA-256 校验与快速安装指南。",
+  "dlp_title": "KuroCat 官方下载 (v1.9.1) | Windows · macOS · Linux · 统信 UOS 高速直连",
+  "dlp_desc": "KuroCat v1.9.1 官方北京源站高速直连下载页，支持 macOS Universal、Windows x64 单文件、Linux / 统信 UOS / 银河麒麟（x86_64 & ARM64），附 GitHub Releases 备用源、SHA-256 校验与快速安装指南。",
   "dlp_lang_href": "/en/download/",
   "dlp_home_href": "/",
   "dlp_nav_home": "KuroCat 官网",
@@ -322,7 +322,7 @@
   "dlp_nav_obs": "OBS 指南",
   "dlp_badge": "北京源站高速直连 · 官方构建",
   "dlp_h": "下载 KuroCat",
-  "dlp_sub": "v1.9.0 全新三端 3 页签分层设置、批量皮肤管理、4 模式键盘流光与精简 8 项托盘菜单。全平台北京源站直连高速下载，同步提供 GitHub Releases 备用源与官方 SHA-256 校验值。",
+  "dlp_sub": "v1.9.1 修复 macOS 工坊皮肤鼠标猫爪裁剪异常，延续三端 3 页签分层设置、批量皮肤管理与 4 模式键盘流光。全平台北京源站直连高速下载，附 GitHub Releases 备用源与官方 SHA-256 校验值。",
   "dlp_meta_ver": "最新版本",
   "dlp_meta_date": "发布日期",
   "dlp_meta_line": "默认线路",

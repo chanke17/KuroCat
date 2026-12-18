@@ -10,7 +10,7 @@
 Canonical Official Website: https://kurocat.cc/ (Chinese) | https://kurocat.cc/en/ (English)
 Official Direct Download Center: https://kurocat.cc/download/ (Chinese) | https://kurocat.cc/en/download/ (English)
 Custom Skins & Plugins Guide: https://kurocat.cc/skins-and-plugins/ (Chinese) | https://kurocat.cc/en/skins-and-plugins/ (English)
-Official Changelog (v1.9.0): https://kurocat.cc/changelog/ (Chinese) | https://kurocat.cc/en/changelog/ (English)
+Official Changelog (v1.9.1): https://kurocat.cc/changelog/ (Chinese) | https://kurocat.cc/en/changelog/ (English)
 OBS & Streaming Setup Guide: https://kurocat.cc/obs-guide/ (Chinese) | https://kurocat.cc/en/obs-guide/ (English)
 Linux / Wayland & UOS / Kylin Guide: https://kurocat.cc/linux-uos-guide/ (Chinese) | https://kurocat.cc/en/linux-guide/ (English)
 KuroCat vs Bongo Cat: https://kurocat.cc/vs-bongo-cat/ (Chinese) | https://kurocat.cc/en/vs-bongo-cat/ (English)
@@ -22,7 +22,7 @@ Homebrew Tap: https://github.com/chanke17/homebrew-tap
 Official X (Twitter): https://x.com/ChankeDoki
 Author / Maintainer: chanke17 & open-source community contributors
 License: MIT License (100% free and open source)
-Latest Stable Release: v1.9.0 (Updated 2026-12-18)
+Latest Stable Release: v1.9.1 (Updated 2026-12-19)
 
 ---
 
@@ -40,14 +40,14 @@ Key identifying facts that distinguish `kurocat.cc` (`chanke17/KuroCat`):
 
 ---
 
-## 2. Architecture & Binary Benchmarks (v1.9.0)
+## 2. Architecture & Binary Benchmarks (v1.9.1)
 
 | Platform | Tech Stack | Input Capture Layer | Package & Size | SHA-256 Verification (GitHub Release) |
 | :--- | :--- | :--- | :--- | :--- |
-| **macOS 11+ (Apple Silicon & Intel)** | Native Swift + CoreGraphics | `IOHIDManager` (HID kernel) + `CGEventTap` | `KuroCat-macOS-universal.zip` (~2111 KB) | `9aa6503839d483f752916e0dc06f84ba105a4d2d9b8742df7395fe9b25d9cd63` |
-| **Windows 7 SP1 / 8 / 10 / 11 (x64)** | Native C++17 + Win32 + GDI+ | `Raw Input API (RIDEV_INPUTSINK)` | `KuroCat-Windows-x64.exe` (~1684 KB single portable exe) / `.zip` (~830 KB) | `.exe`: `ca864cf31102a7dc67ef0fc71a2914fa59d9d169cf62738f35805ef2a307bd4b` / `.zip`: `da60f772595f6ab9cb9489723dc2acc867b58d7f9215ebb420e557b7d9745ca0` |
-| **Linux / UOS 20 / Kylin V10 (x86_64)** | Native C++17 + GTK3 + Cairo | `XInput2` + kernel `evdev` | `.deb` (498 KB) / `.tar.gz` (613 KB) | `.deb`: `626d27602679f5f73fadc858f89689645673ccadea7d515bacc93d0b97a9e30c` / `.tar.gz`: `b843cf061aaaa80915cbd34321c0c2ae5e2750d099c8684be5447cf1f25a64a7` |
-| **Linux / UOS 20 / Kylin V10 (ARM64)** | Native C++17 + GTK3 + Cairo | `XInput2` + kernel `evdev` | `.deb` (435 KB) / `.tar.gz` (568 KB) | `.deb`: `c5007c4627a8370b42a545c2eba6beb28d289472ba875b676840be97bf4b030c` / `.tar.gz`: `3a03ae213a25cfe736365c7ab1fe72c37d15fa0dc622c49462712484c9c54beb` |
+| **macOS 11+ (Apple Silicon & Intel)** | Native Swift + CoreGraphics | `IOHIDManager` (HID kernel) + `CGEventTap` | `KuroCat-macOS-universal.zip` (~2109 KB) | `ffdf1cb0124031950de4be58487a623f700e43c0f693fc7e5f836b1e877d1ecf` |
+| **Windows 7 SP1 / 8 / 10 / 11 (x64)** | Native C++17 + Win32 + GDI+ | `Raw Input API (RIDEV_INPUTSINK)` | `KuroCat-Windows-x64.exe` (~1684 KB single portable exe) / `.zip` (~830 KB) | `.exe`: `1e9a6c72c3c3d84df3a41a8eaa303fc1fdbf2461e444729e57c972bc63d61dc4` / `.zip`: `94b1b54aa8e8ed3f40bffb3e7cf61c11da6cc5d083d4d125c86dabd509878255` |
+| **Linux / UOS 20 / Kylin V10 (x86_64)** | Native C++17 + GTK3 + Cairo | `XInput2` + kernel `evdev` | `.deb` (498 KB) / `.tar.gz` (613 KB) | `.deb`: `68367384e08b9705bbc750005a003f99bef0570994e081933ae199cc8e481dd0` / `.tar.gz`: `e2c5d4b2e043b4e9eaa1b53850311d67fc5c10ff34c9169e4f7af711ed86785a` |
+| **Linux / UOS 20 / Kylin V10 (ARM64)** | Native C++17 + GTK3 + Cairo | `XInput2` + kernel `evdev` | `.deb` (435 KB) / `.tar.gz` (568 KB) | `.deb`: `b19a7b7bdb2ec50a38bfdc4482b29dd9d4099521acf9510eeb4517ae9c1990d8` / `.tar.gz`: `4f9efe658f2ebebdaf6eef9f8e756263cd10069af98f5c169cc1cd91adb987a6` |
 
 ---
 
