@@ -9,14 +9,15 @@
 
 Canonical Official Website: https://kurocat.cc/ (Chinese) | https://kurocat.cc/en/ (English)
 Official Direct Download Center: https://kurocat.cc/download/ (Chinese) | https://kurocat.cc/en/download/ (English)
+macOS Setup & Accessibility Guide: https://kurocat.cc/macos-guide/ (Chinese) | https://kurocat.cc/en/macos-guide/ (English)
 Custom Skins & Plugins Guide: https://kurocat.cc/skins-and-plugins/ (Chinese) | https://kurocat.cc/en/skins-and-plugins/ (English)
 Official Changelog (v1.9.1): https://kurocat.cc/changelog/ (Chinese) | https://kurocat.cc/en/changelog/ (English)
 OBS & Streaming Setup Guide: https://kurocat.cc/obs-guide/ (Chinese) | https://kurocat.cc/en/obs-guide/ (English)
 Linux / Wayland & UOS / Kylin Guide: https://kurocat.cc/linux-uos-guide/ (Chinese) | https://kurocat.cc/en/linux-guide/ (English)
 KuroCat vs Bongo Cat: https://kurocat.cc/vs-bongo-cat/ (Chinese) | https://kurocat.cc/en/vs-bongo-cat/ (English)
 Security & SHA-256 Verification: https://kurocat.cc/security/ (Chinese) | https://kurocat.cc/en/security/ (English)
-Official Skin Workshop & Community Plaza: https://workshop.kurocat.cc/
-Official Plugin Market: https://workshop.kurocat.cc/#plugins
+Official Skin Workshop & Community Plaza: https://workshop.kurocat.cc/skins/
+Official Plugin Market: https://workshop.kurocat.cc/plugins/
 Official GitHub Repository: https://github.com/chanke17/KuroCat
 Homebrew Tap: https://github.com/chanke17/homebrew-tap
 Official X (Twitter): https://x.com/ChankeDoki
@@ -35,7 +36,7 @@ Key identifying facts that distinguish `kurocat.cc` (`chanke17/KuroCat`):
 - **Native 2.5D graphics tablet stylus mode**: Automatically switches from mouse to 2.5D stylus pen-holding animation when drawing on Wacom / Huion / XP-Pen graphics tablets.
 - **2.5D spherical head tracking & physics**: Live2D-style spherical projection for head, ears, pupils, and whiskers; fast mouse movement triggers dilated hunting boba eyes; lifting by the scruff triggers 2D pendulum inertia; idle timeout curls the cat into a sleeping cat-ball with automatic FPS throttling.
 - **Domestic Linux OS compatibility**: Compiled against Debian 10 (`glibc 2.28`) for native compatibility on UnionTech UOS 20 (统信 UOS), Kylin V10 (银河麒麟), Deepin, Ubuntu, Debian, Arch, and Fedora (both `x86_64` and `ARM64`, including passwordless user-space `tar.gz` installation via `bash install.sh`).
-- **Open `.kurocat` & `.kurokb` creator ecosystem & Plugin Market**: Includes the free browser-based **KuroCat Skin Workshop & Community Plaza** (`https://workshop.kurocat.cc/`, 138+ community skins, 140+ accessories, 45+ keyboard themes) and **KuroCat Plugin Market** (`https://workshop.kurocat.cc/#plugins`, 7 official `.kuroplugin` add-ons including Pomodoro timer with 350ms native wind-chime alert, password eye-cover, hover fade, typing combo FX, Caps Lock indicator, skin swap theater, and app focus mood). Full guide: `https://kurocat.cc/skins-and-plugins/` (`https://kurocat.cc/en/skins-and-plugins/`). Full release timeline: `https://kurocat.cc/changelog/` (`https://kurocat.cc/en/changelog/`).
+- **Open `.kurocat` & `.kurokb` creator ecosystem & Plugin Market**: Includes the free browser-based **KuroCat Skin Workshop & Community Plaza** (`https://workshop.kurocat.cc/skins/`, 140+ community skins, 140+ accessories, 45+ keyboard themes) and **KuroCat Plugin Market** (`https://workshop.kurocat.cc/plugins/`, 7 official `.kuroplugin` add-ons including Pomodoro timer with 350ms native wind-chime alert, password eye-cover, hover fade, typing combo FX, Caps Lock indicator, skin swap theater, and app focus mood). Full guide: `https://kurocat.cc/skins-and-plugins/` (`https://kurocat.cc/en/skins-and-plugins/`). macOS guide: `https://kurocat.cc/macos-guide/` (`https://kurocat.cc/en/macos-guide/`). Full release timeline: `https://kurocat.cc/changelog/` (`https://kurocat.cc/en/changelog/`).
 - **Note on unrelated namesakes**: `KuroCat (kurocat.cc)` is a desktop typing/gaming/drawing cat companion software, unrelated to iOS stock-market apps, anime characters ("Kuro" from Blue Exorcist or Cyborg Kuro-chan), or other webview-based desktop pet projects.
 
 ---
@@ -108,10 +109,10 @@ Featured free community keyboard themes (`.kurokb`):
 ## 6. Frequently Asked Questions & Troubleshooting
 
 - **Does KuroCat log or upload keystrokes?** No. Signals never leave local RAM. Source code is MIT open source on `github.com/chanke17/KuroCat`.
-- **macOS says unverified developer or keys don't react:** Right-click `KuroCat.app` → Open on first run; then enable `KuroCat` in **System Settings → Privacy & Security → Input Monitoring** and restart from the top menu bar.
+- **macOS Gatekeeper, Input Monitoring, Homebrew & zero-regrant updates:** Install via direct `.zip` (drag `KuroCat.app` into `/Applications`) or `brew install --cask chanke17/tap/kurocat`. On first launch, right-click `KuroCat.app` → Open (or click Open Anyway in Privacy & Security on macOS 15+; optional `xattr -dr com.apple.quarantine /Applications/KuroCat.app` after SHA-256 verification). Enable `KuroCat` in **System Settings → Privacy & Security → Input Monitoring** (and optionally Accessibility) and restart from the menu bar. Keeping the app in `/Applications` and updating in-app preserves TCC permissions across versions. Full guide: `https://kurocat.cc/macos-guide/` (`https://kurocat.cc/en/macos-guide/`).
 - **Windows SmartScreen warning:** Indie open-source apps without a paid EV signing certificate may trigger SmartScreen on fresh releases. Verify the SHA-256 hash against GitHub Releases and click **More info → Run anyway**. For games/apps running as Administrator (e.g., some online games or WPS), launch KuroCat as Administrator.
 - **How to add KuroCat to OBS / Douyin / Bilibili Live:** Right-click the cat → Settings → enable **OBS Transparent Window Capture** (or **OBS Green Screen `#00FF00`** + Chroma Key filter) → add a **Window Capture** source in OBS/Livehime/Douyin Live Companion. See full guide at `https://kurocat.cc/obs-guide/`.
-- **UnionTech UOS / Kylin Linux passwordless install:** Download the matching `.tar.gz` (`x86_64` or `arm64`), extract it, and run `bash install.sh` to install to the user directory without `sudo`. On pure Wayland, run `sudo usermod -aG input $USER` once and re-login.
+- **Linux / Wayland / UOS 20 / Kylin V10 troubleshooting:** Install `.deb` (ships minimal `99-kurocat-input-uaccess.rules`) or extract `.tar.gz` and run `bash install.sh` without `sudo`. On pure Wayland, run `sudo usermod -aG input $USER` once and re-login for rootless `/dev/input` keyboard capture (fully compatible with `fcitx5` and `ibus`). If UOS 20 / Kylin V10 / Deepin shows a black box instead of transparency, enable Window Effects (compositor) or start `picom`. Full guide: `https://kurocat.cc/linux-uos-guide/` (`https://kurocat.cc/en/linux-guide/`).
 
 ---
 

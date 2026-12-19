@@ -28,6 +28,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 OUT = {"zh": ROOT / "homepage" / "index.html", "en": ROOT / "homepage" / "en" / "index.html"}
 DL_OUT = {"zh": ROOT / "homepage" / "download" / "index.html", "en": ROOT / "homepage" / "en" / "download" / "index.html"}
+MG_OUT = {"zh": ROOT / "homepage" / "macos-guide" / "index.html", "en": ROOT / "homepage" / "en" / "macos-guide" / "index.html"}
 MANIFEST_OUT = ROOT / "homepage" / "download" / "download-manifest.json"
 
 ASSET_KEYS = {
@@ -439,7 +440,90 @@ def memorial_pane_html(pane_lang, d, is_active):
     )
 
 
-def render(lang, rel, all_langs):
+def mg_faq_html(items):
+    out = []
+    for i, (q, a) in enumerate(items):
+        out.append(
+            f'      <details class="qa"{" open" if i == 0 else ""}>\n'
+            f'        <summary>{html.escape(q)}</summary>\n'
+            f'        <p>{html.escape(a)}</p>\n'
+            f'      </details>'
+        )
+    return "\n".join(out)
+
+
+def mg_jsonld(lang, d, mg, v):
+    zh = lang == "zh"
+    home_url = "https://kurocat.cc/" if zh else "https://kurocat.cc/en/"
+    graph = [
+        {
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+                {"@type": "ListItem", "position": 1, "name": mg["mg_crumb_home"], "item": home_url},
+                {"@type": "ListItem", "position": 2, "name": mg["mg_crumb_page"], "item": mg["mg_canonical"]},
+            ],
+        },
+        {
+            "@type": "Organization",
+            "@id": "https://kurocat.cc/#organization",
+            "name": "KuroCat",
+            "alternateName": ["KuroCat 官网", "KuroCat Official Website", "kurocat.cc"],
+            "url": "https://kurocat.cc/",
+            "logo": "https://kurocat.cc/assets/favicon-192.png",
+            "sameAs": OFFICIAL_SAME_AS,
+        },
+        {
+            "@type": "SoftwareApplication",
+            "@id": "https://kurocat.cc/#software",
+            "name": "KuroCat",
+            "applicationCategory": "UtilitiesApplication",
+            "operatingSystem": "macOS 11+ (Apple Silicon arm64 & Intel x86_64)",
+            "softwareVersion": v["version"],
+            "dateModified": v["date"],
+            "fileSize": v["mac_size"].replace(" ", ""),
+            "license": "https://opensource.org/licenses/MIT",
+            "isAccessibleForFree": True,
+            "offers": {"@type": "Offer", "price": "0", "priceCurrency": "CNY" if zh else "USD"},
+            "url": home_url,
+            "downloadUrl": d["dl_page_canonical"],
+            "codeRepository": "https://github.com/chanke17/KuroCat",
+            "publisher": {"@id": "https://kurocat.cc/#organization"},
+            "sameAs": OFFICIAL_SAME_AS,
+        },
+        {
+            "@type": "HowTo",
+            "name": mg["mg_howto_name"],
+            "description": mg["mg_howto_desc"],
+            "inLanguage": d["html_lang"],
+            "totalTime": "PT3M",
+            "tool": [
+                {"@type": "HowToTool", "name": f"KuroCat {v['tag']} macOS Universal ({v['mac_file']})"},
+                {"@type": "HowToTool", "name": "macOS 11+ (Apple Silicon & Intel)"},
+            ],
+            "step": [
+                {
+                    "@type": "HowToStep",
+                    "position": idx + 1,
+                    "name": step["name"],
+                    "text": step["text"],
+                }
+                for idx, step in enumerate(mg["mg_howto_steps"])
+            ],
+        },
+        {
+            "@type": "FAQPage",
+            "inLanguage": d["html_lang"],
+            "mainEntity": [
+                {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}}
+                for q, a in mg["mg_faq"]
+            ],
+        },
+    ]
+    text = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False, indent=2)
+    return text.replace("</", "<\\/")
+
+
+def render(lang, rel, all_langs, mg_all):
     d = all_langs[lang]
     v = release_values(rel)
     values = {**v, **{k: val for k, val in d.items() if isinstance(val, str)}}
@@ -485,6 +569,23 @@ def render(lang, rel, all_langs):
     DL_OUT[lang].write_text(dl_page, encoding="utf-8")
     print(f"wrote {DL_OUT[lang].relative_to(ROOT)} ({len(dl_page) // 1024} KB)")
 
+    mg = mg_all[lang]
+    mg_values = dict(values)
+    fmt_ctx = {**v}
+    for k, val in mg.items():
+        if isinstance(val, str):
+            rendered = val.format(**fmt_ctx)
+            if k.endswith("_html") or k in ("mg_s1_p", "mg_s1_c1_d", "mg_s1_c2_d", "mg_s2_p", "mg_s2_m1_l1", "mg_s2_m1_l2", "mg_s2_m1_l3", "mg_s2_m2_d", "mg_s2_m2_up", "mg_s3_p", "mg_s3_l1", "mg_s3_l2", "mg_s3_l3", "mg_s3_l4", "mg_s3_note", "mg_s4_p", "mg_s4_c1_d", "mg_s4_c2_d", "mg_s4_c3_d", "mg_s4_c4_d"):
+                mg_values[f"@{k}"] = rendered
+            else:
+                mg_values[k] = html.escape(rendered, quote=True)
+    mg_values["@mg_faq_html"] = mg_faq_html(mg["mg_faq"])
+    mg_values["@mg_jsonld"] = mg_jsonld(lang, d, mg, v)
+    mg_page = substitute(HERE / "macos-guide-template.html", mg_values, lang)
+    MG_OUT[lang].parent.mkdir(parents=True, exist_ok=True)
+    MG_OUT[lang].write_text(mg_page, encoding="utf-8")
+    print(f"wrote {MG_OUT[lang].relative_to(ROOT)} ({len(mg_page) // 1024} KB)")
+
 
 if __name__ == "__main__":
     rel = json.loads((HERE / "release.json").read_text(encoding="utf-8"))
@@ -492,7 +593,8 @@ if __name__ == "__main__":
         lang: json.loads((HERE / f"{lang}.json").read_text(encoding="utf-8"))
         for lang in ("zh", "en")
     }
+    mg_all = json.loads((HERE / "macos-guide.json").read_text(encoding="utf-8"))
     subset_display_font()
     write_download_manifest(rel)
     for lang in ("zh", "en"):
-        render(lang, rel, all_langs)
+        render(lang, rel, all_langs, mg_all)
