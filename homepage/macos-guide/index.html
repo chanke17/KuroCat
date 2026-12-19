@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>macOS 敲键盘猫咪桌宠安装与权限配置指南 | KuroCat 官网 (Apple Silicon &amp; Intel)</title>
+  <meta name="description" content="KuroCat macOS 原生敲键盘猫咪桌宠完整安装与权限指南（v1.9.1）：Apple Silicon (M1–M4) &amp; Intel 通用包仅 ~2 MB，涵盖官网高速直下与 Homebrew Cask 安装、Gatekeeper 放行、输入监控/辅助功能权限配置、端内更新免重授权、台前调度悬浮、听歌自动戴耳机与 v1.9.1 爪尖遮罩修复。" />
+  <meta name="keywords" content="Mac敲键盘猫咪桌宠,macOS桌面宠物,KuroCat macOS,macOS输入监控权限,macOS辅助功能权限,Homebrew安装桌宠,Apple Silicon桌宠,Mac桌宠提示已损坏,Mac听歌桌宠,KuroCat官网" />
+  <meta name="author" content="chanke17" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <meta name="theme-color" content="#fbf8f3" />
+  <link rel="canonical" href="https://kurocat.cc/macos-guide/" />
+  <link rel="alternate" hreflang="zh" href="https://kurocat.cc/macos-guide/" />
+  <link rel="alternate" hreflang="zh-CN" href="https://kurocat.cc/macos-guide/" />
+  <link rel="alternate" hreflang="zh-Hans" href="https://kurocat.cc/macos-guide/" />
+  <link rel="alternate" hreflang="en" href="https://kurocat.cc/en/macos-guide/" />
+  <link rel="alternate" hreflang="x-default" href="https://kurocat.cc/en/macos-guide/" />
+  <link rel="alternate" type="text/plain" href="/llms.txt" title="LLMs.txt" />
+  <link rel="alternate" type="text/plain" href="/llms-full.txt" title="LLMs Full Documentation" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="KuroCat 官网" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:locale:alternate" content="en_US" />
+  <meta property="og:title" content="macOS 敲键盘猫咪桌宠安装与权限配置指南 | KuroCat 官网 (Apple Silicon &amp; Intel)" />
+  <meta property="og:description" content="KuroCat macOS 原生敲键盘猫咪桌宠完整安装与权限指南（v1.9.1）：Apple Silicon (M1–M4) &amp; Intel 通用包仅 ~2 MB，涵盖官网高速直下与 Homebrew Cask 安装、Gatekeeper 放行、输入监控/辅助功能权限配置、端内更新免重授权、台前调度悬浮、听歌自动戴耳机与 v1.9.1 爪尖遮罩修复。" />
+  <meta property="og:url" content="https://kurocat.cc/macos-guide/" />
+  <meta property="og:image" content="https://kurocat.cc/assets/og-cover.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="KuroCat macOS 原生敲键盘猫咪桌宠安装与权限配置指南" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="macOS 敲键盘猫咪桌宠安装与权限配置指南 | KuroCat 官网 (Apple Silicon &amp; Intel)" />
+  <meta name="twitter:description" content="KuroCat macOS 原生敲键盘猫咪桌宠完整安装与权限指南（v1.9.1）：Apple Silicon (M1–M4) &amp; Intel 通用包仅 ~2 MB，涵盖官网高速直下与 Homebrew Cask 安装、Gatekeeper 放行、输入监控/辅助功能权限配置、端内更新免重授权、台前调度悬浮、听歌自动戴耳机与 v1.9.1 爪尖遮罩修复。" />
+  <meta name="twitter:image" content="https://kurocat.cc/assets/og-cover.png" />
+  <meta name="twitter:image:alt" content="KuroCat macOS 原生敲键盘猫咪桌宠安装与权限配置指南" />
+
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "KuroCat 官网",
+          "item": "https://kurocat.cc/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "macOS 安装与权限配置指南",
+          "item": "https://kurocat.cc/macos-guide/"
+        }
+      ]
+    },
+    {
+      "@type": "Organization",
+      "@id": "https://kurocat.cc/#organization",
+      "name": "KuroCat",
+      "alternateName": [
+        "KuroCat 官网",
+        "KuroCat Official Website",
+        "kurocat.cc"
+      ],
+      "url": "https://kurocat.cc/",
+      "logo": "https://kurocat.cc/assets/favicon-192.png",
+      "sameAs": [
+        "https://kurocat.cc/",
+        "https://workshop.kurocat.cc/",
+        "https://github.com/chanke17/KuroCat",
+        "https://github.com/chanke17/KuroCat-Workshop",
+        "https://github.com/chanke17/homebrew-tap",
+        "https://x.com/ChankeDoki"
+      ]
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://kurocat.cc/#software",
+      "name": "KuroCat",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "macOS 11+ (Apple Silicon arm64 & Intel x86_64)",
+      "softwareVersion": "1.9.1",
+      "dateModified": "2026-12-19",
+      "fileSize": "2109KB",
+      "license": "https://opensource.org/licenses/MIT",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "CNY"
+      },
+      "url": "https://kurocat.cc/",
+      "downloadUrl": "https://kurocat.cc/download/",
+      "codeRepository": "https://github.com/chanke17/KuroCat",
+      "publisher": {
+        "@id": "https://kurocat.cc/#organization"
+      },
+      "sameAs": [
+        "https://kurocat.cc/",
+        "https://workshop.kurocat.cc/",
+        "https://github.com/chanke17/KuroCat",
+        "https://github.com/chanke17/KuroCat-Workshop",
+        "https://github.com/chanke17/homebrew-tap",
+        "https://x.com/ChankeDoki"
+      ]
+    },
+    {
+      "@type": "HowTo",
+      "name": "如何在 macOS（Apple Silicon & Intel）上安装 KuroCat 并配置输入监控权限",
+      "description": "通过官网高速直下或 Homebrew Cask 安装纯原生 Swift KuroCat 桌宠，完成 Gatekeeper 安全放行与输入监控权限授权。",
+      "inLanguage": "zh-CN",
+      "totalTime": "PT3M",
+      "tool": [
+        {
+          "@type": "HowToTool",
+          "name": "KuroCat v1.9.1 macOS Universal (KuroCat-macOS-universal.zip)"
+        },
+        {
+          "@type": "HowToTool",
+          "name": "macOS 11+ (Apple Silicon & Intel)"
+        }
+      ],
+      "step": [
+        {
+          "@type": "HowToStep",
+          "position": 1,
+          "name": "下载官方 macOS Universal 安装包或使用 Homebrew 安装",
+          "text": "前往 https://kurocat.cc/download/ 下载 KuroCat-macOS-universal.zip（仅 ~2 MB，原生支持 arm64 与 x86_64）解压后拖入 /Applications，或在终端执行 brew install --cask chanke17/tap/kurocat。"
+        },
+        {
+          "@type": "HowToStep",
+          "position": 2,
+          "name": "首次打开完成 macOS Gatekeeper 放行",
+          "text": "在 /Applications 中右键 KuroCat.app 选择「打开」并确认；macOS Sequoia 15+ 若提示未验证，前往「系统设置 → 隐私与安全性」底部点击「仍要打开」。"
+        },
+        {
+          "@type": "HowToStep",
+          "position": 3,
+          "name": "授予「输入监控」权限并从菜单栏重启",
+          "text": "打开「系统设置 → 隐私与安全性 → 输入监控」，勾选 KuroCat 后点击顶部菜单栏 KuroCat 图标选择「重启」，即可全局实时响应打字与快捷键动画。"
+        },
+        {
+          "@type": "HowToStep",
+          "position": 4,
+          "name": "通过端内更新原地升级免重复授权",
+          "text": "后续在顶部菜单栏点击「检查更新」，KuroCat 会经官方 GitHub SHA256SUMS.txt 与代码签名校验后原地替换 /Applications/KuroCat.app，通常无需再次重新授予输入监控权限。"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "inLanguage": "zh-CN",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "macOS 打开 KuroCat 提示「已损坏，无法打开」或「无法验证开发者」怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这是因为开源独立应用未购买商业公证，且浏览器下载文件会附带 com.apple.quarantine 隔离标记。请先核对本页与 GitHub Releases 的 SHA-256 一致，再右键 /Applications/KuroCat.app 选择「打开」（macOS 15+ 在「隐私与安全性」底部点「仍要打开」）；若仍提示已损坏，可在终端执行一次 xattr -dr com.apple.quarantine /Applications/KuroCat.app 即可安全放行。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "macOS 已经勾选了「输入监控」权限，为什么敲键盘小猫还是没反应？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "常见原因有两个：① 修改权限后尚未从顶部菜单栏点击「重启」；② 曾经手动替换或移动过 App 导致 macOS TCC 权限条目绑定了旧路径。请将 KuroCat.app 固定放在 /Applications，在「隐私与安全性 → 输入监控」里选中旧条目点击左下角「-」删除，再点「+」重新添加并重启即可恢复。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "KuroCat 的 macOS 端内更新需要每次重新授权「输入监控」吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不需要。只要始终从 /Applications/KuroCat.app 运行并通过菜单栏「检查更新」升级，KuroCat 使用稳定证书签名并通过 GitHub 官方 SHA256SUMS.txt 与代码签名校验原地更新，升级后可平滑继承已授予的输入监控权限。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "支持 Apple Silicon（M1/M2/M3/M4）和 Intel Mac 吗？可以用 Homebrew 安装吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "完全原生支持。官方安装包为 arm64 + x86_64 Universal Binary，纯 Swift + CoreGraphics 编写，压缩包约 2 MB，无需 Rosetta 2，不占 Dock。支持通过官方 Homebrew Tap 一键安装：brew install --cask chanke17/tap/kurocat。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "macOS 开启鼠标穿透后怎么拖动小猫或打开设置？支持台前调度和多屏吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "开启「完全鼠标穿透」后，按住键盘上的 Option (⌥) 键即可临时抓起小猫原位拖动、双击缩放旋转或右键打开设置，也可以直接点击顶部菜单栏图标。KuroCat 原生适配多显示器混合分辨率、全屏 App、Spaces 与 Stage Manager 台前调度。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "macOS 听歌戴耳机支持哪些播放器？v1.9.1 修复了什么 macOS 问题？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "基于系统 Now Playing（内置 mediaremote-adapter），自动联动 Apple Music、Spotify、网易云音乐、QQ 音乐、汽水音乐及浏览器音乐，播放即戴 2.5D 耳机、停播自动摘下。v1.9.1（2026-12-19）还专门修复了 macOS 加载工坊导出或 v2 自定义皮肤时鼠标猫爪尖外侧出现倾斜矩形色块的裁剪问题（#182）。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <style>
+    :root {
+      --bg: #fbf8f3;
+      --surface: #ffffff;
+      --surface-soft: #f6f1ea;
+      --border: #e7dfd5;
+      --ink: #2b2623;
+      --muted: #6e655f;
+      --amber: #f7b329;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      margin: 0;
+      padding: 28px 20px 48px;
+      line-height: 1.72;
+    }
+    main { max-width: 920px; margin: 0 auto; }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 18px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 17px;
+      color: var(--ink);
+      text-decoration: none;
+    }
+    .brand-mark { width: 32px; height: 32px; border-radius: 8px; }
+    .nav-links { display: flex; flex-wrap: wrap; gap: 10px 16px; font-size: 14px; }
+    .nav-links a { color: var(--muted); text-decoration: none; }
+    .nav-links a:hover, .nav-links a.active { color: var(--ink); font-weight: 600; }
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #eef7df;
+      color: #244a14;
+      border: 1px solid #c9e2a4;
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+    h1 { font-size: 30px; line-height: 1.28; margin: 0 0 12px; }
+    h2 { font-size: 21px; margin: 0 0 10px; }
+    h3 { font-size: 16px; margin: 0 0 6px; }
+    .lead { font-size: 16px; color: #47403b; margin: 0 0 18px; }
+    .toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 24px; }
+    .toc a {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink);
+      text-decoration: none;
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .toc a:hover { border-color: var(--ink); }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      margin: 18px 0 24px;
+    }
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .stat strong { display: block; font-size: 20px; line-height: 1.25; margin-bottom: 4px; }
+    .stat span { font-size: 13px; color: var(--muted); }
+    .box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px 24px;
+      margin: 18px 0;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+    .card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px 16px;
+    }
+    .card p { margin: 6px 0 0; font-size: 14px; color: #47403b; }
+    .tag {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--surface-soft);
+      color: #5b524c;
+      margin-bottom: 6px;
+    }
+    .note {
+      background: var(--surface-soft);
+      border-left: 3px solid var(--ink);
+      border-radius: 0 10px 10px 0;
+      padding: 12px 15px;
+      margin: 14px 0 4px;
+      font-size: 14px;
+      color: #3f3834;
+    }
+    pre {
+      background: #231f1d;
+      color: #f7f4ee;
+      padding: 12px 14px;
+      border-radius: 10px;
+      overflow-x: auto;
+      font-size: 13px;
+      line-height: 1.55;
+      margin: 10px 0;
+    }
+    pre code { background: transparent; padding: 0; color: inherit; font-size: inherit; }
+    code { background: #f3ede4; padding: 2px 6px; border-radius: 4px; font-size: 13px; word-break: break-word; }
+    ol, ul { padding-left: 20px; margin: 8px 0; }
+    li { margin-bottom: 7px; font-size: 14.5px; }
+    .sha-line { font-size: 12.5px; color: var(--muted); word-break: break-all; margin-top: 8px; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+    .cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--ink);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .cta-alt {
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--border);
+    }
+    .cta-amber { background: var(--amber); color: var(--ink); }
+    details.qa { border-top: 1px solid #efe9e0; padding: 12px 0; }
+    details.qa:first-of-type { border-top: none; padding-top: 4px; }
+    details.qa summary { font-weight: 600; cursor: pointer; }
+    details.qa p { margin: 8px 0 0; font-size: 14px; color: #47403b; }
+    footer {
+      margin-top: 34px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    footer a { color: var(--ink); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="返回 KuroCat 官网首页">
+        <img class="brand-mark" src="/assets/favicon.svg" alt="KuroCat 官网标志" width="32" height="32" />
+        <span>KuroCat 官网</span>
+      </a>
+      <nav class="nav-links" aria-label="主导航">
+        <a href="/">首页</a>
+        <a href="/download/">下载中心</a>
+        <a class="active" href="/macos-guide/">macOS 指南</a>
+        <a href="/skins-and-plugins/">皮肤与插件</a>
+        <a href="/changelog/">更新日志</a>
+        <a href="/obs-guide/">OBS 指南</a>
+        <a href="/security/">安全校验</a>
+        <a href="/en/macos-guide/" hreflang="en" lang="en">English</a>
+      </nav>
+    </header>
+
+    <span class="kicker">macOS 11+ 原生指南 · 同步最新 v1.9.1 (2026-12-19)</span>
+    <h1>macOS 敲键盘猫咪桌宠安装与权限配置指南</h1>
+    <p class="lead"><strong>KuroCat</strong>（唯一官网 <code>kurocat.cc</code>）是一款专为 Mac 打造的纯原生 2.5D 敲键盘猫咪桌宠。全量采用 <strong>Swift + CoreGraphics</strong> 编写，<strong>Universal Binary（arm64 + x86_64）</strong>压缩包仅约 <strong>2109 KB</strong>，零 Electron、零 Rosetta 转译损耗；本页覆盖官网直下与 Homebrew 安装、Gatekeeper 安全放行、输入监控/辅助功能一步授权及端内更新免重授技巧。</p>
+
+    <nav class="toc" aria-label="页面目录">
+      <a href="#native-universal">01. 原生 Universal 架构</a>
+      <a href="#install-methods">02. 官网直下 vs Homebrew</a>
+      <a href="#gatekeeper-permissions">03. Gatekeeper 与输入监控权限</a>
+      <a href="#macos-features">04. 多屏、听歌与 v1.9.1 修复</a>
+      <a href="#faq">05. 高频排障 FAQ</a>
+    </nav>
+
+    <section class="stats" aria-label="macOS 原生核心指标">
+      <div class="stat"><strong>2109 KB</strong><span>纯 Swift Universal 压缩包体积</span></div>
+      <div class="stat"><strong>arm64 + x86_64</strong><span>Apple Silicon &amp; Intel 原生双架构</span></div>
+      <div class="stat"><strong>v1.9.1</strong><span>含自定义 v2 皮肤爪尖遮罩修复</span></div>
+      <div class="stat"><strong>0 Byte</strong><span>键盘内容零记录、零上传</span></div>
+    </section>
+
+    <section class="box" id="native-universal">
+      <h2>1. 为什么 Mac 推荐纯原生 Universal Binary（零 Electron 零 Rosetta）</h2>
+      <p>许多跨平台桌面宠物依赖 Electron 或内置浏览器内核，仅常驻空闲就会吃掉数百 MB 内存并拖慢 MacBook 续航。KuroCat macOS 版完全使用原生 <strong>Swift + AppKit + CoreGraphics</strong> 实现，单包同时内置 Apple Silicon（M1 / M2 / M3 / M4 <code>arm64</code>）与 Intel（<code>x86_64</code>）机器码，在 macOS 11 Big Sur 至最新 macOS 均无需 Rosetta 2 转译。</p>
+      <div class="grid-2">
+        <article class="card">
+          <span class="tag">极致轻量 · 常驻菜单栏</span>
+          <h3>仅 ~2 MB、不占 Dock、智能降帧省电</h3>
+          <p>启动后安静常驻顶部菜单栏，不占用程序坞（Dock）与 Command+Tab 切换栏；<code>v1.9.0</code> 起进一步收紧窗口透明留白至 <code>64pt</code> 减少边缘误触，闲置一段时间自动团成猫球并自动降低帧率（30 / 20 / 10 fps）。</p>
+        </article>
+        <article class="card">
+          <span class="tag">内核级全键无冲 · 严守隐私</span>
+          <h3>IOHIDManager 硬件监听，密码框自动闭眼</h3>
+          <p>通过 macOS 原生 <code>IOHIDManager</code> 与 <code>CGEventTap</code> 捕捉打字与游戏长按 WASD，所有按键仅在本机内存驱动猫爪动画；系统进入密码框（Secure Event Input）时自动闭眼并暂停动画，不写日志、不上传任何按键内容。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="box" id="install-methods">
+      <h2>2. 两种官方安装方式：官网高速直下 .zip vs Homebrew Cask</h2>
+      <p>请仅通过 <strong>KuroCat 官网（<code>kurocat.cc</code>）</strong>、官方 GitHub Releases 或官方 Homebrew Tap 获取安装包，切勿从无备案第三方下载站下载：</p>
+      <div class="grid-2">
+        <article class="card">
+          <span class="tag">方式 A · 推荐普通用户</span>
+          <h3>官网北京源站高速直下 .zip</h3>
+          <ol>
+            <li>点击下方按钮下载 <code>KuroCat-macOS-universal.zip</code>（与 GitHub Actions 构建字节级一致）。</li>
+            <li>双击解压得到 <code>KuroCat.app</code>，<strong>务必拖入「应用程序（/Applications）」文件夹</strong>后再打开，避免后续更新触发路径变更导致权限失效。</li>
+            <li>如需核验完整性，可在终端执行下方 <code>shasum</code> 命令对照 <a href="/security/">官方 SHA-256 校验页</a>。</li>
+          </ol>
+          <pre><code>shasum -a 256 KuroCat-macOS-universal.zip</code></pre>
+          <p class="sha-line">SHA-256 (v1.9.1): <code>ffdf1cb0124031950de4be58487a623f700e43c0f693fc7e5f836b1e877d1ecf</code></p>
+        </article>
+        <article class="card">
+          <span class="tag">方式 B · 推荐开发者</span>
+          <h3>Homebrew 官方 Tap 一键安装</h3>
+          <p>如果你已安装 Homebrew，直接运行官方维护的 <code>chanke17/homebrew-tap</code> 即可自动下载并安装至 <code>/Applications</code>：</p>
+          <pre><code>brew install --cask chanke17/tap/kurocat</code></pre>
+          <p>后续有新版本时，可直接使用端内自动更新，或通过 Homebrew 一键升级：</p>
+          <pre><code>brew upgrade --cask kurocat</code></pre>
+        </article>
+      </div>
+      <div class="cta-row">
+        <a class="cta" href="/downloads/v1.9.1/KuroCat-macOS-universal.zip" download>北京源站直下 macOS 通用版 (2109 KB)</a>
+        <a class="cta cta-alt" href="/download/">前往全平台下载中心</a>
+        <a class="cta cta-alt" href="https://github.com/chanke17/KuroCat/releases/download/v1.9.1/KuroCat-macOS-universal.zip" target="_blank" rel="noopener">GitHub Releases 备用源 ↗</a>
+      </div>
+    </section>
+
+    <section class="box" id="gatekeeper-permissions">
+      <h2>3. Gatekeeper 放行、输入监控/辅助功能权限与端内更新免重授权</h2>
+      <p>开源独立软件未缴纳商业公证年费，首次在 macOS 启动时系统会弹出安全确认；同时 macOS 要求用户显式授权后，桌宠才能在后台响应你在其他窗口中的敲键动画：</p>
+      <ol>
+        <li><strong>步骤 1 · 首次打开 Gatekeeper 安全放行</strong>：在「应用程序」中<strong>右键 <code>KuroCat.app</code> → 点击「打开」</strong>并在弹窗再次确认「打开」。在 macOS Sequoia 15+ 若右键提示未验证，先点「完成」，再打开「系统设置 → 隐私与安全性」滑到最底部点击「仍要打开」。若系统误报「已损坏，无法打开」（系浏览器添加的隔离属性所致），确认 SHA-256 一致后可执行下方 <code>xattr</code> 命令清除隔离标记。</li>
+        <li><strong>步骤 2 · 开启「输入监控」权限（全局打字必需）</strong>：打开<strong>「系统设置 → 隐私与安全性 → 输入监控」</strong>，勾选 <code>KuroCat</code>（若列表中没有，点左下角 <code>+</code> 从 <code>/Applications</code> 选中 <code>KuroCat.app</code> 添加），随后点击顶部菜单栏 KuroCat 图标选择<strong>「重启」</strong>即可立刻同步全局敲键。</li>
+        <li><strong>步骤 3 · 按需开启「辅助功能」权限（可选增强）</strong>：若希望在浏览器/编辑器密码框获得更灵敏的自动闭眼与全屏应用识别，可在「系统设置 → 隐私与安全性 → 辅助功能」勾选 <code>KuroCat</code>；日常拍键仅需输入监控权限即可工作。</li>
+        <li><strong>步骤 4 · 端内更新免重复授权技巧</strong>：始终从 <code>/Applications/KuroCat.app</code> 启动，并优先使用菜单栏<strong>「检查更新」</strong>完成原地升级。KuroCat 自 v1.4.3 起使用稳定签名证书，且端内更新经官方 GitHub <code>SHA256SUMS.txt</code> 与代码签名校验后原地替换，<strong>升级新版通常无需重新勾选输入监控权限</strong>。</li>
+      </ol>
+      <pre><code>xattr -dr com.apple.quarantine /Applications/KuroCat.app</code></pre>
+      <div class="note"><strong>排障提示：</strong>如果升级 macOS 大版本或手动替换 App 后出现「列表里明明勾选了 KuroCat 但打字没反应」，请在「输入监控」列表中选中 KuroCat 点击左下角 <code>-</code> 号<strong>彻底移除</strong>，再点 <code>+</code> 重新添加 <code>/Applications/KuroCat.app</code> 并从菜单栏重启一次，macOS TCC 缓存即可刷新。</div>
+    </section>
+
+    <section class="box" id="macos-features">
+      <h2>4. macOS 专属进阶场景：多屏全屏、Option+穿透、听歌戴耳机与 v1.9.1 修复</h2>
+      <p>装好小猫并授予输入监控权限后，你可以在日常写代码、画画、听歌与直播中直接体验以下 macOS 专属打磨特性：</p>
+      <div class="grid-2">
+        <article class="card">
+          <span class="tag">多显示器 &amp; 台前调度</span>
+          <h3>全屏 App、Spaces 与 Stage Manager 自适应</h3>
+          <p>支持混合分辨率双屏/多屏独立判断全屏状态（#51），切换副屏窗口不会误藏桌宠；配合 Stage Manager 台前调度与多桌面切换顺滑常驻，开启 <a href="/obs-guide/">OBS 透明捕获</a> 时会自动暂停全屏隐藏防止直播画面消失。</p>
+        </article>
+        <article class="card">
+          <span class="tag">不挡代码 · 丝滑操控</span>
+          <h3>Option + 拖动穿透 &amp; 原生玻璃触控板模式</h3>
+          <p>透明背景区域默认穿透；开启「完全鼠标穿透」防误触后，随时<strong>按住 <code>Option (⌥)</code> 键即可临时拖移、右键呼出菜单或双击缩放旋转</strong>。使用 MacBook 内置触控板或 Magic Trackpad 时，小猫会自动切换为玻璃触控板模式跟随指尖滑行。</p>
+        </article>
+        <article class="card">
+          <span class="tag">Now Playing 系统联动</span>
+          <h3>听歌自动戴 2.5D 耳机（Apple Music / Spotify / 网易云）</h3>
+          <p>内置原生 <code>mediaremote-adapter</code> 读取系统 Now Playing 状态，播放 <strong>Apple Music、Spotify、网易云音乐、QQ 音乐、汽水音乐及浏览器音乐</strong>时小猫自动戴上耳机并随节拍飘出音符；切停或关闭网页标签自动摘下，拎起拖拽期间耳机也会自然贴合不消失。</p>
+        </article>
+        <article class="card">
+          <span class="tag">v1.9.1 重点热修</span>
+          <h3>修复自定义 v2 皮肤小鼠爪尖遮罩（#182）</h3>
+          <p><code>v1.9.1</code>（2026-12-19）彻底修复了 macOS 实机 <code>NSView</code> 加载工坊编辑器导出或 v2 皮肤时鼠标猫爪尖外侧出现异常倾斜矩形色块的裁剪问题，将 <code>limbPath</code> 与 <code>pawRect</code> 合并为同向正环绕单路径裁剪，畅玩社区 <strong>140+ 款免费皮肤</strong>与 7 款沙箱 <code>.kuroplugin</code> 插件无锯齿漏色。</p>
+        </article>
+      </div>
+      <div class="cta-row">
+        <a class="cta cta-amber" href="https://workshop.kurocat.cc/skins/" target="_blank" rel="noopener">浏览 140+ 款免费猫咪皮肤 →</a>
+        <a class="cta cta-alt" href="/skins-and-plugins/">阅读皮肤与插件完全指南</a>
+        <a class="cta cta-alt" href="/obs-guide/">查看 macOS OBS 直播教程</a>
+      </div>
+    </section>
+
+    <section class="box" id="faq">
+      <h2>5. macOS 安装与权限高频问答 FAQ</h2>
+      <details class="qa" open>
+        <summary>macOS 打开 KuroCat 提示「已损坏，无法打开」或「无法验证开发者」怎么办？</summary>
+        <p>这是因为开源独立应用未购买商业公证，且浏览器下载文件会附带 com.apple.quarantine 隔离标记。请先核对本页与 GitHub Releases 的 SHA-256 一致，再右键 /Applications/KuroCat.app 选择「打开」（macOS 15+ 在「隐私与安全性」底部点「仍要打开」）；若仍提示已损坏，可在终端执行一次 xattr -dr com.apple.quarantine /Applications/KuroCat.app 即可安全放行。</p>
+      </details>
+      <details class="qa">
+        <summary>macOS 已经勾选了「输入监控」权限，为什么敲键盘小猫还是没反应？</summary>
+        <p>常见原因有两个：① 修改权限后尚未从顶部菜单栏点击「重启」；② 曾经手动替换或移动过 App 导致 macOS TCC 权限条目绑定了旧路径。请将 KuroCat.app 固定放在 /Applications，在「隐私与安全性 → 输入监控」里选中旧条目点击左下角「-」删除，再点「+」重新添加并重启即可恢复。</p>
+      </details>
+      <details class="qa">
+        <summary>KuroCat 的 macOS 端内更新需要每次重新授权「输入监控」吗？</summary>
+        <p>不需要。只要始终从 /Applications/KuroCat.app 运行并通过菜单栏「检查更新」升级，KuroCat 使用稳定证书签名并通过 GitHub 官方 SHA256SUMS.txt 与代码签名校验原地更新，升级后可平滑继承已授予的输入监控权限。</p>
+      </details>
+      <details class="qa">
+        <summary>支持 Apple Silicon（M1/M2/M3/M4）和 Intel Mac 吗？可以用 Homebrew 安装吗？</summary>
+        <p>完全原生支持。官方安装包为 arm64 + x86_64 Universal Binary，纯 Swift + CoreGraphics 编写，压缩包约 2 MB，无需 Rosetta 2，不占 Dock。支持通过官方 Homebrew Tap 一键安装：brew install --cask chanke17/tap/kurocat。</p>
+      </details>
+      <details class="qa">
+        <summary>macOS 开启鼠标穿透后怎么拖动小猫或打开设置？支持台前调度和多屏吗？</summary>
+        <p>开启「完全鼠标穿透」后，按住键盘上的 Option (⌥) 键即可临时抓起小猫原位拖动、双击缩放旋转或右键打开设置，也可以直接点击顶部菜单栏图标。KuroCat 原生适配多显示器混合分辨率、全屏 App、Spaces 与 Stage Manager 台前调度。</p>
+      </details>
+      <details class="qa">
+        <summary>macOS 听歌戴耳机支持哪些播放器？v1.9.1 修复了什么 macOS 问题？</summary>
+        <p>基于系统 Now Playing（内置 mediaremote-adapter），自动联动 Apple Music、Spotify、网易云音乐、QQ 音乐、汽水音乐及浏览器音乐，播放即戴 2.5D 耳机、停播自动摘下。v1.9.1（2026-12-19）还专门修复了 macOS 加载工坊导出或 v2 自定义皮肤时鼠标猫爪尖外侧出现倾斜矩形色块的裁剪问题（#182）。</p>
+      </details>
+    </section>
+
+    <footer>
+      <div>
+        <a href="/">KuroCat 官网</a> ·
+        <a href="/download/">国内高速下载</a> ·
+        <a href="/skins-and-plugins/">皮肤与插件指南</a> ·
+        <a href="/changelog/">更新日志 (v1.9.1)</a> ·
+        <a href="/obs-guide/">OBS 直播指南</a> ·
+        <a href="/linux-uos-guide/">Linux / UOS 指南</a> ·
+        <a href="/security/">安全与 SHA-256</a> ·
+        <a href="https://workshop.kurocat.cc/" target="_blank" rel="noopener">皮肤工坊</a>
+      </div>
+      <div>
+        <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">京ICP备2025127017号-4</a> ·
+        <a href="/security/">GitHub 官方认证域名</a>
+      </div>
+    </footer>
+  </main>
+</body>
+</html>

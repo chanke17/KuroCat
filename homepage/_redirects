@@ -1,0 +1,6 @@
+# Clean 301 redirects for guessed symmetric Linux guide paths (Cloudflare Pages)
+# Do NOT list these aliases in sitemap.xml or internal <a> links.
+/linux-guide https://kurocat.cc/linux-uos-guide/ 301
+/linux-guide/ https://kurocat.cc/linux-uos-guide/ 301
+/en/linux-uos-guide https://kurocat.cc/en/linux-guide/ 301
+/en/linux-uos-guide/ https://kurocat.cc/en/linux-guide/ 301
