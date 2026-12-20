@@ -146,6 +146,9 @@ jobs:
 
       - name: Test unified asset drop router and plugin upgrades (shared/AssetDrop.hpp)
         run: c++ -std=c++17 -O2 -Wall -Wextra -I shared tests/asset-drop/asset_drop_test.cpp -o "$RUNNER_TEMP/asset_drop_test" && "$RUNNER_TEMP/asset_drop_test"
+
+      - name: Test OBS Hide-Desktop gaze & skin-swap tracker (shared/ObsGaze.hpp, shared/SkinSwap.hpp)
+        run: c++ -std=c++17 -O2 -Wall -Wextra -I shared tests/obs-gaze/obs_gaze_test.cpp -o "$RUNNER_TEMP/obs_gaze_test" && "$RUNNER_TEMP/obs_gaze_test"
       - name: Import stable signing certificate
         env:
           P12_BASE64: ${{ secrets.MACOS_SIGN_P12_BASE64 }}

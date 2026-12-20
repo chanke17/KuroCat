@@ -133,6 +133,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let host = PluginHost(containerView: catView, physics: catView.physics)
         self.pluginHost = host
         let initialSkin = CatSettings.shared.activeSkin
+        self.lastSyncedSkinId = initialSkin.id
         catView.physics.seedSkinSwap(
             initialSkin,
             eyeTheme: CatSettings.shared.eyeTheme,
@@ -378,14 +379,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         wakeToActive()
     }
 
+    private var lastSyncedSkinId: String = ""
+
     private func wakeToActive(immediateRedraw: Bool = false) {
-        guard isPetVisible, !screensAsleep else { return }
         let s = CatSettings.shared
+        let activeSkin = s.activeSkin
+        if !lastSyncedSkinId.isEmpty && lastSyncedSkinId != activeSkin.id {
+            purgeSkinCachesIfNeeded()
+        }
+        lastSyncedSkinId = activeSkin.id
         overlayWindow?.catView.physics.syncSkinSwap(
-            s.activeSkin,
+            activeSkin,
             eyeTheme: s.eyeTheme,
             overrideSkinIris: s.overrideSkinIris
         )
+        guard isPetVisible, !screensAsleep else { return }
         if renderCadence != .active {
             lastFrameTime = CACurrentMediaTime()
         }
@@ -788,7 +796,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let lastDirectInput = max(input.lastKeyActivityTime, input.lastMouseClickTime)
         let mouseMoving = now - input.lastMouseMoveTime < 0.12
         let mouseStartedMoving = mouseMoving && now - previousMouseMoveTime >= 0.12
-        let mouseNearPet = mouseMoving && windowFrame.insetBy(dx: -24, dy: -24).contains(input.lastMouseLocation)
+        let obsHidden = (CatSettings.shared.obsCaptureMode > 0 && CatSettings.shared.obsHideDesktop)
+        let mouseNearPet = !obsHidden && mouseMoving && windowFrame.insetBy(dx: -24, dy: -24).contains(input.lastMouseLocation)
         let isAsleep = physics.sleepiness >= 0.95
         let hasActiveSparkles = physics.sparkles.contains { !$0.isSleepZ }
         let hasMotion = hasActiveSparkles || !physics.floatingKeycaps.isEmpty
@@ -1247,14 +1256,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func releaseOnClose(_ window: NSWindow?, clear: @escaping () -> Void) {
         guard let window else { return }
-        var token: NSObjectProtocol?
-        token = NotificationCenter.default.addObserver(
+        final class ObserverBox: @unchecked Sendable { var token: NSObjectProtocol? }
+        let box = ObserverBox()
+        box.token = NotificationCenter.default.addObserver(
             forName: NSWindow.willCloseNotification,
             object: window,
             queue: .main
         ) { _ in
-            if let token {
+            if let token = box.token {
                 NotificationCenter.default.removeObserver(token)
+                box.token = nil
             }
             DispatchQueue.main.async {
                 clear()
@@ -1316,8 +1327,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if isPetVisible {
             hiddenByFullscreen = false
             lastFrameTime = CACurrentMediaTime()
-            overlayWindow.applyWindowLevelAndBehavior()
-            overlayWindow.orderFrontRegardless()
+            overlayWindow.applyOBSMode()
+            let obsBg = (CatSettings.shared.obsCaptureMode > 0 && CatSettings.shared.obsHideDesktop)
+            if !obsBg {
+                overlayWindow.orderFrontRegardless()
+            }
             wakeToActive(immediateRedraw: true)
             syncWindowTopmost()
         } else {

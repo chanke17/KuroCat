@@ -719,6 +719,7 @@ final class CatPhysics {
     private var lastRenderSkin: SkinSpec?
     private var lastRenderEyeTheme: EyeColorTheme = .neonChartreuse
     private var lastRenderOverrideSkinIris: Bool = false
+    private var lastSkinSwapWakeTime: CFTimeInterval = 0
 
     /// 启动时记录初始皮肤，避免首次切换皮肤前 `lastRenderSkin` 为空。
     func seedSkinSwap(_ skin: SkinSpec, eyeTheme: EyeColorTheme, overrideSkinIris: Bool) {
@@ -729,14 +730,16 @@ final class CatPhysics {
     }
 
     /// 切换皮肤后立刻同步换肤状态，避免首次重绘在 `step()` 之前出现 1 帧瞬间跳变。
-    func syncSkinSwap(_ skin: SkinSpec, eyeTheme: EyeColorTheme, overrideSkinIris: Bool) {
-        updateSkinSwap(skin, dt: 0, eyeTheme: eyeTheme, overrideSkinIris: overrideSkinIris)
+    func syncSkinSwap(_ skin: SkinSpec, eyeTheme: EyeColorTheme, overrideSkinIris: Bool,
+                      now: CFTimeInterval = CACurrentMediaTime()) {
+        updateSkinSwap(skin, dt: 0, eyeTheme: eyeTheme, overrideSkinIris: overrideSkinIris, now: now)
     }
 
     /// 推进或启动换肤过渡：皮肤 id 变化时记录旧皮肤，动画走完后自动回到 idle。
     private func updateSkinSwap(_ skin: SkinSpec, dt: CGFloat,
                                 eyeTheme: EyeColorTheme = CatSettings.shared.eyeTheme,
-                                overrideSkinIris: Bool = CatSettings.shared.overrideSkinIris) {
+                                overrideSkinIris: Bool = CatSettings.shared.overrideSkinIris,
+                                now: CFTimeInterval = CACurrentMediaTime()) {
         let enabled = CatSettings.shared.skinSwapAnimation
         if !enabled {
             skinSwap = nil
@@ -766,13 +769,18 @@ final class CatPhysics {
             skinSwap = nil
             return
         }
-        // 新猫滑入顶头时唤醒熟睡/眩晕状态，避免两只猫趴睡或晕倒着互相滑动。
+        // 新猫滑入顶头时唤醒熟睡/眩晕状态并重置空闲计时，避免两只猫趴睡或中途再次入睡。
         sleepiness = 0
         isYawning = false
+        hasYawnedThisIdle = false
         yawnAmount = 0
         dizzyTimer = 0
         fastMouseDuration = 0
         mouseHuntTarget = 0
+        lieIntensity.target = 0
+        lieIntensity.value = 0
+        lieIntensity.velocity = 0
+        lastSkinSwapWakeTime = now
         skinSwap = SkinSwapState(
             phase: .incoming,
             elapsed: 0,
@@ -1337,7 +1345,7 @@ final class CatPhysics {
         let engine = InputEngine.shared
         let kpm = CGFloat(engine.currentKPM)
         let activeSkin = CatSettings.shared.activeSkin
-        updateSkinSwap(activeSkin, dt: dt)
+        updateSkinSwap(activeSkin, dt: dt, now: now)
         let activeKeys = passwordFieldFocused ? [] : (scripted?.activeKeys ?? engine.activeKeys)
         let orderedKeys = passwordFieldFocused ? [] : (scripted?.orderedKeys ?? engine.pressedOrder)
         let curMouseVel = scripted?.mouseVelocity ?? engine.mouseVelocity
@@ -1376,9 +1384,9 @@ final class CatPhysics {
             lastGamepadActivity = now
         }
         hadGamepad = gamepadConnected
-        let lastAnyActivity = max(max(curLastKeyTime, curLastMouseMove), max(lastPetTime,lastGamepadActivity))
+        let lastAnyActivity = max(max(max(curLastKeyTime, curLastMouseMove), max(lastPetTime, lastGamepadActivity)), lastSkinSwapWakeTime)
         let alwaysHunt = CatSettings.shared.alwaysHunt
-        let idleSeconds = !alwaysHunt && lastAnyActivity > 0 ? (now - lastAnyActivity) : 0
+        let idleSeconds = (!alwaysHunt && !isSkinSwapping && lastAnyActivity > 0) ? (now - lastAnyActivity) : 0
         if activeKeys.isEmpty && idleSeconds > 42 && !isYawning && !hasYawnedThisIdle {
             isYawning = true
             hasYawnedThisIdle = true

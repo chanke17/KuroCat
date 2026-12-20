@@ -56,6 +56,7 @@ __CRT_UUID_DECL(IAudioMeterInformation, 0xc02216f6, 0x8c67, 0x4b5b,
 #include <condition_variable>
 #include "KeyMap.hpp"
 #include "../../shared/UpdateVerify.hpp"
+#include "../../shared/ObsGaze.hpp"
 #include "InputEngine.hpp"
 #include "CatPhysics.hpp"
 #include "GamepadInput.hpp"
@@ -372,6 +373,7 @@ struct AppState {
 
     // Idle/dirty rendering & background WASAPI polling
     bool forceRedraw = true;
+    bool obsParkedOffscreen = false;
     RenderedPoseSnapshot lastRenderedPose;
     std::atomic<bool> audioPollingEnabled{false};
     std::atomic<bool> audioSustainedPlaying{false};
@@ -1416,26 +1418,22 @@ void wakeFrameLoop(AppState& app) {
     app.nextFrameTime = std::min(app.nextFrameTime, earliest);
 }
 
+/// Collects all connected display monitor rects in physical screen pixels.
+std::vector<obsgaze::Rect> collectMonitorRects() {
+    std::vector<obsgaze::Rect> monitors;
+    EnumDisplayMonitors(nullptr, nullptr, [](HMONITOR, HDC, LPRECT monRect, LPARAM lParam) -> BOOL {
+        auto* list = reinterpret_cast<std::vector<obsgaze::Rect>*>(lParam);
+        list->push_back({ (int)monRect->left, (int)monRect->top, (int)monRect->right, (int)monRect->bottom });
+        return TRUE;
+    }, reinterpret_cast<LPARAM>(&monitors));
+    return monitors;
+}
+
 /// True when `r` overlaps at least one connected monitor by `minOverlap` pixels on both axes.
 /// Handles arbitrary multi-monitor arrangements (negative coordinates, mixed sizes, L-shaped layouts).
 bool isRectVisibleOnAnyMonitor(const RECT& r, int minOverlap = 40) {
-    struct Ctx { RECT target; int minOverlap; int monitorCount; bool visible; };
-    Ctx ctx = { r, minOverlap, 0, false };
-    EnumDisplayMonitors(nullptr, nullptr, [](HMONITOR, HDC, LPRECT monRect, LPARAM lParam) -> BOOL {
-        auto* c = reinterpret_cast<Ctx*>(lParam);
-        c->monitorCount++;
-        RECT inter = {};
-        if (IntersectRect(&inter, &c->target, monRect)) {
-            int reqW = std::min(c->minOverlap, std::max(1, (int)(c->target.right - c->target.left)));
-            int reqH = std::min(c->minOverlap, std::max(1, (int)(c->target.bottom - c->target.top)));
-            if ((inter.right - inter.left) >= reqW && (inter.bottom - inter.top) >= reqH) {
-                c->visible = true;
-                return FALSE;
-            }
-        }
-        return TRUE;
-    }, reinterpret_cast<LPARAM>(&ctx));
-    if (ctx.monitorCount == 0) {
+    const auto monitors = collectMonitorRects();
+    if (monitors.empty()) {
         int vx = GetSystemMetrics(SM_XVIRTUALSCREEN);
         int vy = GetSystemMetrics(SM_YVIRTUALSCREEN);
         int vw = GetSystemMetrics(SM_CXVIRTUALSCREEN);
@@ -1443,22 +1441,48 @@ bool isRectVisibleOnAnyMonitor(const RECT& r, int minOverlap = 40) {
         return !(r.right < vx + minOverlap || r.left > vx + vw - minOverlap ||
                  r.bottom < vy + minOverlap || r.top > vy + vh - minOverlap);
     }
-    return ctx.visible;
+    return obsgaze::rectVisibleOnAnyMonitor({ (int)r.left, (int)r.top, (int)r.right, (int)r.bottom }, monitors, minOverlap);
 }
+
+/// Resolves the logical desktop canvas rectangle (in physical screen pixels) for `w x h`.
+/// Used identically by window placement and OBS Hide-Desktop gaze calculation so visible and hidden
+/// modes never disagree on the cat's anchor position.
+RECT resolveLogicalDesktopRect(const AppState& app, int w, int h) {
+    int defX = 0, defY = 0;
+    computeDefaultOrigin(w, h, defX, defY);
+    const auto monitors = collectMonitorRects();
+    obsgaze::Rect resolved = obsgaze::resolveLogicalDesktopRect(
+        app.settings.posX, app.settings.posY, w, h, monitors,
+        { defX, defY, defX + w, defY + h }, 40);
+    if (monitors.empty()) {
+        RECT cand = { resolved.left, resolved.top, resolved.right, resolved.bottom };
+        if (!isRectVisibleOnAnyMonitor(cand, 40)) {
+            resolved = { defX, defY, defX + w, defY + h };
+        }
+    }
+    return RECT{ resolved.left, resolved.top, resolved.right, resolved.bottom };
+}
+
+void setClickThrough(HWND hwnd, bool transparent);
 
 void applyWindowScaleAndPosition(AppState& app, bool anchorBottomCenter, bool persist = true) {
     int newW = (int)std::round(CatPhysics::CanvasWidth * app.settings.scale);
     int newH = (int)std::round(CatPhysics::CanvasHeight * app.settings.scale);
+    const bool obsHidden = (app.settings.obsCaptureMode == 1 && app.settings.obsHideDesktop);
 
     int x = app.settings.posX;
     int y = app.settings.posY;
     if (anchorBottomCenter && app.hwnd) {
-        RECT r = {};
-        r = catCanvasRect(app.hwnd);
-        int oldMidX = (r.left + r.right) / 2;
-        int oldBotY = r.bottom;
-        x = oldMidX - newW / 2;
-        y = oldBotY - newH;
+        RECT r = catCanvasRect(app.hwnd);
+        if (obsHidden || app.obsParkedOffscreen) {
+            int oldW = std::max(1, (int)(r.right - r.left));
+            int oldH = std::max(1, (int)(r.bottom - r.top));
+            r = resolveLogicalDesktopRect(app, oldW, oldH);
+        }
+        obsgaze::Rect anchored = obsgaze::anchorBottomCenterRect(
+            { (int)r.left, (int)r.top, (int)r.right, (int)r.bottom }, newW, newH);
+        x = anchored.left;
+        y = anchored.top;
     } else if (x == -99999 || y == -99999) {
         computeDefaultOrigin(newW, newH, x, y);
     }
@@ -1486,18 +1510,29 @@ void applyWindowScaleAndPosition(AppState& app, bool anchorBottomCenter, bool pe
         }
     }
 
-    bool updateBlockingTopmost = (app.updateWnd && IsWindow(app.updateWnd) && IsWindowVisible(app.updateWnd) && !IsIconic(app.updateWnd));
-    bool wantTopmost = app.settings.alwaysOnTop
-        && !(app.settings.obsCaptureMode == 1 && app.settings.obsHideDesktop)
-        && !updateBlockingTopmost;
-    HWND insertAfter = wantTopmost ? HWND_TOPMOST : (updateBlockingTopmost ? app.updateWnd : HWND_NOTOPMOST);
-    if (updateBlockingTopmost && (GetWindowLongPtrW(app.hwnd, GWL_EXSTYLE) & WS_EX_TOPMOST)) {
-        SetWindowPos(app.hwnd, HWND_NOTOPMOST, 0, 0, 0, 0,
-                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+    if (obsHidden) {
+        int offX = GetSystemMetrics(SM_XVIRTUALSCREEN) + GetSystemMetrics(SM_CXVIRTUALSCREEN) - 1;
+        int offY = GetSystemMetrics(SM_YVIRTUALSCREEN) + GetSystemMetrics(SM_CYVIRTUALSCREEN) - 1;
+        app.applyingBounds = true;
+        setCatClientBounds(app, offX, offY, newW, newH, HWND_BOTTOM, SWP_NOACTIVATE);
+        app.applyingBounds = false;
+        setClickThrough(app.hwnd, true);
+        app.obsParkedOffscreen = true;
+    } else {
+        bool updateBlockingTopmost = (app.updateWnd && IsWindow(app.updateWnd) && IsWindowVisible(app.updateWnd) && !IsIconic(app.updateWnd));
+        bool wantTopmost = app.settings.alwaysOnTop
+            && !(app.settings.obsCaptureMode == 1 && app.settings.obsHideDesktop)
+            && !updateBlockingTopmost;
+        HWND insertAfter = wantTopmost ? HWND_TOPMOST : (updateBlockingTopmost ? app.updateWnd : HWND_NOTOPMOST);
+        if (updateBlockingTopmost && (GetWindowLongPtrW(app.hwnd, GWL_EXSTYLE) & WS_EX_TOPMOST)) {
+            SetWindowPos(app.hwnd, HWND_NOTOPMOST, 0, 0, 0, 0,
+                         SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+        }
+        app.applyingBounds = true;
+        setCatClientBounds(app, x, y, newW, newH, insertAfter, SWP_NOACTIVATE);
+        app.applyingBounds = false;
+        app.obsParkedOffscreen = false;
     }
-    app.applyingBounds = true;
-    setCatClientBounds(app, x, y, newW, newH, insertAfter, SWP_NOACTIVATE);
-    app.applyingBounds = false;
     app.forceRedraw = true;
     if (persist || rescuedFrom172Edge) {
         app.settings.posX = x;
@@ -1643,7 +1678,7 @@ void finishCatPointerInteraction(AppState& app, HWND hwnd, bool persistPosition,
     if (releaseCaptureIfHeld && hwnd && GetCapture() == hwnd) {
         ReleaseCapture();
     }
-    if (persistPosition && hwnd && IsWindow(hwnd) && !IsIconic(hwnd)) {
+    if (persistPosition && hwnd && IsWindow(hwnd) && !IsIconic(hwnd) && !app.obsParkedOffscreen) {
         if (wasDragging || wasResizing) {
             RECT wr = catCanvasRect(hwnd);
             app.settings.posX = wr.left;
@@ -2010,6 +2045,7 @@ bool recreateCatWindow(AppState& app) {
     DestroyWindow(old); // WM_DESTROY must not tear down process-wide resources.
     app.hwnd = replacement;
     app.isRecreatingHwnd = false;
+    app.obsParkedOffscreen = false;
     installCatDropSupport(app, replacement);
     app.input.registerRawInput(replacement);
     app.gamepadInput.start(replacement);
@@ -2050,10 +2086,24 @@ void applyOBSMode(AppState& app) {
         if (app.isVisible) ShowWindow(app.hwnd, app.settings.obsCaptureMode == 2 ? SW_SHOW : SW_SHOWNOACTIVATE);
     }
     if (app.settings.obsCaptureMode == 1 && app.settings.obsHideDesktop) {
+        app.settings.isEditMode = false;
+        finishCatPointerInteraction(app, app.hwnd, true, true);
+        if (!app.obsParkedOffscreen) {
+            RECT cur = catCanvasRect(app.hwnd);
+            if (isRectVisibleOnAnyMonitor(cur, 40)) {
+                app.settings.posX = cur.left;
+                app.settings.posY = cur.top;
+            }
+        }
         int offX = GetSystemMetrics(SM_XVIRTUALSCREEN) + GetSystemMetrics(SM_CXVIRTUALSCREEN) - 1;
         int offY = GetSystemMetrics(SM_YVIRTUALSCREEN) + GetSystemMetrics(SM_CYVIRTUALSCREEN) - 1;
+        app.applyingBounds = true;
         SetWindowPos(app.hwnd, HWND_BOTTOM, offX, offY, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE);
+        app.applyingBounds = false;
+        setClickThrough(app.hwnd, true);
+        app.obsParkedOffscreen = true;
     } else {
+        app.obsParkedOffscreen = false;
         applyWindowScaleAndPosition(app, false);
     }
     app.forceRedraw = true;
@@ -2066,6 +2116,17 @@ const SkinSpec& activeSkin(const AppState& app) {
     if (!app.settings.customSkin.empty())
         if (const SkinSpec* s = app.skins.find(app.settings.customSkin)) return *s;
     return builtInSkin(app.settings.coatTheme);
+}
+
+void syncSkinSwapNow(AppState& app) {
+    double now = nowSeconds();
+    if (app.physics.skinSwap.update(activeSkin(app), 0.0f, app.settings.skinSwapAnimation,
+                                    static_cast<int>(app.settings.eyeTheme), app.settings.overrideSkinIris)) {
+        app.physics.wakeForSkinSwap(now);
+        app.lastTickTime = now;
+    }
+    app.forceRedraw = true;
+    wakeFrameLoop(app);
 }
 
 const KeyboardSkinSpec& builtInKeyboardSkin(KeyboardTheme theme) {
@@ -2340,7 +2401,7 @@ void importDroppedPaths(AppState& app, const std::vector<std::wstring>& files) {
     );
 
     if (summary.succeededCount > 0) {
-        app.forceRedraw = true;
+        syncSkinSwapNow(app);
         refreshSettingsWindow(app);
     }
 
@@ -2659,7 +2720,7 @@ void confirmDeleteSkin(AppState& app, const std::string& id) {
         return;
     }
     if (app.settings.customSkin == removing) { app.settings.customSkin.clear(); app.settings.saveToRegistry(); }
-    app.forceRedraw = true;
+    syncSkinSwapNow(app);
     refreshSettingsWindow(app);
 }
 
@@ -2948,7 +3009,7 @@ void confirmBatchDeleteSkins(AppState& app) {
                     pickLang(lang, L"\u90E8\u5206\u76AE\u80A4\u6587\u4EF6\u65E0\u6CD5\u5220\u9664\u3002", L"Some skin files could not be deleted.", L"Не удалось удалить некоторые файлы скинов."),
                     L"KuroCat", MB_OK | MB_ICONWARNING | MB_TOPMOST);
     }
-    app.forceRedraw = true;
+    syncSkinSwapNow(app);
     refreshSettingsWindow(app);
 }
 
@@ -4885,7 +4946,7 @@ LRESULT CALLBACK settingsWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
                         app->settings.customSkin = app->skins.skins[sel - 4].id;
                     }
                     app->settings.saveToRegistry();
-                    app->forceRedraw = true;
+                    syncSkinSwapNow(*app);
                     refreshSettingsWindow(*app);
                 } else if (id == ID_EYE_COMBO && sel <= (int)EyeColorTheme::ReferenceHazel) {
                     app->settings.overrideSkinIris = true;
@@ -4901,6 +4962,7 @@ LRESULT CALLBACK settingsWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
                     }
                     app->settings.saveToRegistry();
                     app->forceRedraw = true;
+                    wakeFrameLoop(*app);
                     refreshSettingsWindow(*app);
                 } else if (id == ID_MARQUEE_MODE_COMBO && sel >= 0 && sel <= 3) {
                     app->settings.marqueeMode = (sel == 0) ? 3 : (sel - 1);
@@ -5088,7 +5150,9 @@ LRESULT CALLBACK settingsWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
                     case ID_CHK_SKIN_SWAP:
                         app->settings.skinSwapAnimation = isChk(id);
                         app->settings.saveToRegistry();
+                        if (!app->settings.skinSwapAnimation) app->physics.skinSwap.cancel();
                         app->forceRedraw = true;
+                        wakeFrameLoop(*app);
                         break;
                     case ID_CHK_DRAG_ANIM:
                         app->settings.enableDragAnimation = isChk(id);
@@ -6131,7 +6195,7 @@ void showContextMenu(AppState& app, POINT screenPt) {
             app.settings.coatTheme = CatCoatTheme::ClassicBlack;
             app.settings.eyeTheme = EyeColorTheme::NeonChartreuse;
             app.settings.saveToRegistry();
-            app.forceRedraw = true;
+            syncSkinSwapNow(app);
             break;
         case CMD_COAT_SIAMESE:
             app.settings.overrideSkinIris = false;
@@ -6139,7 +6203,7 @@ void showContextMenu(AppState& app, POINT screenPt) {
             app.settings.coatTheme = CatCoatTheme::Siamese;
             app.settings.eyeTheme = EyeColorTheme::SiameseBlue;
             app.settings.saveToRegistry();
-            app.forceRedraw = true;
+            syncSkinSwapNow(app);
             break;
         case CMD_COAT_SHORTHAIR:
         case CMD_COAT_ORANGE_WHITE:
@@ -6148,7 +6212,7 @@ void showContextMenu(AppState& app, POINT screenPt) {
             app.settings.coatTheme = cmd == CMD_COAT_SHORTHAIR ? CatCoatTheme::Shorthair : CatCoatTheme::OrangeWhite;
             app.settings.eyeTheme = cmd == CMD_COAT_SHORTHAIR ? EyeColorTheme::ReferenceHazel : EyeColorTheme::WarmAmber;
             app.settings.saveToRegistry();
-            app.forceRedraw = true;
+            syncSkinSwapNow(app);
             break;
         case CMD_CHECK_UPDATE:
             if (app.menuOwnerHwnd && !app.isManualUpdateCheck) {
@@ -6184,7 +6248,7 @@ void showContextMenu(AppState& app, POINT screenPt) {
                 app.settings.overrideSkinIris = false;
                 app.settings.customSkin = app.skins.skins[cmd - CMD_SKIN_SELECT_BASE].id;
                 app.settings.saveToRegistry();
-                app.forceRedraw = true;
+                syncSkinSwapNow(app);
             } else if (cmd >= CMD_PLUGIN_TOGGLE_BASE && cmd < CMD_PLUGIN_TOGGLE_BASE + CMD_SKIN_RANGE && cmd - CMD_PLUGIN_TOGGLE_BASE < app.plugins.plugins.size()) {
                 const auto& p = app.plugins.plugins[cmd - CMD_PLUGIN_TOGGLE_BASE];
                 app.plugins.setEnabled(p.spec.manifest.id, !p.enabled);
@@ -6431,14 +6495,13 @@ void tickAndRender(AppState& app) {
         app.lastPluginSkinId = curSkin.id;
         app.lastPluginSkinName = curSkin.name;
     }
+    if (app.physics.skinSwap.update(curSkin, dt, app.settings.skinSwapAnimation,
+                                    static_cast<int>(app.settings.eyeTheme), app.settings.overrideSkinIris)) {
+        app.physics.wakeForSkinSwap(now);
+    }
     RECT gazeRect = wr;
     if (app.settings.obsCaptureMode == 1 && app.settings.obsHideDesktop) {
-        int x = app.settings.posX, y = app.settings.posY;
-        int vx = GetSystemMetrics(SM_XVIRTUALSCREEN), vy = GetSystemMetrics(SM_YVIRTUALSCREEN);
-        int vw = GetSystemMetrics(SM_CXVIRTUALSCREEN), vh = GetSystemMetrics(SM_CYVIRTUALSCREEN);
-        if (x == -99999 || y == -99999 || x + w < vx + 40 || x > vx + vw - 40 || y + h < vy + 40 || y > vy + vh - 40)
-            computeDefaultOrigin(w, h, x, y);
-        gazeRect = {x, y, x + w, y + h};
+        gazeRect = resolveLogicalDesktopRect(app, w, h);
     }
     app.physics.step(dt, gazeRect, app.input, app.settings,
                      curSkin.typingStyle == SkinTypingStyle::Douni,
@@ -6457,10 +6520,7 @@ void tickAndRender(AppState& app) {
         int pets = app.physics.totalPetSessions;
         app.physics = CatPhysics();
         app.physics.totalPetSessions = pets;
-    }
-    if (app.physics.skinSwap.update(curSkin, dt, app.settings.skinSwapAnimation,
-                                    static_cast<int>(app.settings.eyeTheme), app.settings.overrideSkinIris)) {
-        app.physics.wakeForSkinSwap();
+        app.physics.skinSwap.seed(curSkin, static_cast<int>(app.settings.eyeTheme), app.settings.overrideSkinIris);
     }
 
     if (app.settings.obsCaptureMode == 1 && app.settings.obsHideDesktop) {
@@ -6830,10 +6890,12 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
         case WM_EXITSIZEMOVE:
             if (app && hwnd == app->hwnd) {
                 app->inNativeSizeMove = false;
-                RECT bounds = catCanvasRect(hwnd);
-                app->settings.posX = bounds.left;
-                app->settings.posY = bounds.top;
-                app->settings.saveToRegistry();
+                if (!app->obsParkedOffscreen) {
+                    RECT bounds = catCanvasRect(hwnd);
+                    app->settings.posX = bounds.left;
+                    app->settings.posY = bounds.top;
+                    app->settings.saveToRegistry();
+                }
             }
             return 0;
 
@@ -7114,11 +7176,13 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
             if (app && app->activeResizeCorner >= 0) {
                 app->activeResizeCorner = -1;
                 ReleaseCapture();
-                RECT wr = {};
-                wr = catCanvasRect(hwnd);
-                app->settings.posX = wr.left;
-                app->settings.posY = wr.top;
-                app->settings.saveToRegistry();
+                if (!app->obsParkedOffscreen) {
+                    RECT wr = {};
+                    wr = catCanvasRect(hwnd);
+                    app->settings.posX = wr.left;
+                    app->settings.posY = wr.top;
+                    app->settings.saveToRegistry();
+                }
                 refreshSettingsWindow(*app);
                 return 0;
             }

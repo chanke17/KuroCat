@@ -597,17 +597,52 @@ do {
     p.seedSkinSwap(black, eyeTheme: .neonChartreuse, overrideSkinIris: false)
     precondition(!p.isSkinSwapping)
 
-    // Sleep cat, then switch skin -> syncSkinSwap starts immediately (no 1-frame snap) and wakes cat
+    // Sleep cat (idle > 90s, lying flat), then switch skin -> syncSkinSwap starts immediately,
+    // wakes cat, resets lieIntensity, and stays awake throughout the full 2.0s head-bump swap even with no input!
+    let t0: CFTimeInterval = 200.0
     p.sleepiness = 0.98
-    p.syncSkinSwap(siamese, eyeTheme: .siameseBlue, overrideSkinIris: false)
+    p.lieIntensity.value = 1.0
+    p.lieIntensity.target = 1.0
+    p.syncSkinSwap(siamese, eyeTheme: .siameseBlue, overrideSkinIris: false, now: t0)
     precondition(p.isSkinSwapping, "Skin swap must start immediately on syncSkinSwap")
-    precondition(p.sleepiness == 0, "Skin swap must wake sleeping cat")
+    precondition(p.sleepiness == 0 && p.lieIntensity.value == 0, "Skin swap must wake sleeping cat and sit upright")
     precondition(p.skinSwap?.fromSkin.id == "builtin:0" && p.skinSwap?.fromEyeTheme == .neonChartreuse,
                  "Outgoing cat must preserve its original skin and eyeTheme snapshot")
 
+    let savedCoat = CatSettings.shared.coatTheme
+    let savedEye = CatSettings.shared.eyeTheme
+    let savedCustom = CatSettings.shared.customSkin
+    CatSettings.shared.customSkin = ""
+    CatSettings.shared.coatTheme = .siamese
+    CatSettings.shared.eyeTheme = .siameseBlue
+    defer {
+        CatSettings.shared.customSkin = savedCustom
+        CatSettings.shared.coatTheme = savedCoat
+        CatSettings.shared.eyeTheme = savedEye
+    }
+    let idleFrame = CGRect(x: 400, y: 300, width: 360, height: 320)
+    // Simulate 1.05s of stepping with ancient lastKey/lastMouse times (idle > 100s) -> must NOT relapse into sleep!
+    for stepIdx in 1...63 {
+        let idleInput = ScriptedFrameInput(
+            now: t0 + Double(stepIdx) / 60.0,
+            activeKeys: [],
+            orderedKeys: [],
+            mouseScreenPos: CGPoint(x: 900, y: 600),
+            mouseVelocity: .zero,
+            leftMouseDown: false,
+            rightMouseDown: false,
+            lastMouseMoveTime: 50.0,
+            lastMouseClickTime: 50.0,
+            lastKeyActivityTime: 50.0
+        )
+        p.step(dt: 1.0 / 60.0, windowFrameInScreen: idleFrame, scripted: idleInput)
+    }
+    precondition(p.isSkinSwapping && p.skinSwap?.phase == .bump,
+                 "Expected head-bump phase at t=1.05s, got phase=\(String(describing: p.skinSwap?.phase))")
+    precondition(p.sleepiness == 0 && p.lieIntensity.value < 0.05,
+                 "Cat must not fall back asleep mid-swap (sleepiness=\(p.sleepiness), lie=\(p.lieIntensity.value))")
+
     // Render mid-bump frame (t = 1.05s) and verify both incoming (left) and outgoing (right) cats draw pixels
-    p.skinSwap?.elapsed = 1.05
-    p.skinSwap?.phase = .bump
     RenderSettings.shared.coatTheme = .siamese
     RenderSettings.shared.eyeTheme = .siameseBlue
     let bumpCtx = CGContext(data: nil, width: 720, height: 640, bitsPerComponent: 8, bytesPerRow: 720 * 4,
@@ -723,4 +758,61 @@ do {
     precondition(!rendererSrc.contains("setBlendMode(.destinationIn)"),
                  "Sources/CatRenderer.swift must not use setBlendMode(.destinationIn) (leaks outside tight DisplayList bounds on macOS NSView)")
     print("PASS: Issue #182 mouse-paw partTexture clips cleanly without leak or wrist hole (standard & colorpoint, normal & flipped)")
+}
+
+// Regression test: Issue #89 — gaze tracking direction stays 100% invariant when OBS Transparent + Hide Desktop
+// is toggled on/off (mouse stationary), tracks all 4 quadrants accurately on macOS Y-up screen coordinates,
+// and suppresses hover/petting on the hidden desktop slot.
+do {
+    let savedObsMode = CatSettings.shared.obsCaptureMode
+    let savedObsHide = CatSettings.shared.obsHideDesktop
+    let savedFlip = CatSettings.shared.flipHorizontal
+    let savedRot = CatSettings.shared.rotationDeg
+    defer {
+        CatSettings.shared.obsCaptureMode = savedObsMode
+        CatSettings.shared.obsHideDesktop = savedObsHide
+        CatSettings.shared.flipHorizontal = savedFlip
+        CatSettings.shared.rotationDeg = savedRot
+    }
+    CatSettings.shared.flipHorizontal = false
+    CatSettings.shared.rotationDeg = 0
+
+    let frame = CGRect(x: 400, y: 200, width: 360, height: 320) // headScreen ≈ (580, 396) in Y-up AppKit coords
+    func settleGaze(cursor: CGPoint, obsMode: Int, hideDesktop: Bool) -> CGPoint {
+        CatSettings.shared.obsCaptureMode = obsMode
+        CatSettings.shared.obsHideDesktop = hideDesktop
+        let ph = CatPhysics()
+        for i in 1...60 {
+            let input = ScriptedFrameInput(
+                now: 10.0 + Double(i) / 60.0,
+                activeKeys: [], orderedKeys: [],
+                mouseScreenPos: cursor, mouseVelocity: .zero,
+                leftMouseDown: false, rightMouseDown: false,
+                lastMouseMoveTime: 10.0, lastMouseClickTime: 0, lastKeyActivityTime: 0
+            )
+            ph.step(dt: 1.0 / 60.0, windowFrameInScreen: frame, scripted: input)
+        }
+        return ph.eyeGaze.point
+    }
+
+    // Cursor upper-right of cat (macOS Y-up: larger Y = higher on screen -> negative eyeGaze.y)
+    let cursorUR = CGPoint(x: 920, y: 680)
+    let visibleGaze = settleGaze(cursor: cursorUR, obsMode: 1, hideDesktop: false)
+    let hiddenGaze = settleGaze(cursor: cursorUR, obsMode: 1, hideDesktop: true)
+    precondition(visibleGaze.x > 0.45 && visibleGaze.y < -0.45,
+                 "Upper-right cursor must look up-right, got \(visibleGaze)")
+    precondition(abs(visibleGaze.x - hiddenGaze.x) < 1e-4 && abs(visibleGaze.y - hiddenGaze.y) < 1e-4,
+                 "Issue #89 regression: Hide Desktop changed gaze from \(visibleGaze) to \(hiddenGaze)")
+
+    // Lower-left cursor must look down-left
+    let cursorLL = CGPoint(x: 200, y: 120)
+    let gazeLL = settleGaze(cursor: cursorLL, obsMode: 1, hideDesktop: true)
+    precondition(gazeLL.x < -0.45 && gazeLL.y > 0.45,
+                 "Lower-left cursor must look down-left, got \(gazeLL)")
+
+    // Guard: macOS OverlayWindow suppresses hover/petting when obsHideDesktop is active
+    let overlaySrc = try! String(contentsOf: repoRoot.appendingPathComponent("Sources/OverlayWindow.swift"), encoding: .utf8)
+    precondition(overlaySrc.contains("if forceClickThroughForModal || obsHidden"),
+                 "OverlayWindow.updateHoverAndClickThrough must suppress hover/petting when OBS Hide Desktop is active")
+    print("PASS: Issue #89 OBS Hide Desktop preserves exact gaze direction and suppresses hidden hover/petting")
 }

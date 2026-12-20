@@ -467,13 +467,18 @@ public:
     skinswap::Tracker skinSwap;
     bool isSkinSwapping() const { return skinSwap.active(); }
 
-    void wakeForSkinSwap() {
+    void wakeForSkinSwap(double now = -1.0) {
         sleepiness = 0.0f;
         isYawning_ = false;
+        hasYawnedThisIdle_ = false;
         yawnAmount = 0.0f;
         dizzyTimer_ = 0.0f;
         fastMouseDuration_ = 0.0f;
         mouseHuntTarget_ = 0.0f;
+        lieIntensity.target = 0.0f;
+        lieIntensity.value = 0.0f;
+        lieIntensity.velocity = 0.0f;
+        lastSkinSwapWakeTime_ = (now >= 0.0) ? now : nowSeconds();
     }
     Spring1D marqueeBoost{0.0f};
 
@@ -928,8 +933,8 @@ public:
             lastGamepadActivity = now;
         }
         hadGamepad = gamepadConnected();
-        double lastAny = std::max({engine.lastKeyActivityTime,engine.lastMouseMoveTime,lastPetTime_,lastGamepadActivity});
-        double idleSec = !settings.alwaysHunt && lastAny > 0.0 ? (now - lastAny) : 0.0;
+        double lastAny = std::max({engine.lastKeyActivityTime,engine.lastMouseMoveTime,lastPetTime_,lastGamepadActivity,lastSkinSwapWakeTime_});
+        double idleSec = (!settings.alwaysHunt && !isSkinSwapping() && lastAny > 0.0) ? (now - lastAny) : 0.0;
         if (activeKeys.empty() && idleSec > 42.0 && !isYawning_ && !hasYawnedThisIdle_) {
             isYawning_ = true;
             hasYawnedThisIdle_ = true;
@@ -1579,6 +1584,7 @@ private:
 
     float petStrokeAccum_ = 0.0f;
     double lastPetTime_ = 0.0;
+    double lastSkinSwapWakeTime_ = 0.0;
     bool isCurrentlyPetting_ = false;
     float petSparkleCooldown_ = 0.0f;
     float sleepZCooldown_ = 0.0f;

@@ -474,7 +474,8 @@ final class CatCanvasView: NSView {
     /// Updates smart click-through, cursor shape, and head petting strokes.
     func updateHoverAndClickThrough() {
         guard let win = window else { return }
-        if forceClickThroughForModal {
+        let obsHidden = (CatSettings.shared.obsCaptureMode > 0 && CatSettings.shared.obsHideDesktop)
+        if forceClickThroughForModal || obsHidden {
             if lastHoverWasInside || lastHoverCanvasPt != nil {
                 lastHoverWasInside = false
                 lastHoverCanvasPt = nil
@@ -1016,10 +1017,14 @@ final class OverlayWindow: NSPanel {
             backgroundColor = .clear
         }
         if hideDesktop {
+            if CatSettings.shared.isEditMode {
+                CatSettings.shared.isEditMode = false
+            }
             // Tuck behind desktop/all apps while staying rendered so OBS Window Capture stays live!
             level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) - 1)
             collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
             ignoresMouseEvents = true
+            orderBack(nil)
         } else {
             applyWindowLevelAndBehavior()
         }
@@ -1027,6 +1032,12 @@ final class OverlayWindow: NSPanel {
     }
 
     func applyWindowLevelAndBehavior() {
+        if CatSettings.shared.obsCaptureMode > 0 && CatSettings.shared.obsHideDesktop {
+            level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) - 1)
+            collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
+            ignoresMouseEvents = true
+            return
+        }
         if CatSettings.shared.fullScreenOverlay {
             // popUpMenuWindow (101) stays reliably above WPS/Keynote slideshows, fullscreen apps and Dock
             // while remaining below Spotlight and system Force Quit dialogs.
