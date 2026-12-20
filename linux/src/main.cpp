@@ -50,7 +50,7 @@
 #include <fcntl.h>
 #include <glib-unix.h>
 
-#define KUROCAT_VERSION_STR "1.9.1"
+#define KUROCAT_VERSION_STR "1.9.2"
 static constexpr const char* APP_VERSION = KUROCAT_VERSION_STR;
 // Other KuroCat builds scan installed binaries for this marker (see readBinaryVersion) to find the
 // newest copy WITHOUT executing it. Always derived from KUROCAT_VERSION_STR.
@@ -3324,15 +3324,15 @@ static void showChangelogDialog() {
     auto tr = [&](const char* zh, const char* eng, const char* ru) -> const char* { return kuro_i18n::pick(lang, zh, eng, ru); };
     std::string heading = std::string(tr("✨ KuroCat v", "✨ What's New in KuroCat v", "✨ Что нового в KuroCat v")) + APP_VERSION + (lang == kuro_i18n::LANG_ZH ? " 更新日志" : "");
     std::string body = tr(
-        "• 全新 3 页签分层设置窗与批量皮肤管理：重构为「外观与声音」「互动与系统」「赞赏作者」三页签，内置零外链微信赞赏码；新增模态「批量管理…」（实时搜索/全选/批量删除）、.kurokb 键盘皮肤单删与「键盘流光」4 种模式，并通过折叠卡片「动作与气泡细节微调」100% 保留全部气泡与动作开关。\n\n"
-        "• 极简 8 项托盘/右键菜单与三端对齐：精简菜单至最常用 8 项，与 macOS / Windows 保持完全一致的布局、配置与皮肤体验。\n\n"
-        "• 统一音量与音频优化：合并为单一音量滑块统一控制键盘音效与小猫呼噜声（新装默认关闭呼噜，保留老用户偏好），并同步优化中/英/俄三语文案。",
-        "• Redesigned 3-Tab Layered Settings & Batch Skin Manager: Rebuilt Settings into Appearance & Sound, Interaction & System, and Support Author (with embedded WeChat QR), keeping all gesture and bubble toggles available inside the expandable Detail Tweaks section. Added modal Batch Manage (live search, select all, bulk delete), .kurokb deletion, and full 4-mode Keyboard Marquee rendering & persistence.\n\n"
-        "• Streamlined 8-Item Tray/Context Menu: Trimmed menus to 8 core items for full parity with macOS and Windows.\n\n"
-        "• Unified Volume & Audio Polish: Combined key-sound and purr volume into a single slider (purr defaults to Off on fresh installs, preserving existing preferences) across ZH/EN/RU.",
-        "• Новые 3-вкладочные настройки и пакетное управление скинами: настройки разделены на «Вид и звук», «Интерактив и система» и «Поддержать» (со встроенным QR WeChat), а все переключатели жестов и пузырьков сохранены в раскрываемой секции. Добавлены пакетное удаление скинов с поиском, удаление .kurokb и 4 режима подсветки клавиатуры.\n\n"
-        "• Лаконичное меню из 8 пунктов: меню в трее и по правому клику сокращено до 8 основных пунктов в полном соответствии с macOS и Windows.\n\n"
-        "• Единая громкость и звуки: громкость клавиш и мурлыканья объединена в один ползунок (при чистой установке мурлыканье выключено, текущие настройки сохраняются)."
+        "• 修复顶头切换猫咪动画（#151）：彻底修复睡眠/闲置状态下切换皮肤时顶头动画被回退中断、皮肤增删后缓存未即时刷新及帧循环唤醒时序问题。\n\n"
+        "• 修复 OBS 透明直播捕获与多屏视线校准（#89）：修复开启「隐藏桌面 + OBS 透明直播捕获」及异形/负坐标多显示器场景下屏外坐标污染导致的窗口位置漂移与眼神追踪方向错位。\n\n"
+        "• 皮肤工坊复刻经典默认狸花猫（#181）：初代内置狸花猫已官方复刻上架皮肤工坊，可随时下载导入。",
+        "• Fixed Head-Bump Skin Swap Animation (#151): Fixed an issue where switching skins while sleeping or idle could interrupt or skip the head-bump transition, along with stale skin caches and frame-loop wake timing across all platforms.\n\n"
+        "• Fixed OBS Transparent Capture & Multi-Monitor Gaze (#89): Fixed window anchor drift and off-target eye tracking caused by off-screen parking coordinates under Hide Desktop + Transparent Live Capture and negative/mixed-DPI multi-monitor layouts.\n\n"
+        "• Classic Default Tabby in Workshop (#181): The original built-in tabby cat is now officially recreated and available in the Skin Workshop.",
+        "• Исправлена анимация смены скина с ударом головой (#151): устранены прерывания анимации в режиме сна/простоя, устаревший кэш скинов и сбои пробуждения цикла кадров на всех платформах.\n\n"
+        "• Исправлено отслеживание взгляда в режиме OBS с скрытием рабочего стола (#89): устранены смещение позиции окна и неверное направление взгляда при скрытии за пределы экрана и на многомониторных конфигурациях с разным DPI.\n\n"
+        "• Классический полосатый кот в Мастерской (#181): оригинальный встроенный полосатый кот официально воссоздан и доступен в Мастерской скинов."
     );
     GtkWidget* dlg = gtk_message_dialog_new(
         nullptr, GTK_DIALOG_DESTROY_WITH_PARENT, GTK_MESSAGE_INFO, GTK_BUTTONS_NONE,

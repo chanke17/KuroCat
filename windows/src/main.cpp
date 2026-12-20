@@ -101,7 +101,7 @@ __CRT_UUID_DECL(IAudioMeterInformation, 0xc02216f6, 0x8c67, 0x4b5b,
 
 namespace {
 
-constexpr const wchar_t* APP_VERSION = L"1.9.1";
+constexpr const wchar_t* APP_VERSION = L"1.9.2";
 constexpr const wchar_t* VERSION_PROP = L"KuroCatVersion"; // set on the tray owner window so newer builds can take over older ones
 constexpr const wchar_t* TRAY_OWNER_CLASS = L"KuroCatTrayOwnerClass";
 constexpr const wchar_t* OVERLAY_CLASS = L"KuroCatOverlayWindowClass";
@@ -5895,15 +5895,15 @@ void showChangelogWindow(AppState& app) {
         ? (L"Добро пожаловать в KuroCat v" + std::wstring(APP_VERSION))
         : (L"\u6B22\u8FCE\u4F7F\u7528 KuroCat v" + std::wstring(APP_VERSION) + L"\uFF01\u672C\u6B21\u6838\u5FC3\u5347\u7EA7\uFF1A");
     std::wstring body = pickLang(lang,
-        L"• 全新 3 页签分层设置窗与批量皮肤管理：升级为「外观与声音」「互动与系统」「赞赏作者」三页签，首屏清爽且内置微信赞赏码；新增模态「批量管理…」（支持搜索、全选、批量删除）、.kurokb 键盘皮肤单删与「键盘流光」4 种模式，并通过折叠分组「动作与气泡细节微调」100% 保留全部气泡与动作开关。\n\n"
-        L"• 极简 8 项托盘/右键菜单与三端统一内置毛色：菜单精简至最常用 8 项；精简 Windows 端旧版多余内置毛色，与三端统一为 4 款经典毛色与 6 款瞳色（老用户原设置自动平滑回退，不丢失偏好）。\n\n"
-        L"• 统一音量与高 DPI 适配：键盘音效与呼噜声合并为单一音量滑块（新装默认关闭呼噜，保留老用户偏好），同步优化高 DPI 缩放与中/英/俄三语体验。",
-        L"• Redesigned 3-Tab Layered Settings & Batch Skin Manager: Rebuilt Settings into Appearance & Sound, Interaction & System, and Support Author (with embedded WeChat QR), while preserving 100% of gesture and bubble toggles in the expandable Detail Tweaks section. Added modal Batch Manage (search, select all, bulk delete), .kurokb deletion, and full 4-mode Keyboard Marquee rendering & persistence.\n\n"
-        L"• Streamlined 8-Item Menu & Unified 4 Built-In Coats: Trimmed tray/context menus to 8 core items and retired legacy Windows-only extra built-in coats to match the unified 4 coats + 6 eye themes across all platforms (existing registry settings smoothly fall back).\n\n"
-        L"• Unified Volume & High-DPI Polish: Merged key-sound and purr volume into one slider (purr defaults to Off on fresh installs, existing preferences preserved) with full DPI scaling and ZH/EN/RU parity.",
-        L"• Новые 3-вкладочные настройки и пакетное управление скинами: настройки разделены на «Вид и звук», «Интерактив и система» и «Поддержать» (со встроенным QR WeChat), а все переключатели жестов и пузырьков сохранены в раскрываемой секции. Добавлены пакетное удаление скинов с поиском, удаление .kurokb и 4 режима подсветки клавиатуры.\n\n"
-        L"• Лаконичное меню из 8 пунктов и 4 единых встроенных окраса: меню сокращено до 8 основных пунктов, лишние встроенные окрасы Windows убраны ради единства 4 окрасов и 6 цветов глаз на всех платформах (старые записи реестра плавно мигрируют).\n\n"
-        L"• Единая громкость и поддержка высокого DPI: один ползунок громкости для клавиш и мурлыканья (при чистой установке мурлыканье выключено), масштабирование DPI и полная поддержка ZH/EN/RU."
+        L"• 修复顶头切换猫咪动画（#151）：彻底修复睡眠/闲置状态下切换皮肤时顶头动画被回退中断、皮肤增删后缓存未即时刷新及帧循环唤醒时序问题。\n\n"
+        L"• 修复 OBS 透明直播捕获与多屏视线校准（#89）：修复开启「隐藏桌面 + OBS 透明直播捕获」及异形/负坐标多显示器 DPI 场景下屏外坐标污染导致的窗口位置漂移与眼神追踪方向错位。\n\n"
+        L"• 皮肤工坊复刻经典默认狸花猫（#181）：初代内置狸花猫已官方复刻上架皮肤工坊，可随时下载导入。",
+        L"• Fixed Head-Bump Skin Swap Animation (#151): Fixed an issue where switching skins while sleeping or idle could interrupt or skip the head-bump transition, along with stale skin caches and frame-loop wake timing across all platforms.\n\n"
+        L"• Fixed OBS Transparent Capture & Multi-Monitor Gaze (#89): Fixed window anchor drift and off-target eye tracking caused by off-screen parking coordinates under Hide Desktop + Transparent Live Capture and negative/mixed-DPI multi-monitor layouts.\n\n"
+        L"• Classic Default Tabby in Workshop (#181): The original built-in tabby cat is now officially recreated and available in the Skin Workshop.",
+        L"• Исправлена анимация смены скина с ударом головой (#151): устранены прерывания анимации в режиме сна/простоя, устаревший кэш скинов и сбои пробуждения цикла кадров на всех платформах.\n\n"
+        L"• Исправлено отслеживание взгляда в режиме OBS с скрытием рабочего стола (#89): устранены смещение позиции окна и неверное направление взгляда при скрытии за пределы экрана и на многомониторных конфигурациях с разным DPI.\n\n"
+        L"• Классический полосатый кот в Мастерской (#181): оригинальный встроенный полосатый кот официально воссоздан и доступен в Мастерской скинов."
     );
     showUpdateResultWindow(
         app, UpdateDialogKind::UpToDate, title, heading, body, false, false,
@@ -7756,7 +7756,7 @@ static LONG WINAPI kuroCrashFilter(EXCEPTION_POINTERS* ep) {
             char line[384] = {};
             int len = std::snprintf(
                 line, sizeof(line),
-                "%04u-%02u-%02u %02u:%02u:%02u.%03u v1.9.1 code=0x%08lX addr=0x%016llX mod=%s rva=0x%llX\r\n",
+                "%04u-%02u-%02u %02u:%02u:%02u.%03u v1.9.2 code=0x%08lX addr=0x%016llX mod=%s rva=0x%llX\r\n",
                 st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond, st.wMilliseconds,
                 static_cast<unsigned long>(code), static_cast<unsigned long long>(addrVal),
                 modUtf8, static_cast<unsigned long long>(rva));

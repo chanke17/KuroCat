@@ -88,7 +88,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var updatePromptController: UpdatePromptWindowController?
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.9.1"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.9.2"
     }
 
     private var currentAppVersion: String { Self.currentVersion }
@@ -1926,9 +1926,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         CatSettings.shared.lastSeenChangelogVersion = currentAppVersion
         let title = L("KuroCat v\(currentAppVersion) 更新日志", "What's New in KuroCat v\(currentAppVersion)", "Что нового в KuroCat v\(currentAppVersion)")
         let message = L(
-            "• 修复鼠标猫爪贴图裁剪异常（#182）：修复 macOS 加载皮肤工坊编辑器导出的 .kurocat 皮肤时，搭在鼠标上的猫爪尖外侧露出倾斜矩形色块的问题，同时保持腕部自然衔接与全端一致。\n\n• 延续 v1.9.0 全新 3 页签分层设置窗、原位批量皮肤管理（搜索/全选/批量删除）、极简 8 项菜单、64pt 紧凑画布与统一音量滑块体验。",
-            "• Fixed Mouse Paw Texture Clipping (#182): Fixed an issue on macOS where .kurocat skins exported from the Workshop editor showed a tilted rectangular color block past the mouse paw tip, while preserving seamless wrist joints across all platforms.\n\n• Includes all v1.9.0 improvements: 3-tab layered Settings, in-place Batch Skin Manager, streamlined 8-item menu, tighter 64pt canvas, and unified sound volume.",
-            "• Исправлена обрезка текстуры лапы на мыши (#182): на macOS скины .kurocat, экспортированные из редактора Мастерской, больше не показывают наклонный прямоугольный артефакт за кончиком лапы на мыши.\n\n• Включает все улучшения v1.9.0: 3-вкладочные настройки, пакетное управление скинами, меню из 8 пунктов, компактный холст 64 pt и единый ползунок громкости."
+            "• 修复顶头切换猫咪动画（#151）：彻底修复睡眠/闲置状态下切换皮肤时顶头动画被回退中断、皮肤增删后缓存未即时刷新及帧循环唤醒时序问题。\n\n• 修复 OBS 透明直播捕获与多屏视线校准（#89）：修复开启「隐藏桌面 + OBS 透明直播捕获」及异形/负坐标多显示器场景下屏外坐标污染导致的窗口位置漂移与眼神追踪方向错位。\n\n• 皮肤工坊复刻经典默认狸花猫（#181）：初代内置狸花猫已官方复刻上架皮肤工坊，可随时下载导入。",
+            "• Fixed Head-Bump Skin Swap Animation (#151): Fixed an issue where switching skins while sleeping or idle could interrupt or skip the head-bump transition, along with stale skin caches and frame-loop wake timing across all platforms.\n\n• Fixed OBS Transparent Capture & Multi-Monitor Gaze (#89): Fixed window anchor drift and off-target eye tracking caused by off-screen parking coordinates under Hide Desktop + Transparent Live Capture and negative/mixed-DPI multi-monitor layouts.\n\n• Classic Default Tabby in Workshop (#181): The original built-in tabby cat is now officially recreated and available in the Skin Workshop.",
+            "• Исправлена анимация смены скина с ударом головой (#151): устранены прерывания анимации в режиме сна/простоя, устаревший кэш скинов и сбои пробуждения цикла кадров на всех платформах.\n\n• Исправлено отслеживание взгляда в режиме OBS с скрытием рабочего стола (#89): устранены смещение позиции окна и неверное направление взгляда при скрытии за пределы экрана и на многомониторных конфигурациях с разным DPI.\n\n• Классический полосатый кот в Мастерской (#181): оригинальный встроенный полосатый кот официально воссоздан и доступен в Мастерской скинов."
         )
         presentNonModalUpdatePrompt(
             title: title,
