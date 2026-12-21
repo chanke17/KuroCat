@@ -125,6 +125,11 @@
             "@type": "Question",
             "name": "How do dual-monitor DPI scaling and ~/.config/autostart work on Linux?",
             "acceptedAnswer": { "@type": "Answer", "text": "KuroCat v1.7.0+ converts XInput2 root coordinates into GTK scaled geometry (#74), and v1.8.4+ improved XWayland cursor tracking. For login autostart, toggle Start at Login in Settings → Interaction & System or create ~/.config/autostart/kurocat.desktop with an optional 2-second delay so the compositor starts first." }
+          },
+          {
+            "@type": "Question",
+            "name": "How does KuroCat v1.9.2 fix Hide Desktop + OBS transparent capture and negative-coordinate / mixed-DPI dual-monitor gaze tracking on Linux?",
+            "acceptedAnswer": { "@type": "Answer", "text": "KuroCat v1.9.2 (#89) introduces shared real-monitor rectangle validation and logical desktop anchor resolution across all platforms. On Linux, it fixes cold-start applyOBSMode initialization, stops resizing while hidden from overwriting saved coordinates with -10000,-10000 off-screen values, and restores the exact anchor when unhidden—keeping bottom-center scaling and 2.5D gaze direction accurate even with negative-coordinate secondary displays or mixed-DPI scaling." }
           }
         ]
       }
@@ -394,7 +399,7 @@ groups $USER | grep input</code></pre>
     <section class="box" id="dpi-autostart">
       <h2>4. Dual-Monitor DPI Scaling &amp; Autostart (~/.config/autostart)</h2>
       <ul>
-        <li><strong>Multi-Monitor DPI Alignment</strong>: Since <code>v1.7.0</code>, KuroCat converts XInput2 root-window pixel coordinates into GTK scaled coordinates (#74), and <code>v1.8.4</code> enhanced XWayland pointer tracking. On mixed fractional scaling, adjust pet scale in Settings or dock the cat on your primary display.</li>
+        <li><strong>Multi-Monitor DPI, Negative Coordinates &amp; OBS Anchor Alignment (v1.9.2)</strong>: Since <code>v1.7.0</code>, KuroCat converts XInput2 root-window pixel coordinates into GTK scaled geometry (#74), <code>v1.8.4</code> enhanced XWayland pointer tracking, and <code>v1.9.2</code> (#89) adds real-monitor rectangle validation and logical desktop anchor resolution so negative-coordinate secondary screens and OBS Hide-Desktop transparent capture keep accurate anchor &amp; gaze tracking.</li>
         <li><strong>Login Autostart</strong>: Enable <em>Start at Login</em> under <em>Settings → Interaction &amp; System</em>, or create <code>~/.config/autostart/kurocat.desktop</code> with a short delay so your compositor initializes first:</li>
       </ul>
       <pre><code>mkdir -p ~/.config/autostart
@@ -432,6 +437,10 @@ EOF</code></pre>
       <details class="qa">
         <summary>How do dual-monitor DPI scaling and autostart work on Linux?</summary>
         <p>KuroCat v1.7.0+ scales XInput2 root coordinates against GTK monitor geometry (#74) and v1.8.4+ improved XWayland cursor fallback. For autostart, enable it in Settings or drop the <code>~/.config/autostart/kurocat.desktop</code> file shown above.</p>
+      </details>
+      <details class="qa">
+        <summary>How does v1.9.2 fix Hide Desktop + OBS transparent capture and negative-coordinate / mixed-DPI gaze tracking on Linux?</summary>
+        <p>KuroCat <strong>v1.9.2 (#89)</strong> introduces shared real-monitor rectangle validation and logical desktop anchor resolution. On Linux, it restores cold-start <code>applyOBSMode</code> sync, stops resizing in Hide-Desktop mode from overwriting saved positions with <code>-10000,-10000</code>, and restores cleanly when unhidden—preserving bottom-center scaling and accurate 2.5D eye/head gaze even when secondary displays sit at negative X/Y coordinates or mixed DPI scales (see our <a href="/en/obs-guide/">OBS Guide</a>).</p>
       </details>
     </section>
 

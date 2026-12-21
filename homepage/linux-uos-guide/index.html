@@ -130,6 +130,11 @@
             "@type": "Question",
             "name": "统信 UOS 20 和银河麒麟 V10 没有 sudo 管理员密码怎么安装？",
             "acceptedAnswer": { "@type": "Answer", "text": "下载对应架构（x86_64 或飞腾/鲲鹏 ARM64）的 .tar.gz 压缩包，解压后在终端运行 bash install.sh，即可免 sudo 安装到当前用户目录（~/.local/bin 与 ~/.local/share/applications），无需管理员密码也不修改系统目录。" }
+          },
+          {
+            "@type": "Question",
+            "name": "Linux 开启「隐藏桌面 + OBS 透明直播捕获」或在异形/负坐标双屏高分屏下锚点与视线方向偏移怎么办？",
+            "acceptedAnswer": { "@type": "Answer", "text": "请升级至 KuroCat v1.9.2（#89）。新版通过跨端共享逻辑桌面锚点与实显示器矩形校验机制，补齐 Linux 冷启动 applyOBSMode 状态同步，修复了隐藏桌面模式下缩放读取 -10000,-10000 离屏坐标覆写配置文件及重显无法回位的问题；即使副屏位于主屏左侧/上方（负坐标）或混用高分屏 DPI 缩放，小猫也能按真实逻辑桌面锚点底边居中缩放并精准追踪视线方向。" }
           }
         ]
       }
@@ -399,7 +404,7 @@ groups $USER | grep input</code></pre>
     <section class="box" id="dpi-autostart">
       <h2>4. 双屏 DPI 缩放与开机自启动（~/.config/autostart）配置</h2>
       <ul>
-        <li><strong>双屏高 DPI 坐标对齐</strong>：<code>v1.7.0</code> 已统一 XInput2 根窗口像素与 GTK 逻辑几何的 DPI 换算（#74），<code>v1.8.4</code> 进一步优化 XWayland 指针回退；若双屏混用非整数缩放（如 125% + 100%），建议在右键「设置」微调桌宠缩放比例或优先停靠在主显示器。</li>
+        <li><strong>双屏高 DPI 与异形/负坐标锚点对齐（v1.9.2）</strong>：<code>v1.7.0</code> 已统一 XInput2 根窗口像素与 GTK 逻辑几何的 DPI 换算（#74），<code>v1.8.4</code> 优化 XWayland 指针回退，<code>v1.9.2</code>（#89）进一步落地实显示器矩形校验与逻辑桌面锚点解析，解决副屏位于左侧/上方（负坐标）及「隐藏桌面 + OBS 透明直播捕获」下的位置漂移与视线方向偏差。</li>
         <li><strong>一键或手动配置开机自启动</strong>：可在右键菜单<strong>「设置 → 互动与系统」</strong>直接勾选「开机自启」；如需自定义延迟启动（等待桌面混成器就绪），可创建 <code>~/.config/autostart/kurocat.desktop</code>：</li>
       </ul>
       <pre><code>mkdir -p ~/.config/autostart
@@ -441,6 +446,10 @@ EOF</code></pre>
       <details class="qa">
         <summary>没有 sudo 密码的国产系统办公电脑怎么安装？</summary>
         <p>下载对应架构（<code>x86_64</code> 或 <code>arm64</code>）的 <code>.tar.gz</code>，解压后执行 <code>bash install.sh</code> 即可免 sudo 安装到用户目录 <code>~/.local/</code>，随时可通过同目录 <code>bash uninstall.sh</code> 干净卸载。</p>
+      </details>
+      <details class="qa">
+        <summary>Linux 开启「隐藏桌面（Hide Desktop）+ OBS 透明直播捕获」或异形/负坐标双屏高分屏下锚点与视线偏移怎么办？</summary>
+        <p>请升级至 <strong>KuroCat v1.9.2（#89）</strong>。新版统一使用真实显示器矩形校验与逻辑桌面锚点解析，补齐 Linux 冷启动 <code>applyOBSMode</code> 状态同步，彻底修复隐藏桌面下缩放误将 <code>-10000,-10000</code> 离屏坐标写回配置以及取消隐藏后无法回位的问题；无论副屏处于主屏左侧/上方（负坐标）还是混合 DPI 高分屏布局，小猫都能以逻辑桌面锚点底边居中缩放并精准追踪光标视线方向（详见 <a href="/obs-guide/">OBS 直播指南</a>）。</p>
       </details>
     </section>
 

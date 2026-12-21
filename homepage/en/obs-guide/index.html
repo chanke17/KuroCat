@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OBS &amp; Streaming Setup Guide — Transparent &amp; Green Screen | KuroCat</title>
-  <meta name="description" content="Step-by-step guide to capture KuroCat in OBS Studio with transparent window mode or #00FF00 chroma green screen, plus click-through for gaming." />
+  <meta name="description" content="Step-by-step KuroCat v1.9.2 OBS Studio setup guide: transparent window capture, Hide Desktop mode, #00FF00 green screen, click-through & multi-monitor gaze fixes." />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
   <link rel="canonical" href="https://kurocat.cc/en/obs-guide/" />
   <link rel="alternate" hreflang="zh" href="https://kurocat.cc/obs-guide/" />
@@ -34,6 +34,28 @@
           { "@type": "ListItem", "position": 1, "name": "KuroCat Home", "item": "https://kurocat.cc/en/" },
           { "@type": "ListItem", "position": 2, "name": "OBS Setup Guide", "item": "https://kurocat.cc/en/obs-guide/" }
         ]
+      },
+      {
+        "@type": "FAQPage",
+        "inLanguage": "en",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "In KuroCat v1.9.2, does Hide Desktop + OBS Transparent Capture keep eye gaze accurate and avoid bouncing back on resize?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. KuroCat v1.9.2 (#89) unifies real-monitor visibility checks, logical desktop anchor resolution, and bottom-center scaling across all platforms. Windows captures live visible window coordinates before off-screen parking and keeps the cat parked off-screen when resizing without corrupting posX/posY; macOS disables hover/petting/cursor changes and preserves the hidden window level; Linux prevents -10000,-10000 off-screen coordinates from overwriting saved positions and restores cleanly when unhidden."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does v1.9.2 handle negative-coordinate or mixed-DPI multi-monitor setups during OBS capture?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "KuroCat v1.9.2 validates positions against real display rectangles instead of naive >= 0 bounds. Secondary monitors placed to the left or above your primary display (negative X/Y coordinates) and mixed-DPI asymmetric layouts preserve both the cat's logical desktop anchor and accurate 2.5D head/eye cursor tracking."
+            }
+          }
+        ]
       }
     ]
   }
@@ -44,8 +66,15 @@
     nav { font-size: 14px; margin-bottom: 20px; }
     nav a { color: #6e655f; text-decoration: none; margin-right: 14px; }
     h1 { font-size: 28px; margin-bottom: 8px; }
+    h2 { font-size: 20px; margin: 28px 0 10px; }
     ol { background: #fff; border: 1px solid #e7dfd5; border-radius: 12px; padding: 20px 24px 20px 40px; }
     li { margin-bottom: 10px; }
+    .faq-box { background: #fff; border: 1px solid #e7dfd5; border-radius: 12px; padding: 16px 22px; margin-top: 18px; }
+    details.qa { border-top: 1px solid #efe9e0; padding: 12px 0; }
+    details.qa:first-of-type { border-top: none; padding-top: 4px; }
+    details.qa summary { font-weight: 600; cursor: pointer; }
+    details.qa p { margin: 8px 0 0; font-size: 14.5px; color: #47403b; }
+    code { background: #f3ede4; padding: 2px 6px; border-radius: 4px; font-size: 13px; }
     footer { margin-top: 32px; padding-top: 16px; border-top: 1px solid #e7dfd5; font-size: 13px; color: #6e655f; }
     footer a { color: #2b2623; text-decoration: none; }
     footer a:hover { text-decoration: underline; }
@@ -61,6 +90,18 @@
       <li><strong>Add Source in OBS</strong>: Add a <em>Window Capture</em> source targeting <code>KuroCat</code>. For Green Screen mode, add a <em>Chroma Key</em> filter set to <code>#00FF00</code>.</li>
       <li><strong>Click-Through</strong>: Enable <em>Full Click-Through</em> in the tray menu while gaming so clicks never get blocked.</li>
     </ol>
+
+    <section class="faq-box" id="obs-hide-desktop-faq">
+      <h2>v1.9.2 Troubleshooting FAQ: Hide Desktop, OBS Transparent Capture &amp; Multi-Monitor Gaze</h2>
+      <details class="qa" open>
+        <summary>Does Hide Desktop + OBS Transparent Capture keep gaze direction accurate and avoid bouncing back when resizing?</summary>
+        <p>Yes. KuroCat <strong>v1.9.2 (#89)</strong> introduces shared real-monitor rectangle validation, logical desktop anchor resolution, and bottom-center scaling across all three platforms. On <strong>Windows</strong>, KuroCat captures live visible window coordinates before off-screen parking and rescales around your logical anchor while staying parked off-screen (never bouncing back or corrupting <code>posX/posY</code>). On <strong>macOS</strong>, Hide Desktop suppresses hover/petting/cursor changes and protects window level. On <strong>Linux</strong>, cold-start OBS state syncs cleanly and resizing while hidden no longer overwrites your saved position with <code>-10000,-10000</code>.</p>
+      </details>
+      <details class="qa">
+        <summary>Why did desktop anchor or gaze drift on negative-coordinate or mixed-DPI multi-monitor setups, and how does v1.9.2 fix it?</summary>
+        <p>Upgrade to <strong>KuroCat v1.9.2</strong>. Rather than checking naive <code>&gt;= 0</code> bounds, KuroCat now validates anchor coordinates against real monitor rectangles across asymmetric, vertical/horizontal, and negative-coordinate secondary displays (left of or above your primary screen) as well as mixed-DPI scaling—keeping both your desktop anchor and 2.5D head/eye cursor tracking aligned in OBS.</p>
+      </details>
+    </section>
     <footer><a href="/en/">KuroCat Official</a> · <a href="/en/download/">Download Center</a> · <a href="/en/macos-guide/">macOS Guide</a> · <a href="/en/linux-guide/">Linux Guide</a> · <a href="/en/skins-and-plugins/">Skins &amp; Plugins Guide</a> · <a href="/en/changelog/">Changelog (v1.9.2)</a> · <a href="/en/security/">Security &amp; SHA-256</a> · <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">京ICP备2025127017号-4</a></footer>
   </main>
 </body>
