@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KuroCat macOS Setup &amp; Accessibility Guide | Native Apple Silicon Pet</title>
-  <meta name="description" content="Official macOS setup guide for KuroCat v1.9.1: ~2 MB pure Swift Universal Binary (Apple Silicon &amp; Intel), direct .zip vs Homebrew Cask install, Gatekeeper approval, Input Monitoring &amp; Accessibility permissions, zero-regrant in-app updates, Stage Manager, music headphones &amp; v1.9.1 paw-tip mask fix." />
+  <meta name="description" content="Official macOS setup guide for KuroCat v1.9.2: ~2 MB pure Swift Universal Binary (Apple Silicon &amp; Intel), direct .zip vs Homebrew Cask install, Gatekeeper approval, Input Monitoring &amp; Accessibility permissions, zero-regrant in-app updates, Stage Manager, music headphones &amp; latest fixes." />
   <meta name="keywords" content="KuroCat macOS,macOS desktop cat pet,Apple Silicon typing cat,macOS Input Monitoring permission,macOS Accessibility desktop pet,Homebrew cask kurocat,macOS Gatekeeper app damaged fix,native Swift desktop pet" />
   <meta name="author" content="chanke17" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
@@ -23,7 +23,7 @@
   <meta property="og:locale" content="en_US" />
   <meta property="og:locale:alternate" content="zh_CN" />
   <meta property="og:title" content="KuroCat macOS Setup &amp; Accessibility Guide | Native Apple Silicon Pet" />
-  <meta property="og:description" content="Official macOS setup guide for KuroCat v1.9.1: ~2 MB pure Swift Universal Binary (Apple Silicon &amp; Intel), direct .zip vs Homebrew Cask install, Gatekeeper approval, Input Monitoring &amp; Accessibility permissions, zero-regrant in-app updates, Stage Manager, music headphones &amp; v1.9.1 paw-tip mask fix." />
+  <meta property="og:description" content="Official macOS setup guide for KuroCat v1.9.2: ~2 MB pure Swift Universal Binary (Apple Silicon &amp; Intel), direct .zip vs Homebrew Cask install, Gatekeeper approval, Input Monitoring &amp; Accessibility permissions, zero-regrant in-app updates, Stage Manager, music headphones &amp; latest fixes." />
   <meta property="og:url" content="https://kurocat.cc/en/macos-guide/" />
   <meta property="og:image" content="https://kurocat.cc/assets/og-cover-en.png" />
   <meta property="og:image:width" content="1200" />
@@ -31,7 +31,7 @@
   <meta property="og:image:alt" content="KuroCat native macOS Apple Silicon &amp; Intel setup and permissions guide" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="KuroCat macOS Setup &amp; Accessibility Guide | Native Apple Silicon Pet" />
-  <meta name="twitter:description" content="Official macOS setup guide for KuroCat v1.9.1: ~2 MB pure Swift Universal Binary (Apple Silicon &amp; Intel), direct .zip vs Homebrew Cask install, Gatekeeper approval, Input Monitoring &amp; Accessibility permissions, zero-regrant in-app updates, Stage Manager, music headphones &amp; v1.9.1 paw-tip mask fix." />
+  <meta name="twitter:description" content="Official macOS setup guide for KuroCat v1.9.2: ~2 MB pure Swift Universal Binary (Apple Silicon &amp; Intel), direct .zip vs Homebrew Cask install, Gatekeeper approval, Input Monitoring &amp; Accessibility permissions, zero-regrant in-app updates, Stage Manager, music headphones &amp; latest fixes." />
   <meta name="twitter:image" content="https://kurocat.cc/assets/og-cover-en.png" />
   <meta name="twitter:image:alt" content="KuroCat native macOS Apple Silicon &amp; Intel setup and permissions guide" />
 
@@ -87,9 +87,9 @@
       "name": "KuroCat",
       "applicationCategory": "UtilitiesApplication",
       "operatingSystem": "macOS 11+ (Apple Silicon arm64 & Intel x86_64)",
-      "softwareVersion": "1.9.1",
-      "dateModified": "2026-12-19",
-      "fileSize": "2109KB",
+      "softwareVersion": "1.9.2",
+      "dateModified": "2026-12-21",
+      "fileSize": "2111KB",
       "license": "https://opensource.org/licenses/MIT",
       "isAccessibleForFree": true,
       "offers": {
@@ -121,7 +121,7 @@
       "tool": [
         {
           "@type": "HowToTool",
-          "name": "KuroCat v1.9.1 macOS Universal (KuroCat-macOS-universal.zip)"
+          "name": "KuroCat v1.9.2 macOS Universal (KuroCat-macOS-universal.zip)"
         },
         {
           "@type": "HowToTool",
@@ -410,9 +410,9 @@
       </nav>
     </header>
 
-    <span class="kicker">macOS 11+ Native Guide · Updated for v1.9.1 (2026-12-19)</span>
+    <span class="kicker">macOS 11+ Native Guide · Updated for v1.9.2 (2026-12-21)</span>
     <h1>KuroCat macOS Setup, Gatekeeper &amp; Permissions Guide</h1>
-    <p class="lead"><strong>KuroCat</strong> (official site <code>kurocat.cc</code>) is a 100% pure-native 2.5D typing cat pet for macOS written in <strong>Swift + CoreGraphics</strong>. Its <strong>Universal Binary (arm64 + x86_64)</strong> zip is only ~<strong>2109 KB</strong> with zero Electron and zero Rosetta overhead. Follow this guide to install via direct download or Homebrew, clear Gatekeeper, enable Input Monitoring, and keep permissions across in-app updates.</p>
+    <p class="lead"><strong>KuroCat</strong> (official site <code>kurocat.cc</code>) is a 100% pure-native 2.5D typing cat pet for macOS written in <strong>Swift + CoreGraphics</strong>. Its <strong>Universal Binary (arm64 + x86_64)</strong> zip is only ~<strong>2111 KB</strong> with zero Electron and zero Rosetta overhead. Follow this guide to install via direct download or Homebrew, clear Gatekeeper, enable Input Monitoring, and keep permissions across in-app updates.</p>
 
     <nav class="toc" aria-label="Table of contents">
       <a href="#native-universal">01. Native Universal Build</a>
@@ -423,9 +423,9 @@
     </nav>
 
     <section class="stats" aria-label="macOS native highlights">
-      <div class="stat"><strong>2109 KB</strong><span>Pure Swift Universal .zip size</span></div>
+      <div class="stat"><strong>2111 KB</strong><span>Pure Swift Universal .zip size</span></div>
       <div class="stat"><strong>arm64 + x86_64</strong><span>Native Apple Silicon &amp; Intel</span></div>
-      <div class="stat"><strong>v1.9.1</strong><span>Includes v2 paw-tip mask fix</span></div>
+      <div class="stat"><strong>v1.9.2</strong><span>Includes v2 paw-tip mask fix</span></div>
       <div class="stat"><strong>0 Byte</strong><span>Keystrokes logged or uploaded</span></div>
     </section>
 
@@ -459,7 +459,7 @@
             <li>Optionally verify the download in Terminal against our <a href="/en/security/">official SHA-256 checksum page</a>:</li>
           </ol>
           <pre><code>shasum -a 256 KuroCat-macOS-universal.zip</code></pre>
-          <p class="sha-line">SHA-256 (v1.9.1): <code>ffdf1cb0124031950de4be58487a623f700e43c0f693fc7e5f836b1e877d1ecf</code></p>
+          <p class="sha-line">SHA-256 (v1.9.2): <code>99433e7f128f083beffeaa76cdf02911048f499426afbb371113f99e913e46f6</code></p>
         </article>
         <article class="card">
           <span class="tag">Option B · Homebrew Cask</span>
@@ -471,9 +471,9 @@
         </article>
       </div>
       <div class="cta-row">
-        <a class="cta" href="/downloads/v1.9.1/KuroCat-macOS-universal.zip" download>Direct Download macOS Universal (2109 KB)</a>
+        <a class="cta" href="/downloads/v1.9.2/KuroCat-macOS-universal.zip" download>Direct Download macOS Universal (2111 KB)</a>
         <a class="cta cta-alt" href="/en/download/">Open Full Download Center</a>
-        <a class="cta cta-alt" href="https://github.com/chanke17/KuroCat/releases/download/v1.9.1/KuroCat-macOS-universal.zip" target="_blank" rel="noopener">GitHub Releases Backup ↗</a>
+        <a class="cta cta-alt" href="https://github.com/chanke17/KuroCat/releases/download/v1.9.2/KuroCat-macOS-universal.zip" target="_blank" rel="noopener">GitHub Releases Backup ↗</a>
       </div>
     </section>
 
@@ -510,9 +510,9 @@
           <p>Powered by the bundled native <code>mediaremote-adapter</code>, KuroCat reads macOS Now Playing state to slip on 2.5D headphones with floating notes whenever <strong>Apple Music, Spotify, NetEase Cloud Music, or browser audio</strong> plays — and takes them off automatically on pause or tab close (#130).</p>
         </article>
         <article class="card">
-          <span class="tag">v1.9.1 Hotfix</span>
+          <span class="tag">v1.9.2 Hotfix</span>
           <h3>Fixed Custom v2 Skin Paw-Tip Mask on macOS (#182)</h3>
-          <p><code>v1.9.1</code> (2026-12-19) fixed a CoreGraphics DisplayList clipping bug where Workshop-exported or v2 custom skins could show a tilted rectangular bleed past the mouse paw tip, unifying <code>limbPath ∪ pawRect</code> into a clean single non-zero winding clip across all <strong>140+ community skins</strong> and 7 sandboxed <code>.kuroplugin</code> add-ons.</p>
+          <p><code>v1.9.1</code> fixed a CoreGraphics DisplayList paw-tip clipping bug for Workshop-exported/v2 custom skins, and <code>v1.9.2</code> (2026-12-21) further hardened head-bump skin swap wake timing (#151) and OBS Hide-Desktop gaze &amp; click-through behavior (#89) across all <strong>142+ community skins</strong> and 7 sandboxed <code>.kuroplugin</code> add-ons.</p>
         </article>
       </div>
       <div class="cta-row">
@@ -555,7 +555,7 @@
         <a href="/en/">KuroCat Official</a> ·
         <a href="/en/download/">Download Center</a> ·
         <a href="/en/skins-and-plugins/">Skins &amp; Plugins Guide</a> ·
-        <a href="/en/changelog/">Changelog (v1.9.1)</a> ·
+        <a href="/en/changelog/">Changelog (v1.9.2)</a> ·
         <a href="/en/obs-guide/">OBS Guide</a> ·
         <a href="/en/linux-guide/">Linux Guide</a> ·
         <a href="/en/security/">Security &amp; SHA-256</a> ·

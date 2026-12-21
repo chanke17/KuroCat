@@ -83,7 +83,7 @@
   "size_win": "KuroCat · Windows",
   "size_mac": "KuroCat · macOS Universal",
   "size_electron": "Typical Electron desktop pet",
-  "size_cap": "Installer size drawn to scale. KuroCat figures come from the v1.9.1 release.",
+  "size_cap": "Installer size drawn to scale. KuroCat figures come from the v1.9.2 release.",
   "plat_mac": "One build for Apple silicon and Intel, macOS 11 or later. Lives in the menu bar, not the Dock.",
   "plat_win": "Windows 7 SP1 through 11. A single portable exe with no runtime dependencies, living in the tray.",
   "plat_linux": "Ubuntu, Debian, Deepin, Arch, Fedora. Double-click on X11; Wayland supported too.",
@@ -159,7 +159,7 @@
   "mac_note": "After the first launch, enable KuroCat in System Settings → Privacy & Security → Input Monitoring, then restart it from the menu bar.",
   "win_note": "If SmartScreen warns about an unrecognized app, check the SHA-256 and choose Run anyway. If a game or WPS runs as administrator, start KuroCat as administrator too.",
   "lin_note": "Extract the tar.gz and run bash install.sh to install into your home directory. On pure Wayland, run sudo usermod -aG input $USER once and log in again.",
-  "dl_trust": "Current version v1.9.1 · released December 19, 2026",
+  "dl_trust": "Current version v1.9.2 · released December 21, 2026",
   "dl_mirror_page": "Dedicated download page",
   "dl_all": "Previous versions",
   "dl_page_href": "/en/download/",
@@ -176,7 +176,7 @@
   "foot_c1": "Download",
   "foot_dl": "Quick download",
   "foot_mirror": "Fast download page",
-  "foot_changelog": "Changelog (v1.9.1)",
+  "foot_changelog": "Changelog (v1.9.2)",
   "foot_security": "Security & SHA-256",
   "foot_releases": "GitHub Releases",
   "foot_c2": "Workshop & Plugins",
@@ -213,7 +213,7 @@
     ],
     [
       "How do I configure KuroCat settings, resize the cat, or batch-manage custom skins?",
-      "Right-click the cat or click the KuroCat icon in the menu bar / system tray to open KuroCat v1.9.1's 3-tab Settings window: (1) Appearance & Sound lets you switch skins, open the modal Batch Manage… dialog to search and multi-delete custom skins, delete .kurokb keyboard themes, toggle the 4-mode keyboard marquee, customize outline color, scale, tilt, flip, mechanical switch sounds, and volume; (2) Interaction & System controls click-through, OBS transparent/green-screen capture, fullscreen hide, and collapsible Detail Tweaks. Double-click the cat anytime for live corner resize and ±180° rotation."
+      "Right-click the cat or click the KuroCat icon in the menu bar / system tray to open KuroCat v1.9.2's 3-tab Settings window: (1) Appearance & Sound lets you switch skins, open the modal Batch Manage… dialog to search and multi-delete custom skins, delete .kurokb keyboard themes, toggle the 4-mode keyboard marquee, customize outline color, scale, tilt, flip, mechanical switch sounds, and volume; (2) Interaction & System controls click-through, OBS transparent/green-screen capture, fullscreen hide, and collapsible Detail Tweaks. Double-click the cat anytime for live corner resize and ±180° rotation."
     ],
     [
       "Does KuroCat record or upload what I type?",
@@ -252,8 +252,8 @@
       "To keep the KuroCat core tiny and uncluttered, all 7 official .kuroplugin add-ons (Pomodoro timer with native wind-chime alert, password eye-cover, hover fade, typing combo FX, Caps Lock indicator, skin swap theater, and app focus mood) live in the KuroCat Plugin Market (workshop.kurocat.cc/#plugins). Drag and test them live in your browser, then drag the downloaded .kuroplugin file onto your cat."
     ],
     [
-      "What is new in KuroCat v1.9.1 / v1.9.0?",
-      "v1.9.1 fixes a macOS rendering bug where Workshop-exported or v2 skins could show a tilted rectangular color block past the mouse paw tip (#182), while keeping all v1.9.0 improvements: unified 3-tab layered Settings across macOS/Windows/Linux, inline & modal Batch Skin Manager, single-click .kurokb deletion, compact 4-mode keyboard marquee, streamlined 8-item tray menu, unified volume slider, and tighter 64pt macOS canvas margins."
+      "What is new in KuroCat v1.9.2?",
+      "v1.9.2 hardens the cross-platform head-bump skin swap animation against sleep/idle interruptions, stale skin caches, and frame-loop wake timing (#151), fixes window anchor drift and off-target gaze tracking under OBS Hide Desktop + Transparent Live Capture and mixed-DPI/negative multi-monitor setups (#89), and brings the original Classic Default Tabby back in the Skin Workshop (#181) — alongside v1.9.1's macOS paw-clipping fix and v1.9.0's unified 3-tab Settings and Batch Skin Manager."
     ],
     [
       "What are the only official website and repository for KuroCat?",
@@ -316,8 +316,8 @@
   "mode_tablet_d": "A tablet pen switches it to a pen grip automatically",
   "mode_music_d": "Headphones go on by themselves while music plays, notes drift to the beat",
   "nav_plugins_pill": "Plugins",
-  "dlp_title": "Download KuroCat v1.9.1 | Official macOS, Windows & Linux",
-  "dlp_desc": "Official KuroCat v1.9.1 direct download center for macOS Universal, Windows x64 portable exe, and Linux / UOS / Kylin (x86_64 & ARM64) with GitHub Releases backup, SHA-256 verification and quick install tips.",
+  "dlp_title": "Download KuroCat v1.9.2 | Official macOS, Windows & Linux",
+  "dlp_desc": "Official KuroCat v1.9.2 direct download center for macOS Universal, Windows x64 portable exe, and Linux / UOS / Kylin (x86_64 & ARM64) with GitHub Releases backup, SHA-256 verification and quick install tips.",
   "dlp_lang_href": "/download/",
   "dlp_home_href": "/en/",
   "dlp_nav_home": "KuroCat Official",
@@ -326,7 +326,7 @@
   "dlp_nav_obs": "OBS Guide",
   "dlp_badge": "Direct Origin · Official Automated Builds",
   "dlp_h": "Download KuroCat",
-  "dlp_sub": "v1.9.1 fixes macOS mouse-paw texture clipping for Workshop skins alongside 3-tab Settings, Batch Skin Manager, and 4-mode keyboard marquee. Direct download from our Beijing origin with GitHub Releases backup and verified SHA-256 checksums.",
+  "dlp_sub": "v1.9.2 fixes head-bump skin swap interruptions (#151) and OBS Hide-Desktop transparent capture gaze tracking (#89) across all platforms, plus Classic Default Tabby in the Skin Workshop. Direct download from our Beijing origin with GitHub Releases backup and verified SHA-256 checksums.",
   "dlp_meta_ver": "Latest",
   "dlp_meta_date": "Released",
   "dlp_meta_line": "Primary route",

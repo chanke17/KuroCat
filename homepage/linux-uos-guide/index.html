@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Linux / Wayland 与统信 UOS、银河麒麟安装与排障指南 | KuroCat 官网</title>
-  <meta name="description" content="KuroCat v1.9.1 纯原生 Linux（Ubuntu / Debian / Arch / Fedora X11 & Wayland）与统信 UOS 20、银河麒麟 V10 安装及排障指南：.deb 与免 sudo tar.gz 安装、特效模式解决黑底透明、Wayland input 组 evdev 权限、fcitx5 共存、双屏 DPI 与开机自启动配置。" />
+  <meta name="description" content="KuroCat v1.9.2 纯原生 Linux（Ubuntu / Debian / Arch / Fedora X11 & Wayland）与统信 UOS 20、银河麒麟 V10 安装及排障指南：.deb 与免 sudo tar.gz 安装、特效模式解决黑底透明、Wayland input 组 evdev 权限、fcitx5 共存、双屏 DPI 与开机自启动配置。" />
   <meta name="keywords" content="Linux桌宠,统信UOS桌宠,银河麒麟桌宠,Wayland桌宠,KuroCat Linux,Deepin特效模式黑底,evdev input用户组,fcitx5桌宠,Linux开机自启动desktop,KuroCat官网" />
   <meta name="author" content="chanke17" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
@@ -23,7 +23,7 @@
   <meta property="og:locale" content="zh_CN" />
   <meta property="og:locale:alternate" content="en_US" />
   <meta property="og:title" content="Linux / Wayland 与统信 UOS、银河麒麟安装与排障指南 | KuroCat 官网" />
-  <meta property="og:description" content="KuroCat v1.9.1 纯原生 Linux / Wayland / 统信 UOS / 银河麒麟完整安装与高频排障：黑底透明混成器、Wayland input 组权限、fcitx5 共存、双屏 DPI 与开机自启。" />
+  <meta property="og:description" content="KuroCat v1.9.2 纯原生 Linux / Wayland / 统信 UOS / 银河麒麟完整安装与高频排障：黑底透明混成器、Wayland input 组权限、fcitx5 共存、双屏 DPI 与开机自启。" />
   <meta property="og:url" content="https://kurocat.cc/linux-uos-guide/" />
   <meta property="og:image" content="https://kurocat.cc/assets/og-cover.png" />
   <meta property="og:image:width" content="1200" />
@@ -72,8 +72,8 @@
         "name": "KuroCat",
         "applicationCategory": "UtilitiesApplication",
         "operatingSystem": "Linux (Ubuntu, Debian, Arch, Fedora, Deepin), UnionTech UOS 20, Kylin V10 (x86_64 & ARM64)",
-        "softwareVersion": "1.9.1",
-        "dateModified": "2026-12-19",
+        "softwareVersion": "1.9.2",
+        "dateModified": "2026-12-21",
         "fileSize": "498KB",
         "license": "https://opensource.org/licenses/MIT",
         "isAccessibleForFree": true,
@@ -97,7 +97,7 @@
         "inLanguage": "zh-CN",
         "totalTime": "PT3M",
         "step": [
-          { "@type": "HowToStep", "position": 1, "name": "下载原生 .deb 或免 sudo .tar.gz 安装包", "text": "前往 https://kurocat.cc/download/ 下载对应 x86_64 或 ARM64（飞腾/鲲鹏）架构的 .deb（435–498 KB）或免 sudo .tar.gz（568–613 KB），基于 Debian 10 (glibc 2.28) 基线编译。" },
+          { "@type": "HowToStep", "position": 1, "name": "下载原生 .deb 或免 sudo .tar.gz 安装包", "text": "前往 https://kurocat.cc/download/ 下载对应 x86_64 或 ARM64（飞腾/鲲鹏）架构的 .deb（436–499 KB）或免 sudo .tar.gz（569–614 KB），基于 Debian 10 (glibc 2.28) 基线编译。" },
           { "@type": "HowToStep", "position": 2, "name": "完成安装并配置 Wayland evdev 权限", "text": "Debian/Ubuntu/UOS/麒麟执行 sudo apt install ./KuroCat-Linux-amd64.deb（内置 udev uaccess 最小授权规则）；无管理员权限时解压 .tar.gz 执行 bash install.sh。纯 Wayland 会话可再执行 sudo usermod -aG input $USER 并注销重登。" },
           { "@type": "HowToStep", "position": 3, "name": "开启桌面特效模式（混成器）与开机自启动", "text": "在统信 UOS 20 / 银河麒麟 V10 / Deepin 中开启窗口特效（混成器）以启用真透明背景；写入 ~/.config/autostart/kurocat.desktop 即可随桌面自动启动。" }
         ]
@@ -319,9 +319,9 @@
       </nav>
     </header>
 
-    <span class="kicker">Linux / 国产系统纯原生指南 · 同步最新 v1.9.1 (2026-12-19)</span>
+    <span class="kicker">Linux / 国产系统纯原生指南 · 同步最新 v1.9.2 (2026-12-21)</span>
     <h1>Linux / Wayland 与统信 UOS、银河麒麟安装与排障指南</h1>
-    <p class="lead"><strong>KuroCat</strong>（唯一官网 <code>kurocat.cc</code>，开源主仓 <code>github.com/chanke17/KuroCat</code>）Linux 版采用纯 <strong>C++17 + GTK3 / Cairo</strong> 原生构建，<strong>零 Electron、零 Tauri、零 WebKit2GTK 依赖</strong>。基于 Debian 10（<code>glibc 2.28</code>）基线编译，<code>.deb</code> 仅 <strong>435–498 KB</strong>，原生覆盖 Ubuntu、Debian、Arch、Fedora、Deepin、<strong>统信 UOS 20</strong> 与 <strong>银河麒麟 Kylin V10</strong>（<code>x86_64</code> 与飞腾/鲲鹏 <code>ARM64</code>）。</p>
+    <p class="lead"><strong>KuroCat</strong>（唯一官网 <code>kurocat.cc</code>，开源主仓 <code>github.com/chanke17/KuroCat</code>）Linux 版采用纯 <strong>C++17 + GTK3 / Cairo</strong> 原生构建，<strong>零 Electron、零 Tauri、零 WebKit2GTK 依赖</strong>。基于 Debian 10（<code>glibc 2.28</code>）基线编译，<code>.deb</code> 仅 <strong>436–499 KB</strong>，原生覆盖 Ubuntu、Debian、Arch、Fedora、Deepin、<strong>统信 UOS 20</strong> 与 <strong>银河麒麟 Kylin V10</strong>（<code>x86_64</code> 与飞腾/鲲鹏 <code>ARM64</code>）。</p>
 
     <nav class="toc" aria-label="页面目录">
       <a href="#install">01. .deb 与免 sudo 安装</a>
@@ -332,7 +332,7 @@
     </nav>
 
     <section class="stats" aria-label="Linux 核心构建指标">
-      <div class="stat"><strong>435–498 KB</strong><span>v1.9.1 原生 .deb 包体积</span></div>
+      <div class="stat"><strong>436–499 KB</strong><span>v1.9.2 原生 .deb 包体积</span></div>
       <div class="stat"><strong>glibc 2.28</strong><span>Debian 10 / UOS 20 / 麒麟 V10</span></div>
       <div class="stat"><strong>x86_64 &amp; ARM64</strong><span>飞腾、鲲鹏、树莓派原生支持</span></div>
       <div class="stat"><strong>零 WebView</strong><span>纯 GTK3/Cairo 与轻量插件层</span></div>
@@ -414,7 +414,7 @@ Terminal=false
 X-GNOME-Autostart-enabled=true
 EOF</code></pre>
       <div class="cta-row">
-        <a class="cta" href="/download/">前往下载 Linux / UOS / 麒麟 v1.9.1 →</a>
+        <a class="cta" href="/download/">前往下载 Linux / UOS / 麒麟 v1.9.2 →</a>
         <a class="cta cta-alt" href="/skins-and-plugins/">浏览 140+ 款免费皮肤与插件</a>
         <a class="cta cta-alt" href="/security/">核对 Linux SHA-256 校验值</a>
       </div>
@@ -450,7 +450,7 @@ EOF</code></pre>
         <a href="/download/">国内高速下载</a> ·
         <a href="/macos-guide/">macOS 指南</a> ·
         <a href="/skins-and-plugins/">皮肤与插件指南</a> ·
-        <a href="/changelog/">更新日志 (v1.9.1)</a> ·
+        <a href="/changelog/">更新日志 (v1.9.2)</a> ·
         <a href="/obs-guide/">OBS 直播指南</a> ·
         <a href="/security/">安全与 SHA-256</a> ·
         <a href="https://workshop.kurocat.cc/" target="_blank" rel="noopener">皮肤工坊</a>

@@ -114,6 +114,10 @@ class PackageManifestsTest(unittest.TestCase):
         orig_cask = (PACKAGING_DIR / "homebrew" / "Casks" / "kurocat.rb").read_text(
             encoding="utf-8"
         )
+        cur_major, cur_minor, cur_patch = MOD.semver_tuple(
+            MOD.load_release_json(RELEASE_JSON)["version"]
+        )
+        next_version = f"{cur_major}.{cur_minor}.{cur_patch + 1}"
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             pkg_dir = tmp_path / "packaging"
@@ -131,18 +135,18 @@ class PackageManifestsTest(unittest.TestCase):
                 "--packaging-dir",
                 str(pkg_dir),
                 "--version",
-                "1.9.1",
+                next_version,
                 "--sha256sums",
                 str(sums_path),
             )
             self.assertEqual(proc.returncode, 0, msg=proc.stderr)
 
-            # All prior winget directories plus the new 1.9.1 directory exist and validate cleanly.
+            # All prior winget directories plus the new next_version directory exist and validate cleanly.
             winget_root = (
                 pkg_dir / "winget" / "manifests" / "c" / "chanke17" / "KuroCat"
             )
             self.assertTrue((winget_root / "1.8.3").is_dir())
-            self.assertTrue((winget_root / "1.9.1").is_dir())
+            self.assertTrue((winget_root / next_version).is_dir())
 
             check_proc = run_cli(
                 "--check",
@@ -152,10 +156,10 @@ class PackageManifestsTest(unittest.TestCase):
                 str(sums_path),
             )
             self.assertEqual(check_proc.returncode, 0, msg=check_proc.stderr)
-            self.assertIn("version=1.9.1", check_proc.stdout)
+            self.assertIn(f"version={next_version}", check_proc.stdout)
             self.assertIn("winget_versions=", check_proc.stdout)
             self.assertIn("1.8.3", check_proc.stdout)
-            self.assertIn("1.9.1", check_proc.stdout)
+            self.assertIn(next_version, check_proc.stdout)
 
         # Ensure original repository packaging directory was not modified.
         self.assertEqual(

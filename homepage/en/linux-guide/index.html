@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Native Linux (X11 &amp; Wayland) Setup &amp; Troubleshooting Guide | KuroCat</title>
-  <meta name="description" content="Install & troubleshoot KuroCat v1.9.1 on Linux (Ubuntu, Debian, Fedora, Arch, Deepin, UOS 20, Kylin V10): ~498 KB pure C++17 GTK3/Cairo .deb & no-sudo tar.gz, Wayland /dev/input rootless setup, compositor transparency, fcitx5, dual-DPI & autostart." />
+  <meta name="description" content="Install & troubleshoot KuroCat v1.9.2 on Linux (Ubuntu, Debian, Fedora, Arch, Deepin, UOS 20, Kylin V10): ~499 KB pure C++17 GTK3/Cairo .deb & no-sudo tar.gz, Wayland /dev/input rootless setup, compositor transparency, fcitx5, dual-DPI & autostart." />
   <meta name="keywords" content="Linux desktop pet,Wayland typing cat,KuroCat Linux,evdev input group,Ubuntu desktop pet,Arch Linux desktop pet,fcitx5 desktop pet,UOS 20 Kylin V10,GTK3 Cairo desktop pet" />
   <meta name="author" content="chanke17" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
@@ -23,7 +23,7 @@
   <meta property="og:locale" content="en_US" />
   <meta property="og:locale:alternate" content="zh_CN" />
   <meta property="og:title" content="Native Linux (X11 &amp; Wayland) Setup &amp; Troubleshooting Guide | KuroCat" />
-  <meta property="og:description" content="Pure C++17 GTK3/Cairo Linux desktop pet (~435–498 KB): .deb & no-sudo tar.gz install, Wayland evdev input group, compositor transparency, fcitx5 coexistence, dual-monitor DPI & autostart." />
+  <meta property="og:description" content="Pure C++17 GTK3/Cairo Linux desktop pet (~436–499 KB): .deb & no-sudo tar.gz install, Wayland evdev input group, compositor transparency, fcitx5 coexistence, dual-monitor DPI & autostart." />
   <meta property="og:url" content="https://kurocat.cc/en/linux-guide/" />
   <meta property="og:image" content="https://kurocat.cc/assets/og-cover-en.png" />
   <meta property="og:image:width" content="1200" />
@@ -31,7 +31,7 @@
   <meta property="og:image:alt" content="KuroCat native Linux X11 and Wayland desktop cat pet setup guide" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Native Linux (X11 &amp; Wayland) Setup &amp; Troubleshooting Guide | KuroCat" />
-  <meta name="twitter:description" content="Wayland rootless /dev/input setup, compositor transparency fix, fcitx5 coexistence, dual-DPI scaling & autostart for KuroCat v1.9.1." />
+  <meta name="twitter:description" content="Wayland rootless /dev/input setup, compositor transparency fix, fcitx5 coexistence, dual-DPI scaling & autostart for KuroCat v1.9.2." />
   <meta name="twitter:image" content="https://kurocat.cc/assets/og-cover-en.png" />
 
   <link rel="icon" href="/favicon.ico" sizes="any" />
@@ -72,8 +72,8 @@
         "name": "KuroCat",
         "applicationCategory": "UtilitiesApplication",
         "operatingSystem": "Linux (Ubuntu, Debian, Arch, Fedora, Deepin), UnionTech UOS 20, Kylin V10 (x86_64 & ARM64)",
-        "softwareVersion": "1.9.1",
-        "dateModified": "2026-12-19",
+        "softwareVersion": "1.9.2",
+        "dateModified": "2026-12-21",
         "fileSize": "498KB",
         "license": "https://opensource.org/licenses/MIT",
         "isAccessibleForFree": true,
@@ -314,9 +314,9 @@
       </nav>
     </header>
 
-    <span class="kicker">Native Linux Guide · Updated for v1.9.1 (2026-12-19)</span>
+    <span class="kicker">Native Linux Guide · Updated for v1.9.2 (2026-12-21)</span>
     <h1>Native Linux (X11 &amp; Wayland) Setup &amp; Troubleshooting Guide</h1>
-    <p class="lead"><strong>KuroCat</strong> (<code>kurocat.cc</code> / <code>github.com/chanke17/KuroCat</code>) for Linux is compiled in pure <strong>C++17 + GTK3/Cairo</strong> with <strong>zero Electron, zero Tauri, and zero WebKit2GTK</strong> dependencies. Built on a Debian 10 (<code>glibc 2.28</code>) baseline, the <code>.deb</code> is just <strong>435–498 KB</strong> across Ubuntu, Debian, Arch, Fedora, Deepin, UnionTech UOS 20, and Kylin V10 (<code>x86_64</code> &amp; <code>ARM64</code>).</p>
+    <p class="lead"><strong>KuroCat</strong> (<code>kurocat.cc</code> / <code>github.com/chanke17/KuroCat</code>) for Linux is compiled in pure <strong>C++17 + GTK3/Cairo</strong> with <strong>zero Electron, zero Tauri, and zero WebKit2GTK</strong> dependencies. Built on a Debian 10 (<code>glibc 2.28</code>) baseline, the <code>.deb</code> is just <strong>436–499 KB</strong> across Ubuntu, Debian, Arch, Fedora, Deepin, UnionTech UOS 20, and Kylin V10 (<code>x86_64</code> &amp; <code>ARM64</code>).</p>
 
     <nav class="toc" aria-label="Table of contents">
       <a href="#install">01. .deb &amp; No-Sudo Install</a>
@@ -327,7 +327,7 @@
     </nav>
 
     <section class="stats" aria-label="Linux native highlights">
-      <div class="stat"><strong>435–498 KB</strong><span>v1.9.1 native .deb size</span></div>
+      <div class="stat"><strong>436–499 KB</strong><span>v1.9.2 native .deb size</span></div>
       <div class="stat"><strong>glibc 2.28</strong><span>Debian 10 / UOS 20 / Kylin V10</span></div>
       <div class="stat"><strong>x86_64 &amp; ARM64</strong><span>Desktop &amp; ARM Linux ready</span></div>
       <div class="stat"><strong>Zero WebView</strong><span>Pure GTK3/Cairo + native plugins</span></div>
@@ -409,7 +409,7 @@ Terminal=false
 X-GNOME-Autostart-enabled=true
 EOF</code></pre>
       <div class="cta-row">
-        <a class="cta" href="/en/download/">Download KuroCat v1.9.1 for Linux →</a>
+        <a class="cta" href="/en/download/">Download KuroCat v1.9.2 for Linux →</a>
         <a class="cta cta-alt" href="/en/skins-and-plugins/">Explore 140+ Skins &amp; Plugins</a>
         <a class="cta cta-alt" href="/en/security/">Verify Linux SHA-256 Hashes</a>
       </div>
@@ -441,7 +441,7 @@ EOF</code></pre>
         <a href="/en/download/">Download Center</a> ·
         <a href="/en/macos-guide/">macOS Guide</a> ·
         <a href="/en/skins-and-plugins/">Skins &amp; Plugins Guide</a> ·
-        <a href="/en/changelog/">Changelog (v1.9.1)</a> ·
+        <a href="/en/changelog/">Changelog (v1.9.2)</a> ·
         <a href="/en/obs-guide/">OBS Guide</a> ·
         <a href="/en/security/">Security &amp; SHA-256</a> ·
         <a href="https://workshop.kurocat.cc/" target="_blank" rel="noopener">Skin Workshop</a>
