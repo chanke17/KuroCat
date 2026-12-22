@@ -41,7 +41,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png" />
 
   <link rel="preload" href="../assets/fonts/sour-gummy-900-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="../site.css?v=624b5f7caf" />
+  <link rel="stylesheet" href="../site.css?v=20261222r6" />
   <script>
     document.documentElement.classList.add('js');
     try {
@@ -155,7 +155,7 @@
       "applicationCategory": "UtilitiesApplication",
       "operatingSystem": "macOS 11+, Windows 7 SP1, Windows 8, Windows 10, Windows 11, Linux, UnionTech UOS 20, Kylin V10",
       "softwareVersion": "1.9.2",
-      "dateModified": "2026-12-21",
+      "dateModified": "2026-12-22",
       "fileSize": "1685KB",
       "license": "https://opensource.org/licenses/MIT",
       "isAccessibleForFree": true,
@@ -210,7 +210,7 @@
           "name": "What is KuroCat? How does this cat keyboard / key cat desktop pet work?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "KuroCat (official website kurocat.cc) is a free, MIT open-source, 100% pure-native 2.5D cat keyboard and key cat desktop pet for macOS, Windows, and Linux. Written natively in Swift, Win32 C++17, and GTK3 (~1.53–1.7 MB on Windows with zero Electron or Tauri overhead), the cat sits behind a 65% mechanical keyboard, taps every physical key in real time (full NKRO), follows your mouse with 2.5D head tracking, adapts to graphics tablets, gamepads, and music playback, and supports 140+ custom skins plus 7 official drag-and-drop plugins."
+            "text": "KuroCat (official website kurocat.cc) is a free, MIT open-source, 100% pure-native 2.5D cat keyboard and key cat desktop pet for macOS, Windows, and Linux. Written natively in Swift, Win32 C++17, and GTK3 (~1.53–1.7 MB on Windows with zero Electron or Tauri overhead), the cat sits behind a 65% mechanical keyboard, taps every physical key in real time (full NKRO), follows your mouse with 2.5D head tracking, adapts to graphics tablets, gamepads, and music playback, and supports 142+ custom skins plus 7 official drag-and-drop plugins."
           }
         },
         {
@@ -234,7 +234,7 @@
           "name": "How is KuroCat different from classic Bongo Cat?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "KuroCat is written natively in Swift, Win32 C++ and GTK3 Cairo, about 1684 KB as a single Windows exe, and runs on macOS, Windows, Linux and UOS. Beyond NKRO key tapping it adds 2.5D head tracking, hunting eyes, a graphics-tablet pen mode, OBS transparent and green-screen modes, scruff dragging with inertia, 3-tab layered settings with batch skin management, an online Skin Workshop, and an on-demand Plugin Market."
+            "text": "KuroCat is written natively in Swift, Win32 C++ and GTK3 Cairo, about 1685 KB as a single Windows exe, and runs on macOS, Windows, Linux and UOS. Beyond NKRO key tapping it adds 2.5D head tracking, hunting eyes, a graphics-tablet pen mode, OBS transparent and green-screen modes, scruff dragging with inertia, 3-tab layered settings with batch skin management, an online Skin Workshop, and an on-demand Plugin Market."
           }
         },
         {
@@ -263,10 +263,10 @@
         },
         {
           "@type": "Question",
-          "name": "Is the Windows SmartScreen warning safe to ignore?",
+          "name": "Is the Windows SmartScreen or Windows 11 Smart App Control warning safe?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "New releases of indie open-source apps often trigger SmartScreen as an uncommon download. Check that the SHA-256 on this page matches the GitHub release, then choose More info → Run anyway, or build it yourself from source."
+            "text": "New releases of indie open-source apps without a commercial EV certificate often trigger SmartScreen or Defender heuristics. Verify the SHA-256 on this page against the GitHub Release, then choose More info -> Run anyway on SmartScreen; if Windows 11 Smart App Control blocks unsigned binaries, check our Security page or build locally from the MIT source."
           }
         },
         {
@@ -282,7 +282,7 @@
           "name": "How do I customize my desktop cat pet with custom skins and keyboard themes?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Open the free KuroCat Skin Workshop (workshop.kurocat.cc), upload a photo of your cat to sample coat colors, paint 2.5D bezier pattern regions, and add 140+ sticker accessories. Drag any exported .kurocat cat skin or .kurokb 65% mechanical keyboard theme onto your desktop cat to apply it instantly, or pick from 140+ free community skins and 45+ keyboard themes."
+            "text": "Open the free KuroCat Skin Workshop (workshop.kurocat.cc), upload a photo of your cat to sample coat colors, paint 2.5D bezier pattern regions, and add 140+ sticker accessories. Drag any exported .kurocat cat skin or .kurokb 65% mechanical keyboard theme onto your desktop cat to apply it instantly, or pick from 142+ free community skins and 45+ keyboard themes."
           }
         },
         {
@@ -732,6 +732,22 @@
           <a class="link-more" href="/en/security/">Security & SHA-256<svg class="i i-xs" aria-hidden="true"><use href="#i-chevron" /></svg></a>
           <a class="link-more" href="https://github.com/chanke17/KuroCat/releases" target="_blank" rel="noopener">Previous versions<svg class="i i-xs" aria-hidden="true"><use href="#i-out" /></svg></a>
         </p>
+
+        <aside class="dl-support" id="support" aria-labelledby="homeSupportTitle">
+          <div>
+            <span class="dl-support-kicker">Free Forever · MIT Open Source · Indie Maintained</span>
+            <h3 id="homeSupportTitle">Enjoying KuroCat? Buy the author a coffee</h3>
+            <p>KuroCat, 142+ free community skins, and 7 official plugins have zero ads and zero paywalls. Scan via WeChat or star us on GitHub to help keep native updates and the Skin Workshop going.</p>
+            <div class="dl-support-actions">
+              <a class="link-more" href="https://github.com/chanke17/KuroCat" target="_blank" rel="noopener">Star KuroCat on GitHub<svg class="i i-xs" aria-hidden="true"><use href="#i-out" /></svg></a>
+              <a class="link-more" href="/en/skins-and-plugins/">How to install skins &amp; plugins<svg class="i i-xs" aria-hidden="true"><use href="#i-chevron" /></svg></a>
+            </div>
+          </div>
+          <div class="dl-support-qr">
+            <img src="../assets/kurocat_reward.png" alt="WeChat tip QR code for the KuroCat author" width="1037" height="1037" loading="lazy" decoding="async" />
+            <span>Scan with WeChat to tip</span>
+          </div>
+        </aside>
       </div>
     </section>
 
@@ -746,7 +762,7 @@
         <div class="faq-list">
           <details class="qa" open>
             <summary><span>What is KuroCat? How does this cat keyboard / key cat desktop pet work?</span><svg class="i i-xs" aria-hidden="true"><use href="#i-down" /></svg></summary>
-            <p>KuroCat (official website kurocat.cc) is a free, MIT open-source, 100% pure-native 2.5D cat keyboard and key cat desktop pet for macOS, Windows, and Linux. Written natively in Swift, Win32 C++17, and GTK3 (~1.53–1.7 MB on Windows with zero Electron or Tauri overhead), the cat sits behind a 65% mechanical keyboard, taps every physical key in real time (full NKRO), follows your mouse with 2.5D head tracking, adapts to graphics tablets, gamepads, and music playback, and supports 140+ custom skins plus 7 official drag-and-drop plugins.</p>
+            <p>KuroCat (official website kurocat.cc) is a free, MIT open-source, 100% pure-native 2.5D cat keyboard and key cat desktop pet for macOS, Windows, and Linux. Written natively in Swift, Win32 C++17, and GTK3 (~1.53–1.7 MB on Windows with zero Electron or Tauri overhead), the cat sits behind a 65% mechanical keyboard, taps every physical key in real time (full NKRO), follows your mouse with 2.5D head tracking, adapts to graphics tablets, gamepads, and music playback, and supports 142+ custom skins plus 7 official drag-and-drop plugins.</p>
           </details>
           <details class="qa">
             <summary><span>How do I configure KuroCat settings, resize the cat, or batch-manage custom skins?</span><svg class="i i-xs" aria-hidden="true"><use href="#i-down" /></svg></summary>
@@ -758,7 +774,7 @@
           </details>
           <details class="qa">
             <summary><span>How is KuroCat different from classic Bongo Cat?</span><svg class="i i-xs" aria-hidden="true"><use href="#i-down" /></svg></summary>
-            <p>KuroCat is written natively in Swift, Win32 C++ and GTK3 Cairo, about 1684 KB as a single Windows exe, and runs on macOS, Windows, Linux and UOS. Beyond NKRO key tapping it adds 2.5D head tracking, hunting eyes, a graphics-tablet pen mode, OBS transparent and green-screen modes, scruff dragging with inertia, 3-tab layered settings with batch skin management, an online Skin Workshop, and an on-demand Plugin Market.</p>
+            <p>KuroCat is written natively in Swift, Win32 C++ and GTK3 Cairo, about 1685 KB as a single Windows exe, and runs on macOS, Windows, Linux and UOS. Beyond NKRO key tapping it adds 2.5D head tracking, hunting eyes, a graphics-tablet pen mode, OBS transparent and green-screen modes, scruff dragging with inertia, 3-tab layered settings with batch skin management, an online Skin Workshop, and an on-demand Plugin Market.</p>
           </details>
           <details class="qa">
             <summary><span>How do I add KuroCat to OBS, Douyin Live Companion or Bilibili Live?</span><svg class="i i-xs" aria-hidden="true"><use href="#i-down" /></svg></summary>
@@ -773,8 +789,8 @@
             <p>On first launch, right-click KuroCat.app, choose Open and confirm. Then enable KuroCat in System Settings → Privacy &amp; Security → Input Monitoring and restart it from the menu bar.</p>
           </details>
           <details class="qa">
-            <summary><span>Is the Windows SmartScreen warning safe to ignore?</span><svg class="i i-xs" aria-hidden="true"><use href="#i-down" /></svg></summary>
-            <p>New releases of indie open-source apps often trigger SmartScreen as an uncommon download. Check that the SHA-256 on this page matches the GitHub release, then choose More info → Run anyway, or build it yourself from source.</p>
+            <summary><span>Is the Windows SmartScreen or Windows 11 Smart App Control warning safe?</span><svg class="i i-xs" aria-hidden="true"><use href="#i-down" /></svg></summary>
+            <p>New releases of indie open-source apps without a commercial EV certificate often trigger SmartScreen or Defender heuristics. Verify the SHA-256 on this page against the GitHub Release, then choose More info → Run anyway on SmartScreen; if Windows 11 Smart App Control blocks unsigned binaries, check our Security page or build locally from the MIT source.</p>
           </details>
           <details class="qa">
             <summary><span>Does it run on UnionTech UOS and Kylin?</span><svg class="i i-xs" aria-hidden="true"><use href="#i-down" /></svg></summary>
@@ -782,7 +798,7 @@
           </details>
           <details class="qa">
             <summary><span>How do I customize my desktop cat pet with custom skins and keyboard themes?</span><svg class="i i-xs" aria-hidden="true"><use href="#i-down" /></svg></summary>
-            <p>Open the free KuroCat Skin Workshop (workshop.kurocat.cc), upload a photo of your cat to sample coat colors, paint 2.5D bezier pattern regions, and add 140+ sticker accessories. Drag any exported .kurocat cat skin or .kurokb 65% mechanical keyboard theme onto your desktop cat to apply it instantly, or pick from 140+ free community skins and 45+ keyboard themes.</p>
+            <p>Open the free KuroCat Skin Workshop (workshop.kurocat.cc), upload a photo of your cat to sample coat colors, paint 2.5D bezier pattern regions, and add 140+ sticker accessories. Drag any exported .kurocat cat skin or .kurokb 65% mechanical keyboard theme onto your desktop cat to apply it instantly, or pick from 142+ free community skins and 45+ keyboard themes.</p>
           </details>
           <details class="qa">
             <summary><span>Where do I get Pomodoro, password eye-cover, hover fade, or combo effects?</span><svg class="i i-xs" aria-hidden="true"><use href="#i-down" /></svg></summary>
@@ -884,7 +900,7 @@
       <button class="modal-x" type="button" id="closeRewardBtn" aria-label="Close"><svg class="i i-xs" aria-hidden="true"><use href="#i-close" /></svg></button>
     </div>
     <p>If KuroCat has kept you company while coding, gaming or drawing, you can support future updates by scanning with WeChat.</p>
-    <img src="../assets/kurocat_reward.png" alt="WeChat tip QR code for the KuroCat author" width="1037" height="1037" loading="lazy" />
+    <img src="../assets/kurocat_reward.png" alt="WeChat tip QR code for the KuroCat author" width="1037" height="1037" decoding="async" />
     <p class="modal-foot">KuroCat is free forever and MIT open source. Thank you for every kind gesture.</p>
   </dialog>
 
@@ -1014,6 +1030,6 @@
   <script src="../pet/spec.js?v=624b5f7caf"></script>
   <script src="../pet/renderer.js?v=624b5f7caf"></script>
   <script src="../pet/web-pet.js?v=624b5f7caf"></script>
-  <script src="../site.js?v=624b5f7caf" defer></script>
+  <script src="../site.js?v=20261222r6" defer></script>
 </body>
 </html>

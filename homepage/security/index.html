@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>安全声明、GitHub 开源构建溯源与 SHA-256 校验 | KuroCat 官网</title>
-  <meta name="description" content="KuroCat（kurocat.cc）官方安全声明与开源构建溯源：100% 由 GitHub Actions 公开源码编译，提供 v1.9.2 官方 SHA-256 校验对照及第三方新域名误报说明。" />
+  <meta name="description" content="KuroCat（kurocat.cc）官方安全声明与开源构建溯源：GitHub Actions 公开编译、v1.9.2 SHA-256 校验、Windows 11 Smart App Control / SmartScreen 与 macOS Gatekeeper 误报放行指南。" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
   <link rel="canonical" href="https://kurocat.cc/security/" />
   <link rel="alternate" hreflang="zh" href="https://kurocat.cc/security/" />
@@ -40,7 +40,7 @@
         "@id": "https://kurocat.cc/#software",
         "name": "KuroCat",
         "softwareVersion": "1.9.2",
-        "dateModified": "2026-12-21",
+        "dateModified": "2026-12-22",
         "applicationCategory": "UtilitiesApplication",
         "operatingSystem": "macOS 11+, Windows 7 SP1–11, Linux, UnionTech UOS 20, Kylin V10",
         "license": "https://opensource.org/licenses/MIT",
@@ -75,6 +75,11 @@
             "@type": "Question",
             "name": "如何校验从 kurocat.cc 下载的安装包与 GitHub Releases 官方构建完全一致？",
             "acceptedAnswer": { "@type": "Answer", "text": "kurocat.cc/download/ 的所有安装包均由 GitHub Actions 公开编译，可核对页面公布的 SHA-256 哈希值与 github.com/chanke17/KuroCat/releases/latest 的 SHA256SUMS.txt 是否字节级一致。" }
+          },
+          {
+            "@type": "Question",
+            "name": "Windows 11 智能应用控制（Smart App Control）、SmartScreen 或 macOS Gatekeeper 拦截 KuroCat 怎么处理？",
+            "acceptedAnswer": { "@type": "Answer", "text": "因个人开源软件尚未完成商业 EV 签名（正申请 SignPath Foundation 免费开源签名），新版发布初期可能触发 SmartScreen、Defender 启发式或 macOS Gatekeeper 提示。先在终端核对 SHA-256 一致：Windows PowerShell 运行 Get-FileHash .\\KuroCat-Windows-x64.exe -Algorithm SHA256 后于 SmartScreen 点「更多信息 → 仍要运行」；若 Windows 11 强制开启了智能应用控制（Smart App Control）禁止未签名可执行文件，可按仓库 README 使用 MinGW/MSVC 本机编译 MIT 源码；macOS 右键打开并在「输入监控」勾选即可。" }
           }
         ]
       },
@@ -139,7 +144,17 @@
         </tbody>
       </table>
     </div>
-    <footer><a href="/">KuroCat 官网</a> · <a href="/download/">国内高速下载</a> · <a href="/macos-guide/">macOS 指南</a> · <a href="/linux-uos-guide/">Linux / UOS 指南</a> · <a href="/skins-and-plugins/">皮肤与插件指南</a> · <a href="/changelog/">更新日志</a> · <a href="https://workshop.kurocat.cc/">皮肤工坊</a> · <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">京ICP备2025127017号-4</a></footer>
+    <div class="box" id="false-positives">
+      <h2>4. Windows 11 智能应用控制（Smart App Control）/ SmartScreen 与 macOS Gatekeeper 误报说明</h2>
+      <p>KuroCat 是个人维护的 <strong>MIT 开源免费</strong>纯原生桌面端，目前正申请 <a href="https://github.com/chanke17/KuroCat/blob/main/docs/CODE_SIGNING_POLICY.md" target="_blank" rel="noopener">SignPath Foundation 免费开源代码签名</a>。在证书正式生效前，新发布的未签名原生二进制文件（且需要本地键鼠动画钩子）可能触发系统安全拦截：</p>
+      <ul>
+        <li><strong>Windows SmartScreen / Microsoft Defender 误报</strong>：先打开 PowerShell 运行 <code>Get-FileHash .\KuroCat-Windows-x64.exe -Algorithm SHA256</code>，确认输出与上表及 <a href="https://github.com/chanke17/KuroCat/releases/tag/v1.9.2" target="_blank" rel="noopener">GitHub Releases SHA256SUMS.txt</a> 完全一致，随后在 SmartScreen 弹窗点「<strong>更多信息 → 仍要运行</strong>」。</li>
+        <li><strong>Windows 11 智能应用控制（Smart App Control）拦截</strong>：新装 Windows 11 开启 SAC 强制模式时，系统会阻止所有无商业签名的开源单文件 <code>.exe</code>。除了等待 SignPath 正式签名版本外，也可直接拉取 <a href="https://github.com/chanke17/KuroCat" target="_blank" rel="noopener">GitHub MIT 源码</a> 在本机通过 MinGW/MSVC 编译（单文件仅 ~1.53 MB），零网络请求、全代码可审计。</li>
+        <li><strong>macOS Gatekeeper（无法验证开发者）</strong>：先用 <code>shasum -a 256 KuroCat-macOS-universal.zip</code> 核对哈希，再将 <code>KuroCat.app</code> 移入「应用程序」，首次右键点「打开」（macOS 15 Sequoia 可在「系统设置 → 隐私与安全性」底部点「仍要打开」），完整步骤见 <a href="/macos-guide/">macOS 安装与权限配置指南</a>。</li>
+        <li><strong>Linux / 统信 UOS 校验</strong>：终端执行 <code>sha256sum KuroCat-Linux-amd64.deb</code>（或 <code>arm64</code> / <code>.tar.gz</code>）比对上表，安装排障见 <a href="/linux-uos-guide/">Linux / 统信 UOS 排障指南</a>。</li>
+      </ul>
+    </div>
+    <footer><a href="/">KuroCat 官网</a> · <a href="/download/">国内高速下载</a> · <a href="/macos-guide/">macOS 指南</a> · <a href="/linux-uos-guide/">Linux / UOS 指南</a> · <a href="/skins-and-plugins/">皮肤与插件指南</a> · <a href="/changelog/">更新日志</a> · <a href="/obs-guide/">OBS 指南</a> · <a href="https://workshop.kurocat.cc/">皮肤工坊</a> · <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">京ICP备2025127017号-4</a></footer>
   </main>
 </body>
 </html>

@@ -42,7 +42,7 @@
 
   <link rel="preload" href="/assets/fonts/sour-gummy-900-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/assets/fonts/zcool-kuaile-subset.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="/download/download.css?v=624b5f7caf" />
+  <link rel="stylesheet" href="/download/download.css?v=20261222r6" />
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -74,7 +74,7 @@
       "isPartOf": {
         "@id": "https://kurocat.cc/#website"
       },
-      "dateModified": "2026-12-21"
+      "dateModified": "2026-12-22"
     },
     {
       "@type": "SoftwareApplication",
@@ -82,7 +82,7 @@
       "applicationCategory": "UtilitiesApplication",
       "operatingSystem": "macOS 11+, Windows 7 SP1, Windows 8, Windows 10, Windows 11, Linux, UnionTech UOS 20, Kylin V10",
       "softwareVersion": "1.9.2",
-      "dateModified": "2026-12-21",
+      "dateModified": "2026-12-22",
       "license": "https://opensource.org/licenses/MIT",
       "isAccessibleForFree": true,
       "offers": {
@@ -99,6 +99,44 @@
         "https://github.com/chanke17/KuroCat-Workshop",
         "https://github.com/chanke17/homebrew-tap",
         "https://x.com/ChankeDoki"
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "inLanguage": "zh-CN",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Windows 11 提示 SmartScreen、Defender 误报或智能应用控制（Smart App Control）拦截怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "KuroCat 是个人 MIT 开源纯原生单文件（~1.65 MB），尚未完成商业 EV 证书签名（SignPath Foundation 免费签名申请中），加上桌宠需要本地键鼠动画监听，新版发布初期可能触发 SmartScreen 或杀软启发式提示。先用 PowerShell 执行 Get-FileHash 核对本页与 GitHub Releases 的 SHA-256 一致，SmartScreen 点击「更多信息 → 仍要运行」即可；若 Windows 11 强制开启了智能应用控制（Smart App Control），可在安全声明页查看说明或拉取 GitHub 源码本机编译。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "macOS 首次打开提示无法验证开发者，或敲键盘小猫没反应怎么设置？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "将 KuroCat.app 拖入「应用程序」后，首次右键点击选「打开」（macOS 15+ 可在「系统设置 → 隐私与安全性」底部点「仍要打开」）。随后在同一页进入「输入监控」勾选 KuroCat，再从顶部菜单栏重启一次即可全局拍键。也支持使用 Homebrew 命令 brew install --cask chanke17/tap/kurocat 安装。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Linux / 统信 UOS 20 / 银河麒麟 V10 该选 .deb 还是 .tar.gz？Wayland 需要什么权限？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "有 sudo 权限优先安装 .deb（自带最小授权 udev uaccess 规则）；无管理员密码的办公电脑优先用 .tar.gz 解压后运行 bash install.sh 免 sudo 安装。纯 Wayland 会话若打字无反应，执行一次 sudo usermod -aG input $USER 并注销重登即可免 root 全局监听。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "下载好 KuroCat 后，怎么免费装 142+ 款猫咪皮肤和番茄钟等 7 款插件？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "打开皮肤工坊（workshop.kurocat.cc/skins/）下载任意 .kurocat 皮肤或 .kurokb 键盘主题，或到插件市场（workshop.kurocat.cc/plugins/）下载番茄钟、密码捂眼、悬停半透等 .kuroplugin 插件，直接将文件拖到桌面小猫身上松手即可即时安装，右键小猫可随时开关或批量管理。"
+          }
+        }
       ]
     }
   ]
@@ -135,6 +173,7 @@
         <a class="pill pill-cream pill-hide-sm" href="/">KuroCat 官网</a>
         <a class="pill pill-cream pill-hide-sm" href="/skins-and-plugins/">皮肤与插件</a>
         <a class="pill pill-amber" href="https://workshop.kurocat.cc/#plugins" target="_blank" rel="noopener">插件市场</a>
+        <button class="pill pill-support" type="button" data-open-reward aria-haspopup="dialog" aria-controls="rewardDialog">赞赏</button>
         <a class="pill pill-cream pill-hide-sm" href="/changelog/">更新日志</a>
         <a class="pill pill-cream pill-hide-sm" href="/obs-guide/">OBS 指南</a>
       </nav>
@@ -198,6 +237,14 @@
     <!-- All Platforms -->
     <section class="platforms" id="platforms">
       <div class="wrap">
+        <div class="dl-thanks" id="dlThanks" role="status" aria-live="polite" hidden>
+          <div class="dl-thanks-body">
+            <strong>已开始下载 KuroCat v1.9.2</strong>
+            <span>安装遇到系统拦截可看下方 <a class="dl-thanks-cta" href="/security/">SHA-256 与误报说明</a>；如果喜欢这只免费开源小猫，也可以顺手 <a class="dl-thanks-cta" href="#support">请作者喝杯咖啡</a>。</span>
+          </div>
+          <button class="dl-thanks-close" type="button" id="closeDlThanks" aria-label="收起提示"><svg class="i i-xs" aria-hidden="true"><use href="#i-close" /></svg></button>
+        </div>
+
         <div class="plat-head">
           <div class="os-filter" role="tablist" aria-label="按操作系统筛选">
             <button type="button" role="tab" aria-selected="true" data-os-filter="all">全部平台</button>
@@ -274,6 +321,7 @@
               <li>若 SmartScreen 提示「不常见的应用」，核对下方 SHA-256 后点击「更多信息 → 仍要运行」。</li>
               <li>若游戏或办公软件以管理员身份运行，右键小猫选「以管理员身份重启」即可同步按键。</li>
             </ol>
+            <a class="link-more" href="/security/">Windows 11 误报说明与 SHA-256 核验<svg class="i i-xs" aria-hidden="true"><use href="#i-chevron" /></svg></a>
           </article>
 
           <!-- Linux / UOS -->
@@ -370,6 +418,48 @@
               <button class="copy" type="button" data-copy="sha256sum KuroCat-Linux-amd64.deb" data-copy-kind="cmd" aria-label="复制命令"><svg class="i i-xs" aria-hidden="true"><use href="#i-copy" /></svg></button>
             </div>
           </div>
+          <div class="verify-foot">
+            <span>遇到 Windows 11 Smart App Control / SmartScreen 或 macOS Gatekeeper 提示？</span>
+            <a class="link-more" href="/security/">查看完整安全溯源与误报放行指南<svg class="i i-xs" aria-hidden="true"><use href="#i-chevron" /></svg></a>
+          </div>
+        </section>
+
+        <!-- Support / Reward Card (inline, zero popup intrusion) -->
+        <section class="support-card" id="support" aria-labelledby="supportHeading">
+          <div class="support-copy">
+            <span class="support-kicker">永久免费 · MIT 开源 · 独立维护</span>
+            <h2 id="supportHeading">如果小猫陪你度过了开心时光，请作者喝杯咖啡</h2>
+            <p>KuroCat 全部功能、142+ 社区皮肤与 7 款官方插件均永久免费且无广告。你的每一份赞赏或 GitHub Star，都会支持它继续打磨三端原生体验、维护国内高速下载源站与免费皮肤工坊。</p>
+            <div class="support-actions">
+              <a class="link-more" href="https://github.com/chanke17/KuroCat" target="_blank" rel="noopener">给 GitHub 仓库点个 Star<svg class="i i-xs" aria-hidden="true"><use href="#i-out" /></svg></a>
+              <a class="link-more" href="/skins-and-plugins/">国内玩家 3 步装皮肤/插件指南<svg class="i i-xs" aria-hidden="true"><use href="#i-chevron" /></svg></a>
+            </div>
+          </div>
+          <div class="support-qr-wrap">
+            <img class="support-qr" src="/assets/kurocat_reward.png" alt="KuroCat 作者的微信赞赏二维码" width="1037" height="1037" loading="lazy" decoding="async" />
+            <span class="support-qr-cap">微信扫码赞赏作者</span>
+          </div>
+        </section>
+
+        <!-- Download Quick FAQ -->
+        <section class="dl-faq" id="dl-faq" aria-labelledby="dlFaqHeading">
+          <h2 id="dlFaqHeading">下载与首次运行常见问题</h2>
+          <details class="dl-qa" open>
+            <summary><span>Windows 11 提示 SmartScreen、Defender 误报或智能应用控制（Smart App Control）拦截怎么办？</span><svg class="i i-xs" aria-hidden="true"><use href="#i-down" /></svg></summary>
+            <p>KuroCat 是个人 MIT 开源纯原生单文件（~1.65 MB），目前正在申请 SignPath Foundation 免费开源代码签名，新版发布初期可能触发 SmartScreen 或杀软启发式提示。建议先用上方 <code>Get-FileHash</code> 核对 SHA-256 与 GitHub Releases 一致，SmartScreen 点击「更多信息 → 仍要运行」即可；如遇到 Windows 11 智能应用控制（Smart App Control）强制拦截，请阅读 <a href="/security/">安全声明与自编译指南</a>。</p>
+          </details>
+          <details class="dl-qa">
+            <summary><span>macOS 首次打开提示无法验证开发者，或敲键盘小猫没反应？</span><svg class="i i-xs" aria-hidden="true"><use href="#i-down" /></svg></summary>
+            <p>把 <code>KuroCat.app</code> 拖进「应用程序」后，右键选「打开」（macOS 15+ 到「系统设置 → 隐私与安全性」底部点「仍要打开」），随后在「输入监控」勾选 KuroCat 并从菜单栏重启一次即可。也支持 Homebrew 安装：<code>brew install --cask chanke17/tap/kurocat</code>，详见 <a href="/macos-guide/">macOS 安装与权限配置指南</a>。</p>
+          </details>
+          <details class="dl-qa">
+            <summary><span>Linux / 统信 UOS 20 / 银河麒麟 V10 该选 .deb 还是 .tar.gz？</span><svg class="i i-xs" aria-hidden="true"><use href="#i-down" /></svg></summary>
+            <p>有 <code>sudo</code> 权限建议用 <code>.deb</code>（内置最小授权 <code>udev uaccess</code> 规则）；办公电脑不方便输管理员密码时优先选 <code>.tar.gz</code> 解压运行 <code>bash install.sh</code>。纯 Wayland 无反应执行 <code>sudo usermod -aG input $USER</code> 注销重登，黑底透明问题请看 <a href="/linux-uos-guide/">Linux / 统信 UOS 排障指南</a>。</p>
+          </details>
+          <details class="dl-qa">
+            <summary><span>装好后怎么快速换 142+ 款免费皮肤和装番茄钟等 7 款插件？</span><svg class="i i-xs" aria-hidden="true"><use href="#i-down" /></svg></summary>
+            <p>打开 <a href="https://workshop.kurocat.cc/skins/" target="_blank" rel="noopener">皮肤广场</a> 或 <a href="https://workshop.kurocat.cc/plugins/" target="_blank" rel="noopener">插件市场</a> 下载 <code>.kurocat</code>、<code>.kurokb</code> 或 <code>.kuroplugin</code> 文件，直接拖到桌面小猫身上松手即可生效，右键小猫随时切换或批量管理，完整玩法见 <a href="/skins-and-plugins/">皮肤与插件指南</a>。</p>
+          </details>
         </section>
 
         <!-- Next Steps / Ecosystem -->
@@ -443,6 +533,7 @@
             <li><a href="https://github.com/chanke17/KuroCat/issues" target="_blank" rel="noopener">问题反馈</a></li>
             <li><a href="https://github.com/chanke17/KuroCat/blob/main/LICENSE" target="_blank" rel="noopener">MIT 许可</a></li>
             <li><a href="https://github.com/chanke17/KuroCat/blob/main/docs/CODE_SIGNING_POLICY.md" target="_blank" rel="noopener">代码签名政策（Code signing policy）</a></li>
+            <li><button type="button" id="openRewardBtn" data-open-reward aria-haspopup="dialog" aria-controls="rewardDialog">请作者喝杯咖啡</button></li>
           </ul>
         </div>
       </div>
@@ -461,9 +552,19 @@
     </div>
   </footer>
 
+  <dialog class="modal" id="rewardDialog" aria-labelledby="rewardTitle">
+    <div class="modal-head">
+      <h3 id="rewardTitle">请作者喝杯咖啡</h3>
+      <button class="modal-x" type="button" id="closeRewardBtn" aria-label="关闭"><svg class="i i-xs" aria-hidden="true"><use href="#i-close" /></svg></button>
+    </div>
+    <p>如果 KuroCat 陪你度过了愉快的写代码、打游戏或画画时光，欢迎微信扫码支持它继续更新。</p>
+    <img src="/assets/kurocat_reward.png" alt="KuroCat 作者的微信赞赏二维码" width="1037" height="1037" decoding="async" />
+    <p class="modal-foot">KuroCat 永久免费、MIT 开源，谢谢每一份善意。</p>
+  </dialog>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script>window.KURO_DL_I18N = {"rec_kicker": "已识别你的系统", "dl_for": "免费下载 {os} 版", "os_short_mac": "macOS", "os_short_win": "Windows", "os_short_linux": "Linux", "os_title_mac": "macOS 通用版", "os_title_win": "Windows x64", "os_title_linux": "Linux · 统信 UOS", "os_desc_mac": "Apple 芯片与 Intel · macOS 11 及以上", "os_desc_win": "Windows 7 SP1 到 11 · 免安装单文件", "os_desc_linux": "Debian 10 基线（glibc 2.28）· .deb 或免 sudo 安装包", "copied": "已复制 SHA-256", "cmd_copied": "已复制安装命令", "copy_fail": "复制失败，请手动选择"};</script>
-  <script src="/download/download.js?v=624b5f7caf" defer></script>
+  <script>window.KURO_DL_I18N = {"rec_kicker": "已识别你的系统", "dl_for": "免费下载 {os} 版", "os_short_mac": "macOS", "os_short_win": "Windows", "os_short_linux": "Linux", "os_title_mac": "macOS 通用版", "os_title_win": "Windows x64", "os_title_linux": "Linux · 统信 UOS", "os_desc_mac": "Apple 芯片与 Intel · macOS 11 及以上", "os_desc_win": "Windows 7 SP1 到 11 · 免安装单文件", "os_desc_linux": "Debian 10 基线（glibc 2.28）· .deb 或免 sudo 安装包", "copied": "已复制 SHA-256", "cmd_copied": "已复制安装命令", "copy_fail": "复制失败，请手动选择", "dl_started": "已开始下载 KuroCat v1.9.2"};</script>
+  <script src="/download/download.js?v=20261222r6" defer></script>
 </body>
 </html>

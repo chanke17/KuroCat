@@ -186,4 +186,37 @@
       toast(T.copy_fail || 'Copy failed');
     });
   });
+
+  /* ---------- Reward dialog & gentle post-download thanks strip ---------- */
+  var rewardDlg = $('#rewardDialog');
+  $$('[data-open-reward]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      if (rewardDlg && typeof rewardDlg.showModal === 'function') rewardDlg.showModal();
+      else window.open('/assets/kurocat_reward.png', '_blank', 'noopener');
+    });
+  });
+  if (rewardDlg) {
+    var closeRewardBtn = $('#closeRewardBtn');
+    if (closeRewardBtn) closeRewardBtn.addEventListener('click', function () { rewardDlg.close(); });
+    rewardDlg.addEventListener('click', function (e) { if (e.target === rewardDlg) rewardDlg.close(); });
+  }
+
+  var thanksBar = $('#dlThanks');
+  var supportCard = $('#support');
+  var closeThanksBtn = $('#closeDlThanks');
+  if (closeThanksBtn && thanksBar) {
+    closeThanksBtn.addEventListener('click', function () { thanksBar.hidden = true; });
+  }
+  document.addEventListener('click', function (e) {
+    var link = e.target.closest('a[data-asset-origin], a[data-asset-gh], #recPrimary');
+    if (!link) return;
+    var href = link.getAttribute('href') || '';
+    if (!href || href.charAt(0) === '#') return;
+    if (thanksBar) thanksBar.hidden = false;
+    if (supportCard) {
+      supportCard.classList.add('is-highlighted');
+      setTimeout(function () { supportCard.classList.remove('is-highlighted'); }, 4000);
+    }
+    if (T.dl_started) toast(T.dl_started);
+  });
 })();

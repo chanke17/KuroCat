@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Security, Open-Source CI Provenance &amp; SHA-256 Verification | KuroCat</title>
-  <meta name="description" content="Official security provenance for kurocat.cc (chanke17/KuroCat): deterministic GitHub Actions CI builds, v1.9.2 SHA-256 checksums, and Gridinsoft false-positive clarification." />
+  <meta name="description" content="Official security provenance for kurocat.cc: GitHub Actions CI builds, v1.9.2 SHA-256 hashes, Windows 11 Smart App Control / SmartScreen & macOS Gatekeeper guide." />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
   <link rel="canonical" href="https://kurocat.cc/en/security/" />
   <link rel="alternate" hreflang="zh" href="https://kurocat.cc/security/" />
@@ -40,7 +40,7 @@
         "@id": "https://kurocat.cc/#software",
         "name": "KuroCat",
         "softwareVersion": "1.9.2",
-        "dateModified": "2026-12-21",
+        "dateModified": "2026-12-22",
         "applicationCategory": "UtilitiesApplication",
         "operatingSystem": "macOS 11+, Windows 7 SP1–11, Linux, UnionTech UOS 20, Kylin V10",
         "license": "https://opensource.org/licenses/MIT",
@@ -70,6 +70,11 @@
             "@type": "Question",
             "name": "What is the relationship between kurocat.cc and kurocat.org?",
             "acceptedAnswer": { "@type": "Answer", "text": "They are completely independent and unaffiliated open-source projects sharing the name KuroCat. chanke17/KuroCat (kurocat.cc) is pure-native Swift/Win32 C++17/GTK3 (~1.7 MB), whereas kurocat.org (qianyiai/KuroCat) is a Rust/Tauri app." }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I handle Windows 11 Smart App Control, SmartScreen, or macOS Gatekeeper warnings?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Because indie open-source builds await SignPath Foundation code signing, fresh releases may trigger SmartScreen, Defender heuristics, or macOS Gatekeeper. Verify the SHA-256 hash with Get-FileHash (Windows) or shasum -a 256 (macOS) against GitHub Releases first. For SmartScreen, click More info -> Run anyway; if Windows 11 Smart App Control blocks unsigned binaries, compile locally from the MIT source repository." }
           }
         ]
       },
@@ -133,7 +138,17 @@
         </tbody>
       </table>
     </div>
-    <footer><a href="/en/">KuroCat Official</a> · <a href="/en/download/">Download Center</a> · <a href="/en/macos-guide/">macOS Guide</a> · <a href="/en/linux-guide/">Linux Guide</a> · <a href="/en/skins-and-plugins/">Skins &amp; Plugins Guide</a> · <a href="/en/changelog/">Changelog</a> · <a href="https://workshop.kurocat.cc/">Skin Workshop</a> · <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">京ICP备2025127017号-4</a></footer>
+    <div class="box" id="false-positives">
+      <h2>4. Windows 11 Smart App Control, SmartScreen &amp; macOS Gatekeeper Guide</h2>
+      <p>KuroCat is an indie <strong>MIT open-source</strong> native app currently applying for <a href="https://github.com/chanke17/KuroCat/blob/main/docs/CODE_SIGNING_POLICY.md" target="_blank" rel="noopener">SignPath Foundation free open-source code signing</a>. Until signed releases arrive, OS security filters may flag newly published binaries:</p>
+      <ul>
+        <li><strong>Windows SmartScreen / Defender</strong>: Run <code>Get-FileHash .\KuroCat-Windows-x64.exe -Algorithm SHA256</code> in PowerShell, verify it matches the table above and <a href="https://github.com/chanke17/KuroCat/releases/tag/v1.9.2" target="_blank" rel="noopener">GitHub Releases SHA256SUMS.txt</a>, then select <strong>More info → Run anyway</strong>.</li>
+        <li><strong>Windows 11 Smart App Control (SAC)</strong>: On fresh Windows 11 installs where SAC is enforced, Windows blocks unsigned open-source <code>.exe</code> files regardless of reputation. Until SignPath-signed builds ship, you can compile directly from the <a href="https://github.com/chanke17/KuroCat" target="_blank" rel="noopener">MIT GitHub repository</a> (~1.53 MB MinGW build) for 100% auditable local trust.</li>
+        <li><strong>macOS Gatekeeper</strong>: Verify via <code>shasum -a 256 KuroCat-macOS-universal.zip</code>, move <code>KuroCat.app</code> into <code>/Applications</code>, right-click → <strong>Open</strong> (or click <strong>Open Anyway</strong> in <em>Privacy &amp; Security</em> on macOS 15+). Full walkthrough in the <a href="/en/macos-guide/">macOS Setup Guide</a>.</li>
+        <li><strong>Linux / UOS verification</strong>: Run <code>sha256sum KuroCat-Linux-amd64.deb</code> (or <code>arm64</code> / <code>.tar.gz</code>) and compare against the table above. See the <a href="/en/linux-guide/">Linux &amp; Wayland Guide</a>.</li>
+      </ul>
+    </div>
+    <footer><a href="/en/">KuroCat Official</a> · <a href="/en/download/">Download Center</a> · <a href="/en/macos-guide/">macOS Guide</a> · <a href="/en/linux-guide/">Linux Guide</a> · <a href="/en/skins-and-plugins/">Skins &amp; Plugins Guide</a> · <a href="/en/changelog/">Changelog</a> · <a href="/en/obs-guide/">OBS Guide</a> · <a href="https://workshop.kurocat.cc/">Skin Workshop</a> · <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">京ICP备2025127017号-4</a></footer>
   </main>
 </body>
 </html>

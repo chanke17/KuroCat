@@ -120,6 +120,16 @@
     $('#closeRewardBtn').addEventListener('click', function () { dlg.close(); });
     dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
   }
+  var dlSupportCard = $('#support');
+  var dlSec = $('#download');
+  if (dlSec && dlSupportCard) {
+    dlSec.addEventListener('click', function (e) {
+      if (!e.target.closest('a[download]')) return;
+      dlSupportCard.classList.add('is-highlighted');
+      setTimeout(function () { dlSupportCard.classList.remove('is-highlighted'); }, 4000);
+      toast(isZh ? '已开始下载，喜欢的话可顺手请作者喝杯咖啡' : 'Download started — enjoy KuroCat!');
+    });
+  }
 
   /* ---------- Top memorial airplane banner & dialog ---------- */
   var memorialDlg = $('#memorialDialog');
