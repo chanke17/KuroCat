@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KuroCat Official Changelog (v1.9.2) | Native Release History</title>
-  <meta name="description" content="Official KuroCat release history and pure-native architecture timeline: v1.9.2 (2026-12-21) hardens cross-platform head-bump skin swap wake timing (#151) and fixes OBS Hide-Desktop transparent live capture anchor & gaze tracking (#89), down to v1.4.0." />
-  <meta name="keywords" content="KuroCat changelog,KuroCat v1.9.2,KuroCat v1.9.1,KuroCat v1.9.0,KuroCat release notes,KuroCat version history,native desktop pet updates,download KuroCat" />
+  <title>KuroCat Official Changelog (v1.10.0) | Native Release History</title>
+  <meta name="description" content="Official KuroCat release history: v1.10.0 (2026-12-22) adds auto-mute purr during music & games, one-click Game Mode (3-state mouse hold, 4-tier sleep delay, lock eyes), visual Plugin Settings UI & 75%–200% key badge scale." />
+  <meta name="keywords" content="KuroCat changelog,KuroCat v1.10.0,KuroCat v1.9.2,KuroCat v1.9.0,KuroCat release notes,KuroCat version history,native desktop pet updates,download KuroCat" />
   <meta name="author" content="chanke17" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
   <meta name="theme-color" content="#fbf8f3" />
@@ -22,16 +22,16 @@
   <meta property="og:site_name" content="KuroCat Official Website" />
   <meta property="og:locale" content="en_US" />
   <meta property="og:locale:alternate" content="zh_CN" />
-  <meta property="og:title" content="KuroCat Official Changelog (v1.9.2) | Native Release History" />
-  <meta property="og:description" content="Reverse-chronological release history of KuroCat pure-native desktop typing cat from v1.9.2 (2026-12-21) back to v1.4.0, linked directly to GitHub Releases and SHA-256 verification." />
+  <meta property="og:title" content="KuroCat Official Changelog (v1.10.0) | Native Release History" />
+  <meta property="og:description" content="Reverse-chronological release history of KuroCat pure-native desktop typing cat from v1.10.0 (2026-12-22) back to v1.4.0, linked directly to GitHub Releases and SHA-256 verification." />
   <meta property="og:url" content="https://kurocat.cc/en/changelog/" />
   <meta property="og:image" content="https://kurocat.cc/assets/og-cover-en.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="KuroCat official changelog and v1.9.2 pure-native release history" />
+  <meta property="og:image:alt" content="KuroCat official changelog and v1.10.0 pure-native release history" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="KuroCat Official Changelog (v1.9.2) | Native Release History" />
-  <meta name="twitter:description" content="KuroCat v1.9.2 cross-platform head-bump skin swap hardening (#151), OBS Hide-Desktop gaze tracking calibration (#89), and full native release timeline." />
+  <meta name="twitter:title" content="KuroCat Official Changelog (v1.10.0) | Native Release History" />
+  <meta name="twitter:description" content="KuroCat v1.10.0 adds auto-mute purr during music/games, one-click Game Mode, visual Plugin Settings UI & 75%–200% key badge scale." />
   <meta name="twitter:image" content="https://kurocat.cc/assets/og-cover-en.png" />
 
   <link rel="icon" href="/favicon.ico" sizes="any" />
@@ -47,7 +47,7 @@
         "@type": "BreadcrumbList",
         "itemListElement": [
           { "@type": "ListItem", "position": 1, "name": "KuroCat Official", "item": "https://kurocat.cc/en/" },
-          { "@type": "ListItem", "position": 2, "name": "Official Changelog (v1.9.2)", "item": "https://kurocat.cc/en/changelog/" }
+          { "@type": "ListItem", "position": 2, "name": "Official Changelog (v1.10.0)", "item": "https://kurocat.cc/en/changelog/" }
         ]
       },
       {
@@ -57,16 +57,16 @@
         "alternateName": ["KuroCat Official Website", "KuroCat Desktop Pet", "KuroCat 官网"],
         "applicationCategory": "UtilitiesApplication",
         "operatingSystem": "macOS 11+, Windows 7 SP1, Windows 8, Windows 10, Windows 11, Linux, UnionTech UOS 20, Kylin V10",
-        "softwareVersion": "1.9.2",
-        "dateModified": "2026-12-21",
+        "softwareVersion": "1.10.0",
+        "dateModified": "2026-12-22",
         "releaseNotes": "https://kurocat.cc/en/changelog/",
-        "fileSize": "1685KB",
+        "fileSize": "1731KB",
         "license": "https://opensource.org/licenses/MIT",
         "isAccessibleForFree": true,
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
         "url": "https://kurocat.cc/en/",
         "downloadUrl": "https://kurocat.cc/en/download/",
-        "installUrl": "https://github.com/chanke17/KuroCat/releases/tag/v1.9.2",
+        "installUrl": "https://github.com/chanke17/KuroCat/releases/tag/v1.10.0",
         "codeRepository": "https://github.com/chanke17/KuroCat",
         "sameAs": [
           "https://kurocat.cc/",
@@ -244,35 +244,54 @@
       </nav>
     </header>
 
-    <span class="kicker">Latest Stable Release: v1.9.2 · December 21, 2026</span>
+    <span class="kicker">Latest Stable Release: v1.10.0 · December 22, 2026</span>
     <h1>KuroCat Official Changelog &amp; Native Architecture Evolution</h1>
-    <p class="lead"><strong>KuroCat</strong> (<code>kurocat.cc</code> / <code>github.com/chanke17/KuroCat</code>) is built 100% natively without Electron, Tauri, or bundled browser runtimes. Every release is compiled transparently via GitHub Actions and matches the checksums published on our <a href="/en/security/">SHA-256 Verification page</a>.</p>
+    <p class="lead"><strong>KuroCat</strong> (<code>kurocat.cc</code> / <code>github.com/chanke17/KuroCat</code>) is built 100% natively without Electron, Tauri, or bundled browser runtimes. Every release matches the checksums published on our <a href="/en/security/">SHA-256 Verification page</a>.</p>
 
-    <section class="arch-grid" aria-label="v1.9.2 native binary metrics">
+    <section class="arch-grid" aria-label="v1.10.0 native binary metrics">
       <div class="arch-card">
-        <strong>Windows · 1.53 MB Bare Binary</strong>
-        <span>Native Win32 C++17 + GDI+ with zero runtime dependencies (MinGW bare build shrunk to 1.53 MB; CI release portable x64 .exe 1,724,928 B / .zip 831 KB)</span>
+        <strong>Windows · 1.69 MB Single Binary</strong>
+        <span>Native Win32 C++17 + GDI+ with zero runtime dependencies (CI release portable x64 .exe 1,772,032 B / .zip 853 KB)</span>
       </div>
       <div class="arch-card">
-        <strong>macOS · 2.06 MB Universal</strong>
-        <span>Pure Swift + CoreGraphics (Apple Silicon &amp; Intel), tightened 64pt transparent margins, menu bar resident</span>
+        <strong>macOS · 2.11 MB Universal</strong>
+        <span>Pure Swift + CoreGraphics (Apple Silicon &amp; Intel, 2,209,039 B), tightened 64pt transparent margins, menu bar resident</span>
       </div>
       <div class="arch-card">
-        <strong>Linux / UOS · 436–499 KB</strong>
-        <span>C++17 + GTK3/Cairo on Debian 10 (glibc 2.28), compatible with Ubuntu, Debian, Arch, Fedora, UOS 20 &amp; Kylin V10 (x86_64 &amp; ARM64)</span>
+        <strong>Linux / UOS · 448–513 KB</strong>
+        <span>C++17 + GTK3/Cairo on Debian 10 (glibc 2.28), X11 + rootless Wayland evdev, compatible with Ubuntu, Arch, Fedora, UOS 20 &amp; Kylin V10</span>
       </div>
     </section>
 
-    <article class="release release-latest" id="v1.9.2">
+    <article class="release release-latest" id="v1.10.0">
       <div class="rel-head">
         <div class="rel-title">
           <span class="ver-pill ver-pill-new">LATEST</span>
-          <h2>v1.9.2 — Head-Bump Skin Swap Hardening (#151) &amp; OBS Hide-Desktop Gaze Calibration (#89)</h2>
+          <h2>v1.10.0 — Auto-Mute Purr, One-Click Game Mode, Visual Plugin Settings &amp; Key Badge Scale</h2>
+          <span class="rel-date">2026-12-22</span>
+        </div>
+        <div class="rel-links">
+          <a href="/en/download/">Download v1.10.0</a>
+          <a href="/en/security/">SHA-256 Hashes</a>
+          <a href="https://github.com/chanke17/KuroCat/releases/tag/v1.10.0" target="_blank" rel="noopener">GitHub Release ↗</a>
+        </div>
+      </div>
+      <ul>
+        <li><strong>Auto-Mute Purr During Music &amp; Fullscreen Games</strong>: Reuses native media playback detection (macOS Now Playing, Windows SMTC, Linux MPRIS) and fullscreen detection with decoupled polling to smoothly fade out cat purring during music, fullscreen games, or Game Mode and restore cleanly afterward without mutating saved <code>purrMode</code> or volume settings (enabled by default).</li>
+        <li><strong>One-Click Game Mode &amp; Behavior Controls (#93, #98, Discussion #129)</strong>: Added one-click <strong>Game Mode</strong> (temporarily links Always Hold Mouse + Lock Eyes Center + Mute Purr and restores your saved config on exit), plus 3-state <strong>Mouse Hold</strong> (<code>Auto</code> / <code>Always</code> / <code>Never</code>), 4-tier <strong>Sleep Delay</strong> (<code>45s</code> / <code>3m</code> / <code>5m</code> / <code>Never</code>), and <strong>Lock Eyes Center</strong> inside Detail Tweaks.</li>
+        <li><strong>Visual Plugin Settings &amp; Management UI (#191)</strong>: Added a native master-detail <strong>Plugin Settings…</strong> window across macOS, Windows, and Linux to toggle, reset defaults, delete (with confirmation), and visually configure installed <code>.kuroplugin</code> add-ons with live hot-reload — paired with <strong>11 official plugins</strong> and <strong>143+ skins</strong> in the Workshop.</li>
+        <li><strong>Floating Key Badge Size Scale (#191, #122)</strong>: Added a <code>75%–200%</code> (default <code>100%</code>) badge scale slider with canvas-bound clamping so keycaps remain crisp even at smaller pet sizes.</li>
+      </ul>
+    </article>
+
+    <article class="release" id="v1.9.2">
+      <div class="rel-head">
+        <div class="rel-title">
+          <span class="ver-pill">v1.9.2</span>
+          <h2>Head-Bump Skin Swap Hardening (#151) &amp; OBS Hide-Desktop Gaze Calibration (#89)</h2>
           <span class="rel-date">2026-12-21</span>
         </div>
         <div class="rel-links">
-          <a href="/en/download/">Download v1.9.2</a>
-          <a href="/en/security/">SHA-256 Hashes</a>
           <a href="https://github.com/chanke17/KuroCat/releases/tag/v1.9.2" target="_blank" rel="noopener">GitHub Release ↗</a>
         </div>
       </div>

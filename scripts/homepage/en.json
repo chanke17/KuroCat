@@ -13,7 +13,7 @@
   "lang_label_long": "简体中文",
   "meta_title": "KuroCat Official Website | Free Native Desktop Typing Cat",
   "disambiguating_desc": "KuroCat (kurocat.cc / github.com/chanke17/KuroCat) is a pure-native 2.5D keyboard desktop pet by chanke17 (Swift / Win32 C++17 / GTK3, ~1.53–1.7 MB single binary, zero Electron/Tauri runtime). It is independent of and unaffiliated with other same-name projects (such as Rust/Tauri 3D apps or .org / .net / .com.cn sites).",
-  "meta_desc": "KuroCat (kurocat.cc) — Free ~1.6 MB native 2.5D typing cat for Windows, macOS & Linux/UOS (v1.9.2, zero Electron/Tauri), 142+ skins, RGB keyboards & Pomodoro.",
+  "meta_desc": "KuroCat (kurocat.cc) — Free ~1.6 MB native 2.5D typing cat for Windows, macOS & Linux/UOS (v1.10.0, zero Electron/Tauri), 143+ skins, RGB keyboards & Pomodoro.",
   "meta_keywords": "KuroCat,KuroCat Official Website,cat keyboard,key cat,keyboard pet,custom desktop cat pet,desktop pet,desktop cat,typing cat,OBS overlay cat,macOS desktop pet,Windows desktop pet,Linux desktop pet,open source desktop pet,KuroCat Plugin Market,Pomodoro desktop pet",
   "og_title": "KuroCat Official Website | Free Native Desktop Typing Cat",
   "skip": "Skip to main content",
@@ -47,7 +47,7 @@
   "menu_aria": "Open menu",
   "hero_aria": "KuroCat introduction and live demo",
   "hero_line": "A native little cat that sits on your keyboard.",
-  "hero_sub": "KuroCat (kurocat.cc) — Free & open-source ~1.6 MB pure native 2.5D typing cat desktop pet for Windows, macOS & Linux/UOS (v1.9.2, zero Electron/Tauri), with 142+ free skins, RGB mechanical keyboards & Pomodoro plugins. Every keystroke stays strictly in local RAM — nothing is logged or uploaded.",
+  "hero_sub": "KuroCat (kurocat.cc) — Free & open-source ~1.6 MB pure native 2.5D typing cat desktop pet for Windows, macOS & Linux/UOS (v1.10.0, zero Electron/Tauri), with 143+ free skins, RGB mechanical keyboards & Pomodoro plugins. Every keystroke stays strictly in local RAM — nothing is logged or uploaded.",
   "hero_try": "Press any key to play",
   "hero_dl": "Download free",
   "spec_1": "1684 KB single .exe",
@@ -83,7 +83,7 @@
   "size_win": "KuroCat · Windows",
   "size_mac": "KuroCat · macOS Universal",
   "size_electron": "Typical Electron desktop pet",
-  "size_cap": "Installer size drawn to scale. KuroCat figures come from the v1.9.2 release.",
+  "size_cap": "Installer size drawn to scale. KuroCat figures come from the v1.10.0 release.",
   "plat_mac": "One build for Apple silicon and Intel, macOS 11 or later. Lives in the menu bar, not the Dock.",
   "plat_win": "Windows 7 SP1 through 11. A single portable exe with no runtime dependencies, living in the tray.",
   "plat_linux": "Ubuntu, Debian, Deepin, Arch, Fedora. Double-click on X11; Wayland supported too.",
@@ -159,7 +159,7 @@
   "mac_note": "After the first launch, enable KuroCat in System Settings → Privacy & Security → Input Monitoring, then restart it from the menu bar.",
   "win_note": "If SmartScreen warns about an unrecognized app, check the SHA-256 and choose Run anyway. If a game or WPS runs as administrator, start KuroCat as administrator too.",
   "lin_note": "Extract the tar.gz and run bash install.sh to install into your home directory. On pure Wayland, run sudo usermod -aG input $USER once and log in again.",
-  "dl_trust": "Current version v1.9.2 · released December 21, 2026",
+  "dl_trust": "Current version v1.10.0 · released December 22, 2026",
   "dl_mirror_page": "Dedicated download page",
   "dl_all": "Previous versions",
   "dl_page_href": "/en/download/",
@@ -176,7 +176,7 @@
   "foot_c1": "Download",
   "foot_dl": "Quick download",
   "foot_mirror": "Fast download page",
-  "foot_changelog": "Changelog (v1.9.2)",
+  "foot_changelog": "Changelog (v1.10.0)",
   "foot_security": "Security & SHA-256",
   "foot_releases": "GitHub Releases",
   "foot_c2": "Workshop & Plugins",
@@ -209,11 +209,11 @@
   "faq": [
     [
       "What is KuroCat? How does this cat keyboard / key cat desktop pet work?",
-      "KuroCat (official website kurocat.cc) is a free, MIT open-source, 100% pure-native 2.5D cat keyboard and key cat desktop pet for macOS, Windows, and Linux. Written natively in Swift, Win32 C++17, and GTK3 (~1.53–1.7 MB on Windows with zero Electron or Tauri overhead), the cat sits behind a 65% mechanical keyboard, taps every physical key in real time (full NKRO), follows your mouse with 2.5D head tracking, adapts to graphics tablets, gamepads, and music playback, and supports 140+ custom skins plus 7 official drag-and-drop plugins."
+      "KuroCat (official website kurocat.cc) is a free, MIT open-source, 100% pure-native 2.5D cat keyboard and key cat desktop pet for macOS, Windows, and Linux. Written natively in Swift, Win32 C++17, and GTK3 (~1.53–1.7 MB on Windows with zero Electron or Tauri overhead), the cat sits behind a 65% mechanical keyboard, taps every physical key in real time (full NKRO), follows your mouse with 2.5D head tracking, adapts to graphics tablets, gamepads, and music playback, and supports 140+ custom skins plus 11 official drag-and-drop plugins."
     ],
     [
       "How do I configure KuroCat settings, resize the cat, or batch-manage custom skins?",
-      "Right-click the cat or click the KuroCat icon in the menu bar / system tray to open KuroCat v1.9.2's 3-tab Settings window: (1) Appearance & Sound lets you switch skins, open the modal Batch Manage… dialog to search and multi-delete custom skins, delete .kurokb keyboard themes, toggle the 4-mode keyboard marquee, customize outline color, scale, tilt, flip, mechanical switch sounds, and volume; (2) Interaction & System controls click-through, OBS transparent/green-screen capture, fullscreen hide, and collapsible Detail Tweaks. Double-click the cat anytime for live corner resize and ±180° rotation."
+      "Right-click the cat or click the KuroCat icon in the menu bar / system tray to open KuroCat v1.10.0's 3-tab Settings window: (1) Appearance & Sound lets you switch skins, open the modal Batch Manage… dialog to search and multi-delete custom skins, delete .kurokb keyboard themes, toggle the 4-mode keyboard marquee, customize outline color, scale, tilt, flip, mechanical switch sounds, and volume; (2) Interaction & System controls click-through, OBS transparent/green-screen capture, fullscreen hide, and collapsible Detail Tweaks. Double-click the cat anytime for live corner resize and ±180° rotation."
     ],
     [
       "Does KuroCat record or upload what I type?",
@@ -249,11 +249,11 @@
     ],
     [
       "Where do I get Pomodoro, password eye-cover, hover fade, or combo effects?",
-      "To keep the KuroCat core tiny and uncluttered, all 7 official .kuroplugin add-ons (Pomodoro timer with native wind-chime alert, password eye-cover, hover fade, typing combo FX, Caps Lock indicator, skin swap theater, and app focus mood) live in the KuroCat Plugin Market (workshop.kurocat.cc/#plugins). Drag and test them live in your browser, then drag the downloaded .kuroplugin file onto your cat."
+      "To keep the KuroCat core tiny and uncluttered, all 11 official .kuroplugin add-ons (Pomodoro timer with native wind-chime alert, password eye-cover, hover fade, typing combo FX, Caps Lock indicator, skin swap theater, and app focus mood) live in the KuroCat Plugin Market (workshop.kurocat.cc/#plugins). Drag and test them live in your browser, then drag the downloaded .kuroplugin file onto your cat."
     ],
     [
-      "What is new in KuroCat v1.9.2?",
-      "v1.9.2 hardens the cross-platform head-bump skin swap animation against sleep/idle interruptions, stale skin caches, and frame-loop wake timing (#151), fixes window anchor drift and off-target gaze tracking under OBS Hide Desktop + Transparent Live Capture and mixed-DPI/negative multi-monitor setups (#89), and brings the original Classic Default Tabby back in the Skin Workshop (#181) — alongside v1.9.1's macOS paw-clipping fix and v1.9.0's unified 3-tab Settings and Batch Skin Manager."
+      "What is new in KuroCat v1.10.0?",
+      "v1.10.0 hardens the cross-platform head-bump skin swap animation against sleep/idle interruptions, stale skin caches, and frame-loop wake timing (#151), fixes window anchor drift and off-target gaze tracking under OBS Hide Desktop + Transparent Live Capture and mixed-DPI/negative multi-monitor setups (#89), and brings the original Classic Default Tabby back in the Skin Workshop (#181) — alongside v1.9.1's macOS paw-clipping fix and v1.9.0's unified 3-tab Settings and Batch Skin Manager."
     ],
     [
       "What are the only official website and repository for KuroCat?",
@@ -295,7 +295,7 @@
   },
   "hero_h_a": "Not just",
   "hero_h_b": "a desktop pet.",
-  "hero_promise": "— free ~1.6 MB pure native 2.5D typing cat pet (Win/Mac/Linux, v1.9.2, zero Electron), 142+ skins & Pomodoro.",
+  "hero_promise": "— free ~1.6 MB pure native 2.5D typing cat pet (Win/Mac/Linux, v1.10.0, zero Electron), 143+ skins & Pomodoro.",
   "free": "Free",
   "keys_hint": "just start typing",
   "handle_aria": "Drag sideways to turn the cat's head",
@@ -316,8 +316,8 @@
   "mode_tablet_d": "A tablet pen switches it to a pen grip automatically",
   "mode_music_d": "Headphones go on by themselves while music plays, notes drift to the beat",
   "nav_plugins_pill": "Plugins",
-  "dlp_title": "Download KuroCat v1.9.2 | Official macOS, Windows & Linux",
-  "dlp_desc": "Download KuroCat v1.9.2 (kurocat.cc) — Free open-source ~1.6 MB pure native 2.5D typing cat for Windows, macOS Universal & Linux/UOS, with SHA-256 checksums.",
+  "dlp_title": "Download KuroCat v1.10.0 | Official macOS, Windows & Linux",
+  "dlp_desc": "Download KuroCat v1.10.0 (kurocat.cc) — Free open-source ~1.6 MB pure native 2.5D typing cat for Windows, macOS Universal & Linux/UOS, with SHA-256 checksums.",
   "dlp_lang_href": "/download/",
   "dlp_home_href": "/en/",
   "dlp_nav_home": "KuroCat Official",
@@ -326,7 +326,7 @@
   "dlp_nav_obs": "OBS Guide",
   "dlp_badge": "Direct Origin · Official Automated Builds",
   "dlp_h": "Download KuroCat",
-  "dlp_sub": "KuroCat (kurocat.cc) — Free & open-source ~1.6 MB pure native 2.5D typing cat desktop pet for Windows, macOS & Linux/UOS (v1.9.2, zero Electron/Tauri), with 142+ free skins, RGB mechanical keyboards & Pomodoro plugins. v1.9.2 hardens head-bump skin swap (#151) & OBS Hide-Desktop gaze tracking (#89), with direct Beijing origin download, GitHub Releases backup & verified SHA-256 checksums.",
+  "dlp_sub": "KuroCat (kurocat.cc) — Free & open-source ~1.6 MB pure native 2.5D typing cat desktop pet for Windows, macOS & Linux/UOS (v1.10.0, zero Electron/Tauri), with 143+ free skins, RGB mechanical keyboards & Pomodoro plugins. v1.10.0 hardens head-bump skin swap (#151) & OBS Hide-Desktop gaze tracking (#89), with direct Beijing origin download, GitHub Releases backup & verified SHA-256 checksums.",
   "dlp_meta_ver": "Latest",
   "dlp_meta_date": "Released",
   "dlp_meta_line": "Primary route",

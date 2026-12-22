@@ -1,7 +1,7 @@
 {
   "zh": {
     "mg_title": "macOS 敲键盘猫咪桌宠安装与权限配置指南 | KuroCat 官网 (Apple Silicon & Intel)",
-    "mg_desc": "KuroCat macOS 原生敲键盘猫咪桌宠完整安装与权限指南（v1.9.2）：Apple Silicon (M1–M4) & Intel 通用包仅 ~2 MB，涵盖官网高速直下与 Homebrew Cask 安装、Gatekeeper 放行、输入监控/辅助功能权限配置、端内更新免重授权、台前调度悬浮、听歌自动戴耳机与最新渲染修复。",
+    "mg_desc": "KuroCat macOS 原生敲键盘猫咪桌宠完整安装与权限指南（v1.10.0）：Apple Silicon (M1–M4) & Intel 通用包仅 ~2 MB，涵盖官网高速直下与 Homebrew Cask 安装、Gatekeeper 放行、输入监控/辅助功能权限配置、端内更新免重授权、台前调度悬浮、听歌自动戴耳机与最新渲染修复。",
     "mg_keywords": "Mac敲键盘猫咪桌宠,macOS桌面宠物,KuroCat macOS,macOS输入监控权限,macOS辅助功能权限,Homebrew安装桌宠,Apple Silicon桌宠,Mac桌宠提示已损坏,Mac听歌桌宠,KuroCat官网",
     "mg_canonical": "https://kurocat.cc/macos-guide/",
     "mg_site_name": "KuroCat 官网",
@@ -23,7 +23,7 @@
     "mg_toc_1": "01. 原生 Universal 架构",
     "mg_toc_2": "02. 官网直下 vs Homebrew",
     "mg_toc_3": "03. Gatekeeper 与输入监控权限",
-    "mg_toc_4": "04. 多屏、听歌与 v1.9.2 加固",
+    "mg_toc_4": "04. 多屏、听歌与 v1.10.0 加固",
     "mg_toc_5": "05. 高频排障 FAQ",
     "mg_stats_aria": "macOS 原生核心指标",
     "mg_stat_1": "纯 Swift Universal 压缩包体积",
@@ -59,7 +59,7 @@
     "mg_s3_l3": "<strong>步骤 3 · 按需开启「辅助功能」权限（可选增强）</strong>：若希望在浏览器/编辑器密码框获得更灵敏的自动闭眼与全屏应用识别，可在「系统设置 → 隐私与安全性 → 辅助功能」勾选 <code>KuroCat</code>；日常拍键仅需输入监控权限即可工作。",
     "mg_s3_l4": "<strong>步骤 4 · 端内更新免重复授权技巧</strong>：始终从 <code>/Applications/KuroCat.app</code> 启动，并优先使用菜单栏<strong>「检查更新」</strong>完成原地升级。KuroCat 自 v1.4.3 起使用稳定签名证书，且端内更新经官方 GitHub <code>SHA256SUMS.txt</code> 与代码签名校验后原地替换，<strong>升级新版通常无需重新勾选输入监控权限</strong>。",
     "mg_s3_note": "<strong>排障提示：</strong>如果升级 macOS 大版本或手动替换 App 后出现「列表里明明勾选了 KuroCat 但打字没反应」，请在「输入监控」列表中选中 KuroCat 点击左下角 <code>-</code> 号<strong>彻底移除</strong>，再点 <code>+</code> 重新添加 <code>/Applications/KuroCat.app</code> 并从菜单栏重启一次，macOS TCC 缓存即可刷新。",
-    "mg_s4_h": "4. macOS 专属进阶场景：多屏全屏、Option+穿透、听歌戴耳机与 v1.9.2 加固",
+    "mg_s4_h": "4. macOS 专属进阶场景：多屏全屏、Option+穿透、听歌戴耳机与 v1.10.0 加固",
     "mg_s4_p": "装好小猫并授予输入监控权限后，你可以在日常写代码、画画、听歌与直播中直接体验以下 macOS 专属打磨特性：",
     "mg_s4_c1_tag": "多显示器 & 台前调度",
     "mg_s4_c1_t": "全屏 App、Spaces 与 Stage Manager 自适应",
@@ -72,8 +72,8 @@
     "mg_s4_c3_d": "内置原生 <code>mediaremote-adapter</code> 读取系统 Now Playing 状态，播放 <strong>Apple Music、Spotify、网易云音乐、QQ 音乐、汽水音乐及浏览器音乐</strong>时小猫自动戴上耳机并随节拍飘出音符；切停或关闭网页标签自动摘下，拎起拖拽期间耳机也会自然贴合不消失。",
     "mg_s4_c4_tag": "{tag} 重点热修",
     "mg_s4_c4_t": "修复自定义 v2 皮肤小鼠爪尖遮罩（#182）",
-    "mg_s4_c4_d": "<code>v1.9.1</code>（2026-12-19）起修复了 macOS 实机 <code>NSView</code> 加载工坊编辑器导出或 v2 皮肤时鼠标猫爪尖外侧出现异常倾斜矩形色块的裁剪问题，<code>v1.9.2</code>（{date}）进一步加固了顶头换肤唤醒时序与 OBS 隐藏桌面透明捕获视线校准，畅玩社区 <strong>142+ 款免费皮肤</strong>与 7 款沙箱 <code>.kuroplugin</code> 插件。",
-    "mg_cta_skins": "浏览 142+ 款免费猫咪皮肤 →",
+    "mg_s4_c4_d": "<code>v1.9.1</code>（2026-12-19）起修复了 macOS 实机 <code>NSView</code> 加载工坊编辑器导出或 v2 皮肤时鼠标猫爪尖外侧出现异常倾斜矩形色块的裁剪问题，<code>v1.10.0</code>（{date}）进一步加固了顶头换肤唤醒时序与 OBS 隐藏桌面透明捕获视线校准，畅玩社区 <strong>143+ 款免费皮肤</strong>与 7 款沙箱 <code>.kuroplugin</code> 插件。",
+    "mg_cta_skins": "浏览 143+ 款免费猫咪皮肤 →",
     "mg_cta_guide": "阅读皮肤与插件完全指南",
     "mg_cta_obs": "查看 macOS OBS 直播教程",
     "mg_faq_h": "5. macOS 安装与权限高频问答 FAQ",
@@ -132,18 +132,18 @@
         "基于系统 Now Playing（内置 mediaremote-adapter），自动联动 Apple Music、Spotify、网易云音乐、QQ 音乐、汽水音乐及浏览器音乐，播放即戴 2.5D 耳机、停播自动摘下。v1.9.1（2026-12-19）还专门修复了 macOS 加载工坊导出或 v2 自定义皮肤时鼠标猫爪尖外侧出现倾斜矩形色块的裁剪问题（#182）。"
       ],
       [
-        "v1.9.2「顶头切换猫咪（Head-Bump Skin Swap）」是如何工作的？睡着时换肤会被打断吗？",
-        "切换标准猫咪皮肤时，新猫会从左侧滑入并轻轻顶走右侧旧猫，旧猫保留切换瞬间的瞳色平滑淡出（约 2 秒；可在「设置 → 互动与系统 → 动作与气泡细节微调」随时开关，小豆泥/大比格与手柄姿态保持即时切换）。v1.9.2（#151）在启动换肤时同步重置卧姿 lieIntensity 并锁定独立唤醒计时器（换肤期间锁定 idleSeconds = 0），同时在隐藏或息屏切肤时主动刷新易失渲染缓存，彻底杜绝猫咪在熟睡或闲置状态切肤次帧再次入睡或趴着顶头；搭配「换肤剧场（skin-swap-theater）」插件还可叠加丝绒幕布转场。"
+        "v1.10.0「顶头切换猫咪（Head-Bump Skin Swap）」是如何工作的？睡着时换肤会被打断吗？",
+        "切换标准猫咪皮肤时，新猫会从左侧滑入并轻轻顶走右侧旧猫，旧猫保留切换瞬间的瞳色平滑淡出（约 2 秒；可在「设置 → 互动与系统 → 动作与气泡细节微调」随时开关，小豆泥/大比格与手柄姿态保持即时切换）。v1.10.0（#151）在启动换肤时同步重置卧姿 lieIntensity 并锁定独立唤醒计时器（换肤期间锁定 idleSeconds = 0），同时在隐藏或息屏切肤时主动刷新易失渲染缓存，彻底杜绝猫咪在熟睡或闲置状态切肤次帧再次入睡或趴着顶头；搭配「换肤剧场（skin-swap-theater）」插件还可叠加丝绒幕布转场。"
       ],
       [
         "在 macOS 上导入了很多自定义皮肤，如何快速搜索、批量删除并保护内置猫？",
-        "将最多 16 个 .kurocat 猫咪皮肤或 .kurokb 键盘主题直接拖到桌面小猫身上即可一步安装。收藏较多时，点击菜单栏图标或右键小猫打开「设置 → 外观与声音」，点击皮肤行右侧的「批量管理…」弹出 macOS 原生 Sheet 管理窗，支持按名称实时过滤、全选/清空与一键批量删除自定义皮肤（4 款经典内置猫自动受保护不可误删）；也可前往皮肤工坊免费领取 v1.9.2 官方复刻的经典默认狸花猫（ https://workshop.kurocat.cc/skins/classic-default-tabby/ ）。"
+        "将最多 16 个 .kurocat 猫咪皮肤或 .kurokb 键盘主题直接拖到桌面小猫身上即可一步安装。收藏较多时，点击菜单栏图标或右键小猫打开「设置 → 外观与声音」，点击皮肤行右侧的「批量管理…」弹出 macOS 原生 Sheet 管理窗，支持按名称实时过滤、全选/清空与一键批量删除自定义皮肤（4 款经典内置猫自动受保护不可误删）；也可前往皮肤工坊免费领取 v1.10.0 官方复刻的经典默认狸花猫（ https://workshop.kurocat.cc/skins/classic-default-tabby/ ）。"
       ]
     ]
   },
   "en": {
     "mg_title": "KuroCat macOS Setup & Accessibility Guide | Native Apple Silicon Pet",
-    "mg_desc": "Official macOS setup guide for KuroCat v1.9.2: ~2 MB pure Swift Universal Binary (Apple Silicon & Intel), direct .zip vs Homebrew Cask install, Gatekeeper approval, Input Monitoring & Accessibility permissions, zero-regrant in-app updates, Stage Manager, music headphones & latest fixes.",
+    "mg_desc": "Official macOS setup guide for KuroCat v1.10.0: ~2 MB pure Swift Universal Binary (Apple Silicon & Intel), direct .zip vs Homebrew Cask install, Gatekeeper approval, Input Monitoring & Accessibility permissions, zero-regrant in-app updates, Stage Manager, music headphones & latest fixes.",
     "mg_keywords": "KuroCat macOS,macOS desktop cat pet,Apple Silicon typing cat,macOS Input Monitoring permission,macOS Accessibility desktop pet,Homebrew cask kurocat,macOS Gatekeeper app damaged fix,native Swift desktop pet",
     "mg_canonical": "https://kurocat.cc/en/macos-guide/",
     "mg_site_name": "KuroCat Official Website",
@@ -165,7 +165,7 @@
     "mg_toc_1": "01. Native Universal Build",
     "mg_toc_2": "02. Direct .zip vs Homebrew",
     "mg_toc_3": "03. Gatekeeper & Input Monitoring",
-    "mg_toc_4": "04. Multi-Display, Music & v1.9.2 Fixes",
+    "mg_toc_4": "04. Multi-Display, Music & v1.10.0 Fixes",
     "mg_toc_5": "05. Troubleshooting FAQ",
     "mg_stats_aria": "macOS native highlights",
     "mg_stat_1": "Pure Swift Universal .zip size",
@@ -201,7 +201,7 @@
     "mg_s3_l3": "<strong>Step 3 · Optional Accessibility Permission</strong>: Basic typing only needs Input Monitoring. Enabling <code>KuroCat</code> under <strong>Privacy &amp; Security → Accessibility</strong> adds enhanced password-field detection and fullscreen window awareness.",
     "mg_s3_l4": "<strong>Step 4 · In-App Updates Without Re-Granting Permissions</strong>: Always keep <code>KuroCat.app</code> in <code>/Applications</code> and update via menu bar <strong>Check for Updates</strong>. KuroCat uses a stable signing identity (since v1.4.3) and verifies official GitHub <code>SHA256SUMS.txt</code> + designated code-signing requirements before replacing the app in place, preserving your existing TCC permissions.",
     "mg_s3_note": "<strong>Quick fix if typing stops after a macOS upgrade:</strong> In <em>Input Monitoring</em>, select <code>KuroCat</code>, click the <code>-</code> button to remove the stale TCC entry completely, add <code>/Applications/KuroCat.app</code> back with <code>+</code>, and restart KuroCat from the menu bar.",
-    "mg_s4_h": "4. macOS Features: Multi-Monitor, Option+Drag, Music Headphones & v1.9.2 Fixes",
+    "mg_s4_h": "4. macOS Features: Multi-Monitor, Option+Drag, Music Headphones & v1.10.0 Fixes",
     "mg_s4_p": "Once permissions are enabled, KuroCat integrates smoothly with your daily macOS workflow:",
     "mg_s4_c1_tag": "Multi-Display & Stage Manager",
     "mg_s4_c1_t": "Fullscreen Apps, Spaces & Stage Manager Floating",
@@ -214,8 +214,8 @@
     "mg_s4_c3_d": "Powered by the bundled native <code>mediaremote-adapter</code>, KuroCat reads macOS Now Playing state to slip on 2.5D headphones with floating notes whenever <strong>Apple Music, Spotify, NetEase Cloud Music, or browser audio</strong> plays — and takes them off automatically on pause or tab close (#130).",
     "mg_s4_c4_tag": "{tag} Hotfix",
     "mg_s4_c4_t": "Fixed Custom v2 Skin Paw-Tip Mask on macOS (#182)",
-    "mg_s4_c4_d": "<code>v1.9.1</code> fixed a CoreGraphics DisplayList paw-tip clipping bug for Workshop-exported/v2 custom skins, and <code>v1.9.2</code> ({date}) further hardened head-bump skin swap wake timing (#151) and OBS Hide-Desktop gaze &amp; click-through behavior (#89) across all <strong>142+ community skins</strong> and 7 sandboxed <code>.kuroplugin</code> add-ons.",
-    "mg_cta_skins": "Browse 142+ Free Cat Skins →",
+    "mg_s4_c4_d": "<code>v1.9.1</code> fixed a CoreGraphics DisplayList paw-tip clipping bug for Workshop-exported/v2 custom skins, and <code>v1.10.0</code> ({date}) further hardened head-bump skin swap wake timing (#151) and OBS Hide-Desktop gaze &amp; click-through behavior (#89) across all <strong>143+ community skins</strong> and 11 sandboxed <code>.kuroplugin</code> add-ons.",
+    "mg_cta_skins": "Browse 143+ Free Cat Skins →",
     "mg_cta_guide": "Read Skins & Plugins Guide",
     "mg_cta_obs": "Read OBS Streaming Guide",
     "mg_faq_h": "5. macOS Setup & Troubleshooting FAQ",
@@ -274,12 +274,12 @@
         "KuroCat uses a bundled native mediaremote-adapter to read macOS Now Playing state, automatically putting on 2.5D headphones for Apple Music, Spotify, NetEase Cloud Music, and browser audio, and removing them when paused. v1.9.1 (2026-12-19) also fixed a CoreGraphics DisplayList paw-tip texture clipping bleed (#182) for Workshop-exported and v2 custom skins on macOS."
       ],
       [
-        "How does v1.9.2 Head-Bump Skin Swap work on macOS, and does switching while asleep interrupt it?",
-        "When switching standard cat skins, the new cat slides in from the left, bumps the previous cat out to the right (keeping a snapshot of the old cat's eye color), and finishes in ~2 seconds (toggleable under Settings → Interaction & System → Detail Tweaks; Xiao Douni, Beagle, and gamepad poses switch instantaneously). In v1.9.2 (#151), starting a swap resets lie/sleep intensity, locks an independent idle-wake timer (idleSeconds = 0 during the transition), and refreshes stale volatile render caches even if swapped while hidden or display-asleep—preventing sleeping cats from nodding back off mid-bump."
+        "How does v1.10.0 Head-Bump Skin Swap work on macOS, and does switching while asleep interrupt it?",
+        "When switching standard cat skins, the new cat slides in from the left, bumps the previous cat out to the right (keeping a snapshot of the old cat's eye color), and finishes in ~2 seconds (toggleable under Settings → Interaction & System → Detail Tweaks; Xiao Douni, Beagle, and gamepad poses switch instantaneously). In v1.10.0 (#151), starting a swap resets lie/sleep intensity, locks an independent idle-wake timer (idleSeconds = 0 during the transition), and refreshes stale volatile render caches even if swapped while hidden or display-asleep—preventing sleeping cats from nodding back off mid-bump."
       ],
       [
         "How do I manage, search, or bulk-delete dozens of custom skins on macOS?",
-        "Drag up to 16 .kurocat cat skins or .kurokb keyboard themes straight onto the desktop cat to install them. When your collection grows, open Settings → Appearance & Sound from the menu bar or right-click menu and click Batch Manage… to open a native macOS sheet with live keyword filtering, Select All/Clear, and multi-select bulk deletion (the 4 built-in cats remain protected). You can also download the v1.9.2 official Classic Default Tabby revival at https://workshop.kurocat.cc/skins/classic-default-tabby/ ."
+        "Drag up to 16 .kurocat cat skins or .kurokb keyboard themes straight onto the desktop cat to install them. When your collection grows, open Settings → Appearance & Sound from the menu bar or right-click menu and click Batch Manage… to open a native macOS sheet with live keyword filtering, Select All/Clear, and multi-select bulk deletion (the 4 built-in cats remain protected). You can also download the v1.10.0 official Classic Default Tabby revival at https://workshop.kurocat.cc/skins/classic-default-tabby/ ."
       ]
     ]
   }

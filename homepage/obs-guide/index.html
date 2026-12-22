@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>KuroCat OBS 直播透明桌宠教程 | 抖音 · B站直播姬 · 绿幕抠像</title>
-  <meta name="description" content="KuroCat v1.9.2 OBS 透明桌宠与直播配置教程：3 分钟接入 OBS Studio、抖音直播伴侣与 B 站直播姬，含透明窗口、#00FF00 绿幕、隐藏桌面防漂移与穿透设置。" />
+  <meta name="description" content="KuroCat v1.10.0 OBS 透明桌宠与直播配置教程：3 分钟接入 OBS Studio、抖音直播伴侣与 B 站直播姬，含透明窗口、#00FF00 绿幕、隐藏桌面防漂移与穿透设置。" />
   <meta name="keywords" content="KuroCat OBS教程,OBS透明桌宠,Bongo Cat OBS直播,抖音直播伴侣桌宠,B站直播姬敲键盘小猫,OBS绿幕色度键,数位板直播桌宠,macOS输入监控权限" />
   <meta name="author" content="chanke17" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
@@ -72,7 +72,7 @@
         "inLanguage": "zh-CN",
         "totalTime": "PT3M",
         "tool": [
-          { "@type": "HowToTool", "name": "KuroCat v1.9.2（macOS / Windows / Linux）" },
+          { "@type": "HowToTool", "name": "KuroCat v1.10.0（macOS / Windows / Linux）" },
           { "@type": "HowToTool", "name": "OBS Studio / 抖音直播伴侣 / B 站直播姬" }
         ],
         "step": [
@@ -111,7 +111,7 @@
             "name": "开启「隐藏桌面（Hide Desktop）+ OBS 透明直播捕获」后，小猫在 OBS 中的眼神方向准确吗？缩放会不会把窗口弹回桌面？",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "KuroCat v1.9.2（#89）引入跨端共享的实显示器可见性校验与逻辑桌面锚点解析：Windows 会在移屏前实时捕获可见窗口位置，隐藏桌面模式下按逻辑锚点底边居中缩放并保持离屏停泊（不再弹回桌面或污染 posX/posY）；macOS 隐藏桌面时禁用抚摸、悬停与光标变化并保护隐藏层级；Linux 修复了冷启动同步与缩放误读 -10000,-10000 覆写坐标的问题。小猫在直播间中始终依据原桌面锚点精准追踪全局鼠标方向。"
+              "text": "KuroCat v1.10.0（#89）引入跨端共享的实显示器可见性校验与逻辑桌面锚点解析：Windows 会在移屏前实时捕获可见窗口位置，隐藏桌面模式下按逻辑锚点底边居中缩放并保持离屏停泊（不再弹回桌面或污染 posX/posY）；macOS 隐藏桌面时禁用抚摸、悬停与光标变化并保护隐藏层级；Linux 修复了冷启动同步与缩放误读 -10000,-10000 覆写坐标的问题。小猫在直播间中始终依据原桌面锚点精准追踪全局鼠标方向。"
             }
           },
           {
@@ -119,7 +119,7 @@
             "name": "异形拼接、副屏位于左侧/上方（负坐标）或混合 DPI 高分屏双屏下，猫咪桌面锚点与视线方向偏移怎么办？",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "请升级至 KuroCat v1.9.2（#89）。新版本使用真实显示器工作区矩形集合校验窗口与锚点坐标（不再误判负坐标越界），完整支持副屏在主屏左侧/上方（负 X / 负 Y 坐标）及混合 DPI 高分屏拼接场景，确保桌宠桌面锚点、底边居中缩放与 2.5D 球面转头视线方向在全部显示器间精准对齐。"
+              "text": "请升级至 KuroCat v1.10.0（#89）。新版本使用真实显示器工作区矩形集合校验窗口与锚点坐标（不再误判负坐标越界），完整支持副屏在主屏左侧/上方（负 X / 负 Y 坐标）及混合 DPI 高分屏拼接场景，确保桌宠桌面锚点、底边居中缩放与 2.5D 球面转头视线方向在全部显示器间精准对齐。"
             }
           }
         ]
@@ -178,7 +178,7 @@
           <span>OBS 直播与三端权限指南</span>
         </nav>
 
-        <span class="guide-badge">官方实操指南 · 适用于 v1.9.2 全平台</span>
+        <span class="guide-badge">官方实操指南 · 适用于 v1.10.0 全平台</span>
 
         <h1 class="guide-title">OBS 直播透明桌宠与三端权限配置指南</h1>
         <p class="sec-sub">三分钟把 KuroCat 原生 2.5D 敲键盘小猫无背景接入 OBS Studio、抖音直播伴侣与 B 站直播姬，同时涵盖游戏防误触穿透、数位板绘画同步，以及 macOS / Windows / 统信 UOS 权限排查。</p>
@@ -188,7 +188,7 @@
           <a href="#obs-chroma">02. 抖音 / B 站绿幕抠像</a>
           <a href="#gaming-tablet">03. 游戏与数位板直播</a>
           <a href="#os-permissions">04. 三端权限快速排错</a>
-          <a href="#obs-hide-desktop-faq">05. v1.9.2 隐藏桌面与双屏排障</a>
+          <a href="#obs-hide-desktop-faq">05. v1.10.0 隐藏桌面与双屏排障</a>
         </div>
       </div>
     </section>
@@ -318,7 +318,7 @@
             <p>返回官网体验网页版实时桌宠，或直接前往皮肤工坊把自家猫咪搬进直播间。</p>
           </div>
           <div class="guide-cta-actions">
-            <a class="btn btn-m btn-blue" href="/download/">下载 KuroCat v1.9.2</a>
+            <a class="btn btn-m btn-blue" href="/download/">下载 KuroCat v1.10.0</a>
             <a class="btn btn-m btn-outline-light" href="https://workshop.kurocat.cc/#plugins" target="_blank" rel="noopener">逛插件市场</a>
             <a class="btn btn-m btn-outline-light" href="https://workshop.kurocat.cc/" target="_blank" rel="noopener">打开皮肤工坊</a>
           </div>
@@ -328,19 +328,19 @@
 
     <section class="guide-sec is-alt" id="obs-hide-desktop-faq">
       <div class="wrap">
-        <p class="guide-kicker">v1.9.2 直播进阶排障 FAQ</p>
+        <p class="guide-kicker">v1.10.0 直播进阶排障 FAQ</p>
         <h2 class="sec-h">隐藏桌面（Hide Desktop）+ OBS 透明捕获与异形/负坐标双屏视线校准</h2>
-        <p class="sec-sub">针对 v1.9.2（#89）三端统一升级的逻辑桌面锚点与实显示器矩形校验机制，解答多屏与隐藏桌面透明直播中的高频问题。</p>
+        <p class="sec-sub">针对 v1.10.0（#89）三端统一升级的逻辑桌面锚点与实显示器矩形校验机制，解答多屏与隐藏桌面透明直播中的高频问题。</p>
 
         <div class="guide-grid">
           <article class="guide-card">
             <h3>开启「隐藏桌面 + OBS 透明直播捕获」后，眼神追踪会偏掉或缩放弹回桌面吗？</h3>
-            <p>不会。KuroCat <strong>v1.9.2（#89）</strong> 新增跨端共享逻辑桌面锚点解析与底边居中缩放换算：<strong>Windows</strong> 在移屏前捕获实时可见窗口位置，隐藏桌面状态下调整缩放继续保持离屏停泊，不再弹回桌面或污染 <code>posX/posY</code>；<strong>macOS</strong> 隐藏桌面时禁用抚摸、悬停与改光标且保护窗口层级；<strong>Linux</strong> 补齐冷启动同步并杜绝 <code>-10000,-10000</code> 离屏坐标覆盖保存配置，让 OBS 画面里的小猫始终以你原桌面锚点自然望向光标。</p>
+            <p>不会。KuroCat <strong>v1.10.0（#89）</strong> 新增跨端共享逻辑桌面锚点解析与底边居中缩放换算：<strong>Windows</strong> 在移屏前捕获实时可见窗口位置，隐藏桌面状态下调整缩放继续保持离屏停泊，不再弹回桌面或污染 <code>posX/posY</code>；<strong>macOS</strong> 隐藏桌面时禁用抚摸、悬停与改光标且保护窗口层级；<strong>Linux</strong> 补齐冷启动同步并杜绝 <code>-10000,-10000</code> 离屏坐标覆盖保存配置，让 OBS 画面里的小猫始终以你原桌面锚点自然望向光标。</p>
           </article>
 
           <article class="guide-card">
             <h3>异形拼接、副屏在左侧/上方（负坐标）或混合 DPI 双屏下锚点与视线不准怎么办？</h3>
-            <p>请升级至 <strong>KuroCat v1.9.2</strong>。新版改用全部真实显示器矩形集合校验可见性，彻底告别把负 X / 负 Y 副屏坐标误判为越界的问题；无论你是横竖异形双屏、副屏在左侧/上方的负坐标布局，还是 100% + 150%/200% 混合 DPI 高分屏，小猫在常规桌面与 OBS 隐藏桌面透明捕获模式下都能精准锁定逻辑桌面锚点与 2.5D 球面视线方向。</p>
+            <p>请升级至 <strong>KuroCat v1.10.0</strong>。新版改用全部真实显示器矩形集合校验可见性，彻底告别把负 X / 负 Y 副屏坐标误判为越界的问题；无论你是横竖异形双屏、副屏在左侧/上方的负坐标布局，还是 100% + 150%/200% 混合 DPI 高分屏，小猫在常规桌面与 OBS 隐藏桌面透明捕获模式下都能精准锁定逻辑桌面锚点与 2.5D 球面视线方向。</p>
           </article>
         </div>
       </div>

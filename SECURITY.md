@@ -11,21 +11,25 @@ The **only official websites and download mirrors** for **KuroCat** (open-source
 
 ## Disambiguation from Same-Name Projects
 
-`chanke17/KuroCat` (`kurocat.cc`, pure-native Swift / Win32 C++17 / GTK3, ~1.7 MB single binary, zero Electron/Tauri) is **completely independent of and unaffiliated with** other same-name projects on GitHub or the web (such as Rust/Tauri 3D apps at `qianyiai/KuroCat` / `kurocat.org` / `.net` / `.com.cn`). `kurocat.cc` is not an impersonation or repackage site.
+| Domain / Repository | Project & Architecture | Trust Status |
+| :--- | :--- | :--- |
+| **`kurocat.cc`** / **`workshop.kurocat.cc`** / **`chanke17/KuroCat`** | **This project (official pure-native original)**: Swift / Win32 GDI+ C++ / GTK3 Cairo (`~1.6–2.1 MB`, zero Electron/Tauri, MIT, ICP `京ICP备2025127017号-4`) | Official & Safe (verify `SHA256SUMS.txt`) |
+| `kurocat.org` / `qianyiai/KuroCat` | Independent same-name project (Rust + Tauri v2) | Completely unaffiliated (no fork or ownership relation) |
+| `kurocat.net` | **High-risk unfiled copycat site** | **DO NOT DOWNLOAD** — unrelated to KuroCat |
 
-## Deterministic CI Builds & SHA-256 Verification (`v1.9.2`)
+## Official Release Builds & SHA-256 Verification (`v1.10.0`)
 
-Every binary distributed on `https://kurocat.cc/download/` is built deterministically by public GitHub Actions workflows from open-source code and matches the official GitHub Release (`https://github.com/chanke17/KuroCat/releases/latest`) and `SHA256SUMS.txt` byte-for-byte:
+Every release binary matches the official GitHub Release (`https://github.com/chanke17/KuroCat/releases/tag/v1.10.0`) and `SHA256SUMS.txt` byte-for-byte. For `v1.10.0` (commit `36de899`), all 6 Windows & Linux assets were compiled on public GitHub Actions (`run #51075929045`); due to GitHub `macos-latest` arm64 runner capacity timeouts, `KuroCat-macOS-universal.zip` was built locally from the exact `v1.10.0` tag commit using the identical `.github/workflows/build.yml` + `./build.sh` flow and signed with the same stable `KuroCat Code Signing` certificate:
 
 | Asset | Size (Bytes) | SHA-256 |
 | :--- | ---: | :--- |
-| `KuroCat-macOS-universal.zip` | 2,162,107 | `99433e7f128f083beffeaa76cdf02911048f499426afbb371113f99e913e46f6` |
-| `KuroCat-Windows-x64.exe` | 1,724,928 | `3348fd08e38124f2756b216e1053a632ca71bd1b2011d3cfd255ff7a457ca64c` |
-| `KuroCat-Windows-x64.zip` | 851,273 | `e9037cac27ea842095c190e26e50abe3721af5797695d18fa9e22f050fcaa42a` |
-| `KuroCat-Linux-amd64.deb` | 511,096 | `8467e8e33a25c9e708866604a916736274097600a5c102009b3b19eb96597119` |
-| `KuroCat-Linux-x86_64.tar.gz` | 629,226 | `95220220a65d82f4f0646a5a2aee01ac7e1d9aa790e82ea0f111097e5ec524f3` |
-| `KuroCat-Linux-arm64.deb` | 446,820 | `7ec1abc4cc6d2784a19166d03bf31524060ea21b70dde58b3048005f2e8c3e06` |
-| `KuroCat-Linux-arm64.tar.gz` | 582,265 | `7a9bd02b3f910ac00e538049652857e584a6f5e10a16df38661af8e8a05488e3` |
+| `KuroCat-macOS-universal.zip` | 2,209,039 | `e73bd87c2dab677e4cf760d37a84b6835ffddb33e6af7204569a155a58bf762a` |
+| `KuroCat-Windows-x64.exe` | 1,772,032 | `1fa880ecb6f641f0ee297c0a9aff52f9f026106393dba5f19e73f53a99dc8baa` |
+| `KuroCat-Windows-x64.zip` | 873,492 | `9cd12997178128d1f5a35f8cf4d4da94ad1a1cbb8f43afdd6cb4c4dba4514210` |
+| `KuroCat-Linux-amd64.deb` | 525,116 | `4d6509ac0feffc3571ba20ccde90eafbcc0f7e3117802c810c8cfad427defd8e` |
+| `KuroCat-Linux-x86_64.tar.gz` | 648,900 | `3dec4fdea1a93726699a2eddbaec1a888c02b741c8a7d8c6604bb61c046726e7` |
+| `KuroCat-Linux-arm64.deb` | 458,728 | `db1dc76a73803c077722787d14769382162cbef42cf270bc674d4f158e68be90` |
+| `KuroCat-Linux-arm64.tar.gz` | 598,399 | `d442ac7d8e064474de6ae8482973740146794a62b1947c9bccbd6c92b7124497` |
 
 Verify on Windows (PowerShell):
 ```powershell

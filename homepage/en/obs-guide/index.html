@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KuroCat OBS Setup Guide | Transparent &amp; Green Screen Cat Pet</title>
-  <meta name="description" content="KuroCat v1.9.2 OBS Studio setup guide: 3-minute transparent window capture, Hide Desktop mode, #00FF00 chroma green screen, click-through & multi-monitor gaze." />
+  <meta name="description" content="KuroCat v1.10.0 OBS Studio setup guide: 3-minute transparent window capture, Hide Desktop mode, #00FF00 chroma green screen, click-through & multi-monitor gaze." />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
   <link rel="canonical" href="https://kurocat.cc/en/obs-guide/" />
   <link rel="alternate" hreflang="zh" href="https://kurocat.cc/obs-guide/" />
@@ -41,18 +41,18 @@
         "mainEntity": [
           {
             "@type": "Question",
-            "name": "In KuroCat v1.9.2, does Hide Desktop + OBS Transparent Capture keep eye gaze accurate and avoid bouncing back on resize?",
+            "name": "In KuroCat v1.10.0, does Hide Desktop + OBS Transparent Capture keep eye gaze accurate and avoid bouncing back on resize?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes. KuroCat v1.9.2 (#89) unifies real-monitor visibility checks, logical desktop anchor resolution, and bottom-center scaling across all platforms. Windows captures live visible window coordinates before off-screen parking and keeps the cat parked off-screen when resizing without corrupting posX/posY; macOS disables hover/petting/cursor changes and preserves the hidden window level; Linux prevents -10000,-10000 off-screen coordinates from overwriting saved positions and restores cleanly when unhidden."
+              "text": "Yes. KuroCat v1.10.0 (#89) unifies real-monitor visibility checks, logical desktop anchor resolution, and bottom-center scaling across all platforms. Windows captures live visible window coordinates before off-screen parking and keeps the cat parked off-screen when resizing without corrupting posX/posY; macOS disables hover/petting/cursor changes and preserves the hidden window level; Linux prevents -10000,-10000 off-screen coordinates from overwriting saved positions and restores cleanly when unhidden."
             }
           },
           {
             "@type": "Question",
-            "name": "How does v1.9.2 handle negative-coordinate or mixed-DPI multi-monitor setups during OBS capture?",
+            "name": "How does v1.10.0 handle negative-coordinate or mixed-DPI multi-monitor setups during OBS capture?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "KuroCat v1.9.2 validates positions against real display rectangles instead of naive >= 0 bounds. Secondary monitors placed to the left or above your primary display (negative X/Y coordinates) and mixed-DPI asymmetric layouts preserve both the cat's logical desktop anchor and accurate 2.5D head/eye cursor tracking."
+              "text": "KuroCat v1.10.0 validates positions against real display rectangles instead of naive >= 0 bounds. Secondary monitors placed to the left or above your primary display (negative X/Y coordinates) and mixed-DPI asymmetric layouts preserve both the cat's logical desktop anchor and accurate 2.5D head/eye cursor tracking."
             }
           }
         ]
@@ -92,17 +92,17 @@
     </ol>
 
     <section class="faq-box" id="obs-hide-desktop-faq">
-      <h2>v1.9.2 Troubleshooting FAQ: Hide Desktop, OBS Transparent Capture &amp; Multi-Monitor Gaze</h2>
+      <h2>v1.10.0 Troubleshooting FAQ: Hide Desktop, OBS Transparent Capture &amp; Multi-Monitor Gaze</h2>
       <details class="qa" open>
         <summary>Does Hide Desktop + OBS Transparent Capture keep gaze direction accurate and avoid bouncing back when resizing?</summary>
-        <p>Yes. KuroCat <strong>v1.9.2 (#89)</strong> introduces shared real-monitor rectangle validation, logical desktop anchor resolution, and bottom-center scaling across all three platforms. On <strong>Windows</strong>, KuroCat captures live visible window coordinates before off-screen parking and rescales around your logical anchor while staying parked off-screen (never bouncing back or corrupting <code>posX/posY</code>). On <strong>macOS</strong>, Hide Desktop suppresses hover/petting/cursor changes and protects window level. On <strong>Linux</strong>, cold-start OBS state syncs cleanly and resizing while hidden no longer overwrites your saved position with <code>-10000,-10000</code>.</p>
+        <p>Yes. KuroCat <strong>v1.10.0 (#89)</strong> introduces shared real-monitor rectangle validation, logical desktop anchor resolution, and bottom-center scaling across all three platforms. On <strong>Windows</strong>, KuroCat captures live visible window coordinates before off-screen parking and rescales around your logical anchor while staying parked off-screen (never bouncing back or corrupting <code>posX/posY</code>). On <strong>macOS</strong>, Hide Desktop suppresses hover/petting/cursor changes and protects window level. On <strong>Linux</strong>, cold-start OBS state syncs cleanly and resizing while hidden no longer overwrites your saved position with <code>-10000,-10000</code>.</p>
       </details>
       <details class="qa">
-        <summary>Why did desktop anchor or gaze drift on negative-coordinate or mixed-DPI multi-monitor setups, and how does v1.9.2 fix it?</summary>
-        <p>Upgrade to <strong>KuroCat v1.9.2</strong>. Rather than checking naive <code>&gt;= 0</code> bounds, KuroCat now validates anchor coordinates against real monitor rectangles across asymmetric, vertical/horizontal, and negative-coordinate secondary displays (left of or above your primary screen) as well as mixed-DPI scaling—keeping both your desktop anchor and 2.5D head/eye cursor tracking aligned in OBS.</p>
+        <summary>Why did desktop anchor or gaze drift on negative-coordinate or mixed-DPI multi-monitor setups, and how does v1.10.0 fix it?</summary>
+        <p>Upgrade to <strong>KuroCat v1.10.0</strong>. Rather than checking naive <code>&gt;= 0</code> bounds, KuroCat now validates anchor coordinates against real monitor rectangles across asymmetric, vertical/horizontal, and negative-coordinate secondary displays (left of or above your primary screen) as well as mixed-DPI scaling—keeping both your desktop anchor and 2.5D head/eye cursor tracking aligned in OBS.</p>
       </details>
     </section>
-    <footer><a href="/en/">KuroCat Official</a> · <a href="/en/download/">Download Center</a> · <a href="/en/macos-guide/">macOS Guide</a> · <a href="/en/linux-guide/">Linux Guide</a> · <a href="/en/skins-and-plugins/">Skins &amp; Plugins Guide</a> · <a href="/en/changelog/">Changelog (v1.9.2)</a> · <a href="/en/security/">Security &amp; SHA-256</a> · <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">京ICP备2025127017号-4</a></footer>
+    <footer><a href="/en/">KuroCat Official</a> · <a href="/en/download/">Download Center</a> · <a href="/en/macos-guide/">macOS Guide</a> · <a href="/en/linux-guide/">Linux Guide</a> · <a href="/en/skins-and-plugins/">Skins &amp; Plugins Guide</a> · <a href="/en/changelog/">Changelog (v1.10.0)</a> · <a href="/en/security/">Security &amp; SHA-256</a> · <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">京ICP备2025127017号-4</a></footer>
   </main>
 </body>
 </html>

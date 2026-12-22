@@ -2,7 +2,7 @@
 
 > **Official Website / [KuroCat 官网](https://kurocat.cc/)**: [`https://kurocat.cc`](https://kurocat.cc/) · **Workshop & Plugins / [皮肤工坊与插件市场](https://workshop.kurocat.cc/)**: [`https://workshop.kurocat.cc`](https://workshop.kurocat.cc/) — Pure-native Swift / Win32 C++17 / GTK3 desktop cat pet by `chanke17` (zero Electron/Tauri).
 > **Security & Provenance**: [SECURITY.md](SECURITY.md) · [SHA-256 Verification](https://kurocat.cc/security/)
-> **Quick Links**: [Download Center](https://kurocat.cc/download/) · [OBS Guide](https://kurocat.cc/en/obs-guide/) · [134+ Community Skins](https://workshop.kurocat.cc/skins/) · [Plugin Market](https://workshop.kurocat.cc/plugins/)
+> **Quick Links**: [Download Center](https://kurocat.cc/download/) · [OBS Guide](https://kurocat.cc/en/obs-guide/) · [143+ Community Skins](https://workshop.kurocat.cc/skins/) · [11 Official Plugins](https://workshop.kurocat.cc/plugins/)
 
   <img src="assets/readme/hero.svg" width="100%" alt="KuroCat — a tiny native black cat that types, mouses and games right along with you. macOS, Windows, Linux / UOS.">
 </p>
@@ -40,6 +40,24 @@
 
 KuroCat is a black cat that sits on your desktop in front of a tiny keyboard and mouse. It mirrors **what your hands are doing in real time**: keys, combos, mouse movement, even inside full-screen games. It is a native app on every platform, so it stays small, light, and private. Streamers use it as a transparent OBS overlay; everyone else just likes the company.
 
+### Key Facts (`v1.10.0`)
+
+| Attribute | Verified Value |
+| :--- | :--- |
+| **Latest Release** | **`v1.10.0`** (2026-12-22, actively maintained) |
+| **Architecture** | 100% pure-native Swift (macOS), Win32 C++17 + GDI+ (Windows), C++17 + GTK3/Cairo (Linux / UOS 20 / Kylin V10) — zero Electron, zero Tauri |
+| **Package Sizes** | Windows `.exe` **1.69 MB** (`1,772,032` B) / `.zip` **853 KB** · macOS Universal **2.11 MB** (`2,209,039` B) · Linux `.deb` **448–513 KB** |
+| **Creator Ecosystem** | [**143+ free `.kurocat` skins**](https://workshop.kurocat.cc/skins/) · **140+ accessories** · **45+ `.kurokb` keyboards** · [**11 official `.kuroplugin` add-ons**](https://workshop.kurocat.cc/plugins/) (10 live web-tryable + 1 desktop-only, with native visual Plugin Settings UI) |
+| **License & Privacy** | MIT License · 100% local RAM input processing · zero keystroke logging or telemetry |
+
+### Official Domain & Entity Disambiguation
+
+| Domain / Repository | Project & Architecture | Trust Status |
+| :--- | :--- | :--- |
+| **`kurocat.cc`** / **`workshop.kurocat.cc`** / **`chanke17/KuroCat`** | **This project (original pure-native 2.5D KuroCat)**: Swift / Win32 C++17 / GTK3 (`~1.6–2.1 MB`, ICP `京ICP备2025127017号-4`) | Official & Safe (SHA-256 verified) |
+| `kurocat.org` / `qianyiai/KuroCat` | Independent same-name open-source project (Rust + Tauri v2) | Unaffiliated (no fork or ownership relationship) |
+| `kurocat.net` | **High-risk unfiled copycat site** | **DO NOT DOWNLOAD** — unrelated to KuroCat |
+
 ## Why KuroCat
 
 | | KuroCat | Electron / web-based pets |
@@ -67,12 +85,13 @@ KuroCat is a black cat that sits on your desktop in front of a tiny keyboard and
 - **Hunting mode** — shake the mouse fast: pupils dilate into big round boba eyes, the cat crouches and its tail wags faster.
 - **Hind paw & tail** — hold 3 keys and it lifts a hind paw to press the extra one; hold 4 and the tail joins in.
 - **Keyboard marquee** — compact toggle + 4 marquee modes sweeping across the keyboard across all three platforms, faster and longer with more keys held.
-- **Mechanical keyboard & purr** — 3D keycaps whose tops sink when pressed, optional switch sounds (Linear / Tactile / Clicky / Mahjong, off by default), and optional purr (`PetOrSleep` / Ambient, off by default on fresh installs) with a unified volume slider in **Settings → Appearance & Sound**.
+- **Mechanical keyboard & purr** — 3D keycaps whose tops sink when pressed, optional switch sounds (Linear / Tactile / Clicky / Mahjong, off by default), optional purr (`PetOrSleep` / Ambient, off by default on fresh installs) with a unified volume slider, and **auto-mute purr during music playback or fullscreen games** without overwriting your saved settings.
+- **Game Mode & fine-grained behavior controls (`v1.10.0`)** — one-click **Game Mode** (temporarily links Always Hold Mouse + Lock Eyes Center + Mute Purr and restores your saved preferences on exit), 3-state **Mouse Hold** (`Auto` / `Always` / `Never`), 4-tier **Sleep Delay** (`45s` / `3m` / `5m` / `Never`), **Lock Eyes Center**, and `75%–200%` **Floating Key Badge Size** scaling.
 - **Layered 3-tab settings & streamlined 8-item menu** — unified across macOS, Windows, and Linux (`Appearance & Sound`, `Interaction & System` with collapsible Detail Tweaks preserving every gesture/bubble toggle, and `Support Author` with embedded WeChat QR), plus a tight 64pt macOS canvas margin.
 - **Petting & sleep** — stroke its head for happy closed eyes `— —` and shimmer particles; leave it idle and it dozes off with floating `z`s.
 - **Click-through** — transparent areas pass clicks through; **Full Click-Through** for competitive gaming, plus Launch at Login.
-- **Skins, batch manager, outline & stats** — unified 4 built-in cats (Classic Black, Siamese, American Shorthair, Orange & White, with smooth legacy fallback on Windows) and 6 eye colors, plus community `.kurocat` skins with inline single-delete & modal **Batch Manage** (search, select all/clear, bulk delete), `.kurokb` keyboard delete on all 3 platforms, customizable outer outline color (5 presets + native color picker), and smooth rounded keyboards. 3 keyboard themes, 5 sizes, daily keystroke counter and live KPM.
-- **Plugin Market (`.kuroplugin` v1)** — keep the desktop core light and add optional plugins on demand (Pomodoro timer, privacy paw cover, hover fade, combo FX, Caps Lock indicator, etc.) from the right-click/tray **Plugins** menu or [workshop.kurocat.cc/#plugins](https://workshop.kurocat.cc/#plugins), with zero overhead when none are installed.
+- **Skins, batch manager, outline & stats** — unified 4 built-in cats (Classic Black, Siamese, American Shorthair, Orange & White, with smooth legacy fallback on Windows) and 6 eye colors, plus **143+ community `.kurocat` skins** with inline single-delete & modal **Batch Manage** (search, select all/clear, bulk delete), `.kurokb` keyboard delete on all 3 platforms, customizable outer outline color (5 presets + native color picker), and smooth rounded keyboards. 3 keyboard themes, 5 sizes, daily keystroke counter and live KPM.
+- **Plugin Market (`.kuroplugin` v1) & Visual Plugin Settings (`v1.10.0`)** — keep the desktop core light and add optional plugins on demand (**11 official plugins** at [workshop.kurocat.cc/#plugins](https://workshop.kurocat.cc/#plugins): Pomodoro timer, privacy paw cover, hover fade, combo FX, Caps Lock indicator, edge peek hide, ear boing pet, music beat pulse, voice mouth sync, skin swap theater, app focus mood) and configure them visually with live hot-reload in the native **Plugin Settings…** window — zero manual JSON editing and zero overhead when none are installed.
 - **Three UI languages** — 简体中文 / English / Русский, in **Settings → Language** on every platform.
 - **Verified updates** — the in-app updater installs a release only when its SHA-256 matches the digest GitHub publishes for it (the China mirror is just a faster download source).
 

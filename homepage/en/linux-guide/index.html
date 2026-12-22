@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Native Linux (X11 &amp; Wayland) Setup &amp; Troubleshooting Guide | KuroCat</title>
-  <meta name="description" content="Install & troubleshoot KuroCat v1.9.2 on Linux (Ubuntu, Debian, Fedora, Arch, Deepin, UOS 20, Kylin V10): ~499 KB pure C++17 GTK3/Cairo .deb & no-sudo tar.gz, Wayland /dev/input rootless setup, compositor transparency, fcitx5, dual-DPI & autostart." />
+  <meta name="description" content="Install KuroCat v1.10.0 on Linux (Ubuntu, Debian, Fedora, Arch, Deepin, UOS 20, Kylin V10): 448–513 KB pure C++17 GTK3/Cairo, v1.8.0+ rootless Wayland evdev + udev uaccess (not X11-only), fcitx5 & comparison." />
   <meta name="keywords" content="Linux desktop pet,Wayland typing cat,KuroCat Linux,evdev input group,Ubuntu desktop pet,Arch Linux desktop pet,fcitx5 desktop pet,UOS 20 Kylin V10,GTK3 Cairo desktop pet" />
   <meta name="author" content="chanke17" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
@@ -23,7 +23,7 @@
   <meta property="og:locale" content="en_US" />
   <meta property="og:locale:alternate" content="zh_CN" />
   <meta property="og:title" content="Native Linux (X11 &amp; Wayland) Setup &amp; Troubleshooting Guide | KuroCat" />
-  <meta property="og:description" content="Pure C++17 GTK3/Cairo Linux desktop pet (~436–499 KB): .deb & no-sudo tar.gz install, Wayland evdev input group, compositor transparency, fcitx5 coexistence, dual-monitor DPI & autostart." />
+  <meta property="og:description" content="Pure C++17 GTK3/Cairo Linux desktop pet (~448–513 KB): .deb & no-sudo tar.gz install, Wayland evdev input group, compositor transparency, fcitx5 coexistence, dual-monitor DPI & autostart." />
   <meta property="og:url" content="https://kurocat.cc/en/linux-guide/" />
   <meta property="og:image" content="https://kurocat.cc/assets/og-cover-en.png" />
   <meta property="og:image:width" content="1200" />
@@ -31,7 +31,7 @@
   <meta property="og:image:alt" content="KuroCat native Linux X11 and Wayland desktop cat pet setup guide" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Native Linux (X11 &amp; Wayland) Setup &amp; Troubleshooting Guide | KuroCat" />
-  <meta name="twitter:description" content="Wayland rootless /dev/input setup, compositor transparency fix, fcitx5 coexistence, dual-DPI scaling & autostart for KuroCat v1.9.2." />
+  <meta name="twitter:description" content="Wayland v1.8.0+ rootless evdev + udev uaccess setup, compositor transparency fix, fcitx5 coexistence & Linux pet comparison for KuroCat v1.10.0." />
   <meta name="twitter:image" content="https://kurocat.cc/assets/og-cover-en.png" />
 
   <link rel="icon" href="/favicon.ico" sizes="any" />
@@ -72,9 +72,9 @@
         "name": "KuroCat",
         "applicationCategory": "UtilitiesApplication",
         "operatingSystem": "Linux (Ubuntu, Debian, Arch, Fedora, Deepin), UnionTech UOS 20, Kylin V10 (x86_64 & ARM64)",
-        "softwareVersion": "1.9.2",
+        "softwareVersion": "1.10.0",
         "dateModified": "2026-12-22",
-        "fileSize": "498KB",
+        "fileSize": "513KB",
         "license": "https://opensource.org/licenses/MIT",
         "isAccessibleForFree": true,
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
@@ -97,7 +97,7 @@
         "inLanguage": "en",
         "totalTime": "PT3M",
         "step": [
-          { "@type": "HowToStep", "position": 1, "name": "Download native .deb or no-sudo .tar.gz", "text": "Download the x86_64 or ARM64 package (435–613 KB, zero Electron/Tauri/WebKit2GTK) from https://kurocat.cc/en/download/." },
+          { "@type": "HowToStep", "position": 1, "name": "Download native .deb or no-sudo .tar.gz", "text": "Download the x86_64 or ARM64 package (448–634 KB, zero Electron/Tauri/WebKit2GTK) from https://kurocat.cc/en/download/." },
           { "@type": "HowToStep", "position": 2, "name": "Install and enable rootless Wayland evdev input", "text": "Install the .deb package (includes minimal udev uaccess rules) or extract .tar.gz and run bash install.sh. On Wayland, add your user to the input group (sudo usermod -aG input $USER) and re-login." },
           { "@type": "HowToStep", "position": 3, "name": "Enable compositor transparency and autostart", "text": "Ensure desktop compositing (Window Effects on UOS/Deepin/Kylin or picom on minimal WMs) is enabled for alpha transparency, and add ~/.config/autostart/kurocat.desktop for login autostart." }
         ]
@@ -106,6 +106,11 @@
         "@type": "FAQPage",
         "inLanguage": "en",
         "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Does KuroCat work on pure Wayland without root, or is it X11-only?",
+            "acceptedAnswer": { "@type": "Answer", "text": "KuroCat is NOT X11-only. Since v1.8.0 (#124), KuroCat natively supports pure Wayland sessions via read-only kernel /dev/input/event* (evdev) plus a minimal session-scoped udev uaccess rule (99-kurocat-input-uaccess.rules shipped in the .deb). On Arch, Fedora, or .tar.gz installs, running sudo usermod -aG input $USER once (or bash install.sh --with-input-access) enables rootless global typing and mouse tracking on Wayland." }
+          },
           {
             "@type": "Question",
             "name": "Why does KuroCat show a solid black background on UOS 20, Kylin V10, Deepin, or minimal WMs?",
@@ -319,11 +324,12 @@
       </nav>
     </header>
 
-    <span class="kicker">Native Linux Guide · Updated for v1.9.2 (2026-12-21)</span>
+    <span class="kicker">Native Linux Guide · Updated for v1.10.0 (2026-12-22)</span>
     <h1>Native Linux (X11 &amp; Wayland) Setup &amp; Troubleshooting Guide</h1>
-    <p class="lead"><strong>KuroCat</strong> (<code>kurocat.cc</code> / <code>github.com/chanke17/KuroCat</code>) for Linux is compiled in pure <strong>C++17 + GTK3/Cairo</strong> with <strong>zero Electron, zero Tauri, and zero WebKit2GTK</strong> dependencies. Built on a Debian 10 (<code>glibc 2.28</code>) baseline, the <code>.deb</code> is just <strong>436–499 KB</strong> across Ubuntu, Debian, Arch, Fedora, Deepin, UnionTech UOS 20, and Kylin V10 (<code>x86_64</code> &amp; <code>ARM64</code>).</p>
+    <p class="lead"><strong>KuroCat</strong> (<code>kurocat.cc</code> / <code>github.com/chanke17/KuroCat</code>) for Linux is compiled in pure <strong>C++17 + GTK3/Cairo</strong> with <strong>zero Electron, zero Tauri, and zero WebKit2GTK</strong> dependencies. <strong>Since v1.8.0, KuroCat natively supports both X11 and pure Wayland rootless input via kernel <code>evdev</code> + <code>udev uaccess</code> (NOT X11-only)</strong>. Built on Debian 10 (<code>glibc 2.28</code>), the <code>.deb</code> is just <strong>448–513 KB</strong> across Ubuntu, Debian, Arch, Fedora, Deepin, UnionTech UOS 20, and Kylin V10 (<code>x86_64</code> &amp; <code>ARM64</code>).</p>
 
     <nav class="toc" aria-label="Table of contents">
+      <a href="#compare-linux">00. Linux / UOS Comparison</a>
       <a href="#install">01. .deb &amp; No-Sudo Install</a>
       <a href="#wayland-evdev">02. X11 / Wayland &amp; fcitx5</a>
       <a href="#compositor">03. Transparency &amp; Compositor</a>
@@ -332,10 +338,58 @@
     </nav>
 
     <section class="stats" aria-label="Linux native highlights">
-      <div class="stat"><strong>436–499 KB</strong><span>v1.9.2 native .deb size</span></div>
+      <div class="stat"><strong>448–513 KB</strong><span>v1.10.0 native .deb size</span></div>
+      <div class="stat"><strong>X11 + Wayland</strong><span>v1.8.0+ rootless evdev uaccess</span></div>
       <div class="stat"><strong>glibc 2.28</strong><span>Debian 10 / UOS 20 / Kylin V10</span></div>
       <div class="stat"><strong>x86_64 &amp; ARM64</strong><span>Desktop &amp; ARM Linux ready</span></div>
-      <div class="stat"><strong>Zero WebView</strong><span>Pure GTK3/Cairo + native plugins</span></div>
+    </section>
+
+    <section class="box" id="compare-linux">
+      <h2>0. Native Linux &amp; UOS 20 / Kylin V10 Desktop Pet Comparison</h2>
+      <p>Outdated guides sometimes assume native Linux typing pets only work under X11 or require heavy WebView/Electron runtimes. Here is how KuroCat compares against common alternatives:</p>
+      <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;font-size:13.5px;min-width:600px;">
+          <thead>
+            <tr style="background:#f6f1ea;text-align:left;">
+              <th style="padding:8px 10px;border-bottom:1px solid #e7dfd5;">App</th>
+              <th style="padding:8px 10px;border-bottom:1px solid #e7dfd5;">Runtime &amp; Dependencies</th>
+              <th style="padding:8px 10px;border-bottom:1px solid #e7dfd5;">Package Size</th>
+              <th style="padding:8px 10px;border-bottom:1px solid #e7dfd5;">Wayland Input Support</th>
+              <th style="padding:8px 10px;border-bottom:1px solid #e7dfd5;">UOS 20 / Kylin V10 Compatibility</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="padding:8px 10px;border-bottom:1px solid #efe9e0;"><strong>KuroCat</strong> (<code>kurocat.cc</code>)</td>
+              <td style="padding:8px 10px;border-bottom:1px solid #efe9e0;">Pure C++17 + GTK3/Cairo (zero WebView/Tauri)</td>
+              <td style="padding:8px 10px;border-bottom:1px solid #efe9e0;"><strong>448–513 KB</strong> (<code>.deb</code>)</td>
+              <td style="padding:8px 10px;border-bottom:1px solid #efe9e0;"><strong>Native rootless</strong> (v1.8.0+ <code>evdev</code> + <code>udev uaccess</code>)</td>
+              <td style="padding:8px 10px;border-bottom:1px solid #efe9e0;"><strong>Debian 10 glibc 2.28</strong>, x86_64 &amp; ARM64, no-sudo tar.gz</td>
+            </tr>
+            <tr>
+              <td style="padding:8px 10px;border-bottom:1px solid #efe9e0;">BongoCat (Tauri)</td>
+              <td style="padding:8px 10px;border-bottom:1px solid #efe9e0;">Rust + Tauri + WebKit2GTK</td>
+              <td style="padding:8px 10px;border-bottom:1px solid #efe9e0;">~6–18 MB (needs WebKit2GTK)</td>
+              <td style="padding:8px 10px;border-bottom:1px solid #efe9e0;">Varies by distro WebKit / input backend</td>
+              <td style="padding:8px 10px;border-bottom:1px solid #efe9e0;">Older glibc / WebKit2GTK 4.1 often missing</td>
+            </tr>
+            <tr>
+              <td style="padding:8px 10px;border-bottom:1px solid #efe9e0;">VPet for Linux (Avalonia)</td>
+              <td style="padding:8px 10px;border-bottom:1px solid #efe9e0;">.NET + Avalonia UI</td>
+              <td style="padding:8px 10px;border-bottom:1px solid #efe9e0;">Tens to 100+ MB</td>
+              <td style="padding:8px 10px;border-bottom:1px solid #efe9e0;">Virtual pet focus, not hardware NKRO typing</td>
+              <td style="padding:8px 10px;border-bottom:1px solid #efe9e0;">Requires dedicated .NET / Avalonia build</td>
+            </tr>
+            <tr>
+              <td style="padding:8px 10px;">OpenPets / Electron Pets</td>
+              <td style="padding:8px 10px;">Electron / Chromium runtime</td>
+              <td style="padding:8px 10px;">80–150 MB+</td>
+              <td style="padding:8px 10px;">Often XWayland-dependent, high RAM</td>
+              <td style="padding:8px 10px;">Heavy footprint on low-RAM Linux desktops</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <section class="box" id="install">
@@ -415,7 +469,7 @@ X-GNOME-Autostart-enabled=true
 EOF</code></pre>
       <div class="cta-row">
         <a class="cta" href="/en/download/?os=linux">Download KuroCat v1.9.2 for Linux →</a>
-        <a class="cta cta-alt" href="/en/skins-and-plugins/">Explore 142+ Skins &amp; 7 Plugins</a>
+        <a class="cta cta-alt" href="/en/skins-and-plugins/">Explore 143+ Skins &amp; 7 Plugins</a>
         <a class="cta cta-alt" href="/en/security/">Verify Linux SHA-256 Hashes</a>
         <a class="cta cta-alt" href="/en/obs-guide/">OBS Transparent Capture Guide</a>
       </div>

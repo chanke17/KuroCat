@@ -2,7 +2,7 @@
 
 > **Официальный сайт**: [`https://kurocat.cc`](https://kurocat.cc/) · **Мастерская и плагины**: [`https://workshop.kurocat.cc`](https://workshop.kurocat.cc/) — Нативный питомец на Swift / Win32 C++17 / GTK3 от `chanke17` (без Electron и Tauri).
 > **Безопасность и SHA-256**: [SECURITY.md](SECURITY.md) · [Проверка SHA-256](https://kurocat.cc/en/security/)
-> **Быстрые ссылки**: [Загрузки](https://kurocat.cc/en/download/) · [OBS-гайд](https://kurocat.cc/en/obs-guide/) · [134+ скинов](https://workshop.kurocat.cc/skins/) · [Плагины](https://workshop.kurocat.cc/plugins/)
+> **Быстрые ссылки**: [Загрузки](https://kurocat.cc/en/download/) · [OBS-гайд](https://kurocat.cc/en/obs-guide/) · [143+ скинов](https://workshop.kurocat.cc/skins/) · [11 плагинов](https://workshop.kurocat.cc/plugins/)
 
   <img src="assets/readme/hero-ru.svg" width="100%" alt="KuroCat — крошечный нативный чёрный кот, который печатает, кликает и играет вместе с вами. macOS, Windows, Linux / UOS.">
 </p>
@@ -38,6 +38,12 @@
 ---
 
 KuroCat — чёрный кот, который сидит на рабочем столе перед маленькой клавиатурой и мышью. Он **в реальном времени повторяет то, что делают ваши руки**: отдельные клавиши, сочетания, движения мыши — даже в полноэкранных играх. На каждой платформе это нативное приложение, поэтому оно маленькое, лёгкое и не отправляет ваши данные. Стримеры используют его как прозрачный оверлей в OBS, а остальным просто приятно, что рядом кот.
+
+| Домен / Репозиторий | Проект и архитектура | Статус |
+| :--- | :--- | :--- |
+| **`kurocat.cc`** / **`workshop.kurocat.cc`** / **`chanke17/KuroCat`** | **Единственный официальный сайт этого проекта** (нативный Swift / Win32 C++17 / GTK3, `~1.6–2.1 МБ`, MIT, `v1.10.0`) | Официальный и безопасный (проверяйте `SHA256SUMS.txt`) |
+| `kurocat.org` / `qianyiai/KuroCat` | Независимый одноимённый проект (Rust + Tauri v2) | Не связан с этим проектом (не форк) |
+| `kurocat.net` | **Опасный сайт-двойник** | **Не скачивайте!** Не имеет отношения к KuroCat |
 
 ## Почему KuroCat
 
