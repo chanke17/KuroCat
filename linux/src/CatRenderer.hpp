@@ -416,10 +416,12 @@ public:
         float lie = std::clamp(physics.lieIntensity.value, 0.0f, 1.0f);
         float dizzy = std::clamp(physics.dizzyIntensity.value, 0.0f, 1.0f);
 
+        const float badgeScale = kuro_ux::keyBadgeScaleFactor(settings.keyBadgeScalePct);
+
         if (skin.renderStyle == SkinRenderStyle::Beagle) {
             drawBeagleScene(cr, physics, skin, kbSkin, settings);
             if (!physics.floatingKeycaps.empty()) {
-                drawFloatingKeycaps(cr, physics, settings.flipHorizontal);
+                drawFloatingKeycaps(cr, physics, settings.flipHorizontal, badgeScale);
             }
             cairo_restore(cr);
             if (settings.isEditMode) {
@@ -431,7 +433,7 @@ public:
         if (skin.renderStyle == SkinRenderStyle::Douni) {
             drawDouniScene(cr, physics, skin, kbSkin, settings.eyeTheme, settings.showsKeyboardMarquee(), settings.flipHorizontal);
             if (!physics.floatingKeycaps.empty()) {
-                drawFloatingKeycaps(cr, physics, settings.flipHorizontal);
+                drawFloatingKeycaps(cr, physics, settings.flipHorizontal, badgeScale);
             }
             cairo_restore(cr);
             if (settings.isEditMode) {
@@ -447,7 +449,7 @@ public:
                                     settings.showKeyLegends, settings.showsKeyboardMarquee(), settings.overrideSkinIris, (double)scruff,
                                     settings.flipHorizontal);
             if (!physics.floatingKeycaps.empty()) {
-                drawFloatingKeycaps(cr, physics, settings.flipHorizontal);
+                drawFloatingKeycaps(cr, physics, settings.flipHorizontal, badgeScale);
             }
             cairo_restore(cr);
             if (settings.isEditMode) {
@@ -640,9 +642,10 @@ public:
         }
 
         if (!effects) return;
-        if (holdingGamepad && settings.showKeyBadges) drawGamepadBadges(cr, seatX, physics, settings.flipHorizontal);
+        const float badgeScale = kuro_ux::keyBadgeScaleFactor(settings.keyBadgeScalePct);
+        if (holdingGamepad && settings.showKeyBadges) drawGamepadBadges(cr, seatX, physics, settings.flipHorizontal, badgeScale);
         if (!holdingGamepad && !physics.floatingKeycaps.empty() && !seatedOnlyPass()) {
-            drawFloatingKeycaps(cr, physics, settings.flipHorizontal);
+            drawFloatingKeycaps(cr, physics, settings.flipHorizontal, badgeScale);
         }
         drawSparkles(cr, physics, settings.eyeTheme, settings.flipHorizontal);
     }
@@ -656,7 +659,10 @@ public:
         oldSettings.overrideSkinIris = physics.skinSwap.fromOverrideSkinIris();
         drawSwapCat(cr, physics, oldSettings, oldSkin, pose.oldX, pose.oldLiftY, pose.oldScale, pose.oldAlpha);
         drawSwapCat(cr, physics, settings, newSkin, pose.newX, pose.newLiftY, pose.newScale, 1.0f);
-        if (!physics.floatingKeycaps.empty()) drawFloatingKeycaps(cr, physics, settings.flipHorizontal);
+        if (!physics.floatingKeycaps.empty()) {
+            drawFloatingKeycaps(cr, physics, settings.flipHorizontal,
+                                kuro_ux::keyBadgeScaleFactor(settings.keyBadgeScalePct));
+        }
         drawSparkles(cr, physics, settings.eyeTheme, settings.flipHorizontal);
     }
 
@@ -718,23 +724,29 @@ public:
         cairo_restore(cr);
     }
 
-    static void drawGamepadBadges(cairo_t* cr,float seatX,const CatPhysics& ph,bool flipped) {
+    static void drawGamepadBadges(cairo_t* cr,float seatX,const CatPhysics& ph,bool flipped,float badgeScale = 1.0f) {
         const kuropad::Board board(ph.gamepad,ph.time,seatX);
         const auto& pad = ph.gamepad;
+        const double bs = std::clamp((double)badgeScale, 0.75, 2.0);
+        const float spread = (float)std::max(1.0, bs);
         for (bool left : {true,false}) {
             const auto keys = pad.newest(left);
             for (int i=0;i<2 && keys[i]>=0;++i) {
                 const int k = keys[i];
                 const auto label = kuropad::Utf8Labels[pad.layout-1][k];
-                const auto p = board.map((left ? -1 : 1)*(kurorig::GamepadBadgeX+i*31),kurorig::GamepadBadgeY-i*9);
+                const auto p = board.map((left ? -1 : 1)*(kurorig::GamepadBadgeX+i*31*spread),kurorig::GamepadBadgeY-i*9*spread);
                 const auto alpha = pad.badges[k];
-                cairo_save(cr);
-                cairo_translate(cr,p.x,p.y+6*(1-alpha));
                 const float pop = 0.82f+0.18f*alpha;
+                const double fontSz = 10.0 * bs;
+                const double w = std::max(21.0 * bs, measureLabel(cr,label,fontSz,"DejaVu Sans").width + 11.0 * bs);
+                const double h = 18.0 * bs;
+                const auto clamped = kuro_ux::clampBadgeCenter(p.x, p.y + 6.0f * (1.0f - alpha),
+                                                               (float)(w * pop), (float)(h * pop));
+                cairo_save(cr);
+                cairo_translate(cr, clamped.x, clamped.y);
                 cairo_scale(cr,flipped ? -pop : pop,pop);
-                const double w = std::max(21.0,measureLabel(cr,label,10,"DejaVu Sans").width+11);
                 auto box = [&](double y,unsigned rgb) {
-                    const double x=-w/2,r=5,h=18;
+                    const double x=-w/2,r=5.0*bs;
                     cairo_new_sub_path(cr);
                     cairo_arc(cr,x+w-r,y+r,r,-1.57079632679,0);
                     cairo_arc(cr,x+w-r,y+h-r,r,0,1.57079632679);
@@ -744,10 +756,10 @@ public:
                     cairo_set_source_rgba(cr,((rgb>>16)&255)/255.0,((rgb>>8)&255)/255.0,(rgb&255)/255.0,alpha);
                     cairo_fill(cr);
                 };
-                box(-7,0xB5BBCA); box(-9,0xFFFEF8);
+                box(-7.0 * bs, 0xB5BBCA); box(-9.0 * bs, 0xFFFEF8);
                 const unsigned rgb=k<4 ? kuropad::BadgeColors[pad.layout-1][k] : 0x292A35;
                 cairo_set_source_rgba(cr,((rgb>>16)&255)/255.0,((rgb>>8)&255)/255.0,(rgb&255)/255.0,alpha);
-                drawCenteredLabel(cr,label,10,"DejaVu Sans");
+                drawCenteredLabel(cr,label,fontSz,"DejaVu Sans");
                 cairo_restore(cr);
             }
         }
@@ -4860,7 +4872,8 @@ private:
 
     // MARK: - Floating Keycaps
 
-    static void drawFloatingKeycaps(cairo_t* cr, const CatPhysics& physics, bool flipped = false) {
+    static void drawFloatingKeycaps(cairo_t* cr, const CatPhysics& physics, bool flipped = false, float badgeScale = 1.0f) {
+        const double bs = std::clamp((double)badgeScale, 0.75, 2.0);
         for (const auto& b : physics.floatingKeycaps) {
             float prog = b.age / b.lifetime;
             double scale = 1.0;
@@ -4877,52 +4890,55 @@ private:
                 if ((c & 0xC0) != 0x80) glyphLen++;
                 if (c >= 0x80) hasNonAscii = true;
             }
-            double w = glyphLen <= 1 ? (hasNonAscii ? 26.0 : 23.0) : (glyphLen == 2 ? (hasNonAscii ? 34.0 : 30.0) : 38.0);
-            double h = 22.0;
+            double baseW = glyphLen <= 1 ? (hasNonAscii ? 26.0 : 23.0) : (glyphLen == 2 ? (hasNonAscii ? 34.0 : 30.0) : 38.0);
+            double w = baseW * bs;
+            double h = 22.0 * bs;
+            const auto center = kuro_ux::clampBadgeCenter(b.position.x, b.position.y,
+                                                          (float)(w * scale), (float)(h * scale));
 
             cairo_save(cr);
-            cairo_translate(cr, b.position.x, b.position.y);
+            cairo_translate(cr, center.x, center.y);
             cairo_rotate(cr, b.rotation);
             cairo_scale(cr, flipped ? -scale : scale, scale);
 
-            roundedRect(cr, -w * 0.5, -h * 0.5 + 2.5, w, h, 5.5);
+            roundedRect(cr, -w * 0.5, -h * 0.5 + 2.5 * bs, w, h, 5.5 * bs);
             cairo_set_source_rgba(cr, 0.15, 0.15, 0.17, 0.95 * alpha);
             cairo_fill(cr);
 
-            roundedRect(cr, -w * 0.5, -h * 0.5, w, h, 5.2);
+            roundedRect(cr, -w * 0.5, -h * 0.5, w, h, 5.2 * bs);
             cairo_set_source_rgba(cr, 0.975, 0.972, 0.952, alpha);
             cairo_fill_preserve(cr);
             cairo_set_source_rgba(cr, 0.16, 0.16, 0.18, alpha);
-            cairo_set_line_width(cr, 1.45);
+            cairo_set_line_width(cr, 1.45 * bs);
             cairo_stroke(cr);
 
             // Draw Enter (↵) and Space (␣) as crisp vector icons.
             if (b.label == "↵") {
                 cairo_set_source_rgba(cr, 0.12, 0.12, 0.14, alpha);
-                cairo_set_line_width(cr, 1.85);
+                cairo_set_line_width(cr, 1.85 * bs);
                 cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
                 cairo_set_line_join(cr, CAIRO_LINE_JOIN_ROUND);
-                cairo_move_to(cr, 5.2, -3.4);
-                cairo_line_to(cr, 5.2, 1.8);
-                cairo_line_to(cr, -4.6, 1.8);
+                cairo_move_to(cr, 5.2 * bs, -3.4 * bs);
+                cairo_line_to(cr, 5.2 * bs, 1.8 * bs);
+                cairo_line_to(cr, -4.6 * bs, 1.8 * bs);
                 cairo_stroke(cr);
-                cairo_move_to(cr, -1.6, -1.1);
-                cairo_line_to(cr, -5.0, 1.8);
-                cairo_line_to(cr, -1.6, 4.7);
+                cairo_move_to(cr, -1.6 * bs, -1.1 * bs);
+                cairo_line_to(cr, -5.0 * bs, 1.8 * bs);
+                cairo_line_to(cr, -1.6 * bs, 4.7 * bs);
                 cairo_stroke(cr);
             } else if (b.label == "␣") {
                 cairo_set_source_rgba(cr, 0.12, 0.12, 0.14, alpha);
-                cairo_set_line_width(cr, 1.85);
+                cairo_set_line_width(cr, 1.85 * bs);
                 cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
                 cairo_set_line_join(cr, CAIRO_LINE_JOIN_ROUND);
-                cairo_move_to(cr, -5.5, -0.5);
-                cairo_line_to(cr, -5.5, 3.0);
-                cairo_line_to(cr, 5.5, 3.0);
-                cairo_line_to(cr, 5.5, -0.5);
+                cairo_move_to(cr, -5.5 * bs, -0.5 * bs);
+                cairo_line_to(cr, -5.5 * bs, 3.0 * bs);
+                cairo_line_to(cr, 5.5 * bs, 3.0 * bs);
+                cairo_line_to(cr, 5.5 * bs, -0.5 * bs);
                 cairo_stroke(cr);
             } else {
                 cairo_set_source_rgba(cr, 0.12, 0.12, 0.14, alpha);
-                drawCenteredLabel(cr, b.label, glyphLen <= 1 ? 11.5 : 9.8);
+                drawCenteredLabel(cr, b.label, (glyphLen <= 1 ? 11.5 : 9.8) * bs);
             }
 
             cairo_restore(cr);

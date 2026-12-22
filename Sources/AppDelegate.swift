@@ -70,6 +70,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var workspaceMusicObservers: [NSObjectProtocol] = []
     private var lastFullscreenCheckTime: CFTimeInterval = 0
     private var hiddenByFullscreen = false
+    private var isOtherAppFullscreenCached = false
     private var screensAsleep = false
     private var isPetVisible = true
     private var availableUpdateVersion: String?
@@ -88,7 +89,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var updatePromptController: UpdatePromptWindowController?
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.9.2"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.10.0"
     }
 
     private var currentAppVersion: String { Self.currentVersion }
@@ -423,13 +424,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func updateFullscreenAutoHide(now: CFTimeInterval) -> Bool {
         let s = CatSettings.shared
         let obsBg = (s.obsCaptureMode > 0 && s.obsHideDesktop)
-        if !s.autoHideFullscreen || obsBg {
-            if hiddenByFullscreen {
-                hiddenByFullscreen = false
-                overlayWindow.alphaValue = 1.0
-                lastFrameTime = now
-                overlayWindow.catView.needsDisplay = true
-            }
+        let wantHide = s.autoHideFullscreen && !obsBg
+        let wantPoll = KuroUxBehavior.shouldPollFullscreen(
+            autoHideFullscreen: s.autoHideFullscreen,
+            obsHideDesktop: obsBg,
+            purrMode: s.purrMode,
+            autoMutePurrOnMediaOrGame: s.autoMutePurrOnMediaOrGame
+        )
+        if !wantHide && hiddenByFullscreen {
+            hiddenByFullscreen = false
+            overlayWindow.alphaValue = 1.0
+            lastFrameTime = now
+            overlayWindow.catView.needsDisplay = true
+        }
+        if !wantPoll {
+            isOtherAppFullscreenCached = false
             return false
         }
         if now - lastFullscreenCheckTime <= 0.5 || fullscreenCheckInFlight {
@@ -442,9 +451,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
                 self.fullscreenCheckInFlight = false
+                self.isOtherAppFullscreenCached = fs
                 let s = CatSettings.shared
                 let obsBg = (s.obsCaptureMode > 0 && s.obsHideDesktop)
-                guard s.autoHideFullscreen && !obsBg else { return }
+                guard s.autoHideFullscreen && !obsBg else {
+                    if self.hiddenByFullscreen {
+                        self.hiddenByFullscreen = false
+                        self.overlayWindow.alphaValue = 1.0
+                        self.lastFrameTime = CACurrentMediaTime()
+                        self.overlayWindow.catView.needsDisplay = true
+                    }
+                    return
+                }
                 if fs != self.hiddenByFullscreen {
                     self.hiddenByFullscreen = fs
                     self.overlayWindow.alphaValue = fs ? 0.0 : 1.0
@@ -666,7 +684,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func pollMusicStateIfNeeded(now: CFTimeInterval) {
-        guard CatSettings.shared.autoHeadphonesOnMusic else {
+        let s = CatSettings.shared
+        let needPoll = KuroUxBehavior.shouldPollMusic(
+            autoHeadphonesOnMusic: s.autoHeadphonesOnMusic,
+            purrMode: s.purrMode,
+            autoMutePurrOnMediaOrGame: s.autoMutePurrOnMediaOrGame
+        )
+        guard needPoll else {
             nowPlaying.stop()
             if cachedMusicPlaying {
                 cachedMusicPlaying = false
@@ -707,7 +731,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     }
                 }
                 self.cachedMusicPlaying = playing
-                self.overlayWindow.catView.physics.isMusicPlaying = playing
+                self.overlayWindow.catView.physics.isMusicPlaying = CatSettings.shared.autoHeadphonesOnMusic ? playing : false
             }
         }
     }
@@ -782,13 +806,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let wasYawning = physics.isYawning
         let wasToastActive = view.toastActive
         physics.step(dt: dt, windowFrameInScreen: physicsFrame)
+        let sNow = CatSettings.shared
+        let effUx = KuroUxBehavior.resolveEffectiveBehavior(
+            userMouseHold: KuroUxBehavior.clampMouseHoldMode(sNow.mouseHoldMode),
+            userLockGazeCenter: sNow.lockGazeCenter,
+            gameModeActive: sNow.gameMode,
+            autoMutePurrOnMediaOrGame: sNow.autoMutePurrOnMediaOrGame,
+            isMediaPlaying: cachedMusicPlaying,
+            isFullscreenApp: isOtherAppFullscreenCached || hiddenByFullscreen
+        )
         KeySoundEngine.shared.updatePurrMood(
             petIntensity: Float(max(physics.petHeadIntensity, physics.petBodyIntensity)),
             sleepiness: Float(physics.sleepiness),
             lieIntensity: Float(physics.lieIntensity.value),
             angerIntensity: Float(physics.angerIntensity.value),
             dizzyIntensity: Float(physics.dizzyIntensity.value),
-            scruffDizzyIntensity: Float(physics.scruffDizzyIntensity.value)
+            scruffDizzyIntensity: Float(physics.scruffDizzyIntensity.value),
+            suppressed: effUx.suppressPurr
         )
         view.updateHoverAndClickThrough()
         view.tickToast(dt: dt)
@@ -954,7 +988,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         pluginMenu.addItem(importPluginItem)
 
         let managePluginsItem = NSMenuItem(
-            title: tr("管理插件…", "Manage Plugins…", "Управление плагинами…"),
+            title: tr("⚙️ 插件设置与管理…", "⚙️ Plugin Settings…", "⚙️ Настройки плагинов…"),
             action: #selector(openPluginManagerWindow),
             keyEquivalent: ""
         )
@@ -1247,6 +1281,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self?.pluginHost?.onLocaleChanged()
                 self?.pluginManagerWindow?.refresh()
                 self?.wakeToActive(immediateRedraw: true)
+            }
+            ctrl.onOpenPluginSettings = { [weak self] in
+                self?.openPluginManagerWindow()
             }
             releaseOnClose(ctrl.window) { [weak self] in self?.settingsWindow = nil }
             settingsWindow = ctrl
@@ -1926,9 +1963,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         CatSettings.shared.lastSeenChangelogVersion = currentAppVersion
         let title = L("KuroCat v\(currentAppVersion) 更新日志", "What's New in KuroCat v\(currentAppVersion)", "Что нового в KuroCat v\(currentAppVersion)")
         let message = L(
-            "• 修复顶头切换猫咪动画（#151）：彻底修复睡眠/闲置状态下切换皮肤时顶头动画被回退中断、皮肤增删后缓存未即时刷新及帧循环唤醒时序问题。\n\n• 修复 OBS 透明直播捕获与多屏视线校准（#89）：修复开启「隐藏桌面 + OBS 透明直播捕获」及异形/负坐标多显示器场景下屏外坐标污染导致的窗口位置漂移与眼神追踪方向错位。\n\n• 皮肤工坊复刻经典默认狸花猫（#181）：初代内置狸花猫已官方复刻上架皮肤工坊，可随时下载导入。",
-            "• Fixed Head-Bump Skin Swap Animation (#151): Fixed an issue where switching skins while sleeping or idle could interrupt or skip the head-bump transition, along with stale skin caches and frame-loop wake timing across all platforms.\n\n• Fixed OBS Transparent Capture & Multi-Monitor Gaze (#89): Fixed window anchor drift and off-target eye tracking caused by off-screen parking coordinates under Hide Desktop + Transparent Live Capture and negative/mixed-DPI multi-monitor layouts.\n\n• Classic Default Tabby in Workshop (#181): The original built-in tabby cat is now officially recreated and available in the Skin Workshop.",
-            "• Исправлена анимация смены скина с ударом головой (#151): устранены прерывания анимации в режиме сна/простоя, устаревший кэш скинов и сбои пробуждения цикла кадров на всех платформах.\n\n• Исправлено отслеживание взгляда в режиме OBS с скрытием рабочего стола (#89): устранены смещение позиции окна и неверное направление взгляда при скрытии за пределы экрана и на многомониторных конфигурациях с разным DPI.\n\n• Классический полосатый кот в Мастерской (#181): оригинальный встроенный полосатый кот официально воссоздан и доступен в Мастерской скинов."
+            "• 听歌/打游戏自动静音呼噜声：检测到音乐播放或全屏游戏时平滑暂停呼噜白噪音，结束后自动恢复，绝不改动原有呼噜设置（默认开启）。\n\n• 游戏模式联动与行为微调（#93 / #98 / #129）：新增一键「游戏模式」（临时联动静音呼噜 + 始终握鼠标 + 锁定视线居中，退出自动恢复原设置），并开放三态「握鼠标」、四档「自动瞌睡延迟」与「锁定视线居中」。\n\n• 可视化插件设置窗口（#191）：无需手改 JSON，在设置页与插件菜单一键可视化调整所有已装插件参数并实时生效。\n\n• 键盘气泡字号缩放（#191 / #122）：支持 75%–200% 缩放键盘/鼠标/手柄悬浮气泡与字号，小尺寸桌宠下依然清晰易读。",
+            "• Auto-Mute Purr During Music & Games: Smoothly pauses cat purring while music is playing or a fullscreen app/game is active and resumes afterward without altering your saved purr settings (enabled by default).\n\n• Game Mode & Behavior Tweaks (#93 / #98 / #129): Added one-click Game Mode (temporarily mutes purr + always holds mouse + locks gaze center, restoring your saved preferences on exit), plus 3-state Mouse Hold, 4-tier Sleep Delay, and Lock Eyes Center.\n\n• Visual Plugin Settings UI (#191): Configure every installed .kuroplugin visually with live hot-reload — no more editing JSON by hand.\n\n• Key Badge Scale (#191 / #122): Scale floating key/mouse/gamepad badges and font size from 75% to 200% for crisp legibility even at smaller pet sizes.",
+            "• Автоотключение мурлыканья в играх и при музыке: плавно приглушает мурлыканье при воспроизведении музыки или в полноэкранных играх и восстанавливает его после выхода, не изменяя сохранённые настройки.\n\n• Игровой режим и тонкая настройка (#93 / #98 / #129): единый переключатель игрового режима (тише мурлыканье + всегда держать мышь + взгляд в центр с возвратом настроек при выходе), 3 режима мыши, 4 уровня задержки сна и фиксация взгляда.\n\n• Визуальные настройки плагинов (#191): настраивайте параметры всех установленных .kuroplugin в удобном окне с мгновенным применением без ручного редактирования JSON.\n\n• Масштаб пузырьков клавиш (#191 / #122): масштабирование значков и шрифта от 75% до 200% для чёткой читаемости даже при маленьком размере питомца."
         )
         presentNonModalUpdatePrompt(
             title: title,

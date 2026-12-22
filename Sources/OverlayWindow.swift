@@ -39,6 +39,7 @@ private struct RenderedPose {
         let marqueeMode: Int
         let captureMode: Int
         let showEditControls: Bool
+        let keyBadgeScalePct: Int
         let language: String
     }
 
@@ -123,6 +124,7 @@ private struct RenderedPose {
             marqueeMode: settings.marqueeMode.rawValue,
             captureMode: settings.obsCaptureMode,
             showEditControls: settings.isEditMode,
+            keyBadgeScalePct: settings.keyBadgeScalePct,
             language: settings.language
         )
 
@@ -415,7 +417,8 @@ final class CatCanvasView: NSView {
         cachedForegroundImage = nil
         cachedForegroundPose = nil
         CatRenderer.draw(in: ctx, physics: physics, showPermissionPill: showPill,
-                         permissionPillText: pillText)
+                         permissionPillText: pillText,
+                         keyBadgeScale: KuroUxBehavior.keyBadgeScaleFactor(settings.keyBadgeScalePct))
         if dropHoverState.active {
             CatRenderer.drawDropHoverOverlay(ctx: ctx, state: dropHoverState)
         }
@@ -1898,6 +1901,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     var getAutoStart: (() -> Bool)?
     var setAutoStart: ((Bool) -> Void)?
     var onLanguageChanged: (() -> Void)?
+    var onOpenPluginSettings: (() -> Void)?
 
     private var activeTab: Int = 0
     private var detailsExpanded: Bool = false
@@ -1923,6 +1927,8 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     private var flipSwitch: KuroSwitchControl?
     private var levelKeyboardSwitch: KuroSwitchControl?
 
+    private var gameModeSwitch: KuroSwitchControl?
+    private var autoMutePurrSwitch: KuroSwitchControl?
     private var autoHeadphonesSwitch: KuroSwitchControl?
     private var alwaysHuntSwitch: KuroSwitchControl?
     private var gamepadPopup: NSPopUpButton?
@@ -1939,8 +1945,13 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     // Collapsible detail switches
     private var keyBadgesSwitch: KuroSwitchControl?
     private var mouseBadgesSwitch: KuroSwitchControl?
+    private var badgeScaleSlider: NSSlider?
+    private var badgeScaleValLabel: NSTextField?
     private var legendsSwitch: KuroSwitchControl?
     private var skinSwapSwitch: KuroSwitchControl?
+    private var mouseHoldPopup: NSPopUpButton?
+    private var sleepDelayPopup: NSPopUpButton?
+    private var lockGazeSwitch: KuroSwitchControl?
     private var typingLimbPopup: NSPopUpButton?
     private var dragAnimSwitch: KuroSwitchControl?
     private var angerSwitch: KuroSwitchControl?
@@ -2000,14 +2011,18 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         scaleSlider = nil; scaleValLabel = nil; rotSlider = nil; rotValLabel = nil
         flipSwitch = nil; levelKeyboardSwitch = nil
 
+        gameModeSwitch = nil; autoMutePurrSwitch = nil
         autoHeadphonesSwitch = nil; alwaysHuntSwitch = nil
         gamepadPopup = nil; tabletPopup = nil; trackpadPopup = nil
         fullscreenOverlaySwitch = nil; autoHideSwitch = nil
         clickThroughSwitch = nil; autoStartSwitch = nil
         obsPopup = nil; obsHideSwitch = nil; langSeg = nil
 
-        keyBadgesSwitch = nil; mouseBadgesSwitch = nil; legendsSwitch = nil
-        skinSwapSwitch = nil; typingLimbPopup = nil
+        keyBadgesSwitch = nil; mouseBadgesSwitch = nil
+        badgeScaleSlider = nil; badgeScaleValLabel = nil
+        legendsSwitch = nil; skinSwapSwitch = nil
+        mouseHoldPopup = nil; sleepDelayPopup = nil; lockGazeSwitch = nil
+        typingLimbPopup = nil
         dragAnimSwitch = nil; angerSwitch = nil; petInteractionSwitch = nil
     }
 
@@ -2091,9 +2106,9 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         let cardW: CGFloat = winW - padX * 2
         activeTab = max(0, min(2, activeTab))
 
-        let baseWinH: CGFloat = 536
-        let detailRowH: CGFloat = 37
-        let detailRowsCount: CGFloat = 5
+        let baseWinH: CGFloat = 542
+        let detailRowH: CGFloat = 34
+        let detailRowsCount: CGFloat = 7
         let detailExpandedExtraH: CGFloat = detailRowsCount * detailRowH + 8
         let winH: CGFloat = (activeTab == 1 && detailsExpanded) ? (baseWinH + detailExpandedExtraH) : baseWinH
         resizeWindowKeepingTop(to: NSSize(width: winW, height: winH))
@@ -2416,29 +2431,56 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             keySoundValLabel = volVal
 
         } else if activeTab == 1 {
-            // MARK: Tab 1 — Core Interaction & System Card (7 rows) + Progressive Disclosure Details Card
-            let rowH: CGFloat = 43.5
-            let topCardH: CGFloat = 7 * rowH + 6 // 310.5pt
+            // MARK: Tab 1 — Core Interaction & System Card (8 compact rows) + Progressive Disclosure Details Card
+            let rowH: CGFloat = 38.5
+            let topCardH: CGFloat = 8 * rowH + 6 // 314pt
             let card = SettingsCardView(frame: NSRect(x: padX, y: cardY, width: cardW, height: topCardH))
             root.addSubview(card)
 
-            // Row 0: Auto Headphones | Always Hunt
+            // Row 0: Game Mode | Auto-Mute Purr (Music / Games)
             let r0: CGFloat = 3
-            card.addSubview(makeLabel(tr("听歌自动戴耳机", "Music Headphones", "Наушники под музыку"), x: 16, yPos: r0, rowH: rowH, width: 174))
-            let hpSw = makeSwitch(s.autoHeadphonesOnMusic, action: #selector(onToggleAutoHeadphones), x: 194, yPos: r0, rowH: rowH)
-            card.addSubview(hpSw)
-            autoHeadphonesSwitch = hpSw
+            let gmLbl = makeLabel(tr("游戏模式（握鼠+锁眼+静音）", "Game Mode", "Игровой режим"), x: 16, yPos: r0, rowH: rowH, width: 174)
+            gmLbl.toolTip = tr(
+                "开启后临时联动：静音呼噜 + 始终握鼠标 + 锁定视线居中；关闭后自动恢复你的原设置。",
+                "Temporarily mutes purr, holds mouse, and locks gaze center; exiting restores your saved preferences.",
+                "Временно отключает мурлыканье, держит мышь и фиксирует взгляд в центре; при выключении всё восстанавливается."
+            )
+            card.addSubview(gmLbl)
+            let gmSw = makeSwitch(s.gameMode, action: #selector(onToggleGameMode), x: 194, yPos: r0, rowH: rowH)
+            gmSw.toolTip = gmLbl.toolTip
+            card.addSubview(gmSw)
+            gameModeSwitch = gmSw
             addMidDivider(in: card, yPos: r0, rowH: rowH)
-            card.addSubview(makeLabel(tr("始终狩猎姿态", "Always Hunt Pose", "Поза охоты"), x: 252, yPos: r0, rowH: rowH, width: 170))
-            let huntSw = makeSwitch(s.alwaysHunt, action: #selector(onToggleAlwaysHunt), x: 428, yPos: r0, rowH: rowH)
-            card.addSubview(huntSw)
-            alwaysHuntSwitch = huntSw
+            let mpLbl = makeLabel(tr("听歌/游戏静音呼噜", "Auto-Mute Purr", "Тише мурл. в игре"), x: 252, yPos: r0, rowH: rowH, width: 170)
+            mpLbl.toolTip = tr(
+                "检测到音乐播放或全屏游戏时自动暂停呼噜声，结束后恢复，不改原设置。",
+                "Smoothly mutes cat purring during music playback or fullscreen games without changing your purr setting.",
+                "Плавно приглушает мурлыканье во время музыки или полноэкранных игр, не меняя сохранённые настройки."
+            )
+            card.addSubview(mpLbl)
+            let mpSw = makeSwitch(s.autoMutePurrOnMediaOrGame, action: #selector(onToggleAutoMutePurr), x: 428, yPos: r0, rowH: rowH)
+            mpSw.toolTip = mpLbl.toolTip
+            card.addSubview(mpSw)
+            autoMutePurrSwitch = mpSw
             addRowDivider(in: card, yPos: r0 + rowH)
 
-            // Row 1: Gamepad Mode
+            // Row 1: Auto Headphones | Always Hunt
             let r1 = r0 + rowH
-            card.addSubview(makeLabel(tr("手柄模式", "Gamepad", "Геймпад"), yPos: r1, rowH: rowH, width: 88))
-            let gamepad = NSPopUpButton(frame: NSRect(x: 110, y: r1 + 9.5, width: 354, height: 24), pullsDown: false)
+            card.addSubview(makeLabel(tr("听歌自动戴耳机", "Music Headphones", "Наушники под музыку"), x: 16, yPos: r1, rowH: rowH, width: 174))
+            let hpSw = makeSwitch(s.autoHeadphonesOnMusic, action: #selector(onToggleAutoHeadphones), x: 194, yPos: r1, rowH: rowH)
+            card.addSubview(hpSw)
+            autoHeadphonesSwitch = hpSw
+            addMidDivider(in: card, yPos: r1, rowH: rowH)
+            card.addSubview(makeLabel(tr("始终狩猎姿态", "Always Hunt Pose", "Поза охоты"), x: 252, yPos: r1, rowH: rowH, width: 170))
+            let huntSw = makeSwitch(s.alwaysHunt, action: #selector(onToggleAlwaysHunt), x: 428, yPos: r1, rowH: rowH)
+            card.addSubview(huntSw)
+            alwaysHuntSwitch = huntSw
+            addRowDivider(in: card, yPos: r1 + rowH)
+
+            // Row 2: Gamepad Mode
+            let r2 = r0 + rowH * 2
+            card.addSubview(makeLabel(tr("手柄模式", "Gamepad", "Геймпад"), yPos: r2, rowH: rowH, width: 88))
+            let gamepad = NSPopUpButton(frame: NSRect(x: 110, y: r2 + 7, width: 354, height: 24), pullsDown: false)
             gamepad.addItems(withTitles: [
                 tr("自动询问", "Ask Automatically", "Спрашивать при подключении"),
                 "Xbox",
@@ -2451,12 +2493,12 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             gamepad.action = #selector(onGamepadModeSelected(_:))
             card.addSubview(gamepad)
             gamepadPopup = gamepad
-            addRowDivider(in: card, yPos: r1 + rowH)
+            addRowDivider(in: card, yPos: r2 + rowH)
 
-            // Row 2: Tablet | Trackpad
-            let r2 = r0 + rowH * 2
-            card.addSubview(makeLabel(tr("数位板", "Tablet", "Планш."), x: 16, yPos: r2, rowH: rowH, width: 56))
-            let tabP = NSPopUpButton(frame: NSRect(x: 74, y: r2 + 9.5, width: 158, height: 24), pullsDown: false)
+            // Row 3: Tablet | Trackpad
+            let r3 = r0 + rowH * 3
+            card.addSubview(makeLabel(tr("数位板", "Tablet", "Планш."), x: 16, yPos: r3, rowH: rowH, width: 56))
+            let tabP = NSPopUpButton(frame: NSRect(x: 74, y: r3 + 7, width: 158, height: 24), pullsDown: false)
             tabP.addItems(withTitles: [
                 tr("自动检测", "Auto-Detect", "Авто"),
                 tr("始终数位板", "Always Tablet", "Всегда планшет"),
@@ -2467,9 +2509,9 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             tabP.action = #selector(onTabletSelected)
             card.addSubview(tabP)
             tabletPopup = tabP
-            addMidDivider(in: card, yPos: r2, rowH: rowH)
-            card.addSubview(makeLabel(tr("触控板", "Trackpad", "Трекп."), x: 248, yPos: r2, rowH: rowH, width: 62))
-            let padP = NSPopUpButton(frame: NSRect(x: 312, y: r2 + 9.5, width: 152, height: 24), pullsDown: false)
+            addMidDivider(in: card, yPos: r3, rowH: rowH)
+            card.addSubview(makeLabel(tr("触控板", "Trackpad", "Трекп."), x: 248, yPos: r3, rowH: rowH, width: 62))
+            let padP = NSPopUpButton(frame: NSRect(x: 312, y: r3 + 7, width: 152, height: 24), pullsDown: false)
             padP.addItems(withTitles: [
                 tr("自动检测", "Auto-Detect", "Авто"),
                 tr("始终触控板", "Always Trackpad", "Всегда трекпад"),
@@ -2480,38 +2522,38 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             padP.action = #selector(onTrackpadSelected)
             card.addSubview(padP)
             trackpadPopup = padP
-            addRowDivider(in: card, yPos: r2 + rowH)
-
-            // Row 3: Over Fullscreen | Auto-Hide Fullscreen
-            let r3 = r0 + rowH * 3
-            card.addSubview(makeLabel(tr("全屏上方置顶", "Over Fullscreen", "Поверх полн. экрана"), x: 16, yPos: r3, rowH: rowH, width: 174))
-            let fsSw = makeSwitch(s.fullScreenOverlay, action: #selector(onToggleFullscreenOverlay), x: 194, yPos: r3, rowH: rowH)
-            card.addSubview(fsSw)
-            fullscreenOverlaySwitch = fsSw
-            addMidDivider(in: card, yPos: r3, rowH: rowH)
-            card.addSubview(makeLabel(tr("全屏自动隐藏", "Auto-Hide Fullscreen", "Скрывать в полн."), x: 252, yPos: r3, rowH: rowH, width: 170))
-            let ahSw = makeSwitch(s.autoHideFullscreen, action: #selector(onToggleAutoHide), x: 428, yPos: r3, rowH: rowH)
-            card.addSubview(ahSw)
-            autoHideSwitch = ahSw
             addRowDivider(in: card, yPos: r3 + rowH)
 
-            // Row 4: Click-Through | Launch at Login
+            // Row 4: Over Fullscreen | Auto-Hide Fullscreen
             let r4 = r0 + rowH * 4
-            card.addSubview(makeLabel(tr("鼠标穿透 (⌥拖动)", "Click-Through (⌥)", "Пропуск кликов (⌥)"), x: 16, yPos: r4, rowH: rowH, width: 174))
-            let ctSw = makeSwitch(s.fullClickThrough, action: #selector(onToggleClickThrough), x: 194, yPos: r4, rowH: rowH)
-            card.addSubview(ctSw)
-            clickThroughSwitch = ctSw
+            card.addSubview(makeLabel(tr("全屏上方置顶", "Over Fullscreen", "Поверх полн. экрана"), x: 16, yPos: r4, rowH: rowH, width: 174))
+            let fsSw = makeSwitch(s.fullScreenOverlay, action: #selector(onToggleFullscreenOverlay), x: 194, yPos: r4, rowH: rowH)
+            card.addSubview(fsSw)
+            fullscreenOverlaySwitch = fsSw
             addMidDivider(in: card, yPos: r4, rowH: rowH)
-            card.addSubview(makeLabel(tr("开机自动启动", "Launch at Login", "Автозапуск"), x: 252, yPos: r4, rowH: rowH, width: 170))
-            let asSw = makeSwitch(getAutoStart?() ?? false, action: #selector(onToggleAutoStart), x: 428, yPos: r4, rowH: rowH)
-            card.addSubview(asSw)
-            autoStartSwitch = asSw
+            card.addSubview(makeLabel(tr("全屏自动隐藏", "Auto-Hide Fullscreen", "Скрывать в полн."), x: 252, yPos: r4, rowH: rowH, width: 170))
+            let ahSw = makeSwitch(s.autoHideFullscreen, action: #selector(onToggleAutoHide), x: 428, yPos: r4, rowH: rowH)
+            card.addSubview(ahSw)
+            autoHideSwitch = ahSw
             addRowDivider(in: card, yPos: r4 + rowH)
 
-            // Row 5: OBS Capture + Hide Desktop
+            // Row 5: Click-Through | Launch at Login
             let r5 = r0 + rowH * 5
-            card.addSubview(makeLabel(tr("OBS 捕获", "OBS Capture", "Захват OBS"), yPos: r5, rowH: rowH, width: 88))
-            let obsP = NSPopUpButton(frame: NSRect(x: 110, y: r5 + 9.5, width: 196, height: 24), pullsDown: false)
+            card.addSubview(makeLabel(tr("鼠标穿透 (⌥拖动)", "Click-Through (⌥)", "Пропуск кликов (⌥)"), x: 16, yPos: r5, rowH: rowH, width: 174))
+            let ctSw = makeSwitch(s.fullClickThrough, action: #selector(onToggleClickThrough), x: 194, yPos: r5, rowH: rowH)
+            card.addSubview(ctSw)
+            clickThroughSwitch = ctSw
+            addMidDivider(in: card, yPos: r5, rowH: rowH)
+            card.addSubview(makeLabel(tr("开机自动启动", "Launch at Login", "Автозапуск"), x: 252, yPos: r5, rowH: rowH, width: 170))
+            let asSw = makeSwitch(getAutoStart?() ?? false, action: #selector(onToggleAutoStart), x: 428, yPos: r5, rowH: rowH)
+            card.addSubview(asSw)
+            autoStartSwitch = asSw
+            addRowDivider(in: card, yPos: r5 + rowH)
+
+            // Row 6: OBS Capture + Hide Desktop
+            let r6 = r0 + rowH * 6
+            card.addSubview(makeLabel(tr("OBS 捕获", "OBS Capture", "Захват OBS"), yPos: r6, rowH: rowH, width: 88))
+            let obsP = NSPopUpButton(frame: NSRect(x: 110, y: r6 + 7, width: 196, height: 24), pullsDown: false)
             obsP.addItems(withTitles: [
                 tr("关闭（正常悬浮）", "Off (Normal)", "Выкл. (обычно)"),
                 tr("OBS 透明窗口", "Transparent Window", "Прозрачное окно"),
@@ -2528,22 +2570,29 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             hideLbl.textColor = KuroUITheme.secondaryInk
             hideLbl.alignment = .right
             hideLbl.lineBreakMode = .byTruncatingTail
-            hideLbl.frame = NSRect(x: 312, y: r5 + 13, width: 110, height: 17)
+            hideLbl.frame = NSRect(x: 312, y: r6 + 10.5, width: 110, height: 17)
             card.addSubview(hideLbl)
-            let ohSw = makeSwitch(s.obsHideDesktop, action: #selector(onToggleOBSHide), x: 428, yPos: r5, rowH: rowH)
+            let ohSw = makeSwitch(s.obsHideDesktop, action: #selector(onToggleOBSHide), x: 428, yPos: r6, rowH: rowH)
             ohSw.isEnabled = (s.obsCaptureMode > 0)
             card.addSubview(ohSw)
             obsHideSwitch = ohSw
-            addRowDivider(in: card, yPos: r5 + rowH)
+            addRowDivider(in: card, yPos: r6 + rowH)
 
-            // Row 6: Language
-            let r6 = r0 + rowH * 6
-            card.addSubview(makeLabel("语言 / Language / Язык", yPos: r6, rowH: rowH, width: 190))
+            // Row 7: Language + Plugin Settings… entry button
+            let r7 = r0 + rowH * 7
+            card.addSubview(makeLabel(tr("语言", "Language", "Язык"), yPos: r7, rowH: rowH, width: 68))
             let lgSeg = NSSegmentedControl(labels: ["简体中文", "English", "Русский"], trackingMode: .selectOne, target: self, action: #selector(onLangChanged))
             lgSeg.selectedSegment = AppLanguage.allCases.firstIndex(of: s.appLanguage) ?? 0
-            lgSeg.frame = NSRect(x: cardW - 16 - 230, y: r6 + 9.5, width: 230, height: 24)
+            lgSeg.frame = NSRect(x: 88, y: r7 + 7, width: 224, height: 24)
             card.addSubview(lgSeg)
             langSeg = lgSeg
+
+            let pluginCount = PluginManager.shared.plugins.count
+            let pluginBtnTitle = pluginCount > 0
+                ? tr("插件设置 (\(pluginCount))…", "Plugins (\(pluginCount))…", "Плагины (\(pluginCount))…")
+                : tr("插件设置…", "Plugin Settings…", "Плагины…")
+            card.addSubview(makeBtn(pluginBtnTitle, variant: .secondary, action: #selector(onTapOpenPluginSettings),
+                                    frame: NSRect(x: cardW - 16 - 144, y: r7 + 7, width: 144, height: 24)))
 
             // MARK: Progressive Disclosure Card — Animation & Bubble Detail Toggles
             let discY: CGFloat = cardY + topCardH + 10
@@ -2557,7 +2606,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             discHeader.title = tr("动作与气泡细节微调", "Animation & Bubble Details", "Детали анимации и подсказок")
             discHeader.subtitle = detailsExpanded
                 ? tr("点击收起细节开关（所有设置实时生效并保存）", "Click to collapse (all toggles save immediately)", "Нажмите, чтобы свернуть (сохраняется сразу)")
-                : tr("气泡字符 · 尾巴打字 · 拎起挣扎 · 快打生气 · 换肤动画 · 摸头互动", "Keycap legends · Tail typing · Scruff drag · Fast-type anger · Swap & pet", "Символы · Хвост · За шкирку · Злость · Смена скина · Поглаживание")
+                : tr("气泡字号 · 握鼠标 · 瞌睡延迟 · 锁定视线 · 尾巴打字 · 挣扎与生气", "Badge size · Mouse hold · Sleep delay · Lock gaze · Tail · Drag & anger", "Размер значков · Мышь · Сон · Взгляд · Хвост · Злость")
             discHeader.onToggle = { [weak self] in
                 guard let self else { return }
                 self.detailsExpanded.toggle()
@@ -2581,23 +2630,84 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
                 mouseBadgesSwitch = mbSw
                 addRowDivider(in: discCard, yPos: d0 + detailRowH)
 
-                // Detail Row 1: Show Keycap Legends | Skin Swap Animation
+                // Detail Row 1: Key Badge Scale (75% - 200%)
                 let d1 = d0 + detailRowH
-                discCard.addSubview(makeLabel(tr("显示键盘字符", "Keycap Legends", "Символы клавиш"), x: 16, yPos: d1, rowH: detailRowH, width: 174))
-                let legSw = makeSwitch(s.showKeyLegends, action: #selector(onToggleLegends), x: 194, yPos: d1, rowH: detailRowH)
-                discCard.addSubview(legSw)
-                legendsSwitch = legSw
-                addMidDivider(in: discCard, yPos: d1, rowH: detailRowH)
-                discCard.addSubview(makeLabel(tr("换肤顶头动画", "Skin Swap Anim", "Смена скина"), x: 252, yPos: d1, rowH: detailRowH, width: 170))
-                let swSw = makeSwitch(s.skinSwapAnimation, action: #selector(onToggleSkinSwap), x: 428, yPos: d1, rowH: detailRowH)
-                discCard.addSubview(swSw)
-                skinSwapSwitch = swSw
+                discCard.addSubview(makeLabel(tr("气泡字号缩放", "Badge Size", "Размер значков"), x: 16, yPos: d1, rowH: detailRowH, width: 108))
+                let bSl = NSSlider(value: Double(s.keyBadgeScalePct), minValue: 75, maxValue: 200, target: self, action: #selector(onBadgeScaleChanged))
+                bSl.trackFillColor = KuroUITheme.accent
+                bSl.isContinuous = true
+                bSl.frame = NSRect(x: 128, y: d1 + 7, width: 284, height: 20)
+                discCard.addSubview(bSl)
+                badgeScaleSlider = bSl
+                let bVal = NSTextField(labelWithString: "\(s.keyBadgeScalePct)%")
+                bVal.font = .monospacedDigitSystemFont(ofSize: 12, weight: .medium)
+                bVal.textColor = KuroUITheme.secondaryInk
+                bVal.alignment = .right
+                bVal.frame = NSRect(x: 418, y: d1 + 8, width: 46, height: 18)
+                discCard.addSubview(bVal)
+                badgeScaleValLabel = bVal
                 addRowDivider(in: discCard, yPos: d1 + detailRowH)
 
-                // Detail Row 2: Multi-Key Typing Style (Hind Foot + Tail / Foot Only / Tail Only / Two Front Paws Only)
+                // Detail Row 2: Show Keycap Legends | Skin Swap Animation
                 let d2 = d0 + detailRowH * 2
-                discCard.addSubview(makeLabel(tr("多键打字方式", "Multi-Key Typing", "Многоклавишный"), yPos: d2, rowH: detailRowH, width: 110))
-                let limbP = NSPopUpButton(frame: NSRect(x: 128, y: d2 + 6.5, width: 336, height: 24), pullsDown: false)
+                discCard.addSubview(makeLabel(tr("显示键盘字符", "Keycap Legends", "Символы клавиш"), x: 16, yPos: d2, rowH: detailRowH, width: 174))
+                let legSw = makeSwitch(s.showKeyLegends, action: #selector(onToggleLegends), x: 194, yPos: d2, rowH: detailRowH)
+                discCard.addSubview(legSw)
+                legendsSwitch = legSw
+                addMidDivider(in: discCard, yPos: d2, rowH: detailRowH)
+                discCard.addSubview(makeLabel(tr("换肤顶头动画", "Skin Swap Anim", "Смена скина"), x: 252, yPos: d2, rowH: detailRowH, width: 170))
+                let swSw = makeSwitch(s.skinSwapAnimation, action: #selector(onToggleSkinSwap), x: 428, yPos: d2, rowH: detailRowH)
+                discCard.addSubview(swSw)
+                skinSwapSwitch = swSw
+                addRowDivider(in: discCard, yPos: d2 + detailRowH)
+
+                // Detail Row 3: Mouse Hold Mode (Auto/Always/Never) | Sleep Delay (45s/3m/5m/Never)
+                let d3 = d0 + detailRowH * 3
+                discCard.addSubview(makeLabel(tr("握鼠标", "Mouse", "Мышь"), x: 16, yPos: d3, rowH: detailRowH, width: 52))
+                let mhP = NSPopUpButton(frame: NSRect(x: 70, y: d3 + 5, width: 162, height: 24), pullsDown: false)
+                mhP.addItems(withTitles: [
+                    tr("自动切换", "Auto", "Авто"),
+                    tr("始终握鼠标", "Always Hold", "Всегда держать"),
+                    tr("不握鼠标", "Never Hold", "Не держать")
+                ])
+                mhP.selectItem(at: max(0, min(2, s.mouseHoldMode)))
+                mhP.target = self
+                mhP.action = #selector(onMouseHoldSelected)
+                discCard.addSubview(mhP)
+                mouseHoldPopup = mhP
+                addMidDivider(in: discCard, yPos: d3, rowH: detailRowH)
+                discCard.addSubview(makeLabel(tr("瞌睡", "Sleep", "Сон"), x: 248, yPos: d3, rowH: detailRowH, width: 46))
+                let sdP = NSPopUpButton(frame: NSRect(x: 296, y: d3 + 5, width: 168, height: 24), pullsDown: false)
+                sdP.addItems(withTitles: [
+                    tr("默认 (45 秒)", "Default (45s)", "По умолч. (45с)"),
+                    tr("较长 (3 分钟)", "Long (3 min)", "Дольше (3 мин)"),
+                    tr("很长 (5 分钟)", "Extended (5 min)", "Очень долго (5м)"),
+                    tr("从不自动瞌睡", "Never Sleep", "Не засыпать")
+                ])
+                sdP.selectItem(at: max(0, min(3, s.sleepDelayMode)))
+                sdP.target = self
+                sdP.action = #selector(onSleepDelaySelected)
+                discCard.addSubview(sdP)
+                sleepDelayPopup = sdP
+                addRowDivider(in: discCard, yPos: d3 + detailRowH)
+
+                // Detail Row 4: Lock Eyes Center | Head Petting Interaction
+                let d4 = d0 + detailRowH * 4
+                discCard.addSubview(makeLabel(tr("锁定视线居中", "Lock Eyes Center", "Взгляд в центр"), x: 16, yPos: d4, rowH: detailRowH, width: 174))
+                let lgSw = makeSwitch(s.lockGazeCenter, action: #selector(onToggleLockGaze), x: 194, yPos: d4, rowH: detailRowH)
+                discCard.addSubview(lgSw)
+                lockGazeSwitch = lgSw
+                addMidDivider(in: discCard, yPos: d4, rowH: detailRowH)
+                discCard.addSubview(makeLabel(tr("摸头互动反应", "Head Petting", "Поглаживание"), x: 252, yPos: d4, rowH: detailRowH, width: 170))
+                let petSw = makeSwitch(s.petInteraction, action: #selector(onTogglePetInteraction), x: 428, yPos: d4, rowH: detailRowH)
+                discCard.addSubview(petSw)
+                petInteractionSwitch = petSw
+                addRowDivider(in: discCard, yPos: d4 + detailRowH)
+
+                // Detail Row 5: Multi-Key Typing Style
+                let d5 = d0 + detailRowH * 5
+                discCard.addSubview(makeLabel(tr("多键打字方式", "Multi-Key Typing", "Многоклавишный"), yPos: d5, rowH: detailRowH, width: 110))
+                let limbP = NSPopUpButton(frame: NSRect(x: 128, y: d5 + 5, width: 336, height: 24), pullsDown: false)
                 limbP.addItems(withTitles: [
                     tr("后脚 + 尾巴（3键后脚 / 4键尾巴）", "Hind Foot + Tail (3-Key / 4-Key)", "Задняя лапа + хвост (3 / 4 клавиши)"),
                     tr("仅后脚打字（关闭尾巴打字）", "Hind Foot Only (No Tail)", "Только задняя лапа (без хвоста)"),
@@ -2610,27 +2720,19 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
                 limbP.action = #selector(onTypingLimbSelected)
                 discCard.addSubview(limbP)
                 typingLimbPopup = limbP
-                addRowDivider(in: discCard, yPos: d2 + detailRowH)
+                addRowDivider(in: discCard, yPos: d5 + detailRowH)
 
-                // Detail Row 3: Scruff-Drag Struggle Animation | Fast-Typing Angry Expression
-                let d3 = d0 + detailRowH * 3
-                discCard.addSubview(makeLabel(tr("拎起挣扎动画", "Scruff Lift Anim", "Аним. за шкирку"), x: 16, yPos: d3, rowH: detailRowH, width: 174))
-                let drSw = makeSwitch(s.enableDragAnimation, action: #selector(onToggleDragAnim), x: 194, yPos: d3, rowH: detailRowH)
+                // Detail Row 6: Scruff-Drag Struggle Animation | Fast-Typing Angry Expression
+                let d6 = d0 + detailRowH * 6
+                discCard.addSubview(makeLabel(tr("拎起挣扎动画", "Scruff Lift Anim", "Аним. за шкирку"), x: 16, yPos: d6, rowH: detailRowH, width: 174))
+                let drSw = makeSwitch(s.enableDragAnimation, action: #selector(onToggleDragAnim), x: 194, yPos: d6, rowH: detailRowH)
                 discCard.addSubview(drSw)
                 dragAnimSwitch = drSw
-                addMidDivider(in: discCard, yPos: d3, rowH: detailRowH)
-                discCard.addSubview(makeLabel(tr("快打生气表情", "Fast-Type Anger", "Злость при наборе"), x: 252, yPos: d3, rowH: detailRowH, width: 170))
-                let angSw = makeSwitch(s.enableAnger, action: #selector(onToggleAnger), x: 428, yPos: d3, rowH: detailRowH)
+                addMidDivider(in: discCard, yPos: d6, rowH: detailRowH)
+                discCard.addSubview(makeLabel(tr("快打生气表情", "Fast-Type Anger", "Злость при наборе"), x: 252, yPos: d6, rowH: detailRowH, width: 170))
+                let angSw = makeSwitch(s.enableAnger, action: #selector(onToggleAnger), x: 428, yPos: d6, rowH: detailRowH)
                 discCard.addSubview(angSw)
                 angerSwitch = angSw
-                addRowDivider(in: discCard, yPos: d3 + detailRowH)
-
-                // Detail Row 4: Head Petting Interaction
-                let d4 = d0 + detailRowH * 4
-                discCard.addSubview(makeLabel(tr("摸头互动反应（抚摸头部眯眼呼噜）", "Head Petting Reaction", "Реакция на поглаживание головы"), x: 16, yPos: d4, rowH: detailRowH, width: 390))
-                let petSw = makeSwitch(s.petInteraction, action: #selector(onTogglePetInteraction), x: 428, yPos: d4, rowH: detailRowH)
-                discCard.addSubview(petSw)
-                petInteractionSwitch = petSw
             }
 
         } else {
@@ -2932,8 +3034,19 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         }
     }
 
+    @objc private func onToggleGameMode() {
+        CatSettings.shared.gameMode = (gameModeSwitch?.isOn == true)
+        onSettingsChanged?()
+    }
+
+    @objc private func onToggleAutoMutePurr() {
+        CatSettings.shared.autoMutePurrOnMediaOrGame = (autoMutePurrSwitch?.isOn == true)
+        onSettingsChanged?()
+    }
+
     @objc private func onToggleAutoHeadphones() {
         CatSettings.shared.autoHeadphonesOnMusic = (autoHeadphonesSwitch?.isOn == true)
+        onSettingsChanged?()
     }
 
     @objc private func onToggleAlwaysHunt() {
@@ -3010,6 +3123,36 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     @objc private func onToggleMouseBadges() {
         CatSettings.shared.showMouseBadges = (mouseBadgesSwitch?.isOn == true)
         onSettingsChanged?()
+    }
+
+    @objc private func onBadgeScaleChanged() {
+        guard let sl = badgeScaleSlider else { return }
+        let raw = Int((sl.doubleValue / 5.0).rounded()) * 5
+        let pct = KuroUxBehavior.clampKeyBadgeScalePct(raw)
+        CatSettings.shared.keyBadgeScalePct = pct
+        badgeScaleValLabel?.stringValue = "\(pct)%"
+        onSettingsChanged?()
+    }
+
+    @objc private func onMouseHoldSelected() {
+        guard let popup = mouseHoldPopup else { return }
+        CatSettings.shared.mouseHoldMode = KuroUxBehavior.clampMouseHoldMode(popup.indexOfSelectedItem).rawValue
+        onSettingsChanged?()
+    }
+
+    @objc private func onSleepDelaySelected() {
+        guard let popup = sleepDelayPopup else { return }
+        CatSettings.shared.sleepDelayMode = KuroUxBehavior.clampSleepDelayMode(popup.indexOfSelectedItem).rawValue
+        onSettingsChanged?()
+    }
+
+    @objc private func onToggleLockGaze() {
+        CatSettings.shared.lockGazeCenter = (lockGazeSwitch?.isOn == true)
+        onSettingsChanged?()
+    }
+
+    @objc private func onTapOpenPluginSettings() {
+        onOpenPluginSettings?()
     }
 
     @objc private func onToggleLegends() {

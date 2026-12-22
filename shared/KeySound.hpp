@@ -37,11 +37,13 @@ inline PurrMode purrModeFromInt(int v) {
 }
 
 // Unified mood -> normalized purr intensity [0, 1] shared across platforms.
-// Petting or sleeping drives cozy purring; anger or dizziness always stops it.
+// Petting or sleeping drives cozy purring; anger, dizziness, or temporary auto-mute always stops it
+// smoothly without mutating persisted purrMode / purrVolume.
 inline float purrTargetLevel(PurrMode mode, float petIntensity, float sleepiness,
                              float lieIntensity, float angerIntensity,
-                             float dizzyIntensity, float scruffDizzyIntensity) {
-    if (mode == PurrMode::Off) return 0.0f;
+                             float dizzyIntensity, float scruffDizzyIntensity,
+                             bool suppressed = false) {
+    if (mode == PurrMode::Off || suppressed) return 0.0f;
     if (angerIntensity > 0.08f || std::max(dizzyIntensity, scruffDizzyIntensity) > 0.08f) {
         return 0.0f;
     }

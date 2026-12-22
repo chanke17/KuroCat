@@ -198,6 +198,15 @@ public:
         return saveState();
     }
 
+    bool resetConfig(const std::string& id) {
+        InstalledPlugin* p = findMutable(id);
+        if (!p) return false;
+        p->config = PluginSpec::normalizeConfig(p->spec.manifest.settingsSchema, p->spec.manifest.defaultConfig, ConfigMap{});
+        stateById_[id].enabled = p->enabled;
+        stateById_[id].config = p->config;
+        return saveState();
+    }
+
     /// Returns true iff both paths currently exist and refer to the exact same underlying file/inode
     /// (protects against deleting the newly written bundle on case-insensitive APFS/NTFS volumes).
     static bool isSameUnderlyingFile(const std::string& pathA, const std::string& pathB) {

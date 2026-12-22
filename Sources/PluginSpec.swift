@@ -11,6 +11,7 @@ enum PluginSettingType: String {
     case number
     case select
     case color
+    case string
 }
 
 enum PluginConfigValue: Equatable {
@@ -59,6 +60,12 @@ struct PluginSettingOption {
     let labelEn: String
 }
 
+struct PluginVisibleWhen {
+    let key: String
+    let equalsVal: PluginConfigValue?
+    let inVals: [PluginConfigValue]
+}
+
 struct PluginSettingItem {
     let key: String
     let type: PluginSettingType
@@ -72,6 +79,8 @@ struct PluginSettingItem {
     let stepVal: Double?
     let presets: [Double]
     let options: [PluginSettingOption]
+    let visibleWhen: PluginVisibleWhen?
+    let isFallback: Bool
 }
 
 struct PluginWebPreviewInfo {
@@ -280,7 +289,73 @@ struct PluginSpec {
                 return raw
             }
             return fallback
+        case .string:
+            if case .string(let s) = raw {
+                return .string(String(s.prefix(256)))
+            }
+            return fallback
         }
+    }
+
+    static func isSettingVisible(_ item: PluginSettingItem, config: [String: PluginConfigValue]) -> Bool {
+        guard let vw = item.visibleWhen, !vw.key.isEmpty else { return true }
+        guard let val = config[vw.key] else { return false }
+        if let eq = vw.equalsVal { return val == eq }
+        if !vw.inVals.isEmpty { return vw.inVals.contains(val) }
+        switch val {
+        case .bool(let b): return b
+        case .number(let n): return abs(n) > 1e-9
+        case .string(let s): return !s.isEmpty
+        }
+    }
+
+    static func isValidSettingKey(_ key: String) -> Bool {
+        key.range(of: #"^[a-zA-Z][a-zA-Z0-9_]{0,39}$"#, options: .regularExpression) != nil
+    }
+
+    static func effectiveSettingsSchema(manifest: PluginManifest, currentConfig: [String: PluginConfigValue]) -> [PluginSettingItem] {
+        var out = manifest.settingsSchema
+        var seen = Set(out.map { $0.key })
+
+        func appendFallback(from src: [String: PluginConfigValue]) {
+            for k in src.keys.sorted() {
+                guard !seen.contains(k), isValidSettingKey(k), let v = src[k] else { continue }
+                let item: PluginSettingItem
+                switch v {
+                case .bool:
+                    item = PluginSettingItem(
+                        key: k, type: .boolean, label: k, labelEn: k,
+                        group: "", unit: "", widget: "",
+                        minVal: 0, maxVal: 1, stepVal: nil, presets: [], options: [],
+                        visibleWhen: nil, isFallback: true
+                    )
+                case .number(let n):
+                    guard n.isFinite else { continue }
+                    let isInt = abs(n - n.rounded()) < 1e-6
+                    let mn = min(0.0, floor(n * 2.0) - 100.0)
+                    let mx = max(100.0, ceil(n * 2.0) + 100.0)
+                    item = PluginSettingItem(
+                        key: k, type: .number, label: k, labelEn: k,
+                        group: "", unit: "", widget: "",
+                        minVal: mn, maxVal: mx, stepVal: isInt ? 1.0 : 0.05, presets: [], options: [],
+                        visibleWhen: nil, isFallback: true
+                    )
+                case .string(let s):
+                    let stype: PluginSettingType = (normalizeHexColor(s) != nil) ? .color : .string
+                    item = PluginSettingItem(
+                        key: k, type: stype, label: k, labelEn: k,
+                        group: "", unit: "", widget: "",
+                        minVal: 0, maxVal: 1, stepVal: nil, presets: [], options: [],
+                        visibleWhen: nil, isFallback: true
+                    )
+                }
+                seen.insert(k)
+                out.append(item)
+            }
+        }
+        appendFallback(from: manifest.defaultConfig)
+        appendFallback(from: currentConfig)
+        return out
     }
 
     static func normalizeConfig(
@@ -297,6 +372,18 @@ struct PluginSpec {
             } else {
                 out[item.key] = normDef
             }
+        }
+        if schema.isEmpty {
+            func accept(_ k: String, _ v: PluginConfigValue) {
+                guard isValidSettingKey(k) else { return }
+                switch v {
+                case .bool: out[k] = v
+                case .number(let n): if n.isFinite { out[k] = v }
+                case .string(let s): out[k] = .string(String(s.prefix(256)))
+                }
+            }
+            for (k, v) in defaults { accept(k, v) }
+            for (k, v) in patch { accept(k, v) }
         }
         return out
     }
@@ -554,13 +641,28 @@ struct PluginSpec {
                     return fail(L("select 默认值不在 options 列表中", "Select default value is not in options", "Значение по умолчанию select отсутствует в options"))
                 }
                 normalizedDef[key] = .string(dv)
+            case .string:
+                return fail(L("settingsSchema 中存在无效配置项", "Invalid setting item in settingsSchema", "Некорректный элемент в settingsSchema"))
+            }
+
+            var vw: PluginVisibleWhen? = nil
+            if let vwDict = itemDict["visibleWhen"] as? [String: Any],
+               let rk = (vwDict["key"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
+               !rk.isEmpty {
+                let eqVal = vwDict["equals"].flatMap { PluginConfigValue.fromJSON($0) }
+                var inVals: [PluginConfigValue] = []
+                if let inArr = vwDict["in"] as? [Any] {
+                    inVals = inArr.compactMap { PluginConfigValue.fromJSON($0) }
+                }
+                vw = PluginVisibleWhen(key: rk, equalsVal: eqVal, inVals: inVals)
             }
 
             schema.append(PluginSettingItem(
                 key: key, type: stype, label: label, labelEn: labelEn,
                 group: group, unit: unit, widget: widget,
                 minVal: minVal, maxVal: maxVal, stepVal: stepVal,
-                presets: presets, options: options
+                presets: presets, options: options,
+                visibleWhen: vw, isFallback: false
             ))
         }
 

@@ -50,7 +50,7 @@
 #include <fcntl.h>
 #include <glib-unix.h>
 
-#define KUROCAT_VERSION_STR "1.9.2"
+#define KUROCAT_VERSION_STR "1.10.0"
 static constexpr const char* APP_VERSION = KUROCAT_VERSION_STR;
 // Other KuroCat builds scan installed binaries for this marker (see readBinaryVersion) to find the
 // newest copy WITHOUT executing it. Always derived from KUROCAT_VERSION_STR.
@@ -110,7 +110,15 @@ struct LinuxApp {
     std::string lastPluginSkinName;
 
     GtkWidget* settingsWindow = nullptr;
+    GtkWidget* pluginSettingsWindow = nullptr;
     GtkWidget* setHeaderSubLabel = nullptr;
+    GtkWidget* setGameModeChk = nullptr;
+    GtkWidget* setAutoMutePurrChk = nullptr;
+    GtkWidget* setBadgeScaleSlider = nullptr;
+    GtkWidget* setBadgeScaleLabel = nullptr;
+    GtkWidget* setMouseHoldCombo = nullptr;
+    GtkWidget* setSleepDelayCombo = nullptr;
+    GtkWidget* setLockGazeChk = nullptr;
     GtkWidget* setCoatCombo = nullptr;
     GtkWidget* setDeleteSkinBtn = nullptr;
     GtkWidget* setBatchSkinsBtn = nullptr;
@@ -158,6 +166,8 @@ struct LinuxApp {
 
     bool isVisible = true;
     bool hiddenByFullscreen = false;
+    bool isOtherWindowFullscreenCached = false;
+    bool rawMusicPlaying = false;
     double lastFullscreenCheck = 0.0;
     bool isDragging = false;
     int activeResizeCorner = -1;
@@ -1803,6 +1813,7 @@ static void importDroppedPaths(LinuxApp& app, const std::vector<std::string>& pa
     if (summary.succeededCount > 0) {
         if (app.drawArea) gtk_widget_queue_draw(app.drawArea);
         refreshSettingsWindow(app);
+        refreshPluginSettingsWindow();
     }
 
     auto fb = kuro_drop::formatBatchFeedback(summary, lang);
@@ -2311,6 +2322,8 @@ static void confirmBatchDeleteSkins() {
 }
 
 static void showSettingsWindow();
+static void showPluginSettingsWindow();
+static void refreshPluginSettingsWindow();
 static void showChangelogDialog();
 
 static void refreshSettingsWindow(LinuxApp& app) {
@@ -2400,6 +2413,23 @@ static void refreshSettingsWindow(LinuxApp& app) {
         GdkRGBA rgba = { c.r / 255.0, c.g / 255.0, c.b / 255.0, 1.0 };
         gtk_color_chooser_set_rgba(GTK_COLOR_CHOOSER(app.setOutlineColorBtn), &rgba);
     }
+    setChk(app.setGameModeChk, app.settings.gameMode);
+    setChk(app.setAutoMutePurrChk, app.settings.autoMutePurrOnMediaOrGame);
+    setChk(app.setLockGazeChk, app.settings.lockGazeCenter);
+    if (app.setMouseHoldCombo) {
+        gtk_combo_box_set_active(GTK_COMBO_BOX(app.setMouseHoldCombo),
+                                 static_cast<int>(kuro_ux::mouseHoldModeFromInt(app.settings.mouseHoldMode)));
+    }
+    if (app.setSleepDelayCombo) {
+        gtk_combo_box_set_active(GTK_COMBO_BOX(app.setSleepDelayCombo),
+                                 static_cast<int>(kuro_ux::sleepDelayModeFromInt(app.settings.sleepDelayMode)));
+    }
+    if (app.setBadgeScaleSlider && app.setBadgeScaleLabel) {
+        const int pct = kuro_ux::clampKeyBadgeScalePct(app.settings.keyBadgeScalePct);
+        gtk_range_set_value(GTK_RANGE(app.setBadgeScaleSlider), (double)pct);
+        char buf[32]; std::snprintf(buf, sizeof(buf), "%d%%", pct);
+        gtk_label_set_text(GTK_LABEL(app.setBadgeScaleLabel), buf);
+    }
     setChk(app.setAlwaysHuntChk, app.settings.alwaysHunt);
     setChk(app.setKeyBadgesChk, app.settings.showKeyBadges);
     setChk(app.setMouseBadgesChk, app.settings.showMouseBadges);
@@ -2467,15 +2497,15 @@ static void showSettingsWindow() {
     GtkWidget* win = gtk_window_new(GTK_WINDOW_TOPLEVEL);
     gtk_widget_set_name(win, "kuro-settings-win");
     gtk_window_set_title(GTK_WINDOW(win), tr("KuroCat 设置", "KuroCat Settings", "Настройки KuroCat"));
-    int defW = 520, defH = 486;
+    int defW = 524, defH = 516;
     GdkRectangle wa = { 0, 0, 1280, 800 };
     if (GdkDisplay* dpy = gdk_display_get_default()) {
         GdkMonitor* mon = gdk_display_get_primary_monitor(dpy);
         if (!mon) mon = gdk_display_get_monitor(dpy, 0);
         if (mon) {
             gdk_monitor_get_workarea(mon, &wa);
-            defW = std::min(520, std::max(360, wa.width - 40));
-            defH = std::min(486, std::max(360, wa.height - 72));
+            defW = std::min(524, std::max(360, wa.width - 40));
+            defH = std::min(516, std::max(360, wa.height - 72));
         }
     }
     gtk_window_set_default_size(GTK_WINDOW(win), defW, defH);
@@ -2517,6 +2547,9 @@ static void showSettingsWindow() {
     g_signal_connect(win, "destroy", G_CALLBACK(+[](GtkWidget*, gpointer) {
         g_app->settingsWindow = nullptr;
         g_app->setHeaderSubLabel = nullptr;
+        g_app->setGameModeChk = g_app->setAutoMutePurrChk = g_app->setLockGazeChk = nullptr;
+        g_app->setBadgeScaleSlider = g_app->setBadgeScaleLabel = nullptr;
+        g_app->setMouseHoldCombo = g_app->setSleepDelayCombo = nullptr;
         g_app->setCoatCombo = g_app->setDeleteSkinBtn = g_app->setBatchSkinsBtn = g_app->setEyeCombo = g_app->setKbCombo = g_app->setDeleteKbBtn = nullptr;
         g_app->setMarqueeChk = g_app->setMarqueeModeCombo = nullptr;
         g_app->setScaleSlider = g_app->setScaleLabel = g_app->setRotSlider = g_app->setRotLabel = nullptr;
@@ -2988,12 +3021,30 @@ static void showSettingsWindow() {
             gtk_grid_attach(GTK_GRID(targetGrid), row, 0, rowIdx++, 3, 1);
         };
 
-        // Core Row 0: Auto Headphones | Always Hunt
+        // Core Row 0: Game Mode | Auto-Mute Purr on Music/Games
+        app.setGameModeChk = gtk_check_button_new_with_label(tr("游戏模式（握鼠/锁视/静音呼噜）", "Game Mode (Hold/Gaze/Mute)", "Игровой режим"));
+        g_signal_connect(app.setGameModeChk, "toggled", G_CALLBACK(+[](GtkToggleButton* b, gpointer) {
+            if (g_app->settingsUpdating) return;
+            g_app->settings.gameMode = gtk_toggle_button_get_active(b);
+            g_app->settings.save();
+            if (g_app->drawArea) gtk_widget_queue_draw(g_app->drawArea);
+        }), nullptr);
+        app.setAutoMutePurrChk = gtk_check_button_new_with_label(tr("听歌/游戏时自动静音呼噜", "Auto-Mute Purr (Music/Games)", "Тихое мурл. (муз./игры)"));
+        g_signal_connect(app.setAutoMutePurrChk, "toggled", G_CALLBACK(+[](GtkToggleButton* b, gpointer) {
+            if (g_app->settingsUpdating) return;
+            g_app->settings.autoMutePurrOnMediaOrGame = gtk_toggle_button_get_active(b);
+            g_app->lastFullscreenCheck = 0.0;
+            g_app->settings.save();
+        }), nullptr);
+        attachPair(g, r, app.setGameModeChk, app.setAutoMutePurrChk);
+
+        // Core Row 1: Auto Headphones | Always Hunt
         app.setAutoHeadphonesChk = gtk_check_button_new_with_label(tr("听歌自动戴耳机", "Auto Headphones on Music", "Наушники при музыке"));
         g_signal_connect(app.setAutoHeadphonesChk, "toggled", G_CALLBACK(+[](GtkToggleButton* b, gpointer) {
             if (g_app->settingsUpdating) return;
             g_app->settings.autoHeadphonesOnMusic = gtk_toggle_button_get_active(b);
             if (!g_app->settings.autoHeadphonesOnMusic) g_app->physics.isMusicPlaying = false;
+            g_app->lastFullscreenCheck = 0.0;
             g_app->settings.save();
         }), nullptr);
         app.setAlwaysHuntChk = gtk_check_button_new_with_label(tr("始终狩猎姿态", "Always Hunting Pose", "Всегда поза охоты"));
@@ -3102,7 +3153,7 @@ static void showSettingsWindow() {
         }), nullptr);
         gtk_grid_attach(GTK_GRID(g), app.setObsHideChk, 2, r++, 1, 1);
 
-        // Core Row 6: Language
+        // Core Row 7: Language + Plugin Settings button
         gtk_grid_attach(GTK_GRID(g), leftLabel(tr("语言 / Language", "Language", "Язык")), 0, r, 1, 1);
         app.setLangCombo = gtk_combo_box_text_new();
         gtk_widget_set_hexpand(app.setLangCombo, TRUE);
@@ -3121,17 +3172,26 @@ static void showSettingsWindow() {
                 GtkWidget* old = g_app->settingsWindow;
                 if (old) gtk_widget_destroy(old);
                 g_idle_add(+[](gpointer) -> gboolean { showSettingsWindow(); return G_SOURCE_REMOVE; }, nullptr);
+                if (g_app->pluginSettingsWindow) {
+                    gtk_widget_destroy(g_app->pluginSettingsWindow);
+                    g_idle_add(+[](gpointer) -> gboolean { showPluginSettingsWindow(); return G_SOURCE_REMOVE; }, nullptr);
+                }
             }
         }), nullptr);
-        gtk_grid_attach(GTK_GRID(g), app.setLangCombo, 1, r++, 2, 1);
+        gtk_grid_attach(GTK_GRID(g), app.setLangCombo, 1, r, 1, 1);
+        GtkWidget* plugSetBtn = gtk_button_new_with_label(tr("插件设置…", "Plugins…", "Плагины…"));
+        g_signal_connect(plugSetBtn, "clicked", G_CALLBACK(+[](GtkButton*, gpointer) {
+            showPluginSettingsWindow();
+        }), nullptr);
+        gtk_grid_attach(GTK_GRID(g), plugSetBtn, 2, r++, 1, 1);
 
-        // Progressive Disclosure Card: Animation & Bubble Details
+        // Progressive Disclosure Card: Animation, Game & Bubble Details
         GtkWidget* detailCard = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
         gtk_style_context_add_class(gtk_widget_get_style_context(detailCard), "kuro-card");
         GtkWidget* expander = gtk_expander_new(tr(
-            "动作与气泡细节微调（气泡字符 / 尾巴打字 / 挣扎与生气表情）",
-            "Animation & Bubble Details (Legends / Tail / Drag / Anger)",
-            "Детали анимации (символы / хвост / за шкирку / злость)"
+            "高级动作、游戏与气泡微调（字号 / 握鼠标 / 瞌睡 / 锁视）",
+            "Advanced Animation, Game & Bubble Details (Size / Mouse / Sleep / Gaze)",
+            "Детали анимации, игры и пузырьков (размер / мышь / сон / взгляд)"
         ));
         gtk_expander_set_expanded(GTK_EXPANDER(expander), FALSE);
         GtkWidget* dg = gtk_grid_new();
@@ -3155,6 +3215,30 @@ static void showSettingsWindow() {
             if (g_app->drawArea) gtk_widget_queue_draw(g_app->drawArea);
         }), nullptr);
         attachPair(dg, dr, app.setKeyBadgesChk, app.setMouseBadgesChk);
+
+        // Key Badge Scale slider (75% - 200%)
+        gtk_grid_attach(GTK_GRID(dg), leftLabel(tr("气泡字号缩放", "Badge Size", "Размер пузырьков")), 0, dr, 1, 1);
+        app.setBadgeScaleSlider = gtk_scale_new_with_range(GTK_ORIENTATION_HORIZONTAL,
+            (double)kuro_ux::kKeyBadgeScaleMin, (double)kuro_ux::kKeyBadgeScaleMax, 5.0);
+        gtk_scale_set_draw_value(GTK_SCALE(app.setBadgeScaleSlider), FALSE);
+        gtk_widget_set_hexpand(app.setBadgeScaleSlider, TRUE);
+        app.setBadgeScaleLabel = gtk_label_new("100%");
+        gtk_widget_set_size_request(app.setBadgeScaleLabel, 44, -1);
+        gtk_label_set_xalign(GTK_LABEL(app.setBadgeScaleLabel), 1.0f);
+        g_signal_connect(app.setBadgeScaleSlider, "value-changed", G_CALLBACK(+[](GtkRange* r, gpointer) {
+            if (g_app->settingsUpdating) return;
+            int raw = (int)std::lround(gtk_range_get_value(r) / 5.0) * 5;
+            int pct = kuro_ux::clampKeyBadgeScalePct(raw);
+            g_app->settings.keyBadgeScalePct = pct;
+            if (g_app->setBadgeScaleLabel) {
+                char buf[32]; std::snprintf(buf, sizeof(buf), "%d%%", pct);
+                gtk_label_set_text(GTK_LABEL(g_app->setBadgeScaleLabel), buf);
+            }
+            g_app->settings.save();
+            if (g_app->drawArea) gtk_widget_queue_draw(g_app->drawArea);
+        }), nullptr);
+        gtk_grid_attach(GTK_GRID(dg), app.setBadgeScaleSlider, 1, dr, 1, 1);
+        gtk_grid_attach(GTK_GRID(dg), app.setBadgeScaleLabel, 2, dr++, 1, 1);
 
         app.setLegendsChk = gtk_check_button_new_with_label(tr("显示键盘字符", "Show Keycap Legends", "Символы клавиш"));
         g_signal_connect(app.setLegendsChk, "toggled", G_CALLBACK(+[](GtkToggleButton* b, gpointer) {
@@ -3191,6 +3275,42 @@ static void showSettingsWindow() {
         }), nullptr);
         gtk_grid_attach(GTK_GRID(dg), app.setTypingLimbCombo, 1, dr++, 2, 1);
 
+        // Mouse Hold Mode (Auto / Always / Never)
+        gtk_grid_attach(GTK_GRID(dg), leftLabel(tr("握鼠标方式", "Mouse Hold", "Хват мыши")), 0, dr, 1, 1);
+        app.setMouseHoldCombo = gtk_combo_box_text_new();
+        gtk_widget_set_hexpand(app.setMouseHoldCombo, TRUE);
+        gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(app.setMouseHoldCombo), tr("自动切换（默认）", "Auto (Default)", "Авто (по умолчанию)"));
+        gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(app.setMouseHoldCombo), tr("始终握鼠标", "Always Hold Mouse", "Всегда держать мышь"));
+        gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(app.setMouseHoldCombo), tr("不握鼠标（始终放键盘）", "Never Hold Mouse", "Не держать мышь"));
+        g_signal_connect(app.setMouseHoldCombo, "changed", G_CALLBACK(+[](GtkComboBox* cb, gpointer) {
+            if (g_app->settingsUpdating) return;
+            int idx = gtk_combo_box_get_active(cb);
+            if (idx >= 0 && idx <= 2) {
+                g_app->settings.mouseHoldMode = idx;
+                g_app->settings.save();
+                if (g_app->drawArea) gtk_widget_queue_draw(g_app->drawArea);
+            }
+        }), nullptr);
+        gtk_grid_attach(GTK_GRID(dg), app.setMouseHoldCombo, 1, dr++, 2, 1);
+
+        // Sleep Delay Mode (45s / 3m / 5m / Never)
+        gtk_grid_attach(GTK_GRID(dg), leftLabel(tr("自动瞌睡延迟", "Sleep Delay", "Задержка сна")), 0, dr, 1, 1);
+        app.setSleepDelayCombo = gtk_combo_box_text_new();
+        gtk_widget_set_hexpand(app.setSleepDelayCombo, TRUE);
+        gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(app.setSleepDelayCombo), tr("默认（45 秒）", "Default (45s)", "По умолчанию (45 с)"));
+        gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(app.setSleepDelayCombo), tr("较长（3 分钟）", "Long (3 min)", "Дольше (3 мин)"));
+        gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(app.setSleepDelayCombo), tr("很长（5 分钟）", "Very Long (5 min)", "Очень долго (5 мин)"));
+        gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(app.setSleepDelayCombo), tr("从不自动瞌睡", "Never Sleep", "Не засыпать"));
+        g_signal_connect(app.setSleepDelayCombo, "changed", G_CALLBACK(+[](GtkComboBox* cb, gpointer) {
+            if (g_app->settingsUpdating) return;
+            int idx = gtk_combo_box_get_active(cb);
+            if (idx >= 0 && idx <= 3) {
+                g_app->settings.sleepDelayMode = idx;
+                g_app->settings.save();
+            }
+        }), nullptr);
+        gtk_grid_attach(GTK_GRID(dg), app.setSleepDelayCombo, 1, dr++, 2, 1);
+
         app.setDragAnimChk = gtk_check_button_new_with_label(tr("拎起挣扎动画", "Scruff Lift Anim", "Аним. за шкирку"));
         g_signal_connect(app.setDragAnimChk, "toggled", G_CALLBACK(+[](GtkToggleButton* b, gpointer) {
             if (g_app->settingsUpdating) return;
@@ -3205,19 +3325,28 @@ static void showSettingsWindow() {
         }), nullptr);
         attachPair(dg, dr, app.setDragAnimChk, app.setAngerChk);
 
+        app.setLockGazeChk = gtk_check_button_new_with_label(tr("锁定视线居中", "Lock Eyes Center", "Взгляд по центру"));
+        g_signal_connect(app.setLockGazeChk, "toggled", G_CALLBACK(+[](GtkToggleButton* b, gpointer) {
+            if (g_app->settingsUpdating) return;
+            g_app->settings.lockGazeCenter = gtk_toggle_button_get_active(b);
+            g_app->settings.save();
+            if (g_app->drawArea) gtk_widget_queue_draw(g_app->drawArea);
+        }), nullptr);
         app.setPetChk = gtk_check_button_new_with_label(tr("摸头互动反应", "Head Petting", "Поглаживание"));
         g_signal_connect(app.setPetChk, "toggled", G_CALLBACK(+[](GtkToggleButton* b, gpointer) {
             if (g_app->settingsUpdating) return;
             g_app->settings.petInteraction = gtk_toggle_button_get_active(b);
             g_app->settings.save();
         }), nullptr);
+        attachPair(dg, dr, app.setLockGazeChk, app.setPetChk);
+
         app.setHighFpsChk = gtk_check_button_new_with_label(tr("高帧率 60fps", "High FPS (60fps)", "60 fps"));
         g_signal_connect(app.setHighFpsChk, "toggled", G_CALLBACK(+[](GtkToggleButton* b, gpointer) {
             if (g_app->settingsUpdating) return;
             g_app->settings.highFrameRate = gtk_toggle_button_get_active(b);
             g_app->settings.save();
         }), nullptr);
-        attachPair(dg, dr, app.setPetChk, app.setHighFpsChk);
+        gtk_grid_attach(GTK_GRID(dg), app.setHighFpsChk, 0, dr++, 3, 1);
 
         gtk_container_add(GTK_CONTAINER(expander), dg);
         g_signal_connect(expander, "notify::expanded", G_CALLBACK(+[](GObject*, GParamSpec*, gpointer) {
@@ -3316,6 +3445,502 @@ static void showSettingsWindow() {
     gtk_window_present(GTK_WINDOW(win));
 }
 
+namespace plugin_ui_gtk {
+
+struct State {
+    GtkWidget* listBox = nullptr;
+    GtkWidget* detailBox = nullptr;
+    std::string selectedId;
+    bool rebuilding = false;
+};
+
+static State g_st;
+
+static void clearContainer(GtkWidget* container) {
+    if (!container) return;
+    GList* kids = gtk_container_get_children(GTK_CONTAINER(container));
+    for (GList* it = kids; it != nullptr; it = it->next) {
+        gtk_widget_destroy(GTK_WIDGET(it->data));
+    }
+    g_list_free(kids);
+}
+
+static void applyPluginChangeLive() {
+    if (!g_app) return;
+    syncPluginRuntimeAndSignals(*g_app);
+    updateInputShape(*g_app);
+    if (g_app->drawArea) gtk_widget_queue_draw(g_app->drawArea);
+}
+
+static void rebuildDetail();
+static void rebuildAll();
+
+static gboolean idleRebuildDetail(gpointer) {
+    rebuildDetail();
+    return G_SOURCE_REMOVE;
+}
+
+static gboolean idleRebuildAll(gpointer) {
+    rebuildAll();
+    return G_SOURCE_REMOVE;
+}
+
+static void onRowSelected(GtkListBox*, GtkListBoxRow* row, gpointer) {
+    if (g_st.rebuilding || !row) return;
+    const char* pid = (const char*)g_object_get_data(G_OBJECT(row), "plugin-id");
+    if (!pid) return;
+    if (g_st.selectedId != pid) {
+        g_st.selectedId = pid;
+        rebuildDetail();
+    }
+}
+
+static void onPluginEnableToggled(GtkToggleButton* b, gpointer) {
+    if (g_st.rebuilding || !g_app) return;
+    const char* pid = (const char*)g_object_get_data(G_OBJECT(b), "plugin-id");
+    if (!pid) return;
+    g_app->plugins.setEnabled(pid, gtk_toggle_button_get_active(b) != FALSE);
+    applyPluginChangeLive();
+    g_idle_add(idleRebuildAll, nullptr);
+}
+
+static void onPluginResetClicked(GtkButton* b, gpointer) {
+    if (g_st.rebuilding || !g_app) return;
+    const char* pid = (const char*)g_object_get_data(G_OBJECT(b), "plugin-id");
+    if (!pid) return;
+    g_app->plugins.resetConfig(pid);
+    applyPluginChangeLive();
+    g_idle_add(idleRebuildDetail, nullptr);
+}
+
+static void onPluginDeleteClicked(GtkButton* b, gpointer) {
+    if (g_st.rebuilding || !g_app) return;
+    const char* pid = (const char*)g_object_get_data(G_OBJECT(b), "plugin-id");
+    if (!pid) return;
+    g_app->plugins.remove(pid);
+    applyPluginChangeLive();
+    g_idle_add(idleRebuildAll, nullptr);
+}
+
+static void onBoolSettingToggled(GtkToggleButton* b, gpointer) {
+    if (g_st.rebuilding || !g_app) return;
+    const char* pid = (const char*)g_object_get_data(G_OBJECT(b), "plugin-id");
+    const char* key = (const char*)g_object_get_data(G_OBJECT(b), "setting-key");
+    if (!pid || !key) return;
+    g_app->plugins.patchConfig(pid, key, kuro_plugin::JsonValue::makeBool(gtk_toggle_button_get_active(b) != FALSE));
+    applyPluginChangeLive();
+    if (GPOINTER_TO_INT(g_object_get_data(G_OBJECT(b), "has-dep")) != 0) {
+        g_idle_add(idleRebuildDetail, nullptr);
+    }
+}
+
+static void onNumberSettingChanged(GtkRange* r, gpointer) {
+    if (g_st.rebuilding || !g_app) return;
+    const char* pid = (const char*)g_object_get_data(G_OBJECT(r), "plugin-id");
+    const char* key = (const char*)g_object_get_data(G_OBJECT(r), "setting-key");
+    if (!pid || !key) return;
+    double step = 1.0;
+    if (const double* sp = (const double*)g_object_get_data(G_OBJECT(r), "setting-step")) step = *sp;
+    double val = gtk_range_get_value(r);
+    if (step > 0.0) val = std::round(val / step) * step;
+    g_app->plugins.patchConfig(pid, key, kuro_plugin::JsonValue::makeNumber(val));
+    if (GtkWidget* lbl = (GtkWidget*)g_object_get_data(G_OBJECT(r), "val-label")) {
+        char buf[32];
+        if (step >= 1.0) std::snprintf(buf, sizeof(buf), "%.0f", val);
+        else std::snprintf(buf, sizeof(buf), "%.2f", val);
+        gtk_label_set_text(GTK_LABEL(lbl), buf);
+    }
+    applyPluginChangeLive();
+}
+
+static void onSelectSettingChanged(GtkComboBox* cb, gpointer) {
+    if (g_st.rebuilding || !g_app) return;
+    const char* pid = (const char*)g_object_get_data(G_OBJECT(cb), "plugin-id");
+    const char* key = (const char*)g_object_get_data(G_OBJECT(cb), "setting-key");
+    int idx = gtk_combo_box_get_active(cb);
+    if (!pid || !key || idx < 0) return;
+    const auto* inst = g_app->plugins.find(pid);
+    if (!inst) return;
+    const auto schema = inst->spec.effectiveSettingsSchema(inst->config);
+    for (const auto& item : schema) {
+        if (item.key == key && (size_t)idx < item.options.size()) {
+            g_app->plugins.patchConfig(pid, key, kuro_plugin::JsonValue::makeString(item.options[idx].value));
+            applyPluginChangeLive();
+            if (GPOINTER_TO_INT(g_object_get_data(G_OBJECT(cb), "has-dep")) != 0) {
+                g_idle_add(idleRebuildDetail, nullptr);
+            }
+            break;
+        }
+    }
+}
+
+static void onColorSettingSet(GtkColorButton* cb, gpointer) {
+    if (g_st.rebuilding || !g_app) return;
+    const char* pid = (const char*)g_object_get_data(G_OBJECT(cb), "plugin-id");
+    const char* key = (const char*)g_object_get_data(G_OBJECT(cb), "setting-key");
+    if (!pid || !key) return;
+    GdkRGBA rgba = {};
+    gtk_color_chooser_get_rgba(GTK_COLOR_CHOOSER(cb), &rgba);
+    int r = std::clamp((int)std::lround(rgba.red * 255.0), 0, 255);
+    int g = std::clamp((int)std::lround(rgba.green * 255.0), 0, 255);
+    int b = std::clamp((int)std::lround(rgba.blue * 255.0), 0, 255);
+    char hex[16];
+    std::snprintf(hex, sizeof(hex), "#%02X%02X%02X", r, g, b);
+    g_app->plugins.patchConfig(pid, key, kuro_plugin::JsonValue::makeString(hex));
+    applyPluginChangeLive();
+}
+
+static void onStringSettingChanged(GtkEditable* ed, gpointer) {
+    if (g_st.rebuilding || !g_app) return;
+    const char* pid = (const char*)g_object_get_data(G_OBJECT(ed), "plugin-id");
+    const char* key = (const char*)g_object_get_data(G_OBJECT(ed), "setting-key");
+    if (!pid || !key) return;
+    const char* txt = gtk_entry_get_text(GTK_ENTRY(ed));
+    g_app->plugins.patchConfig(pid, key, kuro_plugin::JsonValue::makeString(txt ? txt : ""));
+    applyPluginChangeLive();
+}
+
+static void rebuildDetail() {
+    if (!g_app || !g_app->pluginSettingsWindow || !g_st.detailBox) return;
+    g_st.rebuilding = true;
+    clearContainer(g_st.detailBox);
+
+    const int lang = kuro_i18n::clampLanguage(g_app->settings.language);
+    auto tr = [&](const char* zh, const char* eng, const char* ru) -> const char* {
+        return kuro_i18n::pick(lang, zh, eng, ru);
+    };
+
+    const auto* inst = g_st.selectedId.empty() ? nullptr : g_app->plugins.find(g_st.selectedId);
+    if (!inst) {
+        GtkWidget* emptyBox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
+        gtk_widget_set_valign(emptyBox, GTK_ALIGN_CENTER);
+        gtk_widget_set_halign(emptyBox, GTK_ALIGN_CENTER);
+        gtk_widget_set_margin_top(emptyBox, 64);
+
+        GtkWidget* title = gtk_label_new(tr("暂未安装任何插件", "No Plugins Installed Yet", "Плагины не установлены"));
+        gtk_style_context_add_class(gtk_widget_get_style_context(title), "kuro-title");
+        gtk_box_pack_start(GTK_BOX(emptyBox), title, FALSE, FALSE, 0);
+
+        GtkWidget* sub = gtk_label_new(tr(
+            "拖入 .kuroplugin 文件到小猫窗口，或前往插件工坊探索番茄钟、连击特效等精选插件。",
+            "Drag a .kuroplugin file onto KuroCat or browse the Plugin Workshop for Pomodoro, combo FX, and more.",
+            "Перетащите .kuroplugin на окно кота или откройте Мастерскую плагинов."));
+        gtk_label_set_line_wrap(GTK_LABEL(sub), TRUE);
+        gtk_label_set_justify(GTK_LABEL(sub), GTK_JUSTIFY_CENTER);
+        gtk_label_set_max_width_chars(GTK_LABEL(sub), 44);
+        gtk_style_context_add_class(gtk_widget_get_style_context(sub), "kuro-sub");
+        gtk_box_pack_start(GTK_BOX(emptyBox), sub, FALSE, FALSE, 0);
+
+        GtkWidget* btnRow = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+        gtk_widget_set_halign(btnRow, GTK_ALIGN_CENTER);
+        GtkWidget* impBtn = gtk_button_new_with_label(tr("导入插件…", "Import Plugin…", "Импорт…"));
+        gtk_style_context_add_class(gtk_widget_get_style_context(impBtn), "kuro-primary");
+        g_signal_connect(impBtn, "clicked", G_CALLBACK(+[](GtkButton*, gpointer) { choosePluginFile(); }), nullptr);
+        gtk_box_pack_start(GTK_BOX(btnRow), impBtn, FALSE, FALSE, 0);
+
+        GtkWidget* mktBtn = gtk_button_new_with_label(tr("浏览插件工坊…", "Browse Workshop…", "Мастерская…"));
+        g_signal_connect(mktBtn, "clicked", G_CALLBACK(+[](GtkButton*, gpointer) {
+            openUrlInBrowser("https://workshop.kurocat.cc/#plugins");
+        }), nullptr);
+        gtk_box_pack_start(GTK_BOX(btnRow), mktBtn, FALSE, FALSE, 0);
+
+        gtk_box_pack_start(GTK_BOX(emptyBox), btnRow, FALSE, FALSE, 4);
+        gtk_box_pack_start(GTK_BOX(g_st.detailBox), emptyBox, TRUE, TRUE, 0);
+        gtk_widget_show_all(g_st.detailBox);
+        g_st.rebuilding = false;
+        return;
+    }
+
+    const std::string pid = inst->spec.manifest.id;
+    const std::string pName = inst->spec.manifest.localizedName(lang);
+    const std::string pDesc = inst->spec.manifest.localizedDescription(lang);
+
+    GtkWidget* headRow = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+    GtkWidget* nameLbl = gtk_label_new(pName.c_str());
+    gtk_widget_set_halign(nameLbl, GTK_ALIGN_START);
+    gtk_style_context_add_class(gtk_widget_get_style_context(nameLbl), "kuro-title");
+    gtk_box_pack_start(GTK_BOX(headRow), nameLbl, FALSE, FALSE, 0);
+
+    if (!inst->spec.manifest.version.empty()) {
+        std::string ver = "v" + inst->spec.manifest.version;
+        GtkWidget* verLbl = gtk_label_new(ver.c_str());
+        gtk_style_context_add_class(gtk_widget_get_style_context(verLbl), "kuro-ver");
+        gtk_box_pack_start(GTK_BOX(headRow), verLbl, FALSE, FALSE, 0);
+    }
+    gtk_box_pack_start(GTK_BOX(g_st.detailBox), headRow, FALSE, FALSE, 0);
+
+    if (!pDesc.empty()) {
+        GtkWidget* descLbl = gtk_label_new(pDesc.c_str());
+        gtk_widget_set_halign(descLbl, GTK_ALIGN_START);
+        gtk_label_set_xalign(GTK_LABEL(descLbl), 0.0f);
+        gtk_label_set_line_wrap(GTK_LABEL(descLbl), TRUE);
+        gtk_style_context_add_class(gtk_widget_get_style_context(descLbl), "kuro-sub");
+        gtk_box_pack_start(GTK_BOX(g_st.detailBox), descLbl, FALSE, FALSE, 0);
+    }
+
+    GtkWidget* actRow = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+    GtkWidget* enChk = gtk_check_button_new_with_label(tr("启用此插件", "Enable Plugin", "Включить плагин"));
+    gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(enChk), inst->enabled ? TRUE : FALSE);
+    g_object_set_data_full(G_OBJECT(enChk), "plugin-id", g_strdup(pid.c_str()), g_free);
+    g_signal_connect(enChk, "toggled", G_CALLBACK(onPluginEnableToggled), nullptr);
+    gtk_box_pack_start(GTK_BOX(actRow), enChk, TRUE, TRUE, 0);
+
+    GtkWidget* rstBtn = gtk_button_new_with_label(tr("恢复默认", "Reset Defaults", "Сбросить"));
+    g_object_set_data_full(G_OBJECT(rstBtn), "plugin-id", g_strdup(pid.c_str()), g_free);
+    g_signal_connect(rstBtn, "clicked", G_CALLBACK(onPluginResetClicked), nullptr);
+    gtk_box_pack_start(GTK_BOX(actRow), rstBtn, FALSE, FALSE, 0);
+
+    GtkWidget* delBtn = gtk_button_new_with_label(tr("删除", "Delete", "Удалить"));
+    gtk_style_context_add_class(gtk_widget_get_style_context(delBtn), "kuro-danger");
+    g_object_set_data_full(G_OBJECT(delBtn), "plugin-id", g_strdup(pid.c_str()), g_free);
+    g_signal_connect(delBtn, "clicked", G_CALLBACK(onPluginDeleteClicked), nullptr);
+    gtk_box_pack_start(GTK_BOX(actRow), delBtn, FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(g_st.detailBox), actRow, FALSE, FALSE, 2);
+
+    gtk_box_pack_start(GTK_BOX(g_st.detailBox), gtk_separator_new(GTK_ORIENTATION_HORIZONTAL), FALSE, FALSE, 4);
+
+    const auto schema = inst->spec.effectiveSettingsSchema(inst->config);
+    std::vector<kuro_plugin::SettingItem> visible;
+    for (const auto& item : schema) {
+        if (kuro_plugin::isSettingVisible(item, inst->config)) visible.push_back(item);
+    }
+
+    if (visible.empty()) {
+        GtkWidget* noCfg = gtk_label_new(tr("此插件暂无可调参数。", "This plugin has no configurable settings.", "У этого плагина нет настроек."));
+        gtk_widget_set_halign(noCfg, GTK_ALIGN_START);
+        gtk_style_context_add_class(gtk_widget_get_style_context(noCfg), "kuro-sub");
+        gtk_box_pack_start(GTK_BOX(g_st.detailBox), noCfg, FALSE, FALSE, 8);
+    } else {
+        GtkWidget* grid = gtk_grid_new();
+        gtk_grid_set_row_spacing(GTK_GRID(grid), 8);
+        gtk_grid_set_column_spacing(GTK_GRID(grid), 10);
+        int row = 0;
+
+        auto hasDep = [&](const std::string& key) -> bool {
+            for (const auto& it : schema) {
+                if (it.visibleWhenKey == key) return true;
+            }
+            return false;
+        };
+
+        for (const auto& item : visible) {
+            const kuro_plugin::JsonValue* curPtr = inst->config.find(item.key);
+            const kuro_plugin::JsonValue& curVal = curPtr ? *curPtr : item.defaultValue;
+            const std::string lblTxt = item.localizedLabel(lang);
+
+            if (item.type == kuro_plugin::SettingType::Boolean) {
+                GtkWidget* chk = gtk_check_button_new_with_label(lblTxt.c_str());
+                gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(chk), curVal.asBool(item.defaultValue.asBool(false)) ? TRUE : FALSE);
+                g_object_set_data_full(G_OBJECT(chk), "plugin-id", g_strdup(pid.c_str()), g_free);
+                g_object_set_data_full(G_OBJECT(chk), "setting-key", g_strdup(item.key.c_str()), g_free);
+                g_object_set_data(G_OBJECT(chk), "has-dep", GINT_TO_POINTER(hasDep(item.key) ? 1 : 0));
+                g_signal_connect(chk, "toggled", G_CALLBACK(onBoolSettingToggled), nullptr);
+                gtk_grid_attach(GTK_GRID(grid), chk, 0, row++, 3, 1);
+            } else {
+                GtkWidget* lbl = gtk_label_new(lblTxt.c_str());
+                gtk_widget_set_halign(lbl, GTK_ALIGN_START);
+                gtk_label_set_xalign(GTK_LABEL(lbl), 0.0f);
+                gtk_grid_attach(GTK_GRID(grid), lbl, 0, row, 1, 1);
+
+                if (item.type == kuro_plugin::SettingType::Number) {
+                    double mn = item.hasMin ? item.minVal : 0.0;
+                    double mx = item.hasMax ? item.maxVal : 100.0;
+                    if (mx <= mn) mx = mn + 100.0;
+                    double step = (item.hasStep && item.stepVal > 0.0) ? item.stepVal : ((mx - mn <= 5.0) ? 0.05 : 1.0);
+                    double cur = std::clamp(curVal.asNumber(item.defaultValue.asNumber(mn)), mn, mx);
+                    GtkWidget* sc = gtk_scale_new_with_range(GTK_ORIENTATION_HORIZONTAL, mn, mx, step);
+                    gtk_scale_set_draw_value(GTK_SCALE(sc), FALSE);
+                    gtk_range_set_value(GTK_RANGE(sc), cur);
+                    gtk_widget_set_hexpand(sc, TRUE);
+
+                    char buf[32];
+                    if (step >= 1.0) std::snprintf(buf, sizeof(buf), "%.0f", cur);
+                    else std::snprintf(buf, sizeof(buf), "%.2f", cur);
+                    GtkWidget* valLbl = gtk_label_new(buf);
+                    gtk_widget_set_size_request(valLbl, 44, -1);
+                    gtk_label_set_xalign(GTK_LABEL(valLbl), 1.0f);
+
+                    double* stepCopy = g_new(double, 1);
+                    *stepCopy = step;
+                    g_object_set_data_full(G_OBJECT(sc), "plugin-id", g_strdup(pid.c_str()), g_free);
+                    g_object_set_data_full(G_OBJECT(sc), "setting-key", g_strdup(item.key.c_str()), g_free);
+                    g_object_set_data_full(G_OBJECT(sc), "setting-step", stepCopy, g_free);
+                    g_object_set_data(G_OBJECT(sc), "val-label", valLbl);
+                    g_signal_connect(sc, "value-changed", G_CALLBACK(onNumberSettingChanged), nullptr);
+                    gtk_grid_attach(GTK_GRID(grid), sc, 1, row, 1, 1);
+                    gtk_grid_attach(GTK_GRID(grid), valLbl, 2, row++, 1, 1);
+                } else if (item.type == kuro_plugin::SettingType::Select) {
+                    GtkWidget* cb = gtk_combo_box_text_new();
+                    gtk_widget_set_hexpand(cb, TRUE);
+                    std::string curStr = curVal.asString(item.defaultValue.asString(""));
+                    int selIdx = 0;
+                    for (size_t i = 0; i < item.options.size(); ++i) {
+                        gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(cb), item.options[i].localizedLabel(lang).c_str());
+                        if (item.options[i].value == curStr) selIdx = (int)i;
+                    }
+                    if (!item.options.empty()) gtk_combo_box_set_active(GTK_COMBO_BOX(cb), selIdx);
+                    g_object_set_data_full(G_OBJECT(cb), "plugin-id", g_strdup(pid.c_str()), g_free);
+                    g_object_set_data_full(G_OBJECT(cb), "setting-key", g_strdup(item.key.c_str()), g_free);
+                    g_object_set_data(G_OBJECT(cb), "has-dep", GINT_TO_POINTER(hasDep(item.key) ? 1 : 0));
+                    g_signal_connect(cb, "changed", G_CALLBACK(onSelectSettingChanged), nullptr);
+                    gtk_grid_attach(GTK_GRID(grid), cb, 1, row++, 2, 1);
+                } else if (item.type == kuro_plugin::SettingType::Color) {
+                    std::string hex = curVal.asString(item.defaultValue.asString("#FFFFFF"));
+                    const kuro_outline::RGB c = kuro_outline::parseOrDefault(hex);
+                    GdkRGBA rgba = { c.r / 255.0, c.g / 255.0, c.b / 255.0, 1.0 };
+                    GtkWidget* cbtn = gtk_color_button_new_with_rgba(&rgba);
+                    g_object_set_data_full(G_OBJECT(cbtn), "plugin-id", g_strdup(pid.c_str()), g_free);
+                    g_object_set_data_full(G_OBJECT(cbtn), "setting-key", g_strdup(item.key.c_str()), g_free);
+                    g_signal_connect(cbtn, "color-set", G_CALLBACK(onColorSettingSet), nullptr);
+                    gtk_grid_attach(GTK_GRID(grid), cbtn, 1, row++, 2, 1);
+                } else {
+                    GtkWidget* ent = gtk_entry_new();
+                    gtk_widget_set_hexpand(ent, TRUE);
+                    gtk_entry_set_text(GTK_ENTRY(ent), curVal.asString(item.defaultValue.asString("")).c_str());
+                    g_object_set_data_full(G_OBJECT(ent), "plugin-id", g_strdup(pid.c_str()), g_free);
+                    g_object_set_data_full(G_OBJECT(ent), "setting-key", g_strdup(item.key.c_str()), g_free);
+                    g_signal_connect(ent, "changed", G_CALLBACK(onStringSettingChanged), nullptr);
+                    gtk_grid_attach(GTK_GRID(grid), ent, 1, row++, 2, 1);
+                }
+            }
+        }
+        gtk_box_pack_start(GTK_BOX(g_st.detailBox), grid, FALSE, FALSE, 0);
+    }
+
+    gtk_widget_show_all(g_st.detailBox);
+    g_st.rebuilding = false;
+}
+
+static void rebuildAll() {
+    if (!g_app || !g_app->pluginSettingsWindow || !g_st.listBox) return;
+    g_st.rebuilding = true;
+    clearContainer(g_st.listBox);
+
+    const int lang = kuro_i18n::clampLanguage(g_app->settings.language);
+    if (g_app->plugins.plugins.empty()) {
+        g_st.selectedId.clear();
+    } else if (!g_app->plugins.find(g_st.selectedId)) {
+        g_st.selectedId = g_app->plugins.plugins.front().spec.manifest.id;
+    }
+
+    GtkListBoxRow* toSelect = nullptr;
+    for (const auto& p : g_app->plugins.plugins) {
+        GtkWidget* row = gtk_list_box_row_new();
+        std::string txt = std::string(p.enabled ? "● " : "○ ") + p.spec.manifest.localizedName(lang);
+        GtkWidget* lbl = gtk_label_new(txt.c_str());
+        gtk_widget_set_halign(lbl, GTK_ALIGN_START);
+        gtk_label_set_xalign(GTK_LABEL(lbl), 0.0f);
+        gtk_label_set_ellipsize(GTK_LABEL(lbl), PANGO_ELLIPSIZE_END);
+        gtk_widget_set_margin_start(lbl, 8);
+        gtk_widget_set_margin_end(lbl, 8);
+        gtk_widget_set_margin_top(lbl, 6);
+        gtk_widget_set_margin_bottom(lbl, 6);
+        gtk_container_add(GTK_CONTAINER(row), lbl);
+        g_object_set_data_full(G_OBJECT(row), "plugin-id", g_strdup(p.spec.manifest.id.c_str()), g_free);
+        gtk_container_add(GTK_CONTAINER(g_st.listBox), row);
+        if (p.spec.manifest.id == g_st.selectedId) toSelect = GTK_LIST_BOX_ROW(row);
+    }
+    gtk_widget_show_all(g_st.listBox);
+    if (toSelect) gtk_list_box_select_row(GTK_LIST_BOX(g_st.listBox), toSelect);
+    g_st.rebuilding = false;
+    rebuildDetail();
+}
+
+} // namespace plugin_ui_gtk
+
+static void refreshPluginSettingsWindow() {
+    if (g_app && g_app->pluginSettingsWindow) {
+        plugin_ui_gtk::rebuildAll();
+    }
+}
+
+static void showPluginSettingsWindow() {
+    if (!g_app) return;
+    LinuxApp& app = *g_app;
+    if (app.pluginSettingsWindow) {
+        plugin_ui_gtk::rebuildAll();
+        gtk_window_present(GTK_WINDOW(app.pluginSettingsWindow));
+        return;
+    }
+
+    const int lang = kuro_i18n::clampLanguage(app.settings.language);
+    auto tr = [&](const char* zh, const char* eng, const char* ru) -> const char* {
+        return kuro_i18n::pick(lang, zh, eng, ru);
+    };
+
+    GtkWidget* win = gtk_window_new(GTK_WINDOW_TOPLEVEL);
+    gtk_widget_set_name(win, "kuro-settings-win");
+    gtk_window_set_title(GTK_WINDOW(win), tr("插件设置与管理", "Plugin Settings", "Настройки плагинов"));
+    gtk_window_set_default_size(GTK_WINDOW(win), 660, 440);
+    app.pluginSettingsWindow = win;
+
+    g_signal_connect(win, "destroy", G_CALLBACK(+[](GtkWidget*, gpointer) {
+        if (g_app) g_app->pluginSettingsWindow = nullptr;
+        plugin_ui_gtk::g_st.listBox = nullptr;
+        plugin_ui_gtk::g_st.detailBox = nullptr;
+    }), nullptr);
+
+    GtkWidget* outer = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
+    gtk_container_set_border_width(GTK_CONTAINER(outer), 16);
+    gtk_container_add(GTK_CONTAINER(win), outer);
+
+    GtkWidget* hint = gtk_label_new(tr(
+        "选择左侧插件即可实时调整参数并自动保存；支持直接拖入 .kuroplugin 文件安装。",
+        "Select a plugin to customize settings live (auto-saved); drag .kuroplugin files onto KuroCat to install.",
+        "Выберите плагин слева для настройки; перетащите .kuroplugin на кота для установки."));
+    gtk_widget_set_halign(hint, GTK_ALIGN_START);
+    gtk_style_context_add_class(gtk_widget_get_style_context(hint), "kuro-sub");
+    gtk_box_pack_start(GTK_BOX(outer), hint, FALSE, FALSE, 0);
+
+    GtkWidget* split = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
+    gtk_box_pack_start(GTK_BOX(outer), split, TRUE, TRUE, 0);
+
+    GtkWidget* listScroll = gtk_scrolled_window_new(nullptr, nullptr);
+    gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(listScroll), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+    gtk_scrolled_window_set_shadow_type(GTK_SCROLLED_WINDOW(listScroll), GTK_SHADOW_IN);
+    gtk_widget_set_size_request(listScroll, 212, -1);
+    plugin_ui_gtk::g_st.listBox = gtk_list_box_new();
+    gtk_list_box_set_selection_mode(GTK_LIST_BOX(plugin_ui_gtk::g_st.listBox), GTK_SELECTION_SINGLE);
+    g_signal_connect(plugin_ui_gtk::g_st.listBox, "row-selected", G_CALLBACK(plugin_ui_gtk::onRowSelected), nullptr);
+    gtk_container_add(GTK_CONTAINER(listScroll), plugin_ui_gtk::g_st.listBox);
+    gtk_box_pack_start(GTK_BOX(split), listScroll, FALSE, FALSE, 0);
+
+    GtkWidget* detailScroll = gtk_scrolled_window_new(nullptr, nullptr);
+    gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(detailScroll), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+    plugin_ui_gtk::g_st.detailBox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
+    gtk_widget_set_margin_start(plugin_ui_gtk::g_st.detailBox, 4);
+    gtk_widget_set_margin_end(plugin_ui_gtk::g_st.detailBox, 6);
+    gtk_container_add(GTK_CONTAINER(detailScroll), plugin_ui_gtk::g_st.detailBox);
+    gtk_box_pack_start(GTK_BOX(split), detailScroll, TRUE, TRUE, 0);
+
+    gtk_box_pack_start(GTK_BOX(outer), gtk_separator_new(GTK_ORIENTATION_HORIZONTAL), FALSE, FALSE, 2);
+
+    GtkWidget* footer = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+    GtkWidget* impBtn = gtk_button_new_with_label(tr("导入插件…", "Import Plugin…", "Импорт…"));
+    g_signal_connect(impBtn, "clicked", G_CALLBACK(+[](GtkButton*, gpointer) { choosePluginFile(); }), nullptr);
+    gtk_box_pack_start(GTK_BOX(footer), impBtn, FALSE, FALSE, 0);
+
+    GtkWidget* dirBtn = gtk_button_new_with_label(tr("打开目录", "Open Folder", "Папка"));
+    g_signal_connect(dirBtn, "clicked", G_CALLBACK(+[](GtkButton*, gpointer) {
+        if (g_app) {
+            g_app->plugins.ensureDirectory();
+            openUrlInBrowser(g_app->plugins.directory());
+        }
+    }), nullptr);
+    gtk_box_pack_start(GTK_BOX(footer), dirBtn, FALSE, FALSE, 0);
+
+    GtkWidget* mktBtn = gtk_button_new_with_label(tr("浏览插件工坊…", "Plugin Workshop…", "Мастерская плагинов…"));
+    g_signal_connect(mktBtn, "clicked", G_CALLBACK(+[](GtkButton*, gpointer) {
+        openUrlInBrowser("https://workshop.kurocat.cc/#plugins");
+    }), nullptr);
+    gtk_box_pack_end(GTK_BOX(footer), mktBtn, FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(outer), footer, FALSE, FALSE, 0);
+
+    plugin_ui_gtk::rebuildAll();
+    gtk_widget_show_all(win);
+    gtk_window_present(GTK_WINDOW(win));
+}
+
 static void showChangelogDialog() {
     if (!g_app) return;
     g_app->settings.lastSeenChangelogVersion = APP_VERSION;
@@ -3324,15 +3949,18 @@ static void showChangelogDialog() {
     auto tr = [&](const char* zh, const char* eng, const char* ru) -> const char* { return kuro_i18n::pick(lang, zh, eng, ru); };
     std::string heading = std::string(tr("✨ KuroCat v", "✨ What's New in KuroCat v", "✨ Что нового в KuroCat v")) + APP_VERSION + (lang == kuro_i18n::LANG_ZH ? " 更新日志" : "");
     std::string body = tr(
-        "• 修复顶头切换猫咪动画（#151）：彻底修复睡眠/闲置状态下切换皮肤时顶头动画被回退中断、皮肤增删后缓存未即时刷新及帧循环唤醒时序问题。\n\n"
-        "• 修复 OBS 透明直播捕获与多屏视线校准（#89）：修复开启「隐藏桌面 + OBS 透明直播捕获」及异形/负坐标多显示器场景下屏外坐标污染导致的窗口位置漂移与眼神追踪方向错位。\n\n"
-        "• 皮肤工坊复刻经典默认狸花猫（#181）：初代内置狸花猫已官方复刻上架皮肤工坊，可随时下载导入。",
-        "• Fixed Head-Bump Skin Swap Animation (#151): Fixed an issue where switching skins while sleeping or idle could interrupt or skip the head-bump transition, along with stale skin caches and frame-loop wake timing across all platforms.\n\n"
-        "• Fixed OBS Transparent Capture & Multi-Monitor Gaze (#89): Fixed window anchor drift and off-target eye tracking caused by off-screen parking coordinates under Hide Desktop + Transparent Live Capture and negative/mixed-DPI multi-monitor layouts.\n\n"
-        "• Classic Default Tabby in Workshop (#181): The original built-in tabby cat is now officially recreated and available in the Skin Workshop.",
-        "• Исправлена анимация смены скина с ударом головой (#151): устранены прерывания анимации в режиме сна/простоя, устаревший кэш скинов и сбои пробуждения цикла кадров на всех платформах.\n\n"
-        "• Исправлено отслеживание взгляда в режиме OBS с скрытием рабочего стола (#89): устранены смещение позиции окна и неверное направление взгляда при скрытии за пределы экрана и на многомониторных конфигурациях с разным DPI.\n\n"
-        "• Классический полосатый кот в Мастерской (#181): оригинальный встроенный полосатый кот официально воссоздан и доступен в Мастерской скинов."
+        "• 听歌 / 游戏时自动静音呼噜声：检测到音乐播放或全屏游戏时自动平滑静音呼噜白噪音，结束后自动恢复原设置（默认开启，不改写原音量与模式）。\n\n"
+        "• 游戏模式与细节控制（#93 / #98 / #129）：新增一键「游戏模式」（联动始终握鼠标 + 锁定视线居中 + 静音呼噜），并在高级微调中提供三态握鼠标（自动 / 始终 / 不握）、自动瞌睡延迟（45秒 / 3分钟 / 5分钟 / 从不）与锁定视线居中。\n\n"
+        "• 插件设置可视化窗口（#191）：无需手改 JSON，在设置页或右键「插件 🧩」菜单即可一键打开插件设置与管理窗口，实时开关与可视化编辑插件参数并热重载生效。\n\n"
+        "• 键盘悬浮气泡字号缩放（#191 / #122）：新增 75%–200% 气泡字号缩放滑块，缩小桌宠时按键字符依然清晰锐利。",
+        "• Auto-Mute Purr During Music & Games: Automatically fades out purring white noise when music is playing or a fullscreen app/game is active, and restores smoothly afterward without altering your saved purr preferences (on by default).\n\n"
+        "• Game Mode & Behavior Controls (#93 / #98 / #129): Added one-click Game Mode (links Always Hold Mouse + Lock Eyes Center + Mute Purr), plus 3-state Mouse Hold (Auto / Always / Never), Sleep Delay (45s / 3m / 5m / Never), and Lock Eyes to Center.\n\n"
+        "• Visual Plugin Settings Window (#191): Open Plugin Settings from Settings or the Plugins menu to toggle plugins and visually edit all plugin options with live hot-reload—no manual JSON editing needed.\n\n"
+        "• Floating Key Badge Size Scale (#191 / #122): Added a 75%–200% badge scale slider so keycap and mouse badges stay crisp and readable even when KuroCat is scaled down.",
+        "• Автоматическое приглушение мурлыканья: плавно выключает мурлыканье при воспроизведении музыки или в полноэкранных играх и восстанавливает его после, не меняя сохранённые настройки.\n\n"
+        "• Игровой режим и точная настройка (#93 / #98 / #129): переключатель «Игровой режим» (всегда держать мышь + взгляд по центру + тихое мурлыканье), а также режим хвата мыши (Авто / Всегда / Никогда), задержка сна (45 с / 3 мин / 5 мин / Никогда) и фиксация взгляда.\n\n"
+        "• Визуальные настройки плагинов (#191): управляйте плагинами и редактируйте их параметры в реальном времени через окно настроек плагинов без ручной правки JSON.\n\n"
+        "• Масштаб пузырьков клавиш (#191 / #122): ползунок 75%–200% для чётких подсказок клавиш при маленьком размере кота."
     );
     GtkWidget* dlg = gtk_message_dialog_new(
         nullptr, GTK_DIALOG_DESTROY_WITH_PARENT, GTK_MESSAGE_INFO, GTK_BUTTONS_NONE,
@@ -3565,6 +4193,10 @@ static void showPopupMenu(LinuxApp& app, GdkEventButton* evt) {
     // 4. Plugins (.kuroplugin v1) submenu
     {
         GtkWidget* pSub = gtk_menu_new();
+        GtkWidget* cfgItem = gtk_menu_item_new_with_label(tr("⚙️ 插件设置与管理…", "⚙️ Plugin Settings…", "⚙️ Настройки плагинов…"));
+        g_signal_connect(cfgItem, "activate", G_CALLBACK(+[](GtkMenuItem*, gpointer) { showPluginSettingsWindow(); }), nullptr);
+        gtk_menu_shell_append(GTK_MENU_SHELL(pSub), cfgItem);
+        gtk_menu_shell_append(GTK_MENU_SHELL(pSub), gtk_separator_menu_item_new());
         for (const auto& p : app.plugins.plugins) {
             GtkWidget* it = gtk_check_menu_item_new_with_label(p.spec.manifest.localizedName(app.settings.language).c_str());
             gtk_check_menu_item_set_active(GTK_CHECK_MENU_ITEM(it), p.enabled);
@@ -3575,6 +4207,7 @@ static void showPopupMenu(LinuxApp& app, GdkEventButton* evt) {
                     g_app->plugins.setEnabled(pid, gtk_check_menu_item_get_active(item));
                     syncPluginRuntimeAndSignals(*g_app);
                     updateInputShape(*g_app);
+                    refreshPluginSettingsWindow();
                     if (g_app->drawArea) gtk_widget_queue_draw(g_app->drawArea);
                 }
             }), nullptr);
@@ -3592,6 +4225,7 @@ static void showPopupMenu(LinuxApp& app, GdkEventButton* evt) {
                         g_app->plugins.remove(pid);
                         syncPluginRuntimeAndSignals(*g_app);
                         updateInputShape(*g_app);
+                        refreshPluginSettingsWindow();
                         if (g_app->drawArea) gtk_widget_queue_draw(g_app->drawArea);
                     }
                 }), nullptr);
@@ -4265,8 +4899,12 @@ static gboolean onFrameTick(gpointer) {
     if (now - g_app->lastFullscreenCheck > 0.5) {
         g_app->lastFullscreenCheck = now;
         bool obsBg = (g_app->settings.obsCaptureMode > 0 && g_app->settings.obsHideDesktop);
+        const bool wantFsPoll = kuro_ux::shouldPollFullscreen(
+            g_app->settings.autoHideFullscreen, obsBg,
+            g_app->settings.purrMode, g_app->settings.autoMutePurrOnMediaOrGame);
+        const bool fs = wantFsPoll ? isOtherWindowFullscreen(*g_app) : false;
+        g_app->isOtherWindowFullscreenCached = fs;
         if (g_app->settings.autoHideFullscreen && !obsBg) {
-            bool fs = isOtherWindowFullscreen(*g_app);
             if (fs && !g_app->hiddenByFullscreen) {
                 g_app->hiddenByFullscreen = true;
                 g_app->keySound.silencePurr();
@@ -4289,8 +4927,13 @@ static gboolean onFrameTick(gpointer) {
             }
         }
         keepPetVisibleOnShowDesktop(*g_app);
-        g_musicCheckEnabled.store(g_app->settings.autoHeadphonesOnMusic);
-        g_app->physics.isMusicPlaying = g_app->settings.autoHeadphonesOnMusic ? g_musicPlayingCached.load() : false;
+        const bool wantMusicPoll = kuro_ux::shouldPollMusic(
+            g_app->settings.autoHeadphonesOnMusic,
+            g_app->settings.purrMode,
+            g_app->settings.autoMutePurrOnMediaOrGame);
+        g_musicCheckEnabled.store(wantMusicPoll);
+        g_app->rawMusicPlaying = wantMusicPoll ? g_musicPlayingCached.load() : false;
+        g_app->physics.isMusicPlaying = g_app->settings.autoHeadphonesOnMusic ? g_app->rawMusicPlaying : false;
     }
     if (g_app->hiddenByFullscreen) {
         g_app->keySound.silencePurr();
@@ -4463,12 +5106,20 @@ static gboolean onFrameTick(gpointer) {
         g_app->physics.step(dt / (float)substeps, (float)winX, (float)winY, (float)winW,
                             g_app->input, g_app->settings, curSkin.typingStyle, curSkin.renderStyle, isClassicBuiltIn);
     }
+    const auto effUx = kuro_ux::resolveEffectiveBehavior(
+        g_app->settings.gameMode,
+        g_app->settings.mouseHoldMode,
+        g_app->settings.lockGazeCenter,
+        g_app->settings.autoMutePurrOnMediaOrGame,
+        g_app->rawMusicPlaying,
+        g_app->isOtherWindowFullscreenCached);
     g_app->keySound.updatePurrMood(std::max(g_app->physics.petHeadIntensity, g_app->physics.petBodyIntensity),
                                    g_app->physics.sleepiness,
                                    g_app->physics.lieIntensity.value,
                                    g_app->physics.angerIntensity.value,
                                    g_app->physics.dizzyIntensity.value,
-                                   g_app->physics.scruffDizzyIntensity.value);
+                                   g_app->physics.scruffDizzyIntensity.value,
+                                   effUx.suppressPurr);
     const bool gamepadPoseChanged = wasHoldingGamepad != g_app->physics.holdsGamepad();
     if (gamepadPoseChanged) updateInputShape(*g_app);
 
@@ -4480,6 +5131,7 @@ static gboolean onFrameTick(gpointer) {
         std::string kbSkinId;
         float scale = 0.0f, rotationDeg = 0.0f;
         bool flipHorizontal = false, whiteOutline = true, isEditMode = false, showKeyBadges = false, showMouseBadges = false;
+        int keyBadgeScalePct = 100;
         uint32_t outlineColorRgb = 0xFFFFFFu;
         int obsCaptureMode = 0;
         bool isMusicPlaying = false;
@@ -4526,6 +5178,7 @@ static gboolean onFrameTick(gpointer) {
         || s_lastDrawn.isEditMode != st.isEditMode
         || s_lastDrawn.showKeyBadges != st.showKeyBadges
         || s_lastDrawn.showMouseBadges != st.showMouseBadges
+        || s_lastDrawn.keyBadgeScalePct != st.keyBadgeScalePct
         || s_lastDrawn.obsCaptureMode != st.obsCaptureMode
         || s_lastDrawn.isMusicPlaying != ph.isMusicPlaying
         || s_lastDrawn.activeKeyCount != g_app->input.activeKeys.size()
@@ -4570,6 +5223,7 @@ static gboolean onFrameTick(gpointer) {
         s_lastDrawn.isEditMode = st.isEditMode;
         s_lastDrawn.showKeyBadges = st.showKeyBadges;
         s_lastDrawn.showMouseBadges = st.showMouseBadges;
+        s_lastDrawn.keyBadgeScalePct = st.keyBadgeScalePct;
         s_lastDrawn.obsCaptureMode = st.obsCaptureMode;
         s_lastDrawn.isMusicPlaying = ph.isMusicPlaying;
         s_lastDrawn.activeKeyCount = g_app->input.activeKeys.size();

@@ -281,6 +281,43 @@ final class CatSettings {
     var autoHeadphonesOnMusic: Bool {
         didSet { UserDefaults.standard.set(autoHeadphonesOnMusic, forKey: "KuroCat.AutoHeadphonesOnMusic") }
     }
+    /// Automatically mute cat purring while music is playing or a fullscreen app / game mode is active (default ON).
+    /// Never mutates persisted purrMode / purrVolume.
+    var autoMutePurrOnMediaOrGame: Bool {
+        didSet { UserDefaults.standard.set(autoMutePurrOnMediaOrGame, forKey: "KuroCat.AutoMutePurr") }
+    }
+    /// One-click Game Mode: temporarily links mute purr + always hold mouse + lock eyes center without overwriting persisted settings.
+    var gameMode: Bool {
+        didSet { UserDefaults.standard.set(gameMode, forKey: "KuroCat.GameMode") }
+    }
+    /// 0 = Auto (default), 1 = Always hold mouse (#93), 2 = Never hold mouse (#129)
+    var mouseHoldMode: Int {
+        didSet {
+            let clamped = KuroUxBehavior.clampMouseHoldMode(mouseHoldMode).rawValue
+            if mouseHoldMode != clamped { mouseHoldMode = clamped; return }
+            UserDefaults.standard.set(clamped, forKey: "KuroCat.MouseHoldMode")
+        }
+    }
+    /// 0 = Default (45s), 1 = Long (3 min), 2 = VeryLong (5 min), 3 = Never auto-sleep (#129)
+    var sleepDelayMode: Int {
+        didSet {
+            let clamped = KuroUxBehavior.clampSleepDelayMode(sleepDelayMode).rawValue
+            if sleepDelayMode != clamped { sleepDelayMode = clamped; return }
+            UserDefaults.standard.set(clamped, forKey: "KuroCat.SleepDelayMode")
+        }
+    }
+    /// Lock eyes & head gaze to center instead of following cursor/keys (#98)
+    var lockGazeCenter: Bool {
+        didSet { UserDefaults.standard.set(lockGazeCenter, forKey: "KuroCat.LockGazeCenter") }
+    }
+    /// Floating keycap/mouse/gamepad badge scale percentage [75, 200], default 100 (#191 / #122)
+    var keyBadgeScalePct: Int {
+        didSet {
+            let clamped = KuroUxBehavior.clampKeyBadgeScalePct(keyBadgeScalePct)
+            if keyBadgeScalePct != clamped { keyBadgeScalePct = clamped; return }
+            UserDefaults.standard.set(clamped, forKey: "KuroCat.KeyBadgeScalePct")
+        }
+    }
     /// When true, automatic startup update checks stay silent (user clicked "暂不更新"); manual check still works
     var suppressAutoUpdatePrompt: Bool {
         didSet { UserDefaults.standard.set(suppressAutoUpdatePrompt, forKey: "KuroCat.SuppressAutoUpdatePrompt") }
@@ -435,6 +472,12 @@ final class CatSettings {
         obsHideDesktop = d.object(forKey: "KuroCat.OBSHideDesktop") as? Bool ?? false
         autoHideFullscreen = d.object(forKey: "KuroCat.AutoHideFullscreen") as? Bool ?? false
         autoHeadphonesOnMusic = d.object(forKey: "KuroCat.AutoHeadphonesOnMusic") as? Bool ?? true
+        autoMutePurrOnMediaOrGame = d.object(forKey: "KuroCat.AutoMutePurr") as? Bool ?? true
+        gameMode = d.object(forKey: "KuroCat.GameMode") as? Bool ?? false
+        mouseHoldMode = KuroUxBehavior.clampMouseHoldMode(d.object(forKey: "KuroCat.MouseHoldMode") as? Int ?? 0).rawValue
+        sleepDelayMode = KuroUxBehavior.clampSleepDelayMode(d.object(forKey: "KuroCat.SleepDelayMode") as? Int ?? 0).rawValue
+        lockGazeCenter = d.object(forKey: "KuroCat.LockGazeCenter") as? Bool ?? false
+        keyBadgeScalePct = KuroUxBehavior.clampKeyBadgeScalePct(d.object(forKey: "KuroCat.KeyBadgeScalePct") as? Int ?? 100)
         suppressAutoUpdatePrompt = d.object(forKey: "KuroCat.SuppressAutoUpdatePrompt") as? Bool ?? false
         lastSeenChangelogVersion = d.string(forKey: "KuroCat.LastSeenChangelogVersion") ?? ""
         tabletMode = d.object(forKey: "KuroCat.TabletMode") as? Int ?? 0
@@ -460,6 +503,115 @@ final class CatSettings {
         customSkin = d.string(forKey: "KuroCat.CustomSkin") ?? ""
         customKeyboard = d.string(forKey: "KuroCat.CustomKeyboard") ?? ""
         customSkinsDirectory = d.string(forKey: SkinLibrary.customDirectoryKey) ?? ""
+    }
+}
+
+// MARK: - Shared v1.10.0 UX & Game-Mode Policy (mirrors shared/UxBehavior.hpp)
+
+enum MouseHoldMode: Int {
+    case auto = 0
+    case always = 1
+    case never = 2
+}
+
+enum SleepDelayMode: Int {
+    case defaultDelay = 0
+    case long = 1
+    case veryLong = 2
+    case never = 3
+}
+
+struct EffectiveUxBehavior {
+    let mouseHoldMode: MouseHoldMode
+    let lockGazeCenter: Bool
+    let suppressPurr: Bool
+}
+
+enum KuroUxBehavior {
+    static let keyBadgeScaleMinPct = 75
+    static let keyBadgeScaleMaxPct = 200
+    static let keyBadgeScaleDefaultPct = 100
+
+    static func clampMouseHoldMode(_ raw: Int) -> MouseHoldMode {
+        MouseHoldMode(rawValue: raw) ?? .auto
+    }
+
+    static func clampSleepDelayMode(_ raw: Int) -> SleepDelayMode {
+        SleepDelayMode(rawValue: raw) ?? .defaultDelay
+    }
+
+    static func sleepDelayEnabled(_ mode: SleepDelayMode) -> Bool {
+        mode != .never
+    }
+
+    static func sleepStartSeconds(_ mode: SleepDelayMode) -> CFTimeInterval {
+        switch mode {
+        case .defaultDelay: return 45.0
+        case .long:         return 180.0
+        case .veryLong:     return 300.0
+        case .never:        return 0.0
+        }
+    }
+
+    static func yawnStartSeconds(_ mode: SleepDelayMode) -> CFTimeInterval {
+        switch mode {
+        case .defaultDelay: return 42.0
+        case .long:         return 177.0
+        case .veryLong:     return 297.0
+        case .never:        return 0.0
+        }
+    }
+
+    static func clampKeyBadgeScalePct(_ pct: Int) -> Int {
+        max(keyBadgeScaleMinPct, min(keyBadgeScaleMaxPct, pct))
+    }
+
+    static func keyBadgeScaleFactor(_ pct: Int) -> CGFloat {
+        CGFloat(clampKeyBadgeScalePct(pct)) / 100.0
+    }
+
+    static func clampBadgeCenter(_ x: CGFloat, _ y: CGFloat, halfW: CGFloat, halfH: CGFloat,
+                                 canvasW: CGFloat = 360.0, canvasH: CGFloat = 320.0) -> CGPoint {
+        let marginX = min(halfW + 3.0, canvasW * 0.48)
+        let marginY = min(halfH + 4.0, canvasH * 0.48)
+        return CGPoint(
+            x: max(marginX, min(canvasW - marginX, x)),
+            y: max(marginY, min(canvasH - marginY, y))
+        )
+    }
+
+    static func resolveEffectiveBehavior(
+        userMouseHold: MouseHoldMode,
+        userLockGazeCenter: Bool,
+        gameModeActive: Bool,
+        autoMutePurrOnMediaOrGame: Bool,
+        isMediaPlaying: Bool,
+        isFullscreenApp: Bool
+    ) -> EffectiveUxBehavior {
+        EffectiveUxBehavior(
+            mouseHoldMode: gameModeActive ? .always : userMouseHold,
+            lockGazeCenter: gameModeActive ? true : userLockGazeCenter,
+            suppressPurr: gameModeActive || (autoMutePurrOnMediaOrGame && (isMediaPlaying || isFullscreenApp))
+        )
+    }
+
+    static func resolveMouseHoldActivity(mode: MouseHoldMode,
+                                         rawMouseRecent: Bool,
+                                         rawMouseActivelyUsed: Bool) -> (recent: Bool, activelyUsed: Bool) {
+        switch mode {
+        case .always: return (true, true)
+        case .never:  return (false, false)
+        case .auto:   return (rawMouseRecent, rawMouseActivelyUsed)
+        }
+    }
+
+    static func shouldPollMusic(autoHeadphonesOnMusic: Bool, purrMode: Int, autoMutePurrOnMediaOrGame: Bool) -> Bool {
+        autoHeadphonesOnMusic || (purrMode != 0 && autoMutePurrOnMediaOrGame)
+    }
+
+    static func shouldPollFullscreen(autoHideFullscreen: Bool, obsHideDesktop: Bool,
+                                     purrMode: Int, autoMutePurrOnMediaOrGame: Bool) -> Bool {
+        (autoHideFullscreen && !obsHideDesktop) || (purrMode != 0 && autoMutePurrOnMediaOrGame)
     }
 }
 
@@ -1304,10 +1456,11 @@ final class CatPhysics {
         lastBadgeTime = now
 
         // Spread fast bursts gracefully so they stay readable like "F O J F E A"
+        let badgeScale = max(1.0, KuroUxBehavior.keyBadgeScaleFactor(CatSettings.shared.keyBadgeScalePct))
         let spreadOffsets: [CGFloat] = [-10, 14, -22, 26, 2, 36]
-        let dx = spreadOffsets[badgeCascadeIndex] + CGFloat.random(in: -3...3)
-        let startX = max(55, min(315, pt.x + dx * 0.45))
-        let startY = pt.y - 26 - CGFloat(badgeCascadeIndex % 2) * 8
+        let dx = spreadOffsets[badgeCascadeIndex] * badgeScale + CGFloat.random(in: -3...3)
+        let startX = max(36, min(324, pt.x + dx * 0.45))
+        let startY = pt.y - 26 - CGFloat(badgeCascadeIndex % 2) * (8 * badgeScale)
 
         let badge = FloatingKeycap(
             id: nextBadgeID,
@@ -1386,13 +1539,17 @@ final class CatPhysics {
         hadGamepad = gamepadConnected
         let lastAnyActivity = max(max(max(curLastKeyTime, curLastMouseMove), max(lastPetTime, lastGamepadActivity)), lastSkinSwapWakeTime)
         let alwaysHunt = CatSettings.shared.alwaysHunt
-        let idleSeconds = (!alwaysHunt && !isSkinSwapping && lastAnyActivity > 0) ? (now - lastAnyActivity) : 0
-        if activeKeys.isEmpty && idleSeconds > 42 && !isYawning && !hasYawnedThisIdle {
+        let sleepMode = KuroUxBehavior.clampSleepDelayMode(CatSettings.shared.sleepDelayMode)
+        let autoSleepOn = KuroUxBehavior.sleepDelayEnabled(sleepMode)
+        let yawnSec = KuroUxBehavior.yawnStartSeconds(sleepMode)
+        let sleepSec = KuroUxBehavior.sleepStartSeconds(sleepMode)
+        let idleSeconds = (!alwaysHunt && autoSleepOn && !isSkinSwapping && lastAnyActivity > 0) ? (now - lastAnyActivity) : 0
+        if autoSleepOn && activeKeys.isEmpty && idleSeconds > yawnSec && !isYawning && !hasYawnedThisIdle {
             isYawning = true
             hasYawnedThisIdle = true
             yawnTimer = 0
         }
-        if !activeKeys.isEmpty || idleSeconds < 5 {
+        if !autoSleepOn || !activeKeys.isEmpty || idleSeconds < 5 {
             isYawning = false
             hasYawnedThisIdle = false
             yawnAmount = max(0, yawnAmount - dt * 6.0)
@@ -1413,8 +1570,8 @@ final class CatPhysics {
         } else {
             yawnAmount = max(0, yawnAmount - dt * 4.0)
         }
-        if activeKeys.isEmpty && idleSeconds > 45 {
-            let targetSleep = min(1.0, CGFloat((idleSeconds - 45) / 35.0))
+        if autoSleepOn && activeKeys.isEmpty && idleSeconds > sleepSec {
+            let targetSleep = min(1.0, CGFloat((idleSeconds - sleepSec) / 35.0))
             sleepiness += (targetSleep - sleepiness) * dt * 1.5
             if sleepiness > 0.8 {
                 sleepZCooldown -= dt
@@ -1587,9 +1744,24 @@ final class CatPhysics {
 
         // 3. Determine limb targets (Left Paw, Right Paw, 3rd-Key Hind Foot!)
         let tapHoldWindow: CFTimeInterval = 0.14
+        let effUx = KuroUxBehavior.resolveEffectiveBehavior(
+            userMouseHold: KuroUxBehavior.clampMouseHoldMode(CatSettings.shared.mouseHoldMode),
+            userLockGazeCenter: CatSettings.shared.lockGazeCenter,
+            gameModeActive: CatSettings.shared.gameMode,
+            autoMutePurrOnMediaOrGame: CatSettings.shared.autoMutePurrOnMediaOrGame,
+            isMediaPlaying: false,
+            isFullscreenApp: false
+        )
         let mouseButtonHeld = curLeftMouse || curRightMouse || curOtherMouse
-        let mouseRecent = (now - curLastMouseMove < 2.2) || mouseButtonHeld
-        let mouseActivelyUsed = (now - curLastMouseMove < 0.75) || mouseButtonHeld
+        let rawMouseRecent = (now - curLastMouseMove < 2.2) || mouseButtonHeld
+        let rawMouseActivelyUsed = (now - curLastMouseMove < 0.75) || mouseButtonHeld
+        let mouseHold = KuroUxBehavior.resolveMouseHoldActivity(
+            mode: effUx.mouseHoldMode,
+            rawMouseRecent: rawMouseRecent,
+            rawMouseActivelyUsed: rawMouseActivelyUsed
+        )
+        let mouseRecent = mouseHold.recent
+        let mouseActivelyUsed = mouseHold.activelyUsed
 
         // Partition active keys
         var leftCandidates: [PhysicalKey] = []
@@ -1746,8 +1918,10 @@ final class CatPhysics {
             douniLoafBlend.target = wantsLoaf ? 1.0 : 0.0
             douniLoafBlend.step(dt: dt, stiffness: 52, damping: 13.5)
             let typingNow = (douniSlapTimer > 0.04 || !activeKeys.isEmpty)
-            let tabletUsed = isTabletActive && (engine.isPenInProximity || curLeftMouse || mouseActivelyUsed)
-            let wantsMouse = !isScruffDragging && !wantsLoaf && !typingNow && (mouseActivelyUsed || tabletUsed)
+            let tabletUsed = isTabletActive && (engine.isPenInProximity || curLeftMouse || rawMouseActivelyUsed)
+            let wantsMouse = !isScruffDragging && !wantsLoaf && !typingNow
+                && (effUx.mouseHoldMode != .never)
+                && (mouseActivelyUsed || tabletUsed)
             douniMouseBlend.target = wantsMouse ? 1.0 : 0.0
             douniMouseBlend.step(dt: dt, stiffness: wantsMouse ? 280 : 460, damping: wantsMouse ? 22 : 28)
             // Keep tablet ink trail alive for Xiao Douni when drawing on the hand-drawn comic tablet!
@@ -1791,7 +1965,7 @@ final class CatPhysics {
             leftPaw.target = KeyboardLayout.canvasPoint(for: lk)
             leftPawTyping = true
             leftPawOnMouse = false
-        } else if (mouseRecent || (isTabletActive && engine.isPenInProximity)) && sleepiness < 0.3 {
+        } else if (mouseRecent || (effUx.mouseHoldMode != .never && isTabletActive && engine.isPenInProximity)) && sleepiness < 0.3 {
             if isTabletActive {
                 let nib = tabletNib.point
                 leftPaw.target = usesDouniDesk ? CGPoint(x: nib.x + 6, y: nib.y - 7) : stylusPawGrip
@@ -1979,7 +2153,10 @@ final class CatPhysics {
 
         var lookTargetX: CGFloat
         var lookTargetY: CGFloat
-        if typingRecently && !mouseMovedRecently, let keyPt = lastTypedPoint {
+        if effUx.lockGazeCenter {
+            lookTargetX = 0
+            lookTargetY = 0
+        } else if typingRecently && !mouseMovedRecently, let keyPt = lastTypedPoint {
             let kdx = max(-0.85, min(0.85, (keyPt.x - eyeOriginCanvas.x) / 95.0))
             let kdy = max(-0.3, min(0.92, (keyPt.y - eyeOriginCanvas.y) / 125.0))
             lookTargetX = kdx
@@ -2012,7 +2189,12 @@ final class CatPhysics {
         let musicNod = abs(sin(musicPhase)) * 0.14 * musicRhythm
         let musicSway = sin(musicPhase * 0.5) * 0.068 * musicRhythm
 
-        if holdsGamepad {
+        if effUx.lockGazeCenter {
+            lookTargetX = 0
+            lookTargetY = 0
+            headYaw.target = 0
+            headPitch.target = (sleepiness > 0.45) ? (0.45 * sleepiness * (1.0 - classicSleepBlend)) : musicNod
+        } else if holdsGamepad {
             lookTargetX = gamepad.x * 0.34
             lookTargetY = 0.23 + gamepad.y * 0.21
             headYaw.target = lookTargetX

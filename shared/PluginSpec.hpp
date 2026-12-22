@@ -11,7 +11,7 @@
 
 namespace kuro_plugin {
 
-enum class SettingType { Boolean, Number, Select, Color };
+enum class SettingType { Boolean, Number, Select, Color, String };
 
 struct ConfigValue {
     // Avoid X11 macro names (Bool, None, Status, etc.) since Linux includes <X11/Xlib.h>.
@@ -68,6 +68,7 @@ struct SettingItem {
     std::vector<double> presets;
     std::vector<SettingOption> options;
     VisibleWhen visibleWhen;
+    bool isFallback = false;
 };
 
 struct WebPreviewInfo {
@@ -540,8 +541,81 @@ struct PluginSpec {
                 }
                 return fallback;
             }
+            case SettingType::String: {
+                if (rawVal->kind == ConfigValue::Kind::VString) {
+                    std::string s = rawVal->s;
+                    if (s.size() > 256) s.resize(256);
+                    return ConfigValue::makeString(s);
+                }
+                return fallback;
+            }
         }
         return fallback;
+    }
+
+    static bool isSettingVisible(const SettingItem& item, const ConfigMap& cfg) {
+        if (!item.visibleWhen.set || item.visibleWhen.key.empty()) return true;
+        auto it = cfg.find(item.visibleWhen.key);
+        if (it == cfg.end()) return false;
+        const ConfigValue& val = it->second;
+        if (item.visibleWhen.hasEquals) {
+            return val == item.visibleWhen.equalsVal;
+        }
+        if (!item.visibleWhen.inVals.empty()) {
+            for (const auto& candidate : item.visibleWhen.inVals) {
+                if (val == candidate) return true;
+            }
+            return false;
+        }
+        if (val.kind == ConfigValue::Kind::VBool) return val.b;
+        if (val.kind == ConfigValue::Kind::VNumber) return std::fabs(val.n) > 1e-9;
+        if (val.kind == ConfigValue::Kind::VString) return !val.s.empty();
+        return false;
+    }
+
+    // Build the full UI settings list: manifest.settingsSchema first, followed by safe fallback
+    // controls synthesized from any undeclared primitive keys in currentConfig / defaultConfig.
+    static std::vector<SettingItem> effectiveSettingsSchema(const PluginManifest& manifest, const ConfigMap& currentConfig) {
+        std::vector<SettingItem> out = manifest.settingsSchema;
+        std::set<std::string> seen;
+        for (const auto& it : out) seen.insert(it.key);
+
+        auto appendFallbackFrom = [&](const ConfigMap& src) {
+            for (const auto& kv : src) {
+                if (seen.count(kv.first) || !isValidSettingKey(kv.first)) continue;
+                const ConfigValue& v = kv.second;
+                if (v.kind == ConfigValue::Kind::VNull) continue;
+                SettingItem item;
+                item.key = kv.first;
+                item.label = kv.first;
+                item.labelEn = kv.first;
+                item.isFallback = true;
+                if (v.kind == ConfigValue::Kind::VBool) {
+                    item.type = SettingType::Boolean;
+                } else if (v.kind == ConfigValue::Kind::VNumber && std::isfinite(v.n)) {
+                    item.type = SettingType::Number;
+                    bool isInt = std::fabs(v.n - std::round(v.n)) < 1e-6;
+                    item.minVal = std::min(0.0, std::floor(v.n * 2.0) - 100.0);
+                    item.maxVal = std::max(100.0, std::ceil(v.n * 2.0) + 100.0);
+                    item.stepVal = isInt ? 1.0 : 0.05;
+                    item.hasStep = true;
+                } else if (v.kind == ConfigValue::Kind::VString) {
+                    std::string normHex;
+                    if (normalizeHexColor(v.s, normHex)) {
+                        item.type = SettingType::Color;
+                    } else {
+                        item.type = SettingType::String;
+                    }
+                } else {
+                    continue;
+                }
+                seen.insert(kv.first);
+                out.push_back(std::move(item));
+            }
+        };
+        appendFallbackFrom(manifest.defaultConfig);
+        appendFallbackFrom(currentConfig);
+        return out;
     }
 
     static ConfigMap normalizeConfig(const std::vector<SettingItem>& schema, const ConfigMap& defaults, const ConfigMap& patch) {
@@ -556,6 +630,24 @@ struct PluginSpec {
             } else {
                 out[item.key] = defVal;
             }
+        }
+        // Fallback: if a plugin declares no settingsSchema, safely retain valid primitive keys
+        // from defaults and persisted/patched config so users can still visually edit them.
+        if (schema.empty()) {
+            auto acceptPrimitive = [&](const std::string& k, const ConfigValue& v) {
+                if (!isValidSettingKey(k)) return;
+                if (v.kind == ConfigValue::Kind::VBool) {
+                    out[k] = v;
+                } else if (v.kind == ConfigValue::Kind::VNumber && std::isfinite(v.n)) {
+                    out[k] = v;
+                } else if (v.kind == ConfigValue::Kind::VString) {
+                    std::string s = v.s;
+                    if (s.size() > 256) s.resize(256);
+                    out[k] = ConfigValue::makeString(s);
+                }
+            };
+            for (const auto& kv : defaults) acceptPrimitive(kv.first, kv.second);
+            for (const auto& kv : patch) acceptPrimitive(kv.first, kv.second);
         }
         return out;
     }

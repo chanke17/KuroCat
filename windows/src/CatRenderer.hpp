@@ -487,7 +487,7 @@ public:
         if (skin.renderStyle == SkinRenderStyle::Beagle) {
             drawBeagleScene(g, physics, skin, kbSkin, settings);
             if (!physics.floatingKeycaps.empty()) {
-                drawFloatingKeycaps(g, physics, settings.flipHorizontal);
+                drawFloatingKeycaps(g, physics, settings.flipHorizontal, kuro_ux::keyBadgeScaleFactor(settings.keyBadgeScalePct));
             }
             g.Restore(flipState);
             if (settings.isEditMode) {
@@ -499,7 +499,7 @@ public:
         if (skin.renderStyle == SkinRenderStyle::Douni) {
             drawDouniScene(g, physics, skin, kbSkin, settings.eyeTheme, settings.showsKeyboardMarquee(), settings.flipHorizontal);
             if (!physics.floatingKeycaps.empty()) {
-                drawFloatingKeycaps(g, physics, settings.flipHorizontal);
+                drawFloatingKeycaps(g, physics, settings.flipHorizontal, kuro_ux::keyBadgeScaleFactor(settings.keyBadgeScalePct));
             }
             g.Restore(flipState);
             if (settings.isEditMode) {
@@ -515,7 +515,7 @@ public:
                                     settings.showKeyLegends, settings.showsKeyboardMarquee(), settings.overrideSkinIris, scruff,
                                     settings.flipHorizontal);
             if (!physics.floatingKeycaps.empty()) {
-                drawFloatingKeycaps(g, physics, settings.flipHorizontal);
+                drawFloatingKeycaps(g, physics, settings.flipHorizontal, kuro_ux::keyBadgeScaleFactor(settings.keyBadgeScalePct));
             }
             g.Restore(flipState);
             if (settings.isEditMode) {
@@ -717,9 +717,9 @@ public:
 
         if (!effects) return;
         // 9. Floating Keycap Badges (keyboard + mouse clicks)
-        if (holdingGamepad && settings.showKeyBadges) drawGamepadBadges(g, seatX, physics, settings.flipHorizontal);
+        if (holdingGamepad && settings.showKeyBadges) drawGamepadBadges(g, seatX, physics, settings.flipHorizontal, kuro_ux::keyBadgeScaleFactor(settings.keyBadgeScalePct));
         if (!holdingGamepad && !physics.floatingKeycaps.empty() && !seatedOnlyPass()) {
-            drawFloatingKeycaps(g, physics, settings.flipHorizontal);
+            drawFloatingKeycaps(g, physics, settings.flipHorizontal, kuro_ux::keyBadgeScaleFactor(settings.keyBadgeScalePct));
         }
 
         // 10. Subtle Petting Sparkles & Sleep Z
@@ -735,7 +735,7 @@ public:
         oldSettings.overrideSkinIris = physics.skinSwap.fromOverrideSkinIris();
         drawSwapCat(g, physics, oldSettings, oldSkin, pose.oldX, pose.oldLiftY, pose.oldScale, pose.oldAlpha);
         drawSwapCat(g, physics, settings, newSkin, pose.newX, pose.newLiftY, pose.newScale, 1.0f);
-        if (!physics.floatingKeycaps.empty()) drawFloatingKeycaps(g, physics, settings.flipHorizontal);
+        if (!physics.floatingKeycaps.empty()) drawFloatingKeycaps(g, physics, settings.flipHorizontal, kuro_ux::keyBadgeScaleFactor(settings.keyBadgeScalePct));
         drawSparkles(g, physics, settings.eyeTheme, settings.flipHorizontal);
     }
 
@@ -829,12 +829,13 @@ public:
         g.Restore(state);
     }
 
-    static void drawGamepadBadges(Gdiplus::Graphics& g,float seatX,const CatPhysics& ph,bool flipped) {
+    static void drawGamepadBadges(Gdiplus::Graphics& g,float seatX,const CatPhysics& ph,bool flipped,float badgeScale = 1.0f) {
         using namespace Gdiplus;
+        const float bs = std::clamp(badgeScale, 0.75f, 2.0f);
         const kuropad::Board board(ph.gamepad,ph.time,seatX);
         const auto& pad = ph.gamepad;
         FontFamily family(L"Segoe UI");
-        Font font(&family,10,FontStyleBold,UnitPixel);
+        Font font(&family,10.0f * bs,FontStyleBold,UnitPixel);
         StringFormat format;
         format.SetAlignment(StringAlignmentCenter);
         format.SetLineAlignment(StringAlignmentCenter);
@@ -843,22 +844,25 @@ public:
             for (int i=0;i<2 && keys[i]>=0;++i) {
                 const int k = keys[i];
                 const auto label = kuropad::Labels[pad.layout-1][k];
-                const auto p = board.map((left ? -1 : 1)*(kurorig::GamepadBadgeX+i*31),kurorig::GamepadBadgeY-i*9);
+                const auto p = board.map((left ? -1 : 1)*(kurorig::GamepadBadgeX+i*31.0f*bs),kurorig::GamepadBadgeY-i*9.0f*bs);
                 const auto alpha = static_cast<unsigned>(pad.badges[k]*255);
-                const float w = std::max(21.0f,9.0f+static_cast<float>(std::wcslen(label))*6);
-                const auto state = g.Save();
-                g.TranslateTransform(p.x,p.y+6*(1-pad.badges[k]));
+                const float w = std::max(21.0f,9.0f+static_cast<float>(std::wcslen(label))*6.0f) * bs;
+                const float h = 18.0f * bs;
+                const float r = 5.0f * bs;
                 const float pop = 0.82f+0.18f*pad.badges[k];
+                const auto clamped = kuro_ux::clampBadgeCenter(p.x, p.y + 6.0f*(1.0f - pad.badges[k]), w*0.5f*pop, h*0.5f*pop);
+                const auto state = g.Save();
+                g.TranslateTransform(clamped.x, clamped.y);
                 g.ScaleTransform(flipped ? -pop : pop,pop);
                 GraphicsPath base, face;
-                addRoundedRect(base,-w/2,-7,w,18,5);
-                addRoundedRect(face,-w/2,-9,w,18,5);
+                addRoundedRect(base,-w*0.5f,-h*0.5f + 2.0f*bs,w,h,r);
+                addRoundedRect(face,-w*0.5f,-h*0.5f,w,h,r);
                 SolidBrush edge(Color((alpha<<24)|0xB5BBCA));
                 SolidBrush paper(Color((alpha<<24)|0xFFFEF8));
                 SolidBrush ink(Color((alpha<<24)|(k<4 ? kuropad::BadgeColors[pad.layout-1][k] : 0x292A35)));
                 g.FillPath(&edge,&base);
                 g.FillPath(&paper,&face);
-                g.DrawString(label,-1,&font,RectF(-w/2,-9,w,18),&format,&ink);
+                g.DrawString(label,-1,&font,RectF(-w*0.5f,-h*0.5f,w,h),&format,&ink);
                 g.Restore(state);
             }
         }
@@ -4671,8 +4675,9 @@ private:
 
     // MARK: - Floating Mechanical Keycaps
 
-    static void drawFloatingKeycaps(Gdiplus::Graphics& g, const CatPhysics& physics, bool flipped = false) {
+    static void drawFloatingKeycaps(Gdiplus::Graphics& g, const CatPhysics& physics, bool flipped = false, float badgeScale = 1.0f) {
         using namespace Gdiplus;
+        const float bs = std::clamp(badgeScale, 0.75f, 2.0f);
         FontFamily ff(L"Segoe UI");
         StringFormat sf(StringFormat::GenericTypographic());
         sf.SetAlignment(StringAlignmentCenter);
@@ -4694,41 +4699,42 @@ private:
 
             size_t len = b.label.size();
             bool hasWide = !b.label.empty() && b.label[0] > 0x7F;
-            float w = (len <= 1) ? (hasWide ? 26.0f : 23.0f) : (len == 2 ? (hasWide ? 34.0f : 30.0f) : 38.0f);
-            float h = 22.0f;
+            float w = ((len <= 1) ? (hasWide ? 26.0f : 23.0f) : (len == 2 ? (hasWide ? 34.0f : 30.0f) : 38.0f)) * bs;
+            float h = 22.0f * bs;
+            auto clamped = kuro_ux::clampBadgeCenter(b.position.x, b.position.y, w * 0.5f * scale, h * 0.5f * scale);
 
             GraphicsState st = g.Save();
-            g.TranslateTransform(b.position.x, b.position.y);
+            g.TranslateTransform(clamped.x, clamped.y);
             g.RotateTransform(b.rotation * RadToDeg);
             g.ScaleTransform(flipped ? -scale : scale, scale);
 
             GraphicsPath basePath;
-            addRoundedRect(basePath, -w * 0.5f, -h * 0.5f + 2.5f, w, h, 5.5f);
+            addRoundedRect(basePath, -w * 0.5f, -h * 0.5f + 2.5f * bs, w, h, 5.5f * bs);
             SolidBrush baseBrush(Color((BYTE)(alphaF * 242), 38, 38, 43));
             g.FillPath(&baseBrush, &basePath);
 
             GraphicsPath facePath;
-            addRoundedRect(facePath, -w * 0.5f, -h * 0.5f, w, h, 5.2f);
+            addRoundedRect(facePath, -w * 0.5f, -h * 0.5f, w, h, 5.2f * bs);
             SolidBrush faceBrush(Color(a, 249, 248, 243));
-            Pen facePen(Color(a, 41, 41, 46), 1.45f);
+            Pen facePen(Color(a, 41, 41, 46), 1.45f * std::min(1.5f, bs));
             g.FillPath(&faceBrush, &facePath);
             g.DrawPath(&facePen, &facePath);
 
             // Draw Enter (↵) and Space (␣) as crisp vector icons so Windows 10 Segoe UI missing glyphs never clip
             if (b.label == L"\u21B5") {
-                Pen ep(Color(a, 31, 31, 36), 1.85f);
+                Pen ep(Color(a, 31, 31, 36), 1.85f * bs);
                 ep.SetStartCap(LineCapRound); ep.SetEndCap(LineCapRound); ep.SetLineJoin(LineJoinRound);
-                PointF shaft[3] = { PointF(5.2f, -3.4f), PointF(5.2f, 1.8f), PointF(-4.6f, 1.8f) };
+                PointF shaft[3] = { PointF(5.2f * bs, -3.4f * bs), PointF(5.2f * bs, 1.8f * bs), PointF(-4.6f * bs, 1.8f * bs) };
                 g.DrawLines(&ep, shaft, 3);
-                PointF head[3] = { PointF(-1.6f, -1.1f), PointF(-5.0f, 1.8f), PointF(-1.6f, 4.7f) };
+                PointF head[3] = { PointF(-1.6f * bs, -1.1f * bs), PointF(-5.0f * bs, 1.8f * bs), PointF(-1.6f * bs, 4.7f * bs) };
                 g.DrawLines(&ep, head, 3);
             } else if (b.label == L"\u2423") {
-                Pen sp(Color(a, 31, 31, 36), 1.85f);
+                Pen sp(Color(a, 31, 31, 36), 1.85f * bs);
                 sp.SetStartCap(LineCapRound); sp.SetEndCap(LineCapRound); sp.SetLineJoin(LineJoinRound);
-                PointF bracket[4] = { PointF(-5.5f, -0.5f), PointF(-5.5f, 3.0f), PointF(5.5f, 3.0f), PointF(5.5f, -0.5f) };
+                PointF bracket[4] = { PointF(-5.5f * bs, -0.5f * bs), PointF(-5.5f * bs, 3.0f * bs), PointF(5.5f * bs, 3.0f * bs), PointF(5.5f * bs, -0.5f * bs) };
                 g.DrawLines(&sp, bracket, 4);
             } else {
-                Font font(&ff, len <= 1 ? 11.0f : 9.2f, FontStyleBold, UnitPixel);
+                Font font(&ff, (len <= 1 ? 11.0f : 9.2f) * bs, FontStyleBold, UnitPixel);
                 SolidBrush txtBrush(Color(a, 31, 31, 36));
                 g.DrawString(b.label.c_str(), -1, &font, RectF(-w * 0.5f, -h * 0.5f, w, h), &sf, &txtBrush);
             }

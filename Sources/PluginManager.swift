@@ -219,7 +219,7 @@ final class PluginManager {
     }
 
     @discardableResult
-    func patchConfig(id: String, patch: [String: Any]) -> [String: PluginConfigValue]? {
+    func patchConfig(id: String, patch: [String: Any], notify: Bool = false) -> [String: PluginConfigValue]? {
         guard let idx = plugins.firstIndex(where: { $0.id == id }) else { return nil }
         var merged = plugins[idx].config
         for (k, rawVal) in patch {
@@ -235,6 +235,22 @@ final class PluginManager {
         plugins[idx].config = normalized
         stateById[id] = PersistedEntry(enabled: plugins[idx].enabled, config: normalized)
         saveState()
+        if notify { onChange?() }
+        return normalized
+    }
+
+    @discardableResult
+    func resetConfig(id: String, notify: Bool = true) -> [String: PluginConfigValue]? {
+        guard let idx = plugins.firstIndex(where: { $0.id == id }) else { return nil }
+        let normalized = PluginSpec.normalizeConfig(
+            schema: plugins[idx].spec.manifest.settingsSchema,
+            defaults: plugins[idx].spec.manifest.defaultConfig,
+            patch: [:]
+        )
+        plugins[idx].config = normalized
+        stateById[id] = PersistedEntry(enabled: plugins[idx].enabled, config: normalized)
+        saveState()
+        if notify { onChange?() }
         return normalized
     }
 
@@ -320,23 +336,62 @@ private final class FlippedPluginDocView: NSView {
     override var isFlipped: Bool { true }
 }
 
-/// Minimalist, clean macOS Plugins Manager window (import / toggle / delete / open folder / browse market).
-final class PluginManagerWindowController: NSWindowController {
-    private let scrollView = NSScrollView(frame: NSRect(x: 18, y: 58, width: 404, height: 254))
-    private let docView = FlippedPluginDocView(frame: NSRect(x: 0, y: 0, width: 388, height: 254))
-    private let emptyLabel = NSTextField(labelWithString: "")
+private final class PluginRowView: NSView {
+    var pluginId: String = ""
+    var isSelected: Bool = false { didSet { needsDisplay = true } }
+    var onSelect: ((String) -> Void)?
+
+    override var isFlipped: Bool { true }
+
+    override func draw(_ dirtyRect: NSRect) {
+        if isSelected {
+            let path = NSBezierPath(roundedRect: bounds.insetBy(dx: 2, dy: 1), xRadius: 7, yRadius: 7)
+            NSColor.controlAccentColor.withAlphaComponent(0.14).setFill()
+            path.fill()
+            NSColor.controlAccentColor.withAlphaComponent(0.35).setStroke()
+            path.lineWidth = 1
+            path.stroke()
+        }
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        onSelect?(pluginId)
+        super.mouseDown(with: event)
+    }
+}
+
+/// Visual, data-driven macOS Plugin Settings & Management window (list + toggle + schema/fallback editor + live hot-reload).
+final class PluginManagerWindowController: NSWindowController, NSTextFieldDelegate {
+    private let listScrollView = NSScrollView(frame: NSRect(x: 18, y: 58, width: 214, height: 328))
+    private let listDocView = FlippedPluginDocView(frame: NSRect(x: 0, y: 0, width: 198, height: 328))
+    private let detailScrollView = NSScrollView(frame: NSRect(x: 244, y: 58, width: 398, height: 328))
+    private let detailDocView = FlippedPluginDocView(frame: NSRect(x: 0, y: 0, width: 382, height: 328))
+    private let emptyContainer = NSView(frame: NSRect(x: 18, y: 58, width: 624, height: 328))
+    private let emptyTitleLabel = NSTextField(labelWithString: "")
+    private let emptySubtitleLabel = NSTextField(wrappingLabelWithString: "")
+    private let emptyMarketBtn = NSButton(title: "", target: nil, action: nil)
+    private let headerLabel = NSTextField(labelWithString: "")
+    private let importBtn = NSButton(title: "", target: nil, action: nil)
+    private let folderBtn = NSButton(title: "", target: nil, action: nil)
+    private let marketBtn = NSButton(title: "", target: nil, action: nil)
+    private var selectedPluginId: String?
+    private var numberValueLabels: [String: NSTextField] = [:]
+    private var numberItemsByKey: [String: PluginSettingItem] = [:]
+    private var selectItemsByKey: [String: PluginSettingItem] = [:]
+    private var colorHexLabels: [String: NSTextField] = [:]
     private var onRequestImport: (() -> Void)?
 
     init(onRequestImport: @escaping () -> Void) {
         self.onRequestImport = onRequestImport
         let win = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 440, height: 360),
+            contentRect: NSRect(x: 0, y: 0, width: 660, height: 438),
             styleMask: [.titled, .closable],
             backing: .buffered,
             defer: false
         )
-        win.title = L("插件管理", "Plugins", "Плагины")
+        win.title = L("插件设置与管理", "Plugin Settings", "Настройки плагинов")
         win.isReleasedWhenClosed = false
+        win.level = .floating
         win.center()
         super.init(window: win)
         setupUI()
@@ -348,106 +403,422 @@ final class PluginManagerWindowController: NSWindowController {
     private func setupUI() {
         guard let content = window?.contentView else { return }
 
-        let header = NSTextField(labelWithString: L(
-            "导入从插件市场下载的 .kuroplugin 文件，或直接拖到小猫身上。",
-            "Import .kuroplugin files from the Plugin Market, or drag them onto KuroCat.",
-            "Импортируйте файлы .kuroplugin из магазина плагинов или перетащите их на кота."
-        ))
-        header.font = .systemFont(ofSize: 12)
-        header.textColor = .secondaryLabelColor
-        header.frame = NSRect(x: 18, y: 322, width: 404, height: 24)
-        content.addSubview(header)
+        headerLabel.font = .systemFont(ofSize: 12)
+        headerLabel.textColor = .secondaryLabelColor
+        headerLabel.frame = NSRect(x: 18, y: 398, width: 624, height: 22)
+        content.addSubview(headerLabel)
 
-        scrollView.hasVerticalScroller = true
-        scrollView.autohidesScrollers = true
-        scrollView.borderType = .bezelBorder
-        scrollView.drawsBackground = true
-        scrollView.backgroundColor = .controlBackgroundColor
-        scrollView.documentView = docView
-        content.addSubview(scrollView)
+        for sv in [listScrollView, detailScrollView] {
+            sv.hasVerticalScroller = true
+            sv.autohidesScrollers = true
+            sv.borderType = .bezelBorder
+            sv.drawsBackground = true
+            sv.backgroundColor = .controlBackgroundColor
+            content.addSubview(sv)
+        }
+        listScrollView.documentView = listDocView
+        detailScrollView.documentView = detailDocView
 
-        emptyLabel.stringValue = L(
-            "还没有安装插件。点击下方「浏览插件市场」或导入 .kuroplugin 文件。",
-            "No plugins installed yet. Browse the Plugin Market or import a .kuroplugin file.",
-            "Плагины ещё не установлены. Откройте магазин или импортируйте .kuroplugin."
-        )
-        emptyLabel.font = .systemFont(ofSize: 12)
-        emptyLabel.textColor = .secondaryLabelColor
-        emptyLabel.alignment = .center
-        emptyLabel.maximumNumberOfLines = 2
-        emptyLabel.frame = NSRect(x: 34, y: 165, width: 372, height: 42)
-        content.addSubview(emptyLabel)
+        // Friendly empty state
+        emptyContainer.wantsLayer = true
+        emptyContainer.layer?.backgroundColor = NSColor.controlBackgroundColor.cgColor
+        emptyContainer.layer?.cornerRadius = 8
+        emptyContainer.layer?.borderWidth = 1
+        emptyContainer.layer?.borderColor = NSColor.separatorColor.cgColor
 
-        let importBtn = NSButton(title: L("导入插件…", "Import…", "Импорт…"), target: self, action: #selector(onImport))
+        emptyTitleLabel.font = .systemFont(ofSize: 14, weight: .semibold)
+        emptyTitleLabel.alignment = .center
+        emptyTitleLabel.frame = NSRect(x: 40, y: 186, width: 544, height: 24)
+        emptyContainer.addSubview(emptyTitleLabel)
+
+        emptySubtitleLabel.font = .systemFont(ofSize: 12)
+        emptySubtitleLabel.textColor = .secondaryLabelColor
+        emptySubtitleLabel.alignment = .center
+        emptySubtitleLabel.frame = NSRect(x: 60, y: 140, width: 504, height: 40)
+        emptyContainer.addSubview(emptySubtitleLabel)
+
+        emptyMarketBtn.bezelStyle = .rounded
+        emptyMarketBtn.target = self
+        emptyMarketBtn.action = #selector(onOpenMarket)
+        emptyMarketBtn.frame = NSRect(x: 212, y: 92, width: 200, height: 30)
+        emptyContainer.addSubview(emptyMarketBtn)
+        content.addSubview(emptyContainer)
+
         importBtn.bezelStyle = .rounded
-        importBtn.frame = NSRect(x: 18, y: 16, width: 108, height: 28)
+        importBtn.target = self
+        importBtn.action = #selector(onImport)
+        importBtn.frame = NSRect(x: 18, y: 16, width: 126, height: 28)
         content.addSubview(importBtn)
 
-        let folderBtn = NSButton(title: L("打开目录", "Open Folder", "Папка"), target: self, action: #selector(onOpenFolder))
         folderBtn.bezelStyle = .rounded
-        folderBtn.frame = NSRect(x: 134, y: 16, width: 104, height: 28)
+        folderBtn.target = self
+        folderBtn.action = #selector(onOpenFolder)
+        folderBtn.frame = NSRect(x: 152, y: 16, width: 112, height: 28)
         content.addSubview(folderBtn)
 
-        let marketBtn = NSButton(title: L("浏览插件市场", "Plugin Market", "Магазин плагинов"), target: self, action: #selector(onOpenMarket))
         marketBtn.bezelStyle = .rounded
-        marketBtn.keyEquivalent = "\r"
-        marketBtn.frame = NSRect(x: 282, y: 16, width: 140, height: 28)
+        marketBtn.target = self
+        marketBtn.action = #selector(onOpenMarket)
+        marketBtn.frame = NSRect(x: 476, y: 16, width: 166, height: 28)
         content.addSubview(marketBtn)
     }
 
-    func refresh() {
-        window?.title = L("插件管理", "Plugins", "Плагины")
-        for view in docView.subviews {
-            view.removeFromSuperview()
+    private static func formatNumber(_ val: Double, step: Double?, unit: String) -> String {
+        let numStr: String
+        if let st = step, st < 1.0 {
+            let decimals = st < 0.09 ? 2 : 1
+            numStr = String(format: "%.\(decimals)f", val)
+        } else if abs(val - val.rounded()) < 1e-6 {
+            numStr = String(Int(val.rounded()))
+        } else {
+            numStr = String(format: "%.2f", val)
         }
-        let items = PluginManager.shared.plugins
-        emptyLabel.isHidden = !items.isEmpty
+        return unit.isEmpty ? numStr : "\(numStr) \(unit)"
+    }
 
-        let pad: CGFloat = 10
-        let rowH: CGFloat = 44
-        let gap: CGFloat = 6
-        let contentW = max(366, scrollView.contentSize.width)
-        let totalH = max(scrollView.contentSize.height, pad * 2 + CGFloat(items.count) * rowH + CGFloat(max(0, items.count - 1)) * gap)
-        docView.frame = NSRect(x: 0, y: 0, width: contentW, height: totalH)
+    private static func nsColor(fromHex hex: String) -> NSColor {
+        let norm = PluginSpec.normalizeHexColor(hex) ?? "#B45309"
+        let s = String(norm.dropFirst())
+        guard s.count == 6, let v = UInt32(s, radix: 16) else {
+            return NSColor(srgbRed: 180/255, green: 83/255, blue: 9/255, alpha: 1)
+        }
+        return NSColor(
+            srgbRed: CGFloat((v >> 16) & 0xFF) / 255.0,
+            green: CGFloat((v >> 8) & 0xFF) / 255.0,
+            blue: CGFloat(v & 0xFF) / 255.0,
+            alpha: 1.0
+        )
+    }
+
+    private static func hexString(from color: NSColor) -> String {
+        let c = color.usingColorSpace(.sRGB) ?? color
+        let r = max(0, min(255, Int((c.redComponent * 255).rounded())))
+        let g = max(0, min(255, Int((c.greenComponent * 255).rounded())))
+        let b = max(0, min(255, Int((c.blueComponent * 255).rounded())))
+        return String(format: "#%02X%02X%02X", r, g, b)
+    }
+
+    func refresh() {
+        window?.title = L("插件设置与管理", "Plugin Settings", "Настройки плагинов")
+        headerLabel.stringValue = L(
+            "选择左侧插件即可实时调整参数并自动保存；支持直接拖入 .kuroplugin 文件安装。",
+            "Select a plugin to customize settings live (auto-saved); drag .kuroplugin files onto KuroCat to install.",
+            "Выберите плагин слева для настройки; перетащите .kuroplugin на кота для установки."
+        )
+        emptyTitleLabel.stringValue = L("还没有安装插件", "No Plugins Installed", "Плагины не установлены")
+        emptySubtitleLabel.stringValue = L(
+            "前往皮肤与插件工坊下载番茄钟、隐私捂眼、悬停半透等免费插件，或导入本地 .kuroplugin 文件。",
+            "Download free plugins (Pomodoro, Privacy Cover, Hover Fade, etc.) from the Workshop, or import a .kuroplugin file.",
+            "Скачайте бесплатные плагины в Мастерской или импортируйте локальный файл .kuroplugin."
+        )
+        emptyMarketBtn.title = L("浏览插件工坊…", "Browse Plugin Workshop…", "Открыть магазин плагинов…")
+        importBtn.title = L("导入插件…", "Import Plugin…", "Импорт…")
+        folderBtn.title = L("打开目录", "Open Folder", "Папка")
+        marketBtn.title = L("浏览插件工坊…", "Plugin Workshop…", "Магазин плагинов…")
+
+        let items = PluginManager.shared.plugins
+        let isEmpty = items.isEmpty
+        emptyContainer.isHidden = !isEmpty
+        listScrollView.isHidden = isEmpty
+        detailScrollView.isHidden = isEmpty
+
+        if isEmpty {
+            selectedPluginId = nil
+            return
+        }
+        if selectedPluginId == nil || !items.contains(where: { $0.id == selectedPluginId }) {
+            selectedPluginId = items.first?.id
+        }
+
+        rebuildPluginList(items)
+        if let selId = selectedPluginId, let plugin = PluginManager.shared.plugin(id: selId) {
+            rebuildDetailPane(for: plugin)
+        }
+    }
+
+    private func rebuildPluginList(_ items: [InstalledPlugin]) {
+        for v in listDocView.subviews { v.removeFromSuperview() }
+        let pad: CGFloat = 6
+        let rowH: CGFloat = 42
+        let gap: CGFloat = 4
+        let contentW = max(194, listScrollView.contentSize.width)
+        let totalH = max(listScrollView.contentSize.height, pad * 2 + CGFloat(items.count) * rowH + CGFloat(max(0, items.count - 1)) * gap)
+        listDocView.frame = NSRect(x: 0, y: 0, width: contentW, height: totalH)
 
         for (index, plugin) in items.enumerated() {
             let y = pad + CGFloat(index) * (rowH + gap)
-            let row = NSView(frame: NSRect(x: pad, y: y, width: contentW - pad * 2, height: rowH))
+            let row = PluginRowView(frame: NSRect(x: pad, y: y, width: contentW - pad * 2, height: rowH))
+            row.pluginId = plugin.id
+            row.isSelected = (plugin.id == selectedPluginId)
+            row.onSelect = { [weak self] pid in
+                guard let self, self.selectedPluginId != pid else { return }
+                self.selectedPluginId = pid
+                self.refresh()
+            }
 
-            let toggle = NSButton(checkboxWithTitle: "\(plugin.spec.manifest.localizedName)  v\(plugin.spec.manifest.version)", target: self, action: #selector(onTogglePlugin(_:)))
-            toggle.state = plugin.enabled ? .on : .off
-            toggle.identifier = NSUserInterfaceItemIdentifier(plugin.id)
-            toggle.font = .systemFont(ofSize: 12.5, weight: .medium)
-            toggle.frame = NSRect(x: 2, y: 20, width: max(180, row.bounds.width - 70), height: 20)
-            row.addSubview(toggle)
+            let cb = NSButton(checkboxWithTitle: "", target: self, action: #selector(onTogglePlugin(_:)))
+            cb.state = plugin.enabled ? .on : .off
+            cb.identifier = NSUserInterfaceItemIdentifier(plugin.id)
+            cb.frame = NSRect(x: 8, y: 12, width: 18, height: 18)
+            row.addSubview(cb)
 
-            let desc = NSTextField(labelWithString: plugin.spec.manifest.localizedDescription)
-            desc.font = .systemFont(ofSize: 10.5)
-            desc.textColor = .secondaryLabelColor
-            desc.lineBreakMode = .byTruncatingTail
-            desc.frame = NSRect(x: 20, y: 3, width: max(160, row.bounds.width - 88), height: 15)
-            row.addSubview(desc)
+            let nameLbl = NSTextField(labelWithString: plugin.spec.manifest.localizedName)
+            nameLbl.font = .systemFont(ofSize: 12, weight: .medium)
+            nameLbl.lineBreakMode = .byTruncatingTail
+            nameLbl.frame = NSRect(x: 28, y: 5, width: row.bounds.width - 34, height: 16)
+            row.addSubview(nameLbl)
 
-            let delBtn = NSButton(title: L("删除", "Delete", "Удалить"), target: self, action: #selector(onDeletePlugin(_:)))
-            delBtn.bezelStyle = .rounded
-            delBtn.controlSize = .small
-            delBtn.identifier = NSUserInterfaceItemIdentifier(plugin.id)
-            delBtn.frame = NSRect(x: row.bounds.width - 60, y: 10, width: 58, height: 22)
-            row.addSubview(delBtn)
+            let verLbl = NSTextField(labelWithString: "v\(plugin.spec.manifest.version) · \(plugin.enabled ? L("已启用", "On", "Вкл.") : L("已停用", "Off", "Выкл."))")
+            verLbl.font = .systemFont(ofSize: 10)
+            verLbl.textColor = .secondaryLabelColor
+            verLbl.lineBreakMode = .byTruncatingTail
+            verLbl.frame = NSRect(x: 28, y: 22, width: row.bounds.width - 34, height: 14)
+            row.addSubview(verLbl)
 
-            docView.addSubview(row)
+            listDocView.addSubview(row)
         }
+    }
+
+    private func rebuildDetailPane(for plugin: InstalledPlugin) {
+        for v in detailDocView.subviews { v.removeFromSuperview() }
+        numberValueLabels.removeAll()
+        numberItemsByKey.removeAll()
+        selectItemsByKey.removeAll()
+        colorHexLabels.removeAll()
+
+        let w = max(376, detailScrollView.contentSize.width)
+        let pad: CGFloat = 14
+        let innerW = w - pad * 2
+        var y: CGFloat = 12
+
+        let titleLbl = NSTextField(labelWithString: "\(plugin.spec.manifest.localizedName)  v\(plugin.spec.manifest.version)")
+        titleLbl.font = .systemFont(ofSize: 14, weight: .semibold)
+        titleLbl.lineBreakMode = .byTruncatingTail
+        titleLbl.frame = NSRect(x: pad, y: y, width: innerW - 144, height: 20)
+        detailDocView.addSubview(titleLbl)
+
+        let resetBtn = NSButton(title: L("恢复默认", "Reset", "Сброс"), target: self, action: #selector(onResetSelectedPlugin))
+        resetBtn.bezelStyle = .rounded
+        resetBtn.controlSize = .small
+        resetBtn.frame = NSRect(x: w - pad - 134, y: y - 1, width: 72, height: 22)
+        detailDocView.addSubview(resetBtn)
+
+        let delBtn = NSButton(title: L("删除", "Delete", "Удалить"), target: self, action: #selector(onDeleteSelectedPlugin))
+        delBtn.bezelStyle = .rounded
+        delBtn.controlSize = .small
+        delBtn.frame = NSRect(x: w - pad - 58, y: y - 1, width: 58, height: 22)
+        detailDocView.addSubview(delBtn)
+        y += 24
+
+        let descText = plugin.spec.manifest.localizedDescription
+        if !descText.isEmpty {
+            let descLbl = NSTextField(wrappingLabelWithString: descText)
+            descLbl.font = .systemFont(ofSize: 11)
+            descLbl.textColor = .secondaryLabelColor
+            descLbl.frame = NSRect(x: pad, y: y, width: innerW, height: 28)
+            detailDocView.addSubview(descLbl)
+            y += 30
+        }
+
+        let enableCb = NSButton(checkboxWithTitle: L("启用此插件", "Enable this plugin", "Включить этот плагин"),
+                                target: self, action: #selector(onToggleSelectedPlugin(_:)))
+        enableCb.state = plugin.enabled ? .on : .off
+        enableCb.font = .systemFont(ofSize: 12, weight: .medium)
+        enableCb.frame = NSRect(x: pad, y: y, width: innerW, height: 20)
+        detailDocView.addSubview(enableCb)
+        y += 26
+
+        let sep = NSBox(frame: NSRect(x: pad, y: y, width: innerW, height: 1))
+        sep.boxType = .separator
+        detailDocView.addSubview(sep)
+        y += 10
+
+        let schemaItems = PluginSpec.effectiveSettingsSchema(manifest: plugin.spec.manifest, currentConfig: plugin.config)
+        let visibleItems = schemaItems.filter { PluginSpec.isSettingVisible($0, config: plugin.config) }
+
+        if visibleItems.isEmpty {
+            let noneLbl = NSTextField(wrappingLabelWithString: L(
+                "此插件暂无可调参数（启用后自动生效）。",
+                "This plugin has no configurable parameters (takes effect automatically when enabled).",
+                "У этого плагина нет настраиваемых параметров (работает автоматически при включении)."
+            ))
+            noneLbl.font = .systemFont(ofSize: 11.5)
+            noneLbl.textColor = .secondaryLabelColor
+            noneLbl.frame = NSRect(x: pad, y: y + 8, width: innerW, height: 34)
+            detailDocView.addSubview(noneLbl)
+            y += 48
+        } else {
+            let labelW: CGFloat = 140
+            let ctrlX: CGFloat = pad + labelW + 8
+            let ctrlW: CGFloat = innerW - labelW - 8
+
+            for item in visibleItems {
+                let itemLabel = (CatSettings.shared.appLanguage == .zh)
+                    ? (item.label.isEmpty ? item.labelEn : item.label)
+                    : (item.labelEn.isEmpty ? item.label : item.labelEn)
+                let curVal = plugin.config[item.key] ?? plugin.spec.manifest.defaultConfig[item.key]
+
+                let lbl = NSTextField(labelWithString: itemLabel)
+                lbl.font = .systemFont(ofSize: 12)
+                lbl.lineBreakMode = .byTruncatingTail
+                lbl.frame = NSRect(x: pad, y: y + 4, width: labelW, height: 18)
+                detailDocView.addSubview(lbl)
+
+                switch item.type {
+                case .boolean:
+                    let cb = NSButton(checkboxWithTitle: "", target: self, action: #selector(onPluginBoolChanged(_:)))
+                    cb.state = (curVal?.boolValue == true) ? .on : .off
+                    cb.identifier = NSUserInterfaceItemIdentifier(item.key)
+                    cb.frame = NSRect(x: ctrlX, y: y + 3, width: 24, height: 20)
+                    detailDocView.addSubview(cb)
+                    y += 30
+
+                case .number:
+                    let curNum = curVal?.numberValue ?? item.minVal
+                    let valW: CGFloat = 64
+                    let sliderW = max(80, ctrlW - valW - 6)
+                    let slider = NSSlider(value: curNum, minValue: item.minVal, maxValue: item.maxVal,
+                                          target: self, action: #selector(onPluginNumberChanged(_:)))
+                    slider.identifier = NSUserInterfaceItemIdentifier(item.key)
+                    slider.isContinuous = true
+                    slider.frame = NSRect(x: ctrlX, y: y + 3, width: sliderW, height: 20)
+                    detailDocView.addSubview(slider)
+
+                    let valLbl = NSTextField(labelWithString: Self.formatNumber(curNum, step: item.stepVal, unit: item.unit))
+                    valLbl.font = .monospacedDigitSystemFont(ofSize: 11.5, weight: .medium)
+                    valLbl.textColor = .secondaryLabelColor
+                    valLbl.alignment = .right
+                    valLbl.frame = NSRect(x: ctrlX + sliderW + 6, y: y + 4, width: valW, height: 18)
+                    detailDocView.addSubview(valLbl)
+                    numberValueLabels[item.key] = valLbl
+                    numberItemsByKey[item.key] = item
+                    y += 30
+
+                case .select:
+                    let popup = NSPopUpButton(frame: NSRect(x: ctrlX, y: y + 1, width: ctrlW, height: 24), pullsDown: false)
+                    popup.identifier = NSUserInterfaceItemIdentifier(item.key)
+                    let isZh = (CatSettings.shared.appLanguage == .zh)
+                    for opt in item.options {
+                        popup.addItem(withTitle: isZh ? opt.label : opt.labelEn)
+                    }
+                    let curStr = curVal?.stringValue ?? ""
+                    if let selIdx = item.options.firstIndex(where: { $0.value == curStr }) {
+                        popup.selectItem(at: selIdx)
+                    }
+                    popup.target = self
+                    popup.action = #selector(onPluginSelectChanged(_:))
+                    detailDocView.addSubview(popup)
+                    selectItemsByKey[item.key] = item
+                    y += 32
+
+                case .color:
+                    let curHex = PluginSpec.normalizeHexColor(curVal?.stringValue ?? "#B45309") ?? "#B45309"
+                    let well = NSColorWell(frame: NSRect(x: ctrlX, y: y + 2, width: 44, height: 22))
+                    if #available(macOS 13.0, *) { well.colorWellStyle = .minimal }
+                    if #available(macOS 14.0, *) { well.supportsAlpha = false }
+                    well.color = Self.nsColor(fromHex: curHex)
+                    well.identifier = NSUserInterfaceItemIdentifier(item.key)
+                    well.target = self
+                    well.action = #selector(onPluginColorChanged(_:))
+                    detailDocView.addSubview(well)
+
+                    let hexLbl = NSTextField(labelWithString: curHex)
+                    hexLbl.font = .monospacedDigitSystemFont(ofSize: 11.5, weight: .regular)
+                    hexLbl.textColor = .secondaryLabelColor
+                    hexLbl.frame = NSRect(x: ctrlX + 52, y: y + 4, width: 84, height: 18)
+                    detailDocView.addSubview(hexLbl)
+                    colorHexLabels[item.key] = hexLbl
+                    y += 30
+
+                case .string:
+                    let tf = NSTextField(string: curVal?.stringValue ?? "")
+                    tf.identifier = NSUserInterfaceItemIdentifier(item.key)
+                    tf.font = .systemFont(ofSize: 12)
+                    tf.delegate = self
+                    tf.target = self
+                    tf.action = #selector(onPluginStringCommitted(_:))
+                    tf.frame = NSRect(x: ctrlX, y: y + 2, width: ctrlW, height: 22)
+                    detailDocView.addSubview(tf)
+                    y += 30
+                }
+            }
+        }
+
+        detailDocView.frame = NSRect(x: 0, y: 0, width: w, height: max(detailScrollView.contentSize.height, y + 12))
     }
 
     @objc private func onTogglePlugin(_ sender: NSButton) {
         guard let id = sender.identifier?.rawValue else { return }
         PluginManager.shared.setEnabled(id: id, enabled: sender.state == .on)
+        refresh()
     }
 
-    @objc private func onDeletePlugin(_ sender: NSButton) {
-        guard let id = sender.identifier?.rawValue else { return }
+    @objc private func onToggleSelectedPlugin(_ sender: NSButton) {
+        guard let id = selectedPluginId else { return }
+        PluginManager.shared.setEnabled(id: id, enabled: sender.state == .on)
+        refresh()
+    }
+
+    @objc private func onResetSelectedPlugin() {
+        guard let id = selectedPluginId else { return }
+        PluginManager.shared.resetConfig(id: id, notify: true)
+        refresh()
+    }
+
+    @objc private func onDeleteSelectedPlugin() {
+        guard let id = selectedPluginId else { return }
         PluginManager.shared.remove(id: id)
         refresh()
+    }
+
+    @objc private func onPluginBoolChanged(_ sender: NSButton) {
+        guard let id = selectedPluginId, let key = sender.identifier?.rawValue else { return }
+        PluginManager.shared.patchConfig(id: id, patch: [key: sender.state == .on], notify: true)
+        if let plugin = PluginManager.shared.plugin(id: id) {
+            rebuildDetailPane(for: plugin)
+        }
+    }
+
+    @objc private func onPluginNumberChanged(_ sender: NSSlider) {
+        guard let id = selectedPluginId, let key = sender.identifier?.rawValue,
+              let item = numberItemsByKey[key] else { return }
+        var val = max(item.minVal, min(item.maxVal, sender.doubleValue))
+        if let st = item.stepVal, st > 0 {
+            let steps = ((val - item.minVal) / st).rounded()
+            val = max(item.minVal, min(item.maxVal, item.minVal + steps * st))
+            val = (val * 1_000_000.0).rounded() / 1_000_000.0
+        }
+        numberValueLabels[key]?.stringValue = Self.formatNumber(val, step: item.stepVal, unit: item.unit)
+        PluginManager.shared.patchConfig(id: id, patch: [key: val], notify: true)
+    }
+
+    @objc private func onPluginSelectChanged(_ sender: NSPopUpButton) {
+        guard let id = selectedPluginId, let key = sender.identifier?.rawValue,
+              let item = selectItemsByKey[key] else { return }
+        let idx = sender.indexOfSelectedItem
+        guard idx >= 0 && idx < item.options.count else { return }
+        PluginManager.shared.patchConfig(id: id, patch: [key: item.options[idx].value], notify: true)
+        if let plugin = PluginManager.shared.plugin(id: id) {
+            rebuildDetailPane(for: plugin)
+        }
+    }
+
+    @objc private func onPluginColorChanged(_ sender: NSColorWell) {
+        guard let id = selectedPluginId, let key = sender.identifier?.rawValue else { return }
+        let hex = Self.hexString(from: sender.color)
+        colorHexLabels[key]?.stringValue = hex
+        PluginManager.shared.patchConfig(id: id, patch: [key: hex], notify: true)
+    }
+
+    @objc private func onPluginStringCommitted(_ sender: NSTextField) {
+        guard let id = selectedPluginId, let key = sender.identifier?.rawValue else { return }
+        PluginManager.shared.patchConfig(id: id, patch: [key: sender.stringValue], notify: true)
+    }
+
+    func controlTextDidEndEditing(_ obj: Notification) {
+        if let tf = obj.object as? NSTextField {
+            onPluginStringCommitted(tf)
+        }
     }
 
     @objc private func onImport() {

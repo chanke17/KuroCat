@@ -44,13 +44,17 @@ public:
     }
 
     // Drive continuous purr envelope from cat mood values.
+    // `suppressed` temporarily mutes purr during music playback or fullscreen/game mode
+    // without modifying persisted `purrMode_` or `purrGain_`.
     void updatePurrMood(float petIntensity, float sleepiness, float lieIntensity,
-                        float angerIntensity, float dizzyIntensity, float scruffDizzyIntensity) {
+                        float angerIntensity, float dizzyIntensity, float scruffDizzyIntensity,
+                        bool suppressed = false) {
         float target, gain;
         {
             std::lock_guard<std::mutex> lock(cfgMutex_);
             target = keysound::purrTargetLevel(purrMode_, petIntensity, sleepiness, lieIntensity,
-                                               angerIntensity, dizzyIntensity, scruffDizzyIntensity);
+                                               angerIntensity, dizzyIntensity, scruffDizzyIntensity,
+                                               suppressed);
             lastPurrTarget_ = target;
             gain = purrGain_;
         }

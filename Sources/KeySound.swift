@@ -207,11 +207,13 @@ enum KeySoundSynth {
     }
 
     /// Unified mood -> normalized purr intensity [0, 1] shared across platforms.
-    /// Petting or sleeping drives cozy purring; anger or dizziness always stops it.
+    /// Petting or sleeping drives cozy purring; anger, dizziness, or temporary auto-mute always stops it
+    /// smoothly without mutating persisted purrMode / purrVolume.
     static func purrTargetLevel(mode: PurrMode, petIntensity: Float, sleepiness: Float,
                                 lieIntensity: Float, angerIntensity: Float,
-                                dizzyIntensity: Float, scruffDizzyIntensity: Float) -> Float {
-        if mode == .off { return 0 }
+                                dizzyIntensity: Float, scruffDizzyIntensity: Float,
+                                suppressed: Bool = false) -> Float {
+        if mode == .off || suppressed { return 0 }
         if angerIntensity > 0.08 || max(dizzyIntensity, scruffDizzyIntensity) > 0.08 {
             return 0
         }
@@ -432,11 +434,13 @@ final class KeySoundEngine {
 
     /// Update continuous purr state from current cat mood values.
     func updatePurrMood(petIntensity: Float, sleepiness: Float, lieIntensity: Float,
-                        angerIntensity: Float, dizzyIntensity: Float, scruffDizzyIntensity: Float) {
+                        angerIntensity: Float, dizzyIntensity: Float, scruffDizzyIntensity: Float,
+                        suppressed: Bool = false) {
         let target = KeySoundSynth.purrTargetLevel(
             mode: purrMode, petIntensity: petIntensity, sleepiness: sleepiness,
             lieIntensity: lieIntensity, angerIntensity: angerIntensity,
-            dizzyIntensity: dizzyIntensity, scruffDizzyIntensity: scruffDizzyIntensity
+            dizzyIntensity: dizzyIntensity, scruffDizzyIntensity: scruffDizzyIntensity,
+            suppressed: suppressed
         )
         lastPurrTarget = target
         os_unfair_lock_lock(lock)

@@ -149,6 +149,9 @@ jobs:
 
       - name: Test OBS Hide-Desktop gaze & skin-swap tracker (shared/ObsGaze.hpp, shared/SkinSwap.hpp)
         run: c++ -std=c++17 -O2 -Wall -Wextra -I shared tests/obs-gaze/obs_gaze_test.cpp -o "$RUNNER_TEMP/obs_gaze_test" && "$RUNNER_TEMP/obs_gaze_test"
+
+      - name: Test v1.10.0 UX behavior, purr auto-mute, game mode & plugin schema fallback (shared/UxBehavior.hpp)
+        run: c++ -std=c++17 -O2 -Wall -Wextra -I shared tests/v110-ux/v110_ux_test.cpp -o "$RUNNER_TEMP/v110_ux_test" && "$RUNNER_TEMP/v110_ux_test"
       - name: Import stable signing certificate
         env:
           P12_BASE64: ${{ secrets.MACOS_SIGN_P12_BASE64 }}

@@ -423,7 +423,8 @@ enum CatRenderer {
     /// Main 60fps draw routine in flipped 360x320 logical coordinate space.
     static func draw(in ctx: CGContext, physics: CatPhysics, showPermissionPill: Bool,
                      permissionPillText: String = "点击开启全局/游戏键盘监听 🔑",
-                     isPreview: Bool = false) {
+                     isPreview: Bool = false,
+                     keyBadgeScale: CGFloat = 1.0) {
         ctx.saveGState()
         ctx.setAllowsAntialiasing(true)
         ctx.setShouldAntialias(true)
@@ -461,7 +462,7 @@ enum CatRenderer {
             )
             drawSparkles(in: ctx, physics: physics, eyeTheme: settings.eyeTheme, flipped: flipped)
             if !physics.floatingKeycaps.isEmpty {
-                drawFloatingKeycaps(in: ctx, physics: physics, flipped: flipped)
+                drawFloatingKeycaps(in: ctx, physics: physics, flipped: flipped, badgeScale: keyBadgeScale)
             }
             if hasCanvasTransform { ctx.restoreGState() }
             if showEdit {
@@ -485,7 +486,7 @@ enum CatRenderer {
                 marquee: settings.showsKeyboardMarquee
             )
             if !physics.floatingKeycaps.isEmpty {
-                drawFloatingKeycaps(in: ctx, physics: physics, flipped: flipped)
+                drawFloatingKeycaps(in: ctx, physics: physics, flipped: flipped, badgeScale: keyBadgeScale)
             }
             if hasCanvasTransform { ctx.restoreGState() }
             if showEdit {
@@ -507,7 +508,7 @@ enum CatRenderer {
                                     keyboardMarquee: settings.showsKeyboardMarquee,
                                     overrideSkinIris: settings.overrideSkinIris)
             if !physics.floatingKeycaps.isEmpty {
-                drawFloatingKeycaps(in: ctx, physics: physics, flipped: flipped)
+                drawFloatingKeycaps(in: ctx, physics: physics, flipped: flipped, badgeScale: keyBadgeScale)
             }
             if hasCanvasTransform { ctx.restoreGState() }
             if showEdit {
@@ -540,13 +541,15 @@ enum CatRenderer {
                          eyeTheme: settings.eyeTheme, keyboardTheme: settings.keyboardTheme,
                          whiteOutline: settings.whiteOutline,
                          flipped: flipped,
-                         overrideSkinIris: settings.overrideSkinIris)
+                         overrideSkinIris: settings.overrideSkinIris,
+                         badgeScale: keyBadgeScale)
         } else {
             drawStandardCatAndEffects(in: ctx, physics: physics, skin: skin,
                                       eyeTheme: settings.eyeTheme, keyboardTheme: settings.keyboardTheme,
                                       whiteOutline: settings.whiteOutline,
                                       flipped: flipped,
-                                      overrideSkinIris: settings.overrideSkinIris)
+                                      overrideSkinIris: settings.overrideSkinIris,
+                                      badgeScale: keyBadgeScale)
         }
 
         if hasCanvasTransform {
@@ -848,40 +851,45 @@ enum CatRenderer {
         ctx.restoreGState()
     }
 
-    private static func drawGamepadBadges(in ctx: CGContext, seatX: CGFloat, physics: CatPhysics, flipped: Bool) {
+    private static func drawGamepadBadges(in ctx: CGContext, seatX: CGFloat, physics: CatPhysics, flipped: Bool, badgeScale: CGFloat = 1.0) {
         let pad = physics.gamepad
         guard CatSettings.shared.showKeyBadges, pad.layout > 0 else { return }
+        let bs = max(0.75, min(2.0, badgeScale))
         for left in [true,false] {
             let sign: CGFloat = left ? -1 : 1
             for (index,key) in pad.newest(onLeft:left).enumerated() {
-                let center = pad.map(sign*(KuroRig.gamepadBadgeX+CGFloat(index)*31),
-                                     KuroRig.gamepadBadgeY-CGFloat(index)*9,time:physics.time,seatX:seatX)
+                let rawCenter = pad.map(sign*(KuroRig.gamepadBadgeX+CGFloat(index)*31*bs),
+                                        KuroRig.gamepadBadgeY-CGFloat(index)*9*bs,time:physics.time,seatX:seatX)
                 let label = GamepadPose.labels[pad.layout-1][key]
-                let cached = cachedKeycapLabel(label)
-                let w: CGFloat = max(21,cached.size.width+12)
-                let front = CGRect(x:-w/2,y:-9,width:w,height:18)
+                let cached = cachedKeycapLabel(label, badgeScale: bs)
+                let w: CGFloat = max(21 * bs, cached.size.width + 12 * bs)
+                let h: CGFloat = 18 * bs
+                let r: CGFloat = 5 * bs
+                let front = CGRect(x: -w / 2, y: -h / 2, width: w, height: h)
+                let pop = 0.82 + 0.18 * pad.badges[key]
+                let center = KuroUxBehavior.clampBadgeCenter(rawCenter.x, rawCenter.y + 6 * (1 - pad.badges[key]),
+                                                             halfW: w * 0.5 * pop, halfH: h * 0.5 * pop)
                 ctx.saveGState()
-                ctx.translateBy(x:center.x,y:center.y+6*(1-pad.badges[key]))
-                let pop = 0.82+0.18*pad.badges[key]
-                ctx.scaleBy(x:flipped ? -pop : pop,y:pop)
+                ctx.translateBy(x: center.x, y: center.y)
+                ctx.scaleBy(x: flipped ? -pop : pop, y: pop)
                 ctx.setAlpha(pad.badges[key])
                 ctx.setFillColor(SkinColor.hex(0xB5BBCA).ns.cgColor)
-                ctx.addPath(CGPath(roundedRect:front.offsetBy(dx:0,dy:2),cornerWidth:5,cornerHeight:5,transform:nil))
+                ctx.addPath(CGPath(roundedRect: front.offsetBy(dx: 0, dy: 2 * bs), cornerWidth: r, cornerHeight: r, transform: nil))
                 ctx.fillPath()
-                let path = CGPath(roundedRect:front,cornerWidth:5,cornerHeight:5,transform:nil)
+                let path = CGPath(roundedRect: front, cornerWidth: r, cornerHeight: r, transform: nil)
                 ctx.setFillColor(SkinColor.hex(0xFFFEF8).ns.cgColor)
                 ctx.setStrokeColor(SkinColor.hex(0xB5BBCA).ns.cgColor)
-                ctx.setLineWidth(0.75)
+                ctx.setLineWidth(0.75 * bs)
                 ctx.addPath(path)
-                ctx.drawPath(using:.fillStroke)
-                let attributed = NSMutableAttributedString(attributedString:cached.attr)
+                ctx.drawPath(using: .fillStroke)
+                let attributed = NSMutableAttributedString(attributedString: cached.attr)
                 if key < 4 {
                     attributed.addAttribute(.foregroundColor, value: SkinColor.hex(GamepadPose.badgeColors[pad.layout-1][key]).ns,
-                                            range: NSRange(location:0,length:attributed.length))
+                                            range: NSRange(location: 0, length: attributed.length))
                 }
                 NSGraphicsContext.saveGraphicsState()
-                NSGraphicsContext.current = NSGraphicsContext(cgContext:ctx,flipped:true)
-                attributed.draw(at:CGPoint(x:-cached.size.width*0.5,y:-cached.size.height*0.5))
+                NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: true)
+                attributed.draw(at: CGPoint(x: -cached.size.width * 0.5, y: -cached.size.height * 0.5))
                 NSGraphicsContext.restoreGraphicsState()
                 ctx.restoreGState()
             }
@@ -892,7 +900,8 @@ enum CatRenderer {
                                                   skin: SkinSpec, eyeTheme: EyeColorTheme,
                                                   keyboardTheme: KeyboardTheme, whiteOutline: Bool,
                                                   flipped: Bool = false,
-                                                  overrideSkinIris: Bool = false) {
+                                                  overrideSkinIris: Bool = false,
+                                                  badgeScale: CGFloat = 1.0) {
         let breath = physics.breathingOffset
         let scruff = max(0, min(1, physics.scruffDrag.value))
         let lie = max(0, min(1, physics.lieIntensity.value))
@@ -1075,9 +1084,9 @@ enum CatRenderer {
         }
 
         // 8. Floating Mechanical Keycap Badges (keyboard + mouse clicks)
-        if holdingGamepad { drawGamepadBadges(in: ctx, seatX: seatX, physics: physics, flipped: flipped) }
+        if holdingGamepad { drawGamepadBadges(in: ctx, seatX: seatX, physics: physics, flipped: flipped, badgeScale: badgeScale) }
         if !holdingGamepad && !physics.floatingKeycaps.isEmpty && !seatedOnlyPass {
-            drawFloatingKeycaps(in: ctx, physics: physics, flipped: flipped)
+            drawFloatingKeycaps(in: ctx, physics: physics, flipped: flipped, badgeScale: badgeScale)
         }
 
         // 9. Subtle Petting Sparkles / Sleep Z
@@ -1143,7 +1152,8 @@ enum CatRenderer {
     private static func drawSkinSwap(in ctx: CGContext, physics: CatPhysics,
                                      swap: CatPhysics.SkinSwapState, newSkin: SkinSpec,
                                      eyeTheme: EyeColorTheme, keyboardTheme: KeyboardTheme,
-                                     whiteOutline: Bool, flipped: Bool, overrideSkinIris: Bool) {
+                                     whiteOutline: Bool, flipped: Bool, overrideSkinIris: Bool,
+                                     badgeScale: CGFloat = 1.0) {
         let pose = skinSwapPose(swap)
 
         // 气泡/闪光只需要画一次，先暂时清空，避免两只猫各画一遍。
@@ -1168,7 +1178,7 @@ enum CatRenderer {
 
         physics.floatingKeycaps = badges
         physics.sparkles = sparkles
-        if !badges.isEmpty { drawFloatingKeycaps(in: ctx, physics: physics, flipped: flipped) }
+        if !badges.isEmpty { drawFloatingKeycaps(in: ctx, physics: physics, flipped: flipped, badgeScale: badgeScale) }
         if !sparkles.isEmpty { drawSparkles(in: ctx, physics: physics, eyeTheme: eyeTheme, flipped: flipped) }
     }
 
@@ -6253,21 +6263,25 @@ enum CatRenderer {
 
     private static var keycapLabelCache: [String: (attr: NSAttributedString, size: CGSize)] = [:]
 
-    private static func cachedKeycapLabel(_ text: String) -> (attr: NSAttributedString, size: CGSize) {
-        if let hit = keycapLabelCache[text] { return hit }
-        if keycapLabelCache.count > 128 { keycapLabelCache.removeAll(keepingCapacity: true) }
-        let fontSize: CGFloat = text.count <= 1 ? 11.5 : 10.0
+    private static func cachedKeycapLabel(_ text: String, badgeScale: CGFloat = 1.0) -> (attr: NSAttributedString, size: CGSize) {
+        let pctKey = Int((max(0.75, min(2.0, badgeScale)) * 100.0).rounded())
+        let cacheKey = "\(pctKey)|\(text)"
+        if let hit = keycapLabelCache[cacheKey] { return hit }
+        if keycapLabelCache.count > 256 { keycapLabelCache.removeAll(keepingCapacity: true) }
+        let baseFont: CGFloat = text.count <= 1 ? 11.5 : 10.0
+        let fontSize: CGFloat = baseFont * (CGFloat(pctKey) / 100.0)
         let attrs: [NSAttributedString.Key: Any] = [
             .font: NSFont.systemFont(ofSize: fontSize, weight: .bold),
             .foregroundColor: NSColor(calibratedRed: 0.12, green: 0.12, blue: 0.14, alpha: 1.0)
         ]
         let attrStr = NSAttributedString(string: text, attributes: attrs)
         let entry = (attr: attrStr, size: attrStr.size())
-        keycapLabelCache[text] = entry
+        keycapLabelCache[cacheKey] = entry
         return entry
     }
 
-    private static func drawFloatingKeycaps(in ctx: CGContext, physics: CatPhysics, flipped: Bool = false) {
+    private static func drawFloatingKeycaps(in ctx: CGContext, physics: CatPhysics, flipped: Bool = false, badgeScale: CGFloat = 1.0) {
+        let bs = max(0.75, min(2.0, badgeScale))
         let baseShadowColor = NSColor(calibratedRed: 0.15, green: 0.15, blue: 0.17, alpha: 0.95).cgColor
         let faceColor = NSColor(calibratedRed: 0.975, green: 0.972, blue: 0.952, alpha: 1.0).cgColor
         let strokeColor = NSColor(calibratedRed: 0.16, green: 0.16, blue: 0.18, alpha: 1.0).cgColor
@@ -6287,39 +6301,41 @@ enum CatRenderer {
 
             let alpha: CGFloat = progress < 0.62 ? 1.0 : max(0, 1.0 - (progress - 0.62) / 0.38)
 
-            let cached = cachedKeycapLabel(badge.label)
+            let cached = cachedKeycapLabel(badge.label, badgeScale: bs)
             let attrStr = cached.attr
             let strSize = cached.size
-            let w: CGFloat = max(23, ceil(strSize.width) + 12)
-            let h: CGFloat = 22
+            let w: CGFloat = max(23 * bs, ceil(strSize.width) + 12 * bs)
+            let h: CGFloat = 22 * bs
+            let clampedPt = KuroUxBehavior.clampBadgeCenter(badge.position.x, badge.position.y,
+                                                            halfW: w * 0.5 * scale, halfH: h * 0.5 * scale)
 
             ctx.saveGState()
             ctx.setAlpha(alpha)
-            ctx.translateBy(x: badge.position.x, y: badge.position.y)
+            ctx.translateBy(x: clampedPt.x, y: clampedPt.y)
             ctx.rotate(by: badge.rotation)
             ctx.scaleBy(x: flipped ? -scale : scale, y: scale)
 
             // 3D bottom keycap edge / shadow
-            let baseRect = CGRect(x: -w * 0.5, y: -h * 0.5 + 2.5, width: w, height: h)
-            let basePath = CGPath(roundedRect: baseRect, cornerWidth: 5.5, cornerHeight: 5.5, transform: nil)
+            let baseRect = CGRect(x: -w * 0.5, y: -h * 0.5 + 2.5 * bs, width: w, height: h)
+            let basePath = CGPath(roundedRect: baseRect, cornerWidth: 5.5 * bs, cornerHeight: 5.5 * bs, transform: nil)
             ctx.setFillColor(baseShadowColor)
             ctx.addPath(basePath)
             ctx.fillPath()
 
             // Crisp white mechanical keycap top face
             let faceRect = CGRect(x: -w * 0.5, y: -h * 0.5, width: w, height: h)
-            let facePath = CGPath(roundedRect: faceRect, cornerWidth: 5.2, cornerHeight: 5.2, transform: nil)
+            let facePath = CGPath(roundedRect: faceRect, cornerWidth: 5.2 * bs, cornerHeight: 5.2 * bs, transform: nil)
             ctx.setFillColor(faceColor)
             ctx.addPath(facePath)
             ctx.fillPath()
 
             ctx.setStrokeColor(strokeColor)
-            ctx.setLineWidth(1.45)
+            ctx.setLineWidth(1.45 * min(1.5, bs))
             ctx.addPath(facePath)
             ctx.strokePath()
 
             // Centered bold key label
-            let drawPt = CGPoint(x: -strSize.width * 0.5, y: -strSize.height * 0.5 - 0.5)
+            let drawPt = CGPoint(x: -strSize.width * 0.5, y: -strSize.height * 0.5 - 0.5 * bs)
             NSGraphicsContext.saveGraphicsState()
             let nsCtx = NSGraphicsContext(cgContext: ctx, flipped: true)
             NSGraphicsContext.current = nsCtx
