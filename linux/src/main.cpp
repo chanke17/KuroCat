@@ -3520,14 +3520,15 @@ static void onPluginResetClicked(GtkButton* b, gpointer) {
 
 static void onPluginDeleteClicked(GtkButton* b, gpointer) {
     if (g_st.rebuilding || !g_app) return;
-    const char* pid = (const char*)g_object_get_data(G_OBJECT(b), "plugin-id");
-    if (!pid) return;
+    const char* rawPid = (const char*)g_object_get_data(G_OBJECT(b), "plugin-id");
+    if (!rawPid || !rawPid[0]) return;
+    const std::string pid(rawPid);
     const int lang = kuro_i18n::clampLanguage(g_app->settings.language);
     auto tr = [&](const char* zh, const char* eng, const char* ru) -> const char* {
         return kuro_i18n::pick(lang, zh, eng, ru);
     };
     const auto* inst = g_app->plugins.find(pid);
-    const std::string pName = inst ? inst->spec.manifest.localizedName(lang) : std::string(pid);
+    const std::string pName = inst ? inst->spec.manifest.localizedName(lang) : pid;
     const std::string heading = (lang == kuro_i18n::LANG_ZH)
         ? ("删除插件「" + pName + "」？")
         : (lang == kuro_i18n::LANG_RU)
@@ -3549,7 +3550,7 @@ static void onPluginDeleteClicked(GtkButton* b, gpointer) {
     gtk_dialog_set_default_response(GTK_DIALOG(dlg), GTK_RESPONSE_CANCEL);
     gint resp = gtk_dialog_run(GTK_DIALOG(dlg));
     gtk_widget_destroy(dlg);
-    if (resp != GTK_RESPONSE_ACCEPT) return;
+    if (resp != GTK_RESPONSE_ACCEPT || !g_app) return;
 
     g_app->plugins.remove(pid);
     applyPluginChangeLive();

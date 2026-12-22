@@ -254,7 +254,7 @@ final class PluginManager {
         plugins[idx].config = normalized
         stateById[id] = PersistedEntry(enabled: plugins[idx].enabled, config: normalized)
         saveState()
-        if notify { onConfigChange?() }
+        if notify { onChange?() }
         return normalized
     }
 
