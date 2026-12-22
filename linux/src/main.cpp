@@ -7,6 +7,9 @@
 #ifdef None
 #undef None
 #endif
+#ifdef Always
+#undef Always
+#endif
 #include <cairo.h>
 #include <cmath>
 #include <cstdio>
@@ -2418,11 +2421,11 @@ static void refreshSettingsWindow(LinuxApp& app) {
     setChk(app.setLockGazeChk, app.settings.lockGazeCenter);
     if (app.setMouseHoldCombo) {
         gtk_combo_box_set_active(GTK_COMBO_BOX(app.setMouseHoldCombo),
-                                 static_cast<int>(kuro_ux::mouseHoldModeFromInt(app.settings.mouseHoldMode)));
+                                 static_cast<int>(kuro_ux::clampMouseHoldMode(app.settings.mouseHoldMode)));
     }
     if (app.setSleepDelayCombo) {
         gtk_combo_box_set_active(GTK_COMBO_BOX(app.setSleepDelayCombo),
-                                 static_cast<int>(kuro_ux::sleepDelayModeFromInt(app.settings.sleepDelayMode)));
+                                 static_cast<int>(kuro_ux::clampSleepDelayMode(app.settings.sleepDelayMode)));
     }
     if (app.setBadgeScaleSlider && app.setBadgeScaleLabel) {
         const int pct = kuro_ux::clampKeyBadgeScalePct(app.settings.keyBadgeScalePct);
@@ -3219,7 +3222,7 @@ static void showSettingsWindow() {
         // Key Badge Scale slider (75% - 200%)
         gtk_grid_attach(GTK_GRID(dg), leftLabel(tr("气泡字号缩放", "Badge Size", "Размер пузырьков")), 0, dr, 1, 1);
         app.setBadgeScaleSlider = gtk_scale_new_with_range(GTK_ORIENTATION_HORIZONTAL,
-            (double)kuro_ux::kKeyBadgeScaleMin, (double)kuro_ux::kKeyBadgeScaleMax, 5.0);
+            (double)kuro_ux::kKeyBadgeScaleMinPct, (double)kuro_ux::kKeyBadgeScaleMaxPct, 5.0);
         gtk_scale_set_draw_value(GTK_SCALE(app.setBadgeScaleSlider), FALSE);
         gtk_widget_set_hexpand(app.setBadgeScaleSlider, TRUE);
         app.setBadgeScaleLabel = gtk_label_new("100%");
@@ -3527,7 +3530,9 @@ static void onBoolSettingToggled(GtkToggleButton* b, gpointer) {
     const char* pid = (const char*)g_object_get_data(G_OBJECT(b), "plugin-id");
     const char* key = (const char*)g_object_get_data(G_OBJECT(b), "setting-key");
     if (!pid || !key) return;
-    g_app->plugins.patchConfig(pid, key, kuro_plugin::JsonValue::makeBool(gtk_toggle_button_get_active(b) != FALSE));
+    kuro_plugin::ConfigMap patch;
+    patch[key] = kuro_plugin::ConfigValue::makeBool(gtk_toggle_button_get_active(b) != FALSE);
+    g_app->plugins.patchConfig(pid, patch);
     applyPluginChangeLive();
     if (GPOINTER_TO_INT(g_object_get_data(G_OBJECT(b), "has-dep")) != 0) {
         g_idle_add(idleRebuildDetail, nullptr);
@@ -3543,7 +3548,9 @@ static void onNumberSettingChanged(GtkRange* r, gpointer) {
     if (const double* sp = (const double*)g_object_get_data(G_OBJECT(r), "setting-step")) step = *sp;
     double val = gtk_range_get_value(r);
     if (step > 0.0) val = std::round(val / step) * step;
-    g_app->plugins.patchConfig(pid, key, kuro_plugin::JsonValue::makeNumber(val));
+    kuro_plugin::ConfigMap patch;
+    patch[key] = kuro_plugin::ConfigValue::makeNumber(val);
+    g_app->plugins.patchConfig(pid, patch);
     if (GtkWidget* lbl = (GtkWidget*)g_object_get_data(G_OBJECT(r), "val-label")) {
         char buf[32];
         if (step >= 1.0) std::snprintf(buf, sizeof(buf), "%.0f", val);
@@ -3561,10 +3568,12 @@ static void onSelectSettingChanged(GtkComboBox* cb, gpointer) {
     if (!pid || !key || idx < 0) return;
     const auto* inst = g_app->plugins.find(pid);
     if (!inst) return;
-    const auto schema = inst->spec.effectiveSettingsSchema(inst->config);
+    const auto schema = kuro_plugin::PluginSpec::effectiveSettingsSchema(inst->spec.manifest, inst->config);
     for (const auto& item : schema) {
         if (item.key == key && (size_t)idx < item.options.size()) {
-            g_app->plugins.patchConfig(pid, key, kuro_plugin::JsonValue::makeString(item.options[idx].value));
+            kuro_plugin::ConfigMap patch;
+            patch[key] = kuro_plugin::ConfigValue::makeString(item.options[idx].value);
+            g_app->plugins.patchConfig(pid, patch);
             applyPluginChangeLive();
             if (GPOINTER_TO_INT(g_object_get_data(G_OBJECT(cb), "has-dep")) != 0) {
                 g_idle_add(idleRebuildDetail, nullptr);
@@ -3586,7 +3595,9 @@ static void onColorSettingSet(GtkColorButton* cb, gpointer) {
     int b = std::clamp((int)std::lround(rgba.blue * 255.0), 0, 255);
     char hex[16];
     std::snprintf(hex, sizeof(hex), "#%02X%02X%02X", r, g, b);
-    g_app->plugins.patchConfig(pid, key, kuro_plugin::JsonValue::makeString(hex));
+    kuro_plugin::ConfigMap patch;
+    patch[key] = kuro_plugin::ConfigValue::makeString(hex);
+    g_app->plugins.patchConfig(pid, patch);
     applyPluginChangeLive();
 }
 
@@ -3596,7 +3607,9 @@ static void onStringSettingChanged(GtkEditable* ed, gpointer) {
     const char* key = (const char*)g_object_get_data(G_OBJECT(ed), "setting-key");
     if (!pid || !key) return;
     const char* txt = gtk_entry_get_text(GTK_ENTRY(ed));
-    g_app->plugins.patchConfig(pid, key, kuro_plugin::JsonValue::makeString(txt ? txt : ""));
+    kuro_plugin::ConfigMap patch;
+    patch[key] = kuro_plugin::ConfigValue::makeString(txt ? txt : "");
+    g_app->plugins.patchConfig(pid, patch);
     applyPluginChangeLive();
 }
 
@@ -3699,10 +3712,10 @@ static void rebuildDetail() {
 
     gtk_box_pack_start(GTK_BOX(g_st.detailBox), gtk_separator_new(GTK_ORIENTATION_HORIZONTAL), FALSE, FALSE, 4);
 
-    const auto schema = inst->spec.effectiveSettingsSchema(inst->config);
+    const auto schema = kuro_plugin::PluginSpec::effectiveSettingsSchema(inst->spec.manifest, inst->config);
     std::vector<kuro_plugin::SettingItem> visible;
     for (const auto& item : schema) {
-        if (kuro_plugin::isSettingVisible(item, inst->config)) visible.push_back(item);
+        if (kuro_plugin::PluginSpec::isSettingVisible(item, inst->config)) visible.push_back(item);
     }
 
     if (visible.empty()) {
@@ -3718,19 +3731,27 @@ static void rebuildDetail() {
 
         auto hasDep = [&](const std::string& key) -> bool {
             for (const auto& it : schema) {
-                if (it.visibleWhenKey == key) return true;
+                if (it.visibleWhen.set && it.visibleWhen.key == key) return true;
             }
             return false;
         };
 
+        auto pickLabel = [&](const std::string& zh, const std::string& en, const std::string& fallback) -> std::string {
+            if (lang == kuro_i18n::LANG_ZH) return !zh.empty() ? zh : (!en.empty() ? en : fallback);
+            return !en.empty() ? en : (!zh.empty() ? zh : fallback);
+        };
+
         for (const auto& item : visible) {
-            const kuro_plugin::JsonValue* curPtr = inst->config.find(item.key);
-            const kuro_plugin::JsonValue& curVal = curPtr ? *curPtr : item.defaultValue;
-            const std::string lblTxt = item.localizedLabel(lang);
+            auto cit = inst->config.find(item.key);
+            auto dit = inst->spec.manifest.defaultConfig.find(item.key);
+            const kuro_plugin::ConfigValue emptyVal;
+            const kuro_plugin::ConfigValue& defVal = (dit != inst->spec.manifest.defaultConfig.end()) ? dit->second : emptyVal;
+            const kuro_plugin::ConfigValue& curVal = (cit != inst->config.end()) ? cit->second : defVal;
+            const std::string lblTxt = pickLabel(item.label, item.labelEn, item.key);
 
             if (item.type == kuro_plugin::SettingType::Boolean) {
                 GtkWidget* chk = gtk_check_button_new_with_label(lblTxt.c_str());
-                gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(chk), curVal.asBool(item.defaultValue.asBool(false)) ? TRUE : FALSE);
+                gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(chk), curVal.asBool(defVal.asBool(false)) ? TRUE : FALSE);
                 g_object_set_data_full(G_OBJECT(chk), "plugin-id", g_strdup(pid.c_str()), g_free);
                 g_object_set_data_full(G_OBJECT(chk), "setting-key", g_strdup(item.key.c_str()), g_free);
                 g_object_set_data(G_OBJECT(chk), "has-dep", GINT_TO_POINTER(hasDep(item.key) ? 1 : 0));
@@ -3743,11 +3764,11 @@ static void rebuildDetail() {
                 gtk_grid_attach(GTK_GRID(grid), lbl, 0, row, 1, 1);
 
                 if (item.type == kuro_plugin::SettingType::Number) {
-                    double mn = item.hasMin ? item.minVal : 0.0;
-                    double mx = item.hasMax ? item.maxVal : 100.0;
+                    double mn = item.minVal;
+                    double mx = item.maxVal;
                     if (mx <= mn) mx = mn + 100.0;
                     double step = (item.hasStep && item.stepVal > 0.0) ? item.stepVal : ((mx - mn <= 5.0) ? 0.05 : 1.0);
-                    double cur = std::clamp(curVal.asNumber(item.defaultValue.asNumber(mn)), mn, mx);
+                    double cur = std::clamp(curVal.asNumber(defVal.asNumber(mn)), mn, mx);
                     GtkWidget* sc = gtk_scale_new_with_range(GTK_ORIENTATION_HORIZONTAL, mn, mx, step);
                     gtk_scale_set_draw_value(GTK_SCALE(sc), FALSE);
                     gtk_range_set_value(GTK_RANGE(sc), cur);
@@ -3772,10 +3793,11 @@ static void rebuildDetail() {
                 } else if (item.type == kuro_plugin::SettingType::Select) {
                     GtkWidget* cb = gtk_combo_box_text_new();
                     gtk_widget_set_hexpand(cb, TRUE);
-                    std::string curStr = curVal.asString(item.defaultValue.asString(""));
+                    std::string curStr = curVal.asString(defVal.asString(""));
                     int selIdx = 0;
                     for (size_t i = 0; i < item.options.size(); ++i) {
-                        gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(cb), item.options[i].localizedLabel(lang).c_str());
+                        std::string optLbl = pickLabel(item.options[i].label, item.options[i].labelEn, item.options[i].value);
+                        gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(cb), optLbl.c_str());
                         if (item.options[i].value == curStr) selIdx = (int)i;
                     }
                     if (!item.options.empty()) gtk_combo_box_set_active(GTK_COMBO_BOX(cb), selIdx);
@@ -3785,7 +3807,7 @@ static void rebuildDetail() {
                     g_signal_connect(cb, "changed", G_CALLBACK(onSelectSettingChanged), nullptr);
                     gtk_grid_attach(GTK_GRID(grid), cb, 1, row++, 2, 1);
                 } else if (item.type == kuro_plugin::SettingType::Color) {
-                    std::string hex = curVal.asString(item.defaultValue.asString("#FFFFFF"));
+                    std::string hex = curVal.asString(defVal.asString("#FFFFFF"));
                     const kuro_outline::RGB c = kuro_outline::parseOrDefault(hex);
                     GdkRGBA rgba = { c.r / 255.0, c.g / 255.0, c.b / 255.0, 1.0 };
                     GtkWidget* cbtn = gtk_color_button_new_with_rgba(&rgba);
@@ -3796,7 +3818,7 @@ static void rebuildDetail() {
                 } else {
                     GtkWidget* ent = gtk_entry_new();
                     gtk_widget_set_hexpand(ent, TRUE);
-                    gtk_entry_set_text(GTK_ENTRY(ent), curVal.asString(item.defaultValue.asString("")).c_str());
+                    gtk_entry_set_text(GTK_ENTRY(ent), curVal.asString(defVal.asString("")).c_str());
                     g_object_set_data_full(G_OBJECT(ent), "plugin-id", g_strdup(pid.c_str()), g_free);
                     g_object_set_data_full(G_OBJECT(ent), "setting-key", g_strdup(item.key.c_str()), g_free);
                     g_signal_connect(ent, "changed", G_CALLBACK(onStringSettingChanged), nullptr);
@@ -5107,9 +5129,9 @@ static gboolean onFrameTick(gpointer) {
                             g_app->input, g_app->settings, curSkin.typingStyle, curSkin.renderStyle, isClassicBuiltIn);
     }
     const auto effUx = kuro_ux::resolveEffectiveBehavior(
-        g_app->settings.gameMode,
-        g_app->settings.mouseHoldMode,
+        kuro_ux::clampMouseHoldMode(g_app->settings.mouseHoldMode),
         g_app->settings.lockGazeCenter,
+        g_app->settings.gameMode,
         g_app->settings.autoMutePurrOnMediaOrGame,
         g_app->rawMusicPlaying,
         g_app->isOtherWindowFullscreenCached);

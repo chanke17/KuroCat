@@ -60,7 +60,7 @@ struct CatSettings {
     int mouseHoldMode = 0;   // kuro_ux::MouseHoldMode: 0 = auto, 1 = always, 2 = never
     int sleepDelayMode = 0;  // kuro_ux::SleepDelayMode: 0 = default (45s), 1 = 3m, 2 = 5m, 3 = never
     bool lockGazeCenter = false;
-    int keyBadgeScalePct = kuro_ux::kKeyBadgeScaleDefault; // 75..200 (%)
+    int keyBadgeScalePct = kuro_ux::kKeyBadgeScaleDefaultPct; // 75..200 (%)
     bool skinSwapAnimation = true;
     bool levelKeyboard = true;
     int obsCaptureMode = 0; // 0 = off, 1 = OBS transparent window capture, 2 = OBS green screen (#00FF00)
@@ -140,8 +140,8 @@ struct CatSettings {
                 else if (k == "purrVolume") { purrVolume = std::clamp(std::stoi(v), 0, 100); hasPurrVol = true; }
                 else if (k == "autoMutePurrOnMediaOrGame") autoMutePurrOnMediaOrGame = (std::stoi(v) != 0);
                 else if (k == "gameMode") gameMode = (std::stoi(v) != 0);
-                else if (k == "mouseHoldMode") mouseHoldMode = static_cast<int>(kuro_ux::mouseHoldModeFromInt(std::stoi(v)));
-                else if (k == "sleepDelayMode") sleepDelayMode = static_cast<int>(kuro_ux::sleepDelayModeFromInt(std::stoi(v)));
+                else if (k == "mouseHoldMode") mouseHoldMode = static_cast<int>(kuro_ux::clampMouseHoldMode(std::stoi(v)));
+                else if (k == "sleepDelayMode") sleepDelayMode = static_cast<int>(kuro_ux::clampSleepDelayMode(std::stoi(v)));
                 else if (k == "lockGazeCenter") lockGazeCenter = (std::stoi(v) != 0);
                 else if (k == "keyBadgeScalePct") keyBadgeScalePct = kuro_ux::clampKeyBadgeScalePct(std::stoi(v));
                 else if (k == "skinSwapAnimation") skinSwapAnimation = (std::stoi(v) != 0);
@@ -217,8 +217,8 @@ struct CatSettings {
           << "purrVolume=" << purrVolume << "\n"
           << "autoMutePurrOnMediaOrGame=" << (autoMutePurrOnMediaOrGame ? 1 : 0) << "\n"
           << "gameMode=" << (gameMode ? 1 : 0) << "\n"
-          << "mouseHoldMode=" << static_cast<int>(kuro_ux::mouseHoldModeFromInt(mouseHoldMode)) << "\n"
-          << "sleepDelayMode=" << static_cast<int>(kuro_ux::sleepDelayModeFromInt(sleepDelayMode)) << "\n"
+          << "mouseHoldMode=" << static_cast<int>(kuro_ux::clampMouseHoldMode(mouseHoldMode)) << "\n"
+          << "sleepDelayMode=" << static_cast<int>(kuro_ux::clampSleepDelayMode(sleepDelayMode)) << "\n"
           << "lockGazeCenter=" << (lockGazeCenter ? 1 : 0) << "\n"
           << "keyBadgeScalePct=" << kuro_ux::clampKeyBadgeScalePct(keyBadgeScalePct) << "\n"
           << "skinSwapAnimation=" << (skinSwapAnimation ? 1 : 0) << "\n"
@@ -687,10 +687,11 @@ public:
         if (isDown) {
             double now = nowSeconds();
             const auto effUx = kuro_ux::resolveEffectiveBehavior(
-                settings.gameMode, settings.mouseHoldMode, settings.lockGazeCenter,
+                kuro_ux::clampMouseHoldMode(settings.mouseHoldMode),
+                settings.lockGazeCenter, settings.gameMode,
                 settings.autoMutePurrOnMediaOrGame, false, false);
             if ((renderStyle == SkinRenderStyle::Douni || renderStyle == SkinRenderStyle::Beagle)
-                && effUx.mouseHold != kuro_ux::MouseHoldMode::Never) {
+                && effUx.mouseHoldMode != kuro_ux::MouseHoldMode::Never) {
                 douniSlapTimer = 0.0f;
                 douniLeftRaise.target = 0.0f;
                 douniRightRaise.target = 0.0f;
@@ -879,9 +880,10 @@ public:
         }
         hadGamepad = gamepadConnected();
         const auto effUx = kuro_ux::resolveEffectiveBehavior(
-            settings.gameMode, settings.mouseHoldMode, settings.lockGazeCenter,
+            kuro_ux::clampMouseHoldMode(settings.mouseHoldMode),
+            settings.lockGazeCenter, settings.gameMode,
             settings.autoMutePurrOnMediaOrGame, false, false);
-        const auto sleepMode = kuro_ux::sleepDelayModeFromInt(settings.sleepDelayMode);
+        const auto sleepMode = kuro_ux::clampSleepDelayMode(settings.sleepDelayMode);
         const double yawnStart = kuro_ux::yawnStartSeconds(sleepMode);
         const double sleepStart = kuro_ux::sleepStartSeconds(sleepMode);
 
@@ -1049,9 +1051,9 @@ public:
         bool rawMouseRecent = (now - engine.lastMouseMoveTime < 2.2) || engine.leftMouseDown || engine.rightMouseDown || engine.otherMouseDown;
         bool rawMouseActive = (now - engine.lastMouseMoveTime < 0.75) || engine.leftMouseDown || engine.rightMouseDown || engine.otherMouseDown;
         isTabletActive = (settings.tabletMode == 1) || (settings.tabletMode == 0 && engine.isTabletConnected());
-        auto mouseHold = kuro_ux::resolveMouseHoldActivity(effUx.mouseHold, rawMouseRecent, rawMouseActive, isTabletActive);
-        bool mouseRecent = mouseHold.mouseRecent;
-        bool mouseActivelyUsed = mouseHold.mouseActivelyUsed;
+        auto mouseHold = kuro_ux::resolveMouseHoldActivity(effUx.mouseHoldMode, rawMouseRecent, rawMouseActive);
+        bool mouseRecent = mouseHold.recent;
+        bool mouseActivelyUsed = mouseHold.activelyUsed;
 
         std::vector<PhysicalKey> leftCands, rightCands;
         for (PhysicalKey k : orderedKeys) {
@@ -1198,8 +1200,8 @@ public:
             bool typingNow = (douniSlapTimer > 0.04f || !activeKeys.empty());
             bool tabletUsed = isTabletActive && (engine.leftMouseDown || mouseActivelyUsed);
             bool wantsMouse = !isScruffDragging_ && !wantsLoaf && !typingNow
-                && effUx.mouseHold != kuro_ux::MouseHoldMode::Never
-                && (effUx.mouseHold == kuro_ux::MouseHoldMode::Always || mouseActivelyUsed || tabletUsed);
+                && effUx.mouseHoldMode != kuro_ux::MouseHoldMode::Never
+                && (effUx.mouseHoldMode == kuro_ux::MouseHoldMode::Always || mouseActivelyUsed || tabletUsed);
             douniMouseBlend.target = wantsMouse ? 1.0f : 0.0f;
             douniMouseBlend.step(dt, wantsMouse ? 280.0f : 460.0f, wantsMouse ? 22.0f : 28.0f);
             // Keep tablet ink trail alive for Xiao Douni when drawing on the hand-drawn comic tablet!

@@ -741,7 +741,7 @@ public:
                 const double w = std::max(21.0 * bs, measureLabel(cr,label,fontSz,"DejaVu Sans").width + 11.0 * bs);
                 const double h = 18.0 * bs;
                 const auto clamped = kuro_ux::clampBadgeCenter(p.x, p.y + 6.0f * (1.0f - alpha),
-                                                               (float)(w * pop), (float)(h * pop));
+                                                               (float)(w * pop * 0.5), (float)(h * pop * 0.5));
                 cairo_save(cr);
                 cairo_translate(cr, clamped.x, clamped.y);
                 cairo_scale(cr,flipped ? -pop : pop,pop);
@@ -4894,7 +4894,7 @@ private:
             double w = baseW * bs;
             double h = 22.0 * bs;
             const auto center = kuro_ux::clampBadgeCenter(b.position.x, b.position.y,
-                                                          (float)(w * scale), (float)(h * scale));
+                                                          (float)(w * scale * 0.5), (float)(h * scale * 0.5));
 
             cairo_save(cr);
             cairo_translate(cr, center.x, center.y);
