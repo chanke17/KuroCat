@@ -37,7 +37,11 @@ final class PluginManager {
 
     private(set) var plugins: [InstalledPlugin] = []
     private var stateById: [String: PersistedEntry] = [:]
+    /// Called on structural/list changes (import, enable/disable, reset, remove).
     var onChange: (() -> Void)?
+    /// Called on incremental config value edits (slider/color/text/toggle/select) so live host syncs
+    /// without destroying active controls in the Plugin Settings window.
+    var onConfigChange: (() -> Void)?
 
     static var directory: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
@@ -235,7 +239,7 @@ final class PluginManager {
         plugins[idx].config = normalized
         stateById[id] = PersistedEntry(enabled: plugins[idx].enabled, config: normalized)
         saveState()
-        if notify { onChange?() }
+        if notify { onConfigChange?() }
         return normalized
     }
 
@@ -250,7 +254,7 @@ final class PluginManager {
         plugins[idx].config = normalized
         stateById[id] = PersistedEntry(enabled: plugins[idx].enabled, config: normalized)
         saveState()
-        if notify { onChange?() }
+        if notify { onConfigChange?() }
         return normalized
     }
 
@@ -375,6 +379,7 @@ final class PluginManagerWindowController: NSWindowController, NSTextFieldDelega
     private let folderBtn = NSButton(title: "", target: nil, action: nil)
     private let marketBtn = NSButton(title: "", target: nil, action: nil)
     private var selectedPluginId: String?
+    private var renderedVisibleKeys: [String] = []
     private var numberValueLabels: [String: NSTextField] = [:]
     private var numberItemsByKey: [String: PluginSettingItem] = [:]
     private var selectItemsByKey: [String: PluginSettingItem] = [:]
@@ -635,6 +640,7 @@ final class PluginManagerWindowController: NSWindowController, NSTextFieldDelega
 
         let schemaItems = PluginSpec.effectiveSettingsSchema(manifest: plugin.spec.manifest, currentConfig: plugin.config)
         let visibleItems = schemaItems.filter { PluginSpec.isSettingVisible($0, config: plugin.config) }
+        renderedVisibleKeys = visibleItems.map { $0.key }
 
         if visibleItems.isEmpty {
             let noneLbl = NSTextField(wrappingLabelWithString: L(
@@ -747,35 +753,74 @@ final class PluginManagerWindowController: NSWindowController, NSTextFieldDelega
         detailDocView.frame = NSRect(x: 0, y: 0, width: w, height: max(detailScrollView.contentSize.height, y + 12))
     }
 
+    private func visibleKeys(for plugin: InstalledPlugin) -> [String] {
+        let schemaItems = PluginSpec.effectiveSettingsSchema(manifest: plugin.spec.manifest, currentConfig: plugin.config)
+        return schemaItems.filter { PluginSpec.isSettingVisible($0, config: plugin.config) }.map { $0.key }
+    }
+
+    private func rebuildDetailPreservingScroll(for plugin: InstalledPlugin) {
+        let savedOrigin = detailScrollView.contentView.bounds.origin
+        rebuildDetailPane(for: plugin)
+        let maxY = max(0, detailDocView.frame.height - detailScrollView.contentSize.height)
+        detailScrollView.contentView.scroll(to: NSPoint(x: 0, y: min(savedOrigin.y, maxY)))
+        detailScrollView.reflectScrolledClipView(detailScrollView.contentView)
+    }
+
     @objc private func onTogglePlugin(_ sender: NSButton) {
         guard let id = sender.identifier?.rawValue else { return }
         PluginManager.shared.setEnabled(id: id, enabled: sender.state == .on)
-        refresh()
+        if PluginManager.shared.onChange == nil { refresh() }
     }
 
     @objc private func onToggleSelectedPlugin(_ sender: NSButton) {
         guard let id = selectedPluginId else { return }
         PluginManager.shared.setEnabled(id: id, enabled: sender.state == .on)
-        refresh()
+        if PluginManager.shared.onChange == nil { refresh() }
     }
 
     @objc private func onResetSelectedPlugin() {
         guard let id = selectedPluginId else { return }
         PluginManager.shared.resetConfig(id: id, notify: true)
-        refresh()
+        if PluginManager.shared.onChange == nil { refresh() }
     }
 
     @objc private func onDeleteSelectedPlugin() {
-        guard let id = selectedPluginId else { return }
-        PluginManager.shared.remove(id: id)
-        refresh()
+        guard let id = selectedPluginId, let plugin = PluginManager.shared.plugin(id: id) else { return }
+        let pName = plugin.spec.manifest.localizedName
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = L(
+            "删除插件「\(pName)」？",
+            "Delete plugin “\(pName)”?",
+            "Удалить плагин «\(pName)»?"
+        )
+        alert.informativeText = L(
+            "此操作将从插件目录永久删除该 .kuroplugin 文件并清除其配置，删除后需重新导入。",
+            "This will permanently remove the .kuroplugin file and its saved settings. You will need to import it again to use it.",
+            "Файл .kuroplugin и его настройки будут удалены безвозвратно. Чтобы использовать плагин снова, его придётся импортировать заново."
+        )
+        let delBtn = alert.addButton(withTitle: L("🗑 删除", "🗑 Delete", "🗑 Удалить"))
+        if #available(macOS 11.0, *) { delBtn.hasDestructiveAction = true }
+        alert.addButton(withTitle: L("取消", "Cancel", "Отмена"))
+
+        let performDelete: (NSApplication.ModalResponse) -> Void = { [weak self] resp in
+            guard resp == .alertFirstButtonReturn else { return }
+            PluginManager.shared.remove(id: id)
+            if PluginManager.shared.onChange == nil { self?.refresh() }
+        }
+        if let win = window {
+            alert.beginSheetModal(for: win, completionHandler: performDelete)
+        } else {
+            performDelete(alert.runModal())
+        }
     }
 
     @objc private func onPluginBoolChanged(_ sender: NSButton) {
         guard let id = selectedPluginId, let key = sender.identifier?.rawValue else { return }
         PluginManager.shared.patchConfig(id: id, patch: [key: sender.state == .on], notify: true)
-        if let plugin = PluginManager.shared.plugin(id: id) {
-            rebuildDetailPane(for: plugin)
+        if let plugin = PluginManager.shared.plugin(id: id),
+           visibleKeys(for: plugin) != renderedVisibleKeys {
+            rebuildDetailPreservingScroll(for: plugin)
         }
     }
 
@@ -798,8 +843,9 @@ final class PluginManagerWindowController: NSWindowController, NSTextFieldDelega
         let idx = sender.indexOfSelectedItem
         guard idx >= 0 && idx < item.options.count else { return }
         PluginManager.shared.patchConfig(id: id, patch: [key: item.options[idx].value], notify: true)
-        if let plugin = PluginManager.shared.plugin(id: id) {
-            rebuildDetailPane(for: plugin)
+        if let plugin = PluginManager.shared.plugin(id: id),
+           visibleKeys(for: plugin) != renderedVisibleKeys {
+            rebuildDetailPreservingScroll(for: plugin)
         }
     }
 
@@ -823,7 +869,7 @@ final class PluginManagerWindowController: NSWindowController, NSTextFieldDelega
 
     @objc private func onImport() {
         onRequestImport?()
-        refresh()
+        if PluginManager.shared.onChange == nil { refresh() }
     }
 
     @objc private func onOpenFolder() {

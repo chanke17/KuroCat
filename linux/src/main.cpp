@@ -3452,6 +3452,7 @@ static void showSettingsWindow() {
 namespace plugin_ui_gtk {
 
 struct State {
+    GtkWidget* listScroll = nullptr;
     GtkWidget* listBox = nullptr;
     GtkWidget* detailBox = nullptr;
     std::string selectedId;
@@ -3521,6 +3522,35 @@ static void onPluginDeleteClicked(GtkButton* b, gpointer) {
     if (g_st.rebuilding || !g_app) return;
     const char* pid = (const char*)g_object_get_data(G_OBJECT(b), "plugin-id");
     if (!pid) return;
+    const int lang = kuro_i18n::clampLanguage(g_app->settings.language);
+    auto tr = [&](const char* zh, const char* eng, const char* ru) -> const char* {
+        return kuro_i18n::pick(lang, zh, eng, ru);
+    };
+    const auto* inst = g_app->plugins.find(pid);
+    const std::string pName = inst ? inst->spec.manifest.localizedName(lang) : std::string(pid);
+    const std::string heading = (lang == kuro_i18n::LANG_ZH)
+        ? ("删除插件「" + pName + "」？")
+        : (lang == kuro_i18n::LANG_RU)
+            ? ("Удалить плагин «" + pName + "»?")
+            : ("Delete plugin \"" + pName + "\"?");
+    const char* body = tr(
+        "此操作将从插件目录永久删除该 .kuroplugin 文件并清除其配置，删除后需重新导入。",
+        "This will permanently remove the .kuroplugin file and its saved settings. You will need to import it again to use it.",
+        "Файл .kuroplugin и его настройки будут удалены безвозвратно. Чтобы использовать плагин снова, его придётся импортировать заново."
+    );
+    GtkWindow* parent = g_app->pluginSettingsWindow ? GTK_WINDOW(g_app->pluginSettingsWindow) : nullptr;
+    GtkWidget* dlg = gtk_message_dialog_new(
+        parent, GTK_DIALOG_MODAL, GTK_MESSAGE_WARNING, GTK_BUTTONS_NONE,
+        "%s", heading.c_str());
+    gtk_message_dialog_format_secondary_text(GTK_MESSAGE_DIALOG(dlg), "%s", body);
+    gtk_dialog_add_button(GTK_DIALOG(dlg), tr("取消", "Cancel", "Отмена"), GTK_RESPONSE_CANCEL);
+    GtkWidget* delBtn = gtk_dialog_add_button(GTK_DIALOG(dlg), tr("🗑 删除", "🗑 Delete", "🗑 Удалить"), GTK_RESPONSE_ACCEPT);
+    gtk_style_context_add_class(gtk_widget_get_style_context(delBtn), "kuro-danger");
+    gtk_dialog_set_default_response(GTK_DIALOG(dlg), GTK_RESPONSE_CANCEL);
+    gint resp = gtk_dialog_run(GTK_DIALOG(dlg));
+    gtk_widget_destroy(dlg);
+    if (resp != GTK_RESPONSE_ACCEPT) return;
+
     g_app->plugins.remove(pid);
     applyPluginChangeLive();
     g_idle_add(idleRebuildAll, nullptr);
@@ -3540,23 +3570,59 @@ static void onBoolSettingToggled(GtkToggleButton* b, gpointer) {
     }
 }
 
+struct NumberMeta {
+    double minVal = 0.0;
+    double maxVal = 100.0;
+    double step = 1.0;
+    bool hasStep = false;
+    std::string unit;
+};
+
+static std::string formatPluginNum(double val, bool hasStep, double step, const std::string& unit) {
+    char buf[64] = {};
+    if (hasStep && step < 1.0) {
+        int dec = (step < 0.09) ? 2 : 1;
+        std::snprintf(buf, sizeof(buf), "%.*f", dec, val);
+    } else if (std::fabs(val - std::round(val)) < 1e-6) {
+        std::snprintf(buf, sizeof(buf), "%lld", (long long)std::llround(val));
+    } else {
+        std::snprintf(buf, sizeof(buf), "%.2f", val);
+    }
+    std::string out(buf);
+    if (!unit.empty()) {
+        out += " ";
+        out += unit;
+    }
+    return out;
+}
+
+static void freeNumberMeta(gpointer p) {
+    delete static_cast<NumberMeta*>(p);
+}
+
 static void onNumberSettingChanged(GtkRange* r, gpointer) {
     if (g_st.rebuilding || !g_app) return;
     const char* pid = (const char*)g_object_get_data(G_OBJECT(r), "plugin-id");
     const char* key = (const char*)g_object_get_data(G_OBJECT(r), "setting-key");
     if (!pid || !key) return;
-    double step = 1.0;
-    if (const double* sp = (const double*)g_object_get_data(G_OBJECT(r), "setting-step")) step = *sp;
+    const NumberMeta* meta = static_cast<const NumberMeta*>(g_object_get_data(G_OBJECT(r), "num-meta"));
     double val = gtk_range_get_value(r);
-    if (step > 0.0) val = std::round(val / step) * step;
+    if (meta) {
+        if (meta->step > 0.0) {
+            double steps = std::round((val - meta->minVal) / meta->step);
+            val = meta->minVal + steps * meta->step;
+        }
+        val = std::clamp(val, meta->minVal, meta->maxVal);
+        val = std::round(val * 1000000.0) / 1000000.0;
+    }
     kuro_plugin::ConfigMap patch;
     patch[key] = kuro_plugin::ConfigValue::makeNumber(val);
     g_app->plugins.patchConfig(pid, patch);
     if (GtkWidget* lbl = (GtkWidget*)g_object_get_data(G_OBJECT(r), "val-label")) {
-        char buf[32];
-        if (step >= 1.0) std::snprintf(buf, sizeof(buf), "%.0f", val);
-        else std::snprintf(buf, sizeof(buf), "%.2f", val);
-        gtk_label_set_text(GTK_LABEL(lbl), buf);
+        std::string txt = meta
+            ? formatPluginNum(val, meta->hasStep, meta->step, meta->unit)
+            : formatPluginNum(val, false, 1.0, "");
+        gtk_label_set_text(GTK_LABEL(lbl), txt.c_str());
     }
     applyPluginChangeLive();
 }
@@ -3602,16 +3668,25 @@ static void onColorSettingSet(GtkColorButton* cb, gpointer) {
     applyPluginChangeLive();
 }
 
-static void onStringSettingChanged(GtkEditable* ed, gpointer) {
-    if (g_st.rebuilding || !g_app) return;
-    const char* pid = (const char*)g_object_get_data(G_OBJECT(ed), "plugin-id");
-    const char* key = (const char*)g_object_get_data(G_OBJECT(ed), "setting-key");
+static void commitStringEntry(GtkEntry* ent) {
+    if (g_st.rebuilding || !g_app || !ent) return;
+    const char* pid = (const char*)g_object_get_data(G_OBJECT(ent), "plugin-id");
+    const char* key = (const char*)g_object_get_data(G_OBJECT(ent), "setting-key");
     if (!pid || !key) return;
-    const char* txt = gtk_entry_get_text(GTK_ENTRY(ed));
+    const char* txt = gtk_entry_get_text(ent);
     kuro_plugin::ConfigMap patch;
     patch[key] = kuro_plugin::ConfigValue::makeString(txt ? txt : "");
     g_app->plugins.patchConfig(pid, patch);
     applyPluginChangeLive();
+}
+
+static void onStringSettingActivated(GtkEntry* ent, gpointer) {
+    commitStringEntry(ent);
+}
+
+static gboolean onStringSettingFocusOut(GtkWidget* w, GdkEventFocus*, gpointer) {
+    commitStringEntry(GTK_ENTRY(w));
+    return FALSE;
 }
 
 static void rebuildDetail() {
@@ -3775,18 +3850,15 @@ static void rebuildDetail() {
                     gtk_range_set_value(GTK_RANGE(sc), cur);
                     gtk_widget_set_hexpand(sc, TRUE);
 
-                    char buf[32];
-                    if (step >= 1.0) std::snprintf(buf, sizeof(buf), "%.0f", cur);
-                    else std::snprintf(buf, sizeof(buf), "%.2f", cur);
-                    GtkWidget* valLbl = gtk_label_new(buf);
-                    gtk_widget_set_size_request(valLbl, 44, -1);
+                    std::string initTxt = formatPluginNum(cur, item.hasStep, step, item.unit);
+                    GtkWidget* valLbl = gtk_label_new(initTxt.c_str());
+                    gtk_widget_set_size_request(valLbl, 64, -1);
                     gtk_label_set_xalign(GTK_LABEL(valLbl), 1.0f);
 
-                    double* stepCopy = g_new(double, 1);
-                    *stepCopy = step;
+                    NumberMeta* meta = new NumberMeta{ mn, mx, step, item.hasStep, item.unit };
                     g_object_set_data_full(G_OBJECT(sc), "plugin-id", g_strdup(pid.c_str()), g_free);
                     g_object_set_data_full(G_OBJECT(sc), "setting-key", g_strdup(item.key.c_str()), g_free);
-                    g_object_set_data_full(G_OBJECT(sc), "setting-step", stepCopy, g_free);
+                    g_object_set_data_full(G_OBJECT(sc), "num-meta", meta, freeNumberMeta);
                     g_object_set_data(G_OBJECT(sc), "val-label", valLbl);
                     g_signal_connect(sc, "value-changed", G_CALLBACK(onNumberSettingChanged), nullptr);
                     gtk_grid_attach(GTK_GRID(grid), sc, 1, row, 1, 1);
@@ -3822,7 +3894,8 @@ static void rebuildDetail() {
                     gtk_entry_set_text(GTK_ENTRY(ent), curVal.asString(defVal.asString("")).c_str());
                     g_object_set_data_full(G_OBJECT(ent), "plugin-id", g_strdup(pid.c_str()), g_free);
                     g_object_set_data_full(G_OBJECT(ent), "setting-key", g_strdup(item.key.c_str()), g_free);
-                    g_signal_connect(ent, "changed", G_CALLBACK(onStringSettingChanged), nullptr);
+                    g_signal_connect(ent, "activate", G_CALLBACK(onStringSettingActivated), nullptr);
+                    g_signal_connect(ent, "focus-out-event", G_CALLBACK(onStringSettingFocusOut), nullptr);
                     gtk_grid_attach(GTK_GRID(grid), ent, 1, row++, 2, 1);
                 }
             }
@@ -3840,10 +3913,14 @@ static void rebuildAll() {
     clearContainer(g_st.listBox);
 
     const int lang = kuro_i18n::clampLanguage(g_app->settings.language);
-    if (g_app->plugins.plugins.empty()) {
+    const bool isEmpty = g_app->plugins.plugins.empty();
+    if (isEmpty) {
         g_st.selectedId.clear();
     } else if (!g_app->plugins.find(g_st.selectedId)) {
         g_st.selectedId = g_app->plugins.plugins.front().spec.manifest.id;
+    }
+    if (g_st.listScroll) {
+        gtk_widget_set_visible(g_st.listScroll, isEmpty ? FALSE : TRUE);
     }
 
     GtkListBoxRow* toSelect = nullptr;
@@ -3899,6 +3976,7 @@ static void showPluginSettingsWindow() {
 
     g_signal_connect(win, "destroy", G_CALLBACK(+[](GtkWidget*, gpointer) {
         if (g_app) g_app->pluginSettingsWindow = nullptr;
+        plugin_ui_gtk::g_st.listScroll = nullptr;
         plugin_ui_gtk::g_st.listBox = nullptr;
         plugin_ui_gtk::g_st.detailBox = nullptr;
     }), nullptr);
@@ -3919,6 +3997,7 @@ static void showPluginSettingsWindow() {
     gtk_box_pack_start(GTK_BOX(outer), split, TRUE, TRUE, 0);
 
     GtkWidget* listScroll = gtk_scrolled_window_new(nullptr, nullptr);
+    plugin_ui_gtk::g_st.listScroll = listScroll;
     gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(listScroll), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
     gtk_scrolled_window_set_shadow_type(GTK_SCROLLED_WINDOW(listScroll), GTK_SHADOW_IN);
     gtk_widget_set_size_request(listScroll, 212, -1);
@@ -3961,6 +4040,9 @@ static void showPluginSettingsWindow() {
 
     plugin_ui_gtk::rebuildAll();
     gtk_widget_show_all(win);
+    if (plugin_ui_gtk::g_st.listScroll && app.plugins.plugins.empty()) {
+        gtk_widget_hide(plugin_ui_gtk::g_st.listScroll);
+    }
     gtk_window_present(GTK_WINDOW(win));
 }
 

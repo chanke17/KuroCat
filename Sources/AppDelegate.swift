@@ -156,6 +156,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             guard let self else { return }
             self.pluginHost?.syncWithManager()
             self.pluginManagerWindow?.refresh()
+            self.settingsWindow?.refresh()
+            self.wakeToActive(immediateRedraw: true)
+        }
+        PluginManager.shared.onConfigChange = { [weak self] in
+            guard let self else { return }
+            self.pluginHost?.syncWithManager()
             self.wakeToActive(immediateRedraw: true)
         }
         host.syncWithManager()
@@ -1215,7 +1221,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if settingsWindow == nil {
             let ctrl = SettingsWindowController()
             ctrl.onSettingsChanged = { [weak self] in
-                self?.wakeToActive(immediateRedraw: true)
+                guard let self else { return }
+                let s = CatSettings.shared
+                self.overlayWindow.catView.physics.isMusicPlaying = s.autoHeadphonesOnMusic ? self.cachedMusicPlaying : false
+                self.lastMusicCheckTime = 0
+                self.wakeToActive(immediateRedraw: true)
             }
             ctrl.onScaleChanged = { [weak self] newScale in
                 self?.overlayWindow.applyScale(newScale)

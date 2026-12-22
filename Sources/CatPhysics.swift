@@ -1280,7 +1280,17 @@ final class CatPhysics {
         sleepiness = 0
         if isDown {
             let now = CACurrentMediaTime()
-            if CatSettings.shared.activeSkin.renderStyle == .douni || CatSettings.shared.activeSkin.renderStyle == .beagle {
+            let s = CatSettings.shared
+            let effUx = KuroUxBehavior.resolveEffectiveBehavior(
+                userMouseHold: KuroUxBehavior.clampMouseHoldMode(s.mouseHoldMode),
+                userLockGazeCenter: s.lockGazeCenter,
+                gameModeActive: s.gameMode,
+                autoMutePurrOnMediaOrGame: s.autoMutePurrOnMediaOrGame,
+                isMediaPlaying: false,
+                isFullscreenApp: false
+            )
+            if (s.activeSkin.renderStyle == .douni || s.activeSkin.renderStyle == .beagle)
+                && effUx.mouseHoldMode != .never {
                 douniSlapTimer = 0
                 douniLeftRaise.target = 0
                 douniRightRaise.target = 0

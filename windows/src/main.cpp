@@ -5550,7 +5550,7 @@ void showSettingsWindow(AppState& app) {
         y = 114;
 
         // Core Row 0: Game Mode | Auto-Mute Purr (Music / Games)
-        addTabCtrl(1, L"BUTTON", tr(L"\u6E38\u620F\u6A21\u5F0F\uFF08\u63E1\u9F20+\u9501\u773C+\u9759\u97F3\uFF09", L"Game Mode (Mouse+Gaze+Mute)", L"Игровой режим"), BS_AUTOCHECKBOX | WS_TABSTOP, xL, mid(22), 222, 22, ID_CHK_GAME_MODE);
+        addTabCtrl(1, L"BUTTON", tr(L"\u6E38\u620F\u6A21\u5F0F\uFF08\u63E1\u9F20+\u9501\u773C+\u9759\u97F3\uFF09", L"Game Mode", L"Игровой режим"), BS_AUTOCHECKBOX | WS_TABSTOP, xL, mid(22), 222, 22, ID_CHK_GAME_MODE);
         addTabCtrl(1, L"BUTTON", tr(L"\u542C\u6B4C/\u6E38\u620F\u9759\u97F3\u547C\u565C", L"Auto-Mute Purr", L"Тише мурл. в игре"), BS_AUTOCHECKBOX | WS_TABSTOP, xR, mid(22), 220, 22, ID_CHK_AUTO_MUTE_PURR);
         y += dy;
 
@@ -5674,6 +5674,7 @@ void showSettingsWindow(AppState& app) {
 }
 
 namespace plugin_ui {
+constexpr const wchar_t* DETAIL_SCROLL_CLASS = L"KuroCatPluginDetailScroll";
 constexpr int ID_PLUG_LIST   = 4101;
 constexpr int ID_PLUG_ENABLE = 4102;
 constexpr int ID_PLUG_RESET  = 4103;
@@ -5701,10 +5702,86 @@ struct UiState {
     HFONT boldFont = nullptr;
     HFONT subFont = nullptr;
     HBRUSH bgBrush = nullptr;
+    HWND detailScrollWnd = nullptr;
+    int scrollY = 0;
+    int contentH = 0;
+    int viewH = 0;
+    std::vector<std::string> renderedVisibleKeys;
     std::vector<HWND> dynamicCtrls;
     std::vector<DynField> fields;
 };
 static UiState g_ui;
+
+static void scrollDetailTo(int newY) {
+    if (!g_ui.detailScrollWnd || !IsWindow(g_ui.detailScrollWnd)) return;
+    int maxScroll = std::max(0, g_ui.contentH - g_ui.viewH);
+    int clamped = std::clamp(newY, 0, maxScroll);
+    int dy = g_ui.scrollY - clamped;
+    g_ui.scrollY = clamped;
+    SetScrollPos(g_ui.detailScrollWnd, SB_VERT, clamped, TRUE);
+    if (dy != 0) {
+        ScrollWindowEx(g_ui.detailScrollWnd, 0, dy, nullptr, nullptr, nullptr, nullptr,
+                       SW_SCROLLCHILDREN | SW_INVALIDATE | SW_ERASE);
+        UpdateWindow(g_ui.detailScrollWnd);
+    }
+}
+
+static LRESULT CALLBACK detailScrollWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+    switch (msg) {
+        case WM_ERASEBKGND:
+            if (g_ui.bgBrush) {
+                RECT rc = {};
+                GetClientRect(hwnd, &rc);
+                FillRect((HDC)wParam, &rc, g_ui.bgBrush);
+                return TRUE;
+            }
+            break;
+        case WM_CTLCOLORSTATIC:
+        case WM_CTLCOLORBTN:
+            if (g_ui.bgBrush) {
+                HDC hdc = (HDC)wParam;
+                SetBkMode(hdc, TRANSPARENT);
+                SetTextColor(hdc, g_ui.dark ? RGB(238, 240, 244) : RGB(24, 24, 28));
+                return (LRESULT)g_ui.bgBrush;
+            }
+            break;
+        case WM_VSCROLL: {
+            SCROLLINFO si = {};
+            si.cbSize = sizeof(si);
+            si.fMask = SIF_ALL;
+            GetScrollInfo(hwnd, SB_VERT, &si);
+            int lineStep = std::max(16, (int)std::lround(28.0f * g_ui.scale));
+            int pageStep = std::max(lineStep, g_ui.viewH - lineStep);
+            int nextY = g_ui.scrollY;
+            switch (LOWORD(wParam)) {
+                case SB_LINEUP:      nextY -= lineStep; break;
+                case SB_LINEDOWN:    nextY += lineStep; break;
+                case SB_PAGEUP:      nextY -= pageStep; break;
+                case SB_PAGEDOWN:    nextY += pageStep; break;
+                case SB_TOP:         nextY = 0; break;
+                case SB_BOTTOM:      nextY = std::max(0, g_ui.contentH - g_ui.viewH); break;
+                case SB_THUMBTRACK:
+                case SB_THUMBPOSITION: nextY = si.nTrackPos; break;
+                default: return 0;
+            }
+            scrollDetailTo(nextY);
+            return 0;
+        }
+        case WM_MOUSEWHEEL: {
+            int delta = GET_WHEEL_DELTA_WPARAM(wParam);
+            int step = (int)std::lround(((double)delta / 120.0) * 44.0 * g_ui.scale);
+            scrollDetailTo(g_ui.scrollY - step);
+            return 0;
+        }
+        case WM_COMMAND:
+        case WM_HSCROLL:
+            if (HWND parent = GetParent(hwnd)) {
+                return SendMessageW(parent, msg, wParam, lParam);
+            }
+            break;
+    }
+    return DefWindowProcW(hwnd, msg, wParam, lParam);
+}
 
 static std::wstring formatNumW(double val, bool hasStep, double stepVal, const std::string& unit) {
     char buf[64] = {};
@@ -5727,12 +5804,16 @@ static void clearDynamic(HWND hwnd) {
     }
     g_ui.dynamicCtrls.clear();
     g_ui.fields.clear();
+    g_ui.renderedVisibleKeys.clear();
     (void)hwnd;
 }
 
-static void rebuildPluginDialog(HWND hwnd, AppState& app) {
+static void rebuildPluginDialog(HWND hwnd, AppState& app, bool preserveScroll = false) {
     g_ui.updating = true;
+    const int savedScrollY = preserveScroll ? g_ui.scrollY : 0;
     clearDynamic(hwnd);
+    g_ui.scrollY = 0;
+    g_ui.contentH = 0;
 
     const float k = g_ui.scale > 0.1f ? g_ui.scale : 1.0f;
     auto px = [&](int v) { return (int)std::lround(v * k); };
@@ -5742,9 +5823,9 @@ static void rebuildPluginDialog(HWND hwnd, AppState& app) {
         return pickLang(lang, zh, eng, ru);
     };
 
-    auto addDyn = [&](const wchar_t* cls, const wchar_t* txt, DWORD st, int x, int y, int w, int h, int id, HFONT font = nullptr) -> HWND {
+    auto addDynIn = [&](HWND parent, const wchar_t* cls, const wchar_t* txt, DWORD st, int x, int y, int w, int h, int id, HFONT font = nullptr) -> HWND {
         HWND c = CreateWindowExW(0, cls, txt, WS_CHILD | WS_VISIBLE | st,
-            px(x), px(y), px(w), px(h), hwnd, (HMENU)(INT_PTR)id, inst, nullptr);
+            px(x), px(y), px(w), px(h), parent, (HMENU)(INT_PTR)id, inst, nullptr);
         if (c) {
             SendMessageW(c, WM_SETFONT, (WPARAM)(font ? font : g_ui.font), TRUE);
             g_ui.dynamicCtrls.push_back(c);
@@ -5757,15 +5838,16 @@ static void rebuildPluginDialog(HWND hwnd, AppState& app) {
     if (items.empty()) {
         g_ui.selectedId.clear();
         if (listWnd) ShowWindow(listWnd, SW_HIDE);
-        addDyn(L"STATIC", tr(L"\u8FD8\u6CA1\u6709\u5B89\u88C5\u63D2\u4EF6", L"No Plugins Installed", L"Плагины не установлены"),
-               SS_CENTER, 40, 142, 580, 24, 0, g_ui.boldFont);
-        addDyn(L"STATIC", tr(
+        if (g_ui.detailScrollWnd) ShowWindow(g_ui.detailScrollWnd, SW_HIDE);
+        addDynIn(hwnd, L"STATIC", tr(L"\u8FD8\u6CA1\u6709\u5B89\u88C5\u63D2\u4EF6", L"No Plugins Installed", L"Плагины не установлены"),
+                 SS_CENTER, 40, 142, 580, 24, 0, g_ui.boldFont);
+        addDynIn(hwnd, L"STATIC", tr(
             L"\u524D\u5F80\u76AE\u80A4\u4E0E\u63D2\u4EF6\u5DE5\u574A\u4E0B\u8F7D\u756A\u8304\u949F\u3001\u9690\u79C1\u6342\u773C\u3001\u60AC\u505C\u534A\u900F\u7B49\u514D\u8D39\u63D2\u4EF6\uFF0C\u6216\u5BFC\u5165\u672C\u5730 .kuroplugin \u6587\u4EF6\u3002",
             L"Download free plugins (Pomodoro, Privacy Cover, Hover Fade, etc.) from the Workshop, or import a local .kuroplugin file.",
             L"Скачайте бесплатные плагины в Мастерской или импортируйте локальный файл .kuroplugin."),
             SS_CENTER, 70, 174, 520, 44, 0, g_ui.subFont);
-        addDyn(L"BUTTON", tr(L"\u6D4F\u89C8\u63D2\u4EF6\u5DE5\u574A\u2026", L"Browse Plugin Workshop...", L"Открыть магазин плагинов..."),
-               BS_PUSHBUTTON | WS_TABSTOP, 230, 228, 200, 30, ID_PLUG_MARKET);
+        addDynIn(hwnd, L"BUTTON", tr(L"\u6D4F\u89C8\u63D2\u4EF6\u5DE5\u574A\u2026", L"Browse Plugin Workshop...", L"Открыть магазин плагинов..."),
+                 BS_PUSHBUTTON | WS_TABSTOP, 230, 228, 200, 30, ID_PLUG_MARKET);
         g_ui.updating = false;
         InvalidateRect(hwnd, nullptr, TRUE);
         return;
@@ -5794,44 +5876,53 @@ static void rebuildPluginDialog(HWND hwnd, AppState& app) {
     if (!sel) sel = &items[0];
     g_ui.selectedId = sel->spec.manifest.id;
 
-    const int rx = 244;
-    const int rw = 398;
-    int y = 44;
+    HWND detailParent = (g_ui.detailScrollWnd && IsWindow(g_ui.detailScrollWnd)) ? g_ui.detailScrollWnd : hwnd;
+    if (g_ui.detailScrollWnd) ShowWindow(g_ui.detailScrollWnd, SW_SHOW);
+
+    auto addDetail = [&](const wchar_t* cls, const wchar_t* txt, DWORD st, int x, int y, int w, int h, int id, HFONT font = nullptr) -> HWND {
+        return addDynIn(detailParent, cls, txt, st, x, y, w, h, id, font);
+    };
+
+    const int rx = 4;
+    const int rw = 374; // leaves clean room for vertical scrollbar on right of 398px viewport
+    int y = 4;
 
     std::wstring hdr = utf8ToWide(sel->spec.manifest.localizedName(lang)) + L"  v" + utf8ToWide(sel->spec.manifest.version);
-    addDyn(L"STATIC", hdr.c_str(), SS_LEFT | SS_ENDELLIPSIS, rx, y + 2, rw - 144, 22, 0, g_ui.boldFont);
-    addDyn(L"BUTTON", tr(L"\u6062\u590D\u9ED8\u8BA4", L"Reset", L"Сброс"), BS_PUSHBUTTON | WS_TABSTOP, rx + rw - 138, y, 74, 24, ID_PLUG_RESET);
-    addDyn(L"BUTTON", tr(L"\u5220\u9664", L"Delete", L"Удалить"), BS_PUSHBUTTON | WS_TABSTOP, rx + rw - 58, y, 58, 24, ID_PLUG_DELETE);
+    addDetail(L"STATIC", hdr.c_str(), SS_LEFT | SS_ENDELLIPSIS, rx, y + 2, rw - 144, 22, 0, g_ui.boldFont);
+    addDetail(L"BUTTON", tr(L"\u6062\u590D\u9ED8\u8BA4", L"Reset", L"Сброс"), BS_PUSHBUTTON | WS_TABSTOP, rx + rw - 138, y, 74, 24, ID_PLUG_RESET);
+    addDetail(L"BUTTON", tr(L"\u5220\u9664", L"Delete", L"Удалить"), BS_PUSHBUTTON | WS_TABSTOP, rx + rw - 58, y, 58, 24, ID_PLUG_DELETE);
     y += 28;
 
     std::string descUtf8 = sel->spec.manifest.localizedDescription(lang);
     if (!descUtf8.empty()) {
-        addDyn(L"STATIC", utf8ToWide(descUtf8).c_str(), SS_LEFT, rx, y, rw, 28, 0, g_ui.subFont);
+        addDetail(L"STATIC", utf8ToWide(descUtf8).c_str(), SS_LEFT, rx, y, rw, 28, 0, g_ui.subFont);
         y += 30;
     }
 
-    HWND enChk = addDyn(L"BUTTON", tr(L"\u542F\u7528\u6B64\u63D2\u4EF6", L"Enable this plugin", L"Включить этот плагин"),
-                        BS_AUTOCHECKBOX | WS_TABSTOP, rx, y, rw, 22, ID_PLUG_ENABLE, g_ui.boldFont);
+    HWND enChk = addDetail(L"BUTTON", tr(L"\u542F\u7528\u6B64\u63D2\u4EF6", L"Enable this plugin", L"Включить этот плагин"),
+                           BS_AUTOCHECKBOX | WS_TABSTOP, rx, y, rw, 22, ID_PLUG_ENABLE, g_ui.boldFont);
     SendMessageW(enChk, BM_SETCHECK, sel->enabled ? BST_CHECKED : BST_UNCHECKED, 0);
     y += 28;
 
     auto effSchema = kuro_plugin::PluginSpec::effectiveSettingsSchema(sel->spec.manifest, sel->config);
     std::vector<kuro_plugin::SettingItem> visible;
     for (const auto& it : effSchema) {
-        if (kuro_plugin::PluginSpec::isSettingVisible(it, sel->config)) visible.push_back(it);
+        if (kuro_plugin::PluginSpec::isSettingVisible(it, sel->config)) {
+            visible.push_back(it);
+            g_ui.renderedVisibleKeys.push_back(it.key);
+        }
     }
 
     if (visible.empty()) {
-        addDyn(L"STATIC", tr(
+        addDetail(L"STATIC", tr(
             L"\u6B64\u63D2\u4EF6\u6682\u65E0\u53EF\u8C03\u53C2\u6570\uFF08\u542F\u7528\u540E\u81EA\u52A8\u751F\u6548\uFF09\u3002",
             L"This plugin has no configurable parameters (takes effect automatically when enabled).",
             L"У этого плагина нет настраиваемых параметров (работает автоматически при включении)."),
             SS_LEFT, rx, y + 6, rw, 36, 0, g_ui.subFont);
+        y += 46;
     } else {
-        const int maxY = 368;
         int slot = 0;
         for (const auto& item : visible) {
-            if (y + 28 > maxY) break;
             const std::string lblUtf8 = (lang == UI_LANG_ZH)
                 ? (item.label.empty() ? item.labelEn : item.label)
                 : (item.labelEn.empty() ? item.label : item.labelEn);
@@ -5839,18 +5930,18 @@ static void rebuildPluginDialog(HWND hwnd, AppState& app) {
             if (auto it = sel->config.find(item.key); it != sel->config.end()) curVal = it->second;
             else if (auto dit = sel->spec.manifest.defaultConfig.find(item.key); dit != sel->spec.manifest.defaultConfig.end()) curVal = dit->second;
 
-            addDyn(L"STATIC", utf8ToWide(lblUtf8).c_str(), SS_LEFT | SS_ENDELLIPSIS, rx, y + 3, 134, 20, 0);
+            addDetail(L"STATIC", utf8ToWide(lblUtf8).c_str(), SS_LEFT | SS_ENDELLIPSIS, rx, y + 3, 130, 20, 0);
 
             DynField df;
             df.item = item;
             df.ctrlId = ID_PLUG_DYN_BASE + slot * 4;
             df.auxId = df.ctrlId + 1;
 
-            const int cx = rx + 140;
-            const int cw = rw - 140;
+            const int cx = rx + 136;
+            const int cw = rw - 136;
 
             if (item.type == kuro_plugin::SettingType::Boolean) {
-                HWND cb = addDyn(L"BUTTON", L"", BS_AUTOCHECKBOX | WS_TABSTOP, cx, y + 1, 24, 22, df.ctrlId);
+                HWND cb = addDetail(L"BUTTON", L"", BS_AUTOCHECKBOX | WS_TABSTOP, cx, y + 1, 24, 22, df.ctrlId);
                 SendMessageW(cb, BM_SETCHECK, curVal.asBool(false) ? BST_CHECKED : BST_UNCHECKED, 0);
                 df.ctrlHwnd = cb;
                 y += 28;
@@ -5861,16 +5952,16 @@ static void rebuildPluginDialog(HWND hwnd, AppState& app) {
                 int steps = std::clamp((int)std::lround(span / step), 1, 1000);
                 int pos = std::clamp((int)std::lround((curNum - item.minVal) / span * (double)steps), 0, steps);
                 df.sliderSteps = steps;
-                HWND sl = addDyn(kuro_slider::kClass, L"", WS_TABSTOP, cx, y + 3, cw - 66, 18, df.ctrlId);
+                HWND sl = addDetail(kuro_slider::kClass, L"", WS_TABSTOP, cx, y + 3, cw - 66, 18, df.ctrlId);
                 kuro_slider::setRange(sl, 0, steps);
                 kuro_slider::setPos(sl, pos);
-                HWND vl = addDyn(L"STATIC", formatNumW(curNum, item.hasStep, item.stepVal, item.unit).c_str(),
-                                 SS_RIGHT, cx + cw - 62, y + 3, 62, 20, df.auxId, g_ui.subFont);
+                HWND vl = addDetail(L"STATIC", formatNumW(curNum, item.hasStep, item.stepVal, item.unit).c_str(),
+                                    SS_RIGHT, cx + cw - 62, y + 3, 62, 20, df.auxId, g_ui.subFont);
                 df.ctrlHwnd = sl;
                 df.auxHwnd = vl;
                 y += 28;
             } else if (item.type == kuro_plugin::SettingType::Select) {
-                HWND cb = addDyn(L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP, cx, y, cw, 180, df.ctrlId);
+                HWND cb = addDetail(L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP, cx, y, cw, 180, df.ctrlId);
                 int curIdx = 0;
                 std::string curStr = curVal.asString("");
                 for (size_t oi = 0; oi < item.options.size(); ++oi) {
@@ -5885,15 +5976,15 @@ static void rebuildPluginDialog(HWND hwnd, AppState& app) {
             } else if (item.type == kuro_plugin::SettingType::Color) {
                 std::string hex = "#B45309";
                 kuro_plugin::PluginSpec::normalizeHexColor(curVal.asString("#B45309"), hex);
-                HWND btn = addDyn(L"BUTTON", tr(L"\u9009\u62E9\u989C\u8272\u2026", L"Pick Color...", L"Выбрать цвет..."),
-                                  BS_PUSHBUTTON | WS_TABSTOP, cx, y, 108, 24, df.ctrlId);
-                HWND hl = addDyn(L"STATIC", utf8ToWide(hex).c_str(), SS_LEFT, cx + 116, y + 3, 90, 20, df.auxId, g_ui.subFont);
+                HWND btn = addDetail(L"BUTTON", tr(L"\u9009\u62E9\u989C\u8272\u2026", L"Pick Color...", L"Выбрать цвет..."),
+                                     BS_PUSHBUTTON | WS_TABSTOP, cx, y, 108, 24, df.ctrlId);
+                HWND hl = addDetail(L"STATIC", utf8ToWide(hex).c_str(), SS_LEFT, cx + 116, y + 3, 90, 20, df.auxId, g_ui.subFont);
                 df.ctrlHwnd = btn;
                 df.auxHwnd = hl;
                 y += 28;
             } else {
-                HWND ed = addDyn(L"EDIT", utf8ToWide(curVal.asString("")).c_str(),
-                                 WS_BORDER | ES_AUTOHSCROLL | WS_TABSTOP, cx, y + 1, cw, 22, df.ctrlId);
+                HWND ed = addDetail(L"EDIT", utf8ToWide(curVal.asString("")).c_str(),
+                                    WS_BORDER | ES_AUTOHSCROLL | WS_TABSTOP, cx, y + 1, cw, 22, df.ctrlId);
                 df.ctrlHwnd = ed;
                 y += 28;
             }
@@ -5903,11 +5994,32 @@ static void rebuildPluginDialog(HWND hwnd, AppState& app) {
         }
     }
 
+    if (g_ui.detailScrollWnd && IsWindow(g_ui.detailScrollWnd)) {
+        RECT vrc = {};
+        GetClientRect(g_ui.detailScrollWnd, &vrc);
+        g_ui.viewH = std::max(1, (int)(vrc.bottom - vrc.top));
+        g_ui.contentH = px(y + 12);
+        const bool needScroll = g_ui.contentH > g_ui.viewH;
+        SCROLLINFO si = {};
+        si.cbSize = sizeof(si);
+        si.fMask = SIF_RANGE | SIF_PAGE | SIF_POS;
+        si.nMin = 0;
+        si.nMax = needScroll ? std::max(0, g_ui.contentH - 1) : 0;
+        si.nPage = (UINT)g_ui.viewH;
+        si.nPos = 0;
+        SetScrollInfo(g_ui.detailScrollWnd, SB_VERT, &si, TRUE);
+        ShowScrollBar(g_ui.detailScrollWnd, SB_VERT, needScroll ? TRUE : FALSE);
+        if (savedScrollY > 0 && needScroll) {
+            scrollDetailTo(savedScrollY);
+        }
+        InvalidateRect(g_ui.detailScrollWnd, nullptr, TRUE);
+    }
+
     g_ui.updating = false;
     InvalidateRect(hwnd, nullptr, TRUE);
 }
 
-static void applyPluginPatchAndReload(HWND hwnd, AppState& app, const std::string& key, const kuro_plugin::ConfigValue& val, bool rebuildAfter) {
+static void applyPluginPatchAndReload(HWND hwnd, AppState& app, const std::string& key, const kuro_plugin::ConfigValue& val, bool checkVisibilityRebuild) {
     if (g_ui.selectedId.empty()) return;
     kuro_plugin::ConfigMap patch;
     patch[key] = val;
@@ -5915,7 +6027,18 @@ static void applyPluginPatchAndReload(HWND hwnd, AppState& app, const std::strin
     syncPluginRuntimeAndSignals(app);
     app.forceRedraw = true;
     wakeFrameLoop(app);
-    if (rebuildAfter) rebuildPluginDialog(hwnd, app);
+    if (checkVisibilityRebuild) {
+        if (const auto* sel = app.plugins.find(g_ui.selectedId)) {
+            auto effSchema = kuro_plugin::PluginSpec::effectiveSettingsSchema(sel->spec.manifest, sel->config);
+            std::vector<std::string> nextVis;
+            for (const auto& it : effSchema) {
+                if (kuro_plugin::PluginSpec::isSettingVisible(it, sel->config)) nextVis.push_back(it.key);
+            }
+            if (nextVis != g_ui.renderedVisibleKeys) {
+                rebuildPluginDialog(hwnd, app, true);
+            }
+        }
+    }
 }
 
 static LRESULT CALLBACK pluginSettingsWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
@@ -5938,6 +6061,18 @@ static LRESULT CALLBACK pluginSettingsWndProc(HWND hwnd, UINT msg, WPARAM wParam
                 return (LRESULT)g_ui.bgBrush;
             }
             break;
+        case WM_MOUSEWHEEL: {
+            if (g_ui.detailScrollWnd && IsWindow(g_ui.detailScrollWnd) && IsWindowVisible(g_ui.detailScrollWnd)) {
+                POINT pt = { (short)LOWORD(lParam), (short)HIWORD(lParam) };
+                RECT rc = {};
+                GetWindowRect(g_ui.detailScrollWnd, &rc);
+                if (PtInRect(&rc, pt)) {
+                    SendMessageW(g_ui.detailScrollWnd, WM_MOUSEWHEEL, wParam, lParam);
+                    return 0;
+                }
+            }
+            break;
+        }
         case WM_HSCROLL: {
             if (!app || g_ui.updating) return 0;
             HWND sb = (HWND)lParam;
@@ -6001,6 +6136,18 @@ static LRESULT CALLBACK pluginSettingsWndProc(HWND hwnd, UINT msg, WPARAM wParam
                 return 0;
             }
             if (id == ID_PLUG_DELETE && code == BN_CLICKED && !g_ui.selectedId.empty()) {
+                const int lang = app->settings.language;
+                const auto* sel = app->plugins.find(g_ui.selectedId);
+                std::wstring pName = sel ? utf8ToWide(sel->spec.manifest.localizedName(lang)) : utf8ToWide(g_ui.selectedId);
+                std::wstring title = pickLang(lang, L"\u786E\u8BA4\u5220\u9664\u63D2\u4EF6", L"Delete Plugin", L"Удаление плагина");
+                std::wstring msg = (lang == UI_LANG_ZH)
+                    ? (L"\u786E\u5B9A\u8981\u6C38\u4E45\u5220\u9664\u63D2\u4EF6\u300C" + pName + L"\u300D\u5417\uFF1F\n\n\u6B64\u64CD\u4F5C\u5C06\u5220\u9664\u672C\u5730 .kuroplugin \u6587\u4EF6\u4E0E\u914D\u7F6E\uFF0C\u5220\u9664\u540E\u9700\u91CD\u65B0\u5BFC\u5165\u3002")
+                    : (lang == UI_LANG_RU)
+                        ? (L"Удалить плагин «" + pName + L"»?\n\nФайл .kuroplugin и его настройки будут удалены безвозвратно.")
+                        : (L"Permanently delete plugin \"" + pName + L"\"?\n\nThis will remove the .kuroplugin file and its saved settings.");
+                if (MessageBoxW(hwnd, msg.c_str(), title.c_str(), MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) != IDYES) {
+                    return 0;
+                }
                 app->plugins.remove(g_ui.selectedId);
                 g_ui.selectedId.clear();
                 syncPluginRuntimeAndSignals(*app);
@@ -6085,6 +6232,10 @@ static LRESULT CALLBACK pluginSettingsWndProc(HWND hwnd, UINT msg, WPARAM wParam
             return 0;
         case WM_DESTROY:
             clearDynamic(hwnd);
+            g_ui.detailScrollWnd = nullptr;
+            g_ui.scrollY = 0;
+            g_ui.contentH = 0;
+            g_ui.viewH = 0;
             if (g_ui.font) { DeleteObject(g_ui.font); g_ui.font = nullptr; }
             if (g_ui.boldFont) { DeleteObject(g_ui.boldFont); g_ui.boldFont = nullptr; }
             if (g_ui.subFont) { DeleteObject(g_ui.subFont); g_ui.subFont = nullptr; }
@@ -6121,7 +6272,17 @@ void showPluginSettingsWindow(AppState& app) {
         wc.hIconSm = createCatIcon(GetSystemMetrics(SM_CXSMICON));
         wc.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1);
         wc.lpszClassName = PLUGIN_SETTINGS_WINDOW_CLASS;
-        registered = RegisterClassExW(&wc) != 0;
+        bool ok1 = RegisterClassExW(&wc) != 0;
+
+        WNDCLASSEXW sc = {};
+        sc.cbSize = sizeof(sc);
+        sc.lpfnWndProc = plugin_ui::detailScrollWndProc;
+        sc.hInstance = inst;
+        sc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
+        sc.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1);
+        sc.lpszClassName = plugin_ui::DETAIL_SCROLL_CLASS;
+        bool ok2 = RegisterClassExW(&sc) != 0;
+        registered = ok1 && ok2;
     }
 
     HDC screen = GetDC(nullptr);
@@ -6179,6 +6340,11 @@ void showPluginSettingsWindow(AppState& app) {
         SS_LEFT, 18, 12, 624, 20, 0, plugin_ui::g_ui.subFont);
 
     addFixed(L"LISTBOX", L"", WS_BORDER | WS_VSCROLL | LBS_NOTIFY | WS_TABSTOP, 18, 42, 212, 336, plugin_ui::ID_PLUG_LIST);
+    plugin_ui::g_ui.detailScrollWnd = CreateWindowExW(
+        0, plugin_ui::DETAIL_SCROLL_CLASS, L"",
+        WS_CHILD | WS_VISIBLE | WS_VSCROLL | WS_CLIPCHILDREN,
+        px(244), px(42), px(398), px(336),
+        win, nullptr, inst, nullptr);
     addFixed(L"BUTTON", tr(L"\u5BFC\u5165\u63D2\u4EF6\u2026", L"Import Plugin...", L"Импорт..."), BS_PUSHBUTTON | WS_TABSTOP, 18, 392, 118, 28, plugin_ui::ID_PLUG_IMPORT);
     addFixed(L"BUTTON", tr(L"\u6253\u5F00\u76EE\u5F55", L"Open Folder", L"Папка"), BS_PUSHBUTTON | WS_TABSTOP, 144, 392, 108, 28, plugin_ui::ID_PLUG_FOLDER);
     addFixed(L"BUTTON", tr(L"\u6D4F\u89C8\u63D2\u4EF6\u5DE5\u574A\u2026", L"Plugin Workshop...", L"Магазин плагинов..."), BS_PUSHBUTTON | WS_TABSTOP, 486, 392, 156, 28, plugin_ui::ID_PLUG_MARKET);
@@ -6908,6 +7074,7 @@ void showContextMenu(AppState& app, POINT screenPt) {
     }
     refreshSettingsWindow(app);
     refreshPluginSettingsWindow(app);
+    if (app.menuOwnerHwnd && IsWindow(app.menuOwnerHwnd) && app.hwnd && IsWindow(app.hwnd)) {
         if (app.pendingUpdateCheck) {
             UpdateCheckResult* pending = app.pendingUpdateCheck;
             app.pendingUpdateCheck = nullptr;
@@ -6922,6 +7089,7 @@ void showContextMenu(AppState& app, POINT screenPt) {
                 delete pending;
             }
         }
+    }
 }
 
 enum { PadPicker = 201, PadConfirm = 202, PadLater = 203 };

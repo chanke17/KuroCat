@@ -763,7 +763,15 @@ public:
         sleepiness = 0.0f;
         if (isDown) {
             double now = nowSeconds();
-            if (douniSkin) {
+            const auto effUx = kuro_ux::resolveEffectiveBehavior(
+                kuro_ux::clampMouseHoldMode(settings.mouseHoldMode),
+                settings.lockGazeCenter,
+                settings.gameMode,
+                settings.autoMutePurrOnMediaOrGame,
+                false,
+                false
+            );
+            if (douniSkin && effUx.mouseHoldMode != kuro_ux::MouseHoldMode::Never) {
                 douniSlapTimer = 0.0f;
                 douniLeftRaise.target = 0.0f;
                 douniRightRaise.target = 0.0f;
