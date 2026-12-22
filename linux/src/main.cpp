@@ -1539,6 +1539,7 @@ static void syncSkinSwapNow(LinuxApp& app) {
 }
 
 static void refreshSettingsWindow(LinuxApp& app);
+static void refreshPluginSettingsWindow();
 static void showDesktopNotification(const std::string& title, const std::string& body);
 
 static void selectCustomSkin(LinuxApp& app, const std::string& id) {
