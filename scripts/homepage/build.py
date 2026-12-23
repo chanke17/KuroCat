@@ -62,10 +62,12 @@ def asset_hash():
 
 def release_values(rel):
     tag = rel["tag"]
+    origin_ready = rel.get("originReady", True)
     v = {
         "version": rel["version"],
         "tag": tag,
         "date": rel["date"],
+        "page_modified": rel.get("pageModified", rel["date"]),
         "mirror": rel["downloadPage"],
         "build": asset_hash(),
     }
@@ -74,14 +76,16 @@ def release_values(rel):
         v[f"{short}_file"] = a["file"]
         v[f"{short}_size"] = kb(a["bytes"])
         v[f"{short}_sha"] = a["sha256"]
-        v[f"{short}_cn"] = rel["originFile"].format(tag=tag, file=a["file"])
-        v[f"{short}_gh"] = rel["github"].format(tag=tag, file=a["file"])
+        gh_url = rel["github"].format(tag=tag, file=a["file"])
+        v[f"{short}_cn"] = rel["originFile"].format(tag=tag, file=a["file"]) if origin_ready else gh_url
+        v[f"{short}_gh"] = gh_url
         v[f"{short}_ratio"] = f"{(a['bytes'] / 1024) / ELECTRON_MAX_KB:.5f}"
     return v
 
 
 def write_download_manifest(rel):
     tag = rel["tag"]
+    origin_ready = rel.get("originReady", True)
     manifest = {
         "schemaVersion": 1,
         "version": rel["version"],
@@ -93,12 +97,13 @@ def write_download_manifest(rel):
         "assets": {},
     }
     for key, a in rel["assets"].items():
+        gh_url = rel["github"].format(tag=tag, file=a["file"])
         manifest["assets"][key] = {
             "file": a["file"],
             "bytes": a["bytes"],
             "sha256": a["sha256"],
-            "originUrl": rel["originFile"].format(tag=tag, file=a["file"]),
-            "githubUrl": rel["github"].format(tag=tag, file=a["file"]),
+            "originUrl": rel["originFile"].format(tag=tag, file=a["file"]) if origin_ready else gh_url,
+            "githubUrl": gh_url,
         }
     MANIFEST_OUT.parent.mkdir(parents=True, exist_ok=True)
     MANIFEST_OUT.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -137,8 +142,17 @@ def memorial_actions_html(d):
         f'          </div>',
         f'          <span class="memorial-tracker-cta"><span>{html.escape(tr["cta"])}</span><svg class="i i-xs" aria-hidden="true"><use href="#i-out" /></svg></span>',
         f'        </a>',
-        '        <ol class="memorial-steps">',
     ]
+    if d.get("memorial_quick_links"):
+        out.append('        <div class="memorial-quick-links">')
+        for ql in d["memorial_quick_links"]:
+            out.append(
+                f'          <a class="memorial-quick-link" href="{html.escape(ql["url"])}" target="_blank" rel="noopener noreferrer">'
+                f'<span class="memorial-link-copy"><strong>{html.escape(ql["title"])}</strong><small>{html.escape(ql["desc"])}</small></span>'
+                f'<svg class="i i-xs memorial-link-ico" aria-hidden="true"><use href="#i-out" /></svg></a>'
+            )
+        out.append('        </div>')
+    out.append('        <ol class="memorial-steps">')
     for step in d["memorial_steps"]:
         out.append('          <li class="memorial-step">')
         out.append(
@@ -152,8 +166,9 @@ def memorial_actions_html(d):
         if step.get("links"):
             out.append('            <div class="memorial-links">')
             for link in step["links"]:
+                ref_cls = " memorial-link-ref" if link.get("ref") else ""
                 out.append(
-                    f'              <a class="memorial-link" href="{html.escape(link["url"])}" target="_blank" rel="noopener noreferrer">'
+                    f'              <a class="memorial-link{ref_cls}" href="{html.escape(link["url"])}" target="_blank" rel="noopener noreferrer">'
                     f'<span class="memorial-link-copy">'
                     f'<strong>{html.escape(link["title"])}</strong>'
                     f'<small>{html.escape(link["desc"])}</small>'
@@ -166,6 +181,58 @@ def memorial_actions_html(d):
             out.append(f'            <p class="memorial-warn">{html.escape(step["warn"])}</p>')
         out.append('          </li>')
     out.append('        </ol>')
+    return "\n".join(out)
+
+
+def disamb_html(d):
+    dis = d.get("disamb")
+    if not dis:
+        return ""
+    th = "".join(
+        f'<th style="padding:8px 10px;border-bottom:1px solid #efe9e0;">{html.escape(h)}</th>'
+        for h in dis["headers"]
+    )
+    rows = []
+    for i, r in enumerate(dis["rows"]):
+        border = "border-bottom:1px solid #efe9e0;" if i < len(dis["rows"]) - 1 else ""
+        status_style = f'padding:8px 10px;{border}{r.get("status_style", "")}'
+        rows.append(
+            "              <tr>\n"
+            f'                <td style="padding:8px 10px;{border}">{r["site_html"]}</td>\n'
+            f'                <td style="padding:8px 10px;{border}">{r["arch_html"]}</td>\n'
+            f'                <td style="{status_style}">{html.escape(r["status"])}</td>\n'
+            "              </tr>"
+        )
+    rows_str = "\n".join(rows)
+    return (
+        '      <div class="wrap" style="margin-top:28px;">\n'
+        '        <div style="background:#fff;border:1px solid #e7dfd5;border-radius:16px;padding:18px 20px;overflow-x:auto;">\n'
+        f'          <p style="margin:0 0 10px;font-size:14px;font-weight:700;color:#2b2623;">{html.escape(dis["title"])} · '
+        f'<a href="{html.escape(d["security_href"])}" style="color:#6e655f;text-decoration:underline;font-weight:500;">{html.escape(dis["link_text"])}</a></p>\n'
+        '          <table style="width:100%;border-collapse:collapse;font-size:13px;line-height:1.55;min-width:560px;">\n'
+        '            <thead>\n'
+        f'              <tr style="background:#f6f1ea;text-align:left;">{th}</tr>\n'
+        '            </thead>\n'
+        '            <tbody>\n'
+        f'{rows_str}\n'
+        '            </tbody>\n'
+        '          </table>\n'
+        '        </div>\n'
+        '      </div>'
+    )
+
+
+def dl_faq_html(items):
+    out = []
+    for i, item in enumerate(items):
+        q = html.escape(item["q"])
+        a_html = item["a_html"]
+        out.append(
+            f'          <details class="dl-qa"{" open" if i == 0 else ""}>\n'
+            f'            <summary><span>{q}</span><svg class="i i-xs" aria-hidden="true"><use href="#i-down" /></svg></summary>\n'
+            f'            <p>{a_html}</p>\n'
+            f'          </details>'
+        )
     return "\n".join(out)
 
 
@@ -286,7 +353,7 @@ def jsonld(lang, d, v):
             "isPartOf": {"@id": "https://kurocat.cc/#website"},
             "about": {"@id": "https://kurocat.cc/#software"},
             "primaryImageOfPage": {"@type": "ImageObject", "url": d["og_image"], "width": 1200, "height": 630},
-            "dateModified": v["date"],
+            "dateModified": v["page_modified"],
         },
         {
             "@type": "SoftwareApplication", "@id": "https://kurocat.cc/#software", "name": "KuroCat",
@@ -304,7 +371,7 @@ def jsonld(lang, d, v):
             "applicationCategory": "UtilitiesApplication",
             "operatingSystem": "macOS 11+, Windows 7 SP1, Windows 8, Windows 10, Windows 11, Linux, UnionTech UOS 20, Kylin V10",
             "softwareVersion": v["version"],
-            "dateModified": v["date"],
+            "dateModified": v["page_modified"],
             "fileSize": v["win_size"].replace(" ", ""),
             "license": "https://opensource.org/licenses/MIT",
             "isAccessibleForFree": True,
@@ -360,7 +427,7 @@ def dl_jsonld(lang, d, v):
             "description": d["dlp_desc"],
             "inLanguage": d["html_lang"],
             "isPartOf": {"@id": "https://kurocat.cc/#website"},
-            "dateModified": v["date"],
+            "dateModified": v["page_modified"],
         },
         {
             "@type": "SoftwareApplication",
@@ -368,7 +435,7 @@ def dl_jsonld(lang, d, v):
             "applicationCategory": "UtilitiesApplication",
             "operatingSystem": "macOS 11+, Windows 7 SP1, Windows 8, Windows 10, Windows 11, Linux, UnionTech UOS 20, Kylin V10",
             "softwareVersion": v["version"],
-            "dateModified": v["date"],
+            "dateModified": v["page_modified"],
             "license": "https://opensource.org/licenses/MIT",
             "isAccessibleForFree": True,
             "offers": {"@type": "Offer", "price": "0", "priceCurrency": "CNY" if zh else "USD"},
@@ -377,6 +444,15 @@ def dl_jsonld(lang, d, v):
             "sameAs": OFFICIAL_SAME_AS,
         },
     ]
+    if d.get("dlp_faq"):
+        graph.append({
+            "@type": "FAQPage",
+            "inLanguage": d["html_lang"],
+            "mainEntity": [
+                {"@type": "Question", "name": item["q"], "acceptedAnswer": {"@type": "Answer", "text": item["a_plain"]}}
+                for item in d["dlp_faq"]
+            ],
+        })
     text = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False, indent=2)
     return text.replace("</", "<\\/")
 
@@ -397,6 +473,7 @@ def dl_i18n_js(d):
         "copied": d["js"]["copied"],
         "cmd_copied": d["dlp_cmd_copied"],
         "copy_fail": d["js"]["copy_fail"],
+        "dl_started": d["dlp_thanks_title"],
     }, ensure_ascii=False).replace("</", "<\\/")
 
 
@@ -420,12 +497,29 @@ def substitute(tpl_path, values, lang):
 def memorial_pane_html(pane_lang, d, is_active):
     hidden = "" if is_active else " hidden"
     html_lang = d["html_lang"]
+    status_block = ""
+    st = d.get("memorial_status")
+    if st:
+        items_html = "\n".join(f"              <li>{item}</li>" for item in st["items"])
+        status_block = (
+            f'          <section class="memorial-status" aria-labelledby="memorialStatusTitle-{pane_lang}">\n'
+            f'            <div class="memorial-status-head">\n'
+            f'              <span class="memorial-status-badge" id="memorialStatusTitle-{pane_lang}"><span class="memorial-live-dot" aria-hidden="true"></span>{html.escape(st["badge"])}</span>\n'
+            f'              <span class="memorial-status-state">{html.escape(st["state"])}</span>\n'
+            f'            </div>\n'
+            f'            <p class="memorial-status-lead">{html.escape(st["lead"])}</p>\n'
+            f'            <ul class="memorial-status-list">\n'
+            f'{items_html}\n'
+            f'            </ul>\n'
+            f'          </section>\n'
+        )
     letter = memorial_letter_html(d["memorial_paragraphs"])
     actions = memorial_actions_html(d)
     actions_title = html.escape(d["memorial_actions_title"])
     actions_sub = html.escape(d["memorial_actions_sub"])
     return (
         f'        <div class="memorial-pane" data-memorial-pane="{pane_lang}" lang="{html_lang}"{hidden}>\n'
+        f'{status_block}'
         f'          <article class="memorial-letter">\n'
         f'{letter}\n'
         f'          </article>\n'
@@ -479,7 +573,7 @@ def mg_jsonld(lang, d, mg, v):
             "applicationCategory": "UtilitiesApplication",
             "operatingSystem": "macOS 11+ (Apple Silicon arm64 & Intel x86_64)",
             "softwareVersion": v["version"],
-            "dateModified": v["date"],
+            "dateModified": v["page_modified"],
             "fileSize": v["mac_size"].replace(" ", ""),
             "license": "https://opensource.org/licenses/MIT",
             "isAccessibleForFree": True,
@@ -534,6 +628,9 @@ def render(lang, rel, all_langs, mg_all):
                 continue
             values[k] = values[k].replace("，", "，<wbr>")
     values["@faq_html"] = faq_html(d["faq"])
+    values["@disamb_html"] = disamb_html(d)
+    values["@dlp_faq_html"] = dl_faq_html(d.get("dlp_faq", []))
+    values["@dlp_thanks_body_html"] = d["dlp_thanks_body_html"]
     values["memorial_default_lang"] = lang
     values["memorial_title_zh"] = html.escape(all_langs["zh"]["memorial_title"])
     values["memorial_title_en"] = html.escape(all_langs["en"]["memorial_title"])

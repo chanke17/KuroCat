@@ -61,7 +61,7 @@
         "inLanguage": "zh-CN",
         "mainEntityOfPage": "https://kurocat.cc/obs-guide/",
         "image": "https://kurocat.cc/assets/og-cover.png",
-        "dateModified": "2026-12-22",
+        "dateModified": "2026-12-23",
         "author": { "@type": "Person", "name": "chanke17", "url": "https://github.com/chanke17" },
         "publisher": { "@type": "Person", "name": "chanke17", "url": "https://github.com/chanke17" }
       },
@@ -120,6 +120,14 @@
             "acceptedAnswer": {
               "@type": "Answer",
               "text": "请升级至 KuroCat v1.10.0（#89）。新版本使用真实显示器工作区矩形集合校验窗口与锚点坐标（不再误判负坐标越界），完整支持副屏在主屏左侧/上方（负 X / 负 Y 坐标）及混合 DPI 高分屏拼接场景，确保桌宠桌面锚点、底边居中缩放与 2.5D 球面转头视线方向在全部显示器间精准对齐。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "游戏直播时怎么让小猫始终握鼠标、视线居中、自动静音呼噜并放大键帽气泡？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "在 KuroCat v1.10.0 右键菜单或「设置 → 互动与系统」开启一键「游戏模式」，即可临时联动始终握鼠标 + 锁定视线居中 + 自动静音呼噜白噪音，退出后自动恢复原配置；同时可在高级微调中设置 4 档自动瞌睡延迟（45 秒 / 3 分钟 / 5 分钟 / 从不）与 75%–200% 键盘悬浮气泡字号缩放，让直播间观众更清晰看到技能键与按键操作。"
             }
           }
         ]
@@ -267,6 +275,7 @@
           <article class="guide-card">
             <h3>竞技游戏直播防误触</h3>
             <ul>
+              <li><strong>v1.10.0 一键游戏模式与气泡缩放：</strong>在右键菜单或「互动与系统」开启<strong>「游戏模式」</strong>，自动联动始终握鼠标 + 锁定视线居中 + 静音呼噜（退出即还原），并在高级微调中按需拉大 <strong>75%–200%</strong> 键帽气泡字号与调节 4 档自动瞌睡延迟。</li>
               <li><strong>完全鼠标穿透：</strong>右键菜单勾选「完全鼠标穿透（游戏防误触）」，鼠标甩枪绝不会误点小猫。</li>
               <li><strong>随时唤回菜单：</strong>点击托盘/菜单栏图标，或 Windows 按 <span class="guide-code">Ctrl + Alt + Shift + P</span>、macOS 按住 <span class="guide-code">Option</span> 键即可唤出设置。</li>
               <li><strong>游戏内键盘没反应：</strong>若游戏以管理员权限启动（如部分网游反作弊或客户端），右键小猫选择<strong>「以管理员身份重启」</strong>即可正常同步 WASD 与技能键。</li>

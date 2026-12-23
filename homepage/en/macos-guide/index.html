@@ -88,8 +88,8 @@
       "applicationCategory": "UtilitiesApplication",
       "operatingSystem": "macOS 11+ (Apple Silicon arm64 & Intel x86_64)",
       "softwareVersion": "1.10.0",
-      "dateModified": "2026-12-22",
-      "fileSize": "2111KB",
+      "dateModified": "2026-12-23",
+      "fileSize": "2157KB",
       "license": "https://opensource.org/licenses/MIT",
       "isAccessibleForFree": true,
       "offers": {
@@ -205,6 +205,14 @@
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "KuroCat uses a bundled native mediaremote-adapter to read macOS Now Playing state, automatically putting on 2.5D headphones for Apple Music, Spotify, NetEase Cloud Music, and browser audio, and removing them when paused. v1.9.1 (2026-12-19) also fixed a CoreGraphics DisplayList paw-tip texture clipping bleed (#182) for Workshop-exported and v2 custom skins on macOS."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is new for macOS in KuroCat v1.10.0 (purr auto-mute, Game Mode, visual Plugin Settings)?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "KuroCat v1.10.0 (2026-12-22) adds four cross-platform upgrades natively on macOS: (1) Auto-mute cat purr white noise while Apple Music/Spotify/browser audio plays or a fullscreen app/game is active, restoring smoothly on exit without mutating saved purr settings; (2) One-click Game Mode (links Always Hold Mouse + Lock Eyes Center + Mute Purr) plus 3-state Mouse Hold, 4-tier auto-sleep delay (45s / 3m / 5m / Never), and Lock Eyes Center under Settings → Interaction & System → Detail Tweaks; (3) A native master-detail Plugin Settings… window to configure all 11 .kuroplugin add-ons live without editing JSON; and (4) 75%–200% floating key badge scaling."
           }
         },
         {
@@ -526,9 +534,9 @@
           <p>Powered by the bundled native <code>mediaremote-adapter</code>, KuroCat reads macOS Now Playing state to slip on 2.5D headphones with floating notes whenever <strong>Apple Music, Spotify, NetEase Cloud Music, or browser audio</strong> plays — and takes them off automatically on pause or tab close (#130).</p>
         </article>
         <article class="card">
-          <span class="tag">v1.10.0 Hotfix</span>
-          <h3>Fixed Custom v2 Skin Paw-Tip Mask on macOS (#182)</h3>
-          <p><code>v1.9.1</code> fixed a CoreGraphics DisplayList paw-tip clipping bug for Workshop-exported/v2 custom skins, and <code>v1.10.0</code> (2026-12-22) further hardened head-bump skin swap wake timing (#151) and OBS Hide-Desktop gaze &amp; click-through behavior (#89) across all <strong>143+ community skins</strong> and 11 sandboxed <code>.kuroplugin</code> add-ons.</p>
+          <span class="tag">v1.10.0 Highlights</span>
+          <h3>Auto-Mute Purr, Game Mode &amp; Visual Plugin Settings UI</h3>
+          <p><code>v1.10.0</code> (2026-12-22) adds automatic purr mute during music or fullscreen games (without mutating saved settings), one-click <strong>Game Mode</strong> (Always Hold Mouse + Lock Eyes Center + Mute Purr, plus 4-tier sleep delay), a native macOS master-detail <strong>Plugin Settings…</strong> UI, and <code>75%–200%</code> key badge scaling — building on <code>v1.9.1</code> paw-tip mask fixes (#182) and <code>v1.9.2</code> head-bump &amp; OBS gaze fixes across all <strong>143+ community skins</strong> and <strong>11</strong> sandboxed <code>.kuroplugin</code> add-ons.</p>
         </article>
       </div>
       <div class="cta-row">
@@ -563,6 +571,10 @@
       <details class="qa">
         <summary>Which music apps trigger headphones on macOS, and what did v1.9.1 fix?</summary>
         <p>KuroCat uses a bundled native mediaremote-adapter to read macOS Now Playing state, automatically putting on 2.5D headphones for Apple Music, Spotify, NetEase Cloud Music, and browser audio, and removing them when paused. v1.9.1 (2026-12-19) also fixed a CoreGraphics DisplayList paw-tip texture clipping bleed (#182) for Workshop-exported and v2 custom skins on macOS.</p>
+      </details>
+      <details class="qa">
+        <summary>What is new for macOS in KuroCat v1.10.0 (purr auto-mute, Game Mode, visual Plugin Settings)?</summary>
+        <p>KuroCat v1.10.0 (2026-12-22) adds four cross-platform upgrades natively on macOS: (1) Auto-mute cat purr white noise while Apple Music/Spotify/browser audio plays or a fullscreen app/game is active, restoring smoothly on exit without mutating saved purr settings; (2) One-click Game Mode (links Always Hold Mouse + Lock Eyes Center + Mute Purr) plus 3-state Mouse Hold, 4-tier auto-sleep delay (45s / 3m / 5m / Never), and Lock Eyes Center under Settings → Interaction &amp; System → Detail Tweaks; (3) A native master-detail Plugin Settings… window to configure all 11 .kuroplugin add-ons live without editing JSON; and (4) 75%–200% floating key badge scaling.</p>
       </details>
       <details class="qa">
         <summary>How does v1.10.0 Head-Bump Skin Swap work on macOS, and does switching while asleep interrupt it?</summary>

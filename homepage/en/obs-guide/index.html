@@ -54,6 +54,14 @@
               "@type": "Answer",
               "text": "KuroCat v1.10.0 validates positions against real display rectangles instead of naive >= 0 bounds. Secondary monitors placed to the left or above your primary display (negative X/Y coordinates) and mixed-DPI asymmetric layouts preserve both the cat's logical desktop anchor and accurate 2.5D head/eye cursor tracking."
             }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I keep the cat holding the mouse, lock gaze center, auto-mute purring, and enlarge key badges for gaming streams?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Enable one-click Game Mode in KuroCat v1.10.0 (Settings → Interaction & System or tray menu) to temporarily link Always Hold Mouse + Lock Eyes Center + Auto-Mute Purr (all settings restore cleanly on exit). Under Detail Tweaks you can also pick a 4-tier auto-sleep delay (45s / 3m / 5m / Never) and scale floating key badges from 75% to 200% so viewers can easily read keypresses on stream."
+            }
           }
         ]
       }
@@ -88,7 +96,7 @@
     <ol>
       <li><strong>Select Capture Mode</strong>: Open <em>Settings → System &amp; Streaming → OBS Capture</em> and choose <strong>Transparent Window</strong> (recommended) or <strong>Green Screen (#00FF00)</strong>.</li>
       <li><strong>Add Source in OBS</strong>: Add a <em>Window Capture</em> source targeting <code>KuroCat</code>. For Green Screen mode, add a <em>Chroma Key</em> filter set to <code>#00FF00</code>.</li>
-      <li><strong>Click-Through</strong>: Enable <em>Full Click-Through</em> in the tray menu while gaming so clicks never get blocked.</li>
+      <li><strong>Click-Through &amp; v1.10.0 Game Mode</strong>: Enable <em>Full Click-Through</em> and one-click <em>Game Mode</em> (Always Hold Mouse + Lock Eyes Center + Auto-Mute Purr, plus optional <code>75%–200%</code> floating key badge scaling) so clicks never block your game and viewers clearly see every keypress.</li>
     </ol>
 
     <section class="faq-box" id="obs-hide-desktop-faq">
@@ -100,6 +108,10 @@
       <details class="qa">
         <summary>Why did desktop anchor or gaze drift on negative-coordinate or mixed-DPI multi-monitor setups, and how does v1.10.0 fix it?</summary>
         <p>Upgrade to <strong>KuroCat v1.10.0</strong>. Rather than checking naive <code>&gt;= 0</code> bounds, KuroCat now validates anchor coordinates against real monitor rectangles across asymmetric, vertical/horizontal, and negative-coordinate secondary displays (left of or above your primary screen) as well as mixed-DPI scaling—keeping both your desktop anchor and 2.5D head/eye cursor tracking aligned in OBS.</p>
+      </details>
+      <details class="qa">
+        <summary>How do I lock mouse hold, center gaze, auto-mute purring, and scale key badges for gaming streams?</summary>
+        <p>Toggle one-click <strong>Game Mode</strong> in <strong>KuroCat v1.10.0</strong> (<em>Settings → Interaction &amp; System</em> or tray menu) to temporarily link Always Hold Mouse + Lock Eyes Center + Auto-Mute Purr (everything restores automatically when turned off). You can also set the 4-tier auto-sleep delay (45s / 3m / 5m / Never) and scale floating key badges between <code>75%–200%</code> under Detail Tweaks.</p>
       </details>
     </section>
     <footer><a href="/en/">KuroCat Official</a> · <a href="/en/download/">Download Center</a> · <a href="/en/macos-guide/">macOS Guide</a> · <a href="/en/linux-guide/">Linux Guide</a> · <a href="/en/skins-and-plugins/">Skins &amp; Plugins Guide</a> · <a href="/en/changelog/">Changelog (v1.10.0)</a> · <a href="/en/security/">Security &amp; SHA-256</a> · <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">京ICP备2025127017号-4</a></footer>

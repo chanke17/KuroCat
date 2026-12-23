@@ -70,9 +70,9 @@
     "mg_s4_c3_tag": "Now Playing 系统联动",
     "mg_s4_c3_t": "听歌自动戴 2.5D 耳机（Apple Music / Spotify / 网易云）",
     "mg_s4_c3_d": "内置原生 <code>mediaremote-adapter</code> 读取系统 Now Playing 状态，播放 <strong>Apple Music、Spotify、网易云音乐、QQ 音乐、汽水音乐及浏览器音乐</strong>时小猫自动戴上耳机并随节拍飘出音符；切停或关闭网页标签自动摘下，拎起拖拽期间耳机也会自然贴合不消失。",
-    "mg_s4_c4_tag": "{tag} 重点热修",
-    "mg_s4_c4_t": "修复自定义 v2 皮肤小鼠爪尖遮罩（#182）",
-    "mg_s4_c4_d": "<code>v1.9.1</code>（2026-12-19）起修复了 macOS 实机 <code>NSView</code> 加载工坊编辑器导出或 v2 皮肤时鼠标猫爪尖外侧出现异常倾斜矩形色块的裁剪问题，<code>v1.10.0</code>（{date}）进一步加固了顶头换肤唤醒时序与 OBS 隐藏桌面透明捕获视线校准，畅玩社区 <strong>143+ 款免费皮肤</strong>与 7 款沙箱 <code>.kuroplugin</code> 插件。",
+    "mg_s4_c4_tag": "{tag} 重点升级",
+    "mg_s4_c4_t": "听歌/游戏自动静音呼噜、游戏模式与原生插件设置窗",
+    "mg_s4_c4_d": "<code>v1.10.0</code>（{date}）新增听音乐/全屏游戏时自动静音呼噜声（不改写持久配置）、一键「游戏模式」（联动始终握鼠标 + 锁定视线居中 + 静音呼噜，并支持 4 档自动瞌睡延迟）、macOS 原生可视化「插件设置…」主从弹窗与 <code>75%–200%</code> 键帽气泡缩放，同时延续 <code>v1.9.1</code> 爪尖遮罩修复（#182）与 <code>v1.9.2</code> 顶头换肤/OBS 视线校准，畅玩社区 <strong>143+ 款免费皮肤</strong>与 <strong>11 款</strong>沙箱 <code>.kuroplugin</code> 插件。",
     "mg_cta_skins": "浏览 143+ 款免费猫咪皮肤 →",
     "mg_cta_guide": "阅读皮肤与插件完全指南",
     "mg_cta_obs": "查看 macOS OBS 直播教程",
@@ -130,6 +130,10 @@
       [
         "macOS 听歌戴耳机支持哪些播放器？v1.9.1 修复了什么 macOS 问题？",
         "基于系统 Now Playing（内置 mediaremote-adapter），自动联动 Apple Music、Spotify、网易云音乐、QQ 音乐、汽水音乐及浏览器音乐，播放即戴 2.5D 耳机、停播自动摘下。v1.9.1（2026-12-19）还专门修复了 macOS 加载工坊导出或 v2 自定义皮肤时鼠标猫爪尖外侧出现倾斜矩形色块的裁剪问题（#182）。"
+      ],
+      [
+        "v1.10.0 在 macOS 上新增了哪些体验升级？听歌时呼噜声会吵吗？插件怎么调参？",
+        "KuroCat v1.10.0（2026-12-22）在 macOS 上新增四大升级：① 听音乐或全屏游戏时自动平滑静音呼噜白噪音，退出后恢复原设置（绝不篡改已保存的呼噜开关/音量）；② 一键「游戏模式」（临时联动始终握鼠标 + 锁定视线居中 + 静音呼噜），并在「互动与系统 → 高级微调」提供三态握鼠标、4 档自动瞌睡延迟（45 秒 / 3 分钟 / 5 分钟 / 从不）与锁定视线居中；③ 在「互动与系统」与菜单栏「插件 🧩」新增 macOS 原生主从分栏「插件设置与管理」可视化弹窗，无需手改 JSON 即可热重载配置 11 款插件；④ 支持 75%–200% 键盘悬浮气泡字号缩放。"
       ],
       [
         "v1.10.0「顶头切换猫咪（Head-Bump Skin Swap）」是如何工作的？睡着时换肤会被打断吗？",
@@ -212,9 +216,9 @@
     "mg_s4_c3_tag": "System Now Playing",
     "mg_s4_c3_t": "Auto Headphones for Apple Music, Spotify & NetEase",
     "mg_s4_c3_d": "Powered by the bundled native <code>mediaremote-adapter</code>, KuroCat reads macOS Now Playing state to slip on 2.5D headphones with floating notes whenever <strong>Apple Music, Spotify, NetEase Cloud Music, or browser audio</strong> plays — and takes them off automatically on pause or tab close (#130).",
-    "mg_s4_c4_tag": "{tag} Hotfix",
-    "mg_s4_c4_t": "Fixed Custom v2 Skin Paw-Tip Mask on macOS (#182)",
-    "mg_s4_c4_d": "<code>v1.9.1</code> fixed a CoreGraphics DisplayList paw-tip clipping bug for Workshop-exported/v2 custom skins, and <code>v1.10.0</code> ({date}) further hardened head-bump skin swap wake timing (#151) and OBS Hide-Desktop gaze &amp; click-through behavior (#89) across all <strong>143+ community skins</strong> and 11 sandboxed <code>.kuroplugin</code> add-ons.",
+    "mg_s4_c4_tag": "{tag} Highlights",
+    "mg_s4_c4_t": "Auto-Mute Purr, Game Mode & Visual Plugin Settings UI",
+    "mg_s4_c4_d": "<code>v1.10.0</code> ({date}) adds automatic purr mute during music or fullscreen games (without mutating saved settings), one-click <strong>Game Mode</strong> (Always Hold Mouse + Lock Eyes Center + Mute Purr, plus 4-tier sleep delay), a native macOS master-detail <strong>Plugin Settings…</strong> UI, and <code>75%–200%</code> key badge scaling — building on <code>v1.9.1</code> paw-tip mask fixes (#182) and <code>v1.9.2</code> head-bump &amp; OBS gaze fixes across all <strong>143+ community skins</strong> and <strong>11</strong> sandboxed <code>.kuroplugin</code> add-ons.",
     "mg_cta_skins": "Browse 143+ Free Cat Skins →",
     "mg_cta_guide": "Read Skins & Plugins Guide",
     "mg_cta_obs": "Read OBS Streaming Guide",
@@ -272,6 +276,10 @@
       [
         "Which music apps trigger headphones on macOS, and what did v1.9.1 fix?",
         "KuroCat uses a bundled native mediaremote-adapter to read macOS Now Playing state, automatically putting on 2.5D headphones for Apple Music, Spotify, NetEase Cloud Music, and browser audio, and removing them when paused. v1.9.1 (2026-12-19) also fixed a CoreGraphics DisplayList paw-tip texture clipping bleed (#182) for Workshop-exported and v2 custom skins on macOS."
+      ],
+      [
+        "What is new for macOS in KuroCat v1.10.0 (purr auto-mute, Game Mode, visual Plugin Settings)?",
+        "KuroCat v1.10.0 (2026-12-22) adds four cross-platform upgrades natively on macOS: (1) Auto-mute cat purr white noise while Apple Music/Spotify/browser audio plays or a fullscreen app/game is active, restoring smoothly on exit without mutating saved purr settings; (2) One-click Game Mode (links Always Hold Mouse + Lock Eyes Center + Mute Purr) plus 3-state Mouse Hold, 4-tier auto-sleep delay (45s / 3m / 5m / Never), and Lock Eyes Center under Settings → Interaction & System → Detail Tweaks; (3) A native master-detail Plugin Settings… window to configure all 11 .kuroplugin add-ons live without editing JSON; and (4) 75%–200% floating key badge scaling."
       ],
       [
         "How does v1.10.0 Head-Bump Skin Swap work on macOS, and does switching while asleep interrupt it?",

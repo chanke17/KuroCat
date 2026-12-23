@@ -73,7 +73,7 @@
         "applicationCategory": "UtilitiesApplication",
         "operatingSystem": "Linux (Ubuntu, Debian, Arch, Fedora, Deepin), UnionTech UOS 20, Kylin V10 (x86_64 & ARM64)",
         "softwareVersion": "1.10.0",
-        "dateModified": "2026-12-22",
+        "dateModified": "2026-12-23",
         "fileSize": "513KB",
         "license": "https://opensource.org/licenses/MIT",
         "isAccessibleForFree": true,
@@ -133,8 +133,13 @@
           },
           {
             "@type": "Question",
-            "name": "How does KuroCat v1.9.2 fix Hide Desktop + OBS transparent capture and negative-coordinate / mixed-DPI dual-monitor gaze tracking on Linux?",
-            "acceptedAnswer": { "@type": "Answer", "text": "KuroCat v1.9.2 (#89) introduces shared real-monitor rectangle validation and logical desktop anchor resolution across all platforms. On Linux, it fixes cold-start applyOBSMode initialization, stops resizing while hidden from overwriting saved coordinates with -10000,-10000 off-screen values, and restores the exact anchor when unhidden—keeping bottom-center scaling and 2.5D gaze direction accurate even with negative-coordinate secondary displays or mixed-DPI scaling." }
+            "name": "How does KuroCat fix Hide Desktop + OBS transparent capture and negative-coordinate / mixed-DPI dual-monitor gaze tracking on Linux?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Since v1.9.2 (#89) and in v1.10.0, KuroCat uses shared real-monitor rectangle validation and logical desktop anchor resolution across all platforms. On Linux, it fixes cold-start applyOBSMode initialization, stops resizing while hidden from overwriting saved coordinates with -10000,-10000 off-screen values, and restores the exact anchor when unhidden—keeping bottom-center scaling and 2.5D gaze direction accurate even with negative-coordinate secondary displays or mixed-DPI scaling." }
+          },
+          {
+            "@type": "Question",
+            "name": "What is new in KuroCat v1.10.0 on Linux (auto-mute purr, Game Mode, native GTK visual Plugin Settings)?",
+            "acceptedAnswer": { "@type": "Answer", "text": "KuroCat v1.10.0 (2026-12-22) brings four cross-platform upgrades natively to GTK3 Linux / UOS / Kylin: (1) Auto-mute cat purr white noise when MPRIS music plays or a fullscreen app/game is active, restoring cleanly without mutating saved settings; (2) One-click Game Mode (Always Hold Mouse + Lock Eyes Center + Mute Purr) plus 3-state Mouse Hold, 4-tier auto-sleep delay (45s / 3m / 5m / Never), and Lock Eyes Center; (3) A native GTK master-detail Plugin Settings… visual dialog to configure all 11 .kuroplugin add-ons live without editing JSON; and (4) 75%–200% floating key badge scaling." }
           }
         ]
       }
@@ -468,8 +473,8 @@ Terminal=false
 X-GNOME-Autostart-enabled=true
 EOF</code></pre>
       <div class="cta-row">
-        <a class="cta" href="/en/download/?os=linux">Download KuroCat v1.9.2 for Linux →</a>
-        <a class="cta cta-alt" href="/en/skins-and-plugins/">Explore 143+ Skins &amp; 7 Plugins</a>
+        <a class="cta" href="/en/download/?os=linux">Download KuroCat v1.10.0 for Linux →</a>
+        <a class="cta cta-alt" href="/en/skins-and-plugins/">Explore 143+ Skins &amp; 11 Plugins</a>
         <a class="cta cta-alt" href="/en/security/">Verify Linux SHA-256 Hashes</a>
         <a class="cta cta-alt" href="/en/obs-guide/">OBS Transparent Capture Guide</a>
       </div>
@@ -494,8 +499,12 @@ EOF</code></pre>
         <p>KuroCat v1.7.0+ scales XInput2 root coordinates against GTK monitor geometry (#74) and v1.8.4+ improved XWayland cursor fallback. For autostart, enable it in Settings or drop the <code>~/.config/autostart/kurocat.desktop</code> file shown above.</p>
       </details>
       <details class="qa">
-        <summary>How does v1.9.2 fix Hide Desktop + OBS transparent capture and negative-coordinate / mixed-DPI gaze tracking on Linux?</summary>
-        <p>KuroCat <strong>v1.9.2 (#89)</strong> introduces shared real-monitor rectangle validation and logical desktop anchor resolution. On Linux, it restores cold-start <code>applyOBSMode</code> sync, stops resizing in Hide-Desktop mode from overwriting saved positions with <code>-10000,-10000</code>, and restores cleanly when unhidden—preserving bottom-center scaling and accurate 2.5D eye/head gaze even when secondary displays sit at negative X/Y coordinates or mixed DPI scales (see our <a href="/en/obs-guide/">OBS Guide</a>).</p>
+        <summary>How does KuroCat fix Hide Desktop + OBS transparent capture and negative-coordinate / mixed-DPI gaze tracking on Linux?</summary>
+        <p>Since <strong>v1.9.2 (#89)</strong> and in <strong>v1.10.0</strong>, KuroCat uses shared real-monitor rectangle validation and logical desktop anchor resolution. On Linux, it restores cold-start <code>applyOBSMode</code> sync, stops resizing in Hide-Desktop mode from overwriting saved positions with <code>-10000,-10000</code>, and restores cleanly when unhidden—preserving bottom-center scaling and accurate 2.5D eye/head gaze even when secondary displays sit at negative X/Y coordinates or mixed DPI scales (see our <a href="/en/obs-guide/">OBS Guide</a>).</p>
+      </details>
+      <details class="qa">
+        <summary>What is new in KuroCat v1.10.0 on Linux (auto-mute purr, Game Mode, visual Plugin Settings)?</summary>
+        <p><strong>v1.10.0 (2026-12-22)</strong> delivers four cross-platform upgrades natively in GTK3: (1) Auto-mute cat purr white noise when MPRIS music plays or a fullscreen app/game is active, restoring smoothly without mutating saved preferences; (2) One-click <strong>Game Mode</strong> (Always Hold Mouse + Lock Eyes Center + Mute Purr) plus 3-state Mouse Hold, 4-tier auto-sleep delay (45s / 3m / 5m / Never), and Lock Eyes Center; (3) Native GTK master-detail <strong>Plugin Settings…</strong> visual dialog for all 11 plugins with live hot-reload; and (4) <code>75%–200%</code> floating key badge scaling.</p>
       </details>
     </section>
 
@@ -505,7 +514,7 @@ EOF</code></pre>
         <a href="/en/download/">Download Center</a> ·
         <a href="/en/macos-guide/">macOS Guide</a> ·
         <a href="/en/skins-and-plugins/">Skins &amp; Plugins Guide</a> ·
-        <a href="/en/changelog/">Changelog (v1.9.2)</a> ·
+        <a href="/en/changelog/">Changelog (v1.10.0)</a> ·
         <a href="/en/obs-guide/">OBS Guide</a> ·
         <a href="/en/security/">Security &amp; SHA-256</a> ·
         <a href="https://workshop.kurocat.cc/" target="_blank" rel="noopener">Skin Workshop</a>

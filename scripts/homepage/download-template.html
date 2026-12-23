@@ -76,6 +76,7 @@
         <a class="pill pill-cream pill-hide-sm" href="{{dlp_home_href}}">{{dlp_nav_home}}</a>
         <a class="pill pill-cream pill-hide-sm" href="{{skins_guide_href}}">{{dlp_nav_skins_guide}}</a>
         <a class="pill pill-amber" href="https://workshop.kurocat.cc/#plugins" target="_blank" rel="noopener">{{nav_plugins_pill}}</a>
+        <button class="pill pill-support" type="button" data-open-reward aria-haspopup="dialog" aria-controls="rewardDialog">{{nav_reward}}</button>
         <a class="pill pill-cream pill-hide-sm" href="{{changelog_href}}">{{dlp_nav_changelog}}</a>
         <a class="pill pill-cream pill-hide-sm" href="{{obs_href}}">{{dlp_nav_obs}}</a>
       </nav>
@@ -139,6 +140,14 @@
     <!-- All Platforms -->
     <section class="platforms" id="platforms">
       <div class="wrap">
+        <div class="dl-thanks" id="dlThanks" role="status" aria-live="polite" hidden>
+          <div class="dl-thanks-body">
+            <strong>{{dlp_thanks_title}}</strong>
+            <span>{{@dlp_thanks_body_html}}</span>
+          </div>
+          <button class="dl-thanks-close" type="button" id="closeDlThanks" aria-label="{{dlp_thanks_close_aria}}"><svg class="i i-xs" aria-hidden="true"><use href="#i-close" /></svg></button>
+        </div>
+
         <div class="plat-head">
           <div class="os-filter" role="tablist" aria-label="{{dlp_filter_aria}}">
             <button type="button" role="tab" aria-selected="true" data-os-filter="all">{{dlp_filter_all}}</button>
@@ -311,6 +320,33 @@
               <button class="copy" type="button" data-copy="sha256sum KuroCat-Linux-amd64.deb" data-copy-kind="cmd" aria-label="{{dlp_copy_cmd}}"><svg class="i i-xs" aria-hidden="true"><use href="#i-copy" /></svg></button>
             </div>
           </div>
+          <div class="verify-foot">
+            <span>{{dlp_verify_foot_q}}</span>
+            <a class="link-more" href="{{security_href}}">{{dlp_verify_foot_link}}<svg class="i i-xs" aria-hidden="true"><use href="#i-chevron" /></svg></a>
+          </div>
+        </section>
+
+        <!-- Support / Reward Card (inline, zero popup intrusion) -->
+        <section class="support-card" id="support" aria-labelledby="supportHeading">
+          <div class="support-copy">
+            <span class="support-kicker">{{support_kicker}}</span>
+            <h2 id="supportHeading">{{dlp_support_h}}</h2>
+            <p>{{dlp_support_p}}</p>
+            <div class="support-actions">
+              <a class="link-more" href="https://github.com/chanke17/KuroCat" target="_blank" rel="noopener">{{dlp_support_star}}<svg class="i i-xs" aria-hidden="true"><use href="#i-out" /></svg></a>
+              <a class="link-more" href="{{skins_guide_href}}">{{dlp_support_guide}}<svg class="i i-xs" aria-hidden="true"><use href="#i-chevron" /></svg></a>
+            </div>
+          </div>
+          <div class="support-qr-wrap">
+            <img class="support-qr" src="/assets/kurocat_reward.png" alt="{{rw_alt}}" width="1037" height="1037" decoding="async" />
+            <span class="support-qr-cap">{{support_qr_cap}}</span>
+          </div>
+        </section>
+
+        <!-- Download Quick FAQ -->
+        <section class="dl-faq" id="dl-faq" aria-labelledby="dlFaqHeading">
+          <h2 id="dlFaqHeading">{{dlp_faq_h}}</h2>
+{{@dlp_faq_html}}
         </section>
 
         <!-- Next Steps / Ecosystem -->
@@ -384,6 +420,7 @@
             <li><a href="https://github.com/chanke17/KuroCat/issues" target="_blank" rel="noopener">{{foot_issue}}</a></li>
             <li><a href="https://github.com/chanke17/KuroCat/blob/main/LICENSE" target="_blank" rel="noopener">{{foot_license}}</a></li>
             <li><a href="https://github.com/chanke17/KuroCat/blob/main/docs/CODE_SIGNING_POLICY.md" target="_blank" rel="noopener">{{foot_signing}}</a></li>
+            <li><button type="button" id="openRewardBtn" data-open-reward aria-haspopup="dialog" aria-controls="rewardDialog">{{foot_reward}}</button></li>
           </ul>
         </div>
       </div>
@@ -401,6 +438,16 @@
       </div>
     </div>
   </footer>
+
+  <dialog class="modal" id="rewardDialog" aria-labelledby="rewardTitle">
+    <div class="modal-head">
+      <h3 id="rewardTitle">{{rw_t}}</h3>
+      <button class="modal-x" type="button" id="closeRewardBtn" aria-label="{{close_aria}}"><svg class="i i-xs" aria-hidden="true"><use href="#i-close" /></svg></button>
+    </div>
+    <p>{{rw_d}}</p>
+    <img src="/assets/kurocat_reward.png" alt="{{rw_alt}}" width="1037" height="1037" decoding="async" />
+    <p class="modal-foot">{{rw_f}}</p>
+  </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 

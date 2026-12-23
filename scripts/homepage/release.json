@@ -2,6 +2,8 @@
   "version": "1.10.0",
   "tag": "v1.10.0",
   "date": "2026-12-22",
+  "pageModified": "2026-12-23",
+  "originReady": false,
   "downloadPage": "/download/",
   "downloadPageEn": "/en/download/",
   "originFile": "/downloads/{tag}/{file}",

@@ -73,7 +73,7 @@
         "applicationCategory": "UtilitiesApplication",
         "operatingSystem": "Linux (Ubuntu, Debian, Arch, Fedora, Deepin), UnionTech UOS 20, Kylin V10 (x86_64 & ARM64)",
         "softwareVersion": "1.10.0",
-        "dateModified": "2026-12-22",
+        "dateModified": "2026-12-23",
         "fileSize": "513KB",
         "license": "https://opensource.org/licenses/MIT",
         "isAccessibleForFree": true,
@@ -139,7 +139,12 @@
           {
             "@type": "Question",
             "name": "Linux 开启「隐藏桌面 + OBS 透明直播捕获」或在异形/负坐标双屏高分屏下锚点与视线方向偏移怎么办？",
-            "acceptedAnswer": { "@type": "Answer", "text": "请升级至 KuroCat v1.9.2（#89）。新版通过跨端共享逻辑桌面锚点与实显示器矩形校验机制，补齐 Linux 冷启动 applyOBSMode 状态同步，修复了隐藏桌面模式下缩放读取 -10000,-10000 离屏坐标覆写配置文件及重显无法回位的问题；即使副屏位于主屏左侧/上方（负坐标）或混用高分屏 DPI 缩放，小猫也能按真实逻辑桌面锚点底边居中缩放并精准追踪视线方向。" }
+            "acceptedAnswer": { "@type": "Answer", "text": "请升级至 KuroCat v1.10.0（延续 v1.9.2 #89 校准）。新版通过跨端共享逻辑桌面锚点与实显示器矩形校验机制，补齐 Linux 冷启动 applyOBSMode 状态同步，修复了隐藏桌面模式下缩放读取 -10000,-10000 离屏坐标覆写配置文件及重显无法回位的问题；即使副屏位于主屏左侧/上方（负坐标）或混用高分屏 DPI 缩放，小猫也能按真实逻辑桌面锚点底边居中缩放并精准追踪视线方向。" }
+          },
+          {
+            "@type": "Question",
+            "name": "KuroCat v1.10.0 在 Linux / 统信 UOS 上新增了哪些体验升级？插件如何可视化配置？",
+            "acceptedAnswer": { "@type": "Answer", "text": "v1.10.0 在 Linux / 统信 UOS / 银河麒麟上同步带来四大升级：① 检测到 MPRIS 正在播放音乐或全屏应用/游戏时自动平滑静音呼噜白噪音，退出自动恢复原配置；② 新增一键「游戏模式」（联动始终握鼠标 + 锁定视线居中 + 静音呼噜）与三态握鼠标、4 档自动瞌睡延迟、锁定视线居中；③ 新增原生 GTK 主从分栏「插件设置与管理」可视化弹窗，无需手改 JSON 即可实时保存热重载 11 款插件；④ 支持 75%–200% 键盘悬浮气泡字号缩放。" }
           }
         ]
       }
@@ -473,7 +478,7 @@ Terminal=false
 X-GNOME-Autostart-enabled=true
 EOF</code></pre>
       <div class="cta-row">
-        <a class="cta" href="/download/?os=linux">前往下载 Linux / UOS / 麒麟 v1.9.2 →</a>
+        <a class="cta" href="/download/?os=linux">前往下载 Linux / UOS / 麒麟 v1.10.0 →</a>
         <a class="cta cta-alt" href="/skins-and-plugins/">浏览 143+ 款免费皮肤与 11 款插件</a>
         <a class="cta cta-alt" href="/security/">核对 Linux SHA-256 校验值</a>
         <a class="cta cta-alt" href="/obs-guide/">OBS 直播透明捕获指南</a>
@@ -504,7 +509,11 @@ EOF</code></pre>
       </details>
       <details class="qa">
         <summary>Linux 开启「隐藏桌面（Hide Desktop）+ OBS 透明直播捕获」或异形/负坐标双屏高分屏下锚点与视线偏移怎么办？</summary>
-        <p>请升级至 <strong>KuroCat v1.9.2（#89）</strong>。新版统一使用真实显示器矩形校验与逻辑桌面锚点解析，补齐 Linux 冷启动 <code>applyOBSMode</code> 状态同步，彻底修复隐藏桌面下缩放误将 <code>-10000,-10000</code> 离屏坐标写回配置以及取消隐藏后无法回位的问题；无论副屏处于主屏左侧/上方（负坐标）还是混合 DPI 高分屏布局，小猫都能以逻辑桌面锚点底边居中缩放并精准追踪光标视线方向（详见 <a href="/obs-guide/">OBS 直播指南</a>）。</p>
+        <p>请升级至 <strong>KuroCat v1.10.0</strong>（延续 v1.9.2 #89 校准）。新版统一使用真实显示器矩形校验与逻辑桌面锚点解析，补齐 Linux 冷启动 <code>applyOBSMode</code> 状态同步，彻底修复隐藏桌面下缩放误将 <code>-10000,-10000</code> 离屏坐标写回配置以及取消隐藏后无法回位的问题；无论副屏处于主屏左侧/上方（负坐标）还是混合 DPI 高分屏布局，小猫都能以逻辑桌面锚点底边居中缩放并精准追踪光标视线方向（详见 <a href="/obs-guide/">OBS 直播指南</a>）。</p>
+      </details>
+      <details class="qa">
+        <summary>KuroCat v1.10.0 在 Linux / 统信 UOS 上新增了哪些体验升级？插件如何可视化配置？</summary>
+        <p><strong>v1.10.0（2026-12-22）</strong>在 Linux / 统信 UOS / 银河麒麟上同步落地：① 检测到 MPRIS 播放音乐或全屏应用/游戏时自动平滑静音呼噜声，退出自动恢复原配置；② 一键<strong>「游戏模式」</strong>（临时联动始终握鼠标 + 锁定视线居中 + 静音呼噜）与三态握鼠标、4 档自动瞌睡延迟（45 秒 / 3 分钟 / 5 分钟 / 从不）、锁定视线居中；③ 原生 GTK 主从分栏<strong>「插件设置与管理」</strong>可视化弹窗，零手改 JSON 实时热重载配置 11 款插件；④ 支持 <code>75%–200%</code> 键盘悬浮气泡字号缩放。</p>
       </details>
     </section>
 
@@ -514,7 +523,7 @@ EOF</code></pre>
         <a href="/download/">国内高速下载</a> ·
         <a href="/macos-guide/">macOS 指南</a> ·
         <a href="/skins-and-plugins/">皮肤与插件指南</a> ·
-        <a href="/changelog/">更新日志 (v1.9.2)</a> ·
+        <a href="/changelog/">更新日志 (v1.10.0)</a> ·
         <a href="/obs-guide/">OBS 直播指南</a> ·
         <a href="/security/">安全与 SHA-256</a> ·
         <a href="https://workshop.kurocat.cc/" target="_blank" rel="noopener">皮肤工坊</a>

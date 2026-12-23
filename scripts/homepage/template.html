@@ -346,6 +346,7 @@
               <div class="sha-body"><code>{{win_sha}}</code><button class="copy" type="button" data-copy="{{win_sha}}" aria-label="{{copy_aria}}"><svg class="i i-xs" aria-hidden="true"><use href="#i-copy" /></svg></button></div>
             </details>
             <p class="dl-note">{{win_note}}</p>
+            <a class="link-more" href="{{security_href}}">{{win_sec_link}}<svg class="i i-xs" aria-hidden="true"><use href="#i-chevron" /></svg></a>
           </article>
 
           <article class="dl-col" data-os="linux">
@@ -387,6 +388,22 @@
           <a class="link-more" href="{{security_href}}">{{foot_security}}<svg class="i i-xs" aria-hidden="true"><use href="#i-chevron" /></svg></a>
           <a class="link-more" href="https://github.com/chanke17/KuroCat/releases" target="_blank" rel="noopener">{{dl_all}}<svg class="i i-xs" aria-hidden="true"><use href="#i-out" /></svg></a>
         </p>
+
+        <aside class="dl-support" id="support" aria-labelledby="homeSupportTitle">
+          <div>
+            <span class="dl-support-kicker">{{support_kicker}}</span>
+            <h3 id="homeSupportTitle">{{home_support_h}}</h3>
+            <p>{{home_support_p}}</p>
+            <div class="dl-support-actions">
+              <a class="link-more" href="https://github.com/chanke17/KuroCat" target="_blank" rel="noopener">{{support_star}}<svg class="i i-xs" aria-hidden="true"><use href="#i-out" /></svg></a>
+              <a class="link-more" href="{{skins_guide_href}}">{{home_support_guide}}<svg class="i i-xs" aria-hidden="true"><use href="#i-chevron" /></svg></a>
+            </div>
+          </div>
+          <div class="dl-support-qr">
+            <img src="{{base}}assets/kurocat_reward.png" alt="{{rw_alt}}" width="1037" height="1037" decoding="async" />
+            <span>{{support_qr_cap}}</span>
+          </div>
+        </aside>
       </div>
     </section>
 
@@ -402,6 +419,7 @@
 {{@faq_html}}
         </div>
       </div>
+{{@disamb_html}}
     </section>
 
     <!-- Closing -->
@@ -488,7 +506,7 @@
       <button class="modal-x" type="button" id="closeRewardBtn" aria-label="{{close_aria}}"><svg class="i i-xs" aria-hidden="true"><use href="#i-close" /></svg></button>
     </div>
     <p>{{rw_d}}</p>
-    <img src="{{base}}assets/kurocat_reward.png" alt="{{rw_alt}}" width="1037" height="1037" loading="lazy" />
+    <img src="{{base}}assets/kurocat_reward.png" alt="{{rw_alt}}" width="1037" height="1037" decoding="async" />
     <p class="modal-foot">{{rw_f}}</p>
   </dialog>
 
