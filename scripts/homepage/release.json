@@ -3,7 +3,7 @@
   "tag": "v1.10.0",
   "date": "2026-12-22",
   "pageModified": "2026-12-23",
-  "originReady": false,
+  "originReady": true,
   "downloadPage": "/download/",
   "downloadPageEn": "/en/download/",
   "originFile": "/downloads/{tag}/{file}",
