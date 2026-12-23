@@ -199,4 +199,20 @@
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
+  <url>
+    <loc>https://kurocat.cc/desktop-pet-guide/</loc>
+    <xhtml:link rel="alternate" hreflang="zh" href="https://kurocat.cc/desktop-pet-guide/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://kurocat.cc/desktop-pet-guide/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://kurocat.cc/desktop-pet-guide/" />
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.88</priority>
+  </url>
+  <url>
+    <loc>https://kurocat.cc/en/custom-cat-skins/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://kurocat.cc/en/custom-cat-skins/" />
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.88</priority>
+  </url>
 </urlset>

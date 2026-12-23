@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>macOS 敲键盘猫咪桌宠安装与权限配置指南 | KuroCat 官网 (Apple Silicon &amp; Intel)</title>
-  <meta name="description" content="KuroCat macOS 原生敲键盘猫咪桌宠完整安装与权限指南（v1.10.0）：Apple Silicon (M1–M4) &amp; Intel 通用包仅 ~2 MB，涵盖官网高速直下与 Homebrew Cask 安装、Gatekeeper 放行、输入监控/辅助功能权限配置、端内更新免重授权、台前调度悬浮、听歌自动戴耳机与最新渲染修复。" />
-  <meta name="keywords" content="Mac敲键盘猫咪桌宠,macOS桌面宠物,KuroCat macOS,macOS输入监控权限,macOS辅助功能权限,Homebrew安装桌宠,Apple Silicon桌宠,Mac桌宠提示已损坏,Mac听歌桌宠,KuroCat官网" />
+  <title>KuroCat Mac 安装与权限指南 | 2.11 MB 原生 Universal &amp; Homebrew</title>
+  <meta name="description" content="KuroCat Mac 版（v1.10.0）仅 2.11 MB，纯 Swift 原生支持 Apple Silicon &amp; Intel：支持 brew install --cask 一键安装、首次打开放行、输入监控授权与稳定证书升级不丢权限。" />
+  <meta name="keywords" content="KuroCat Mac,Mac敲键盘猫咪桌宠,macOS桌面宠物,KuroCat macOS,macOS输入监控权限,macOS辅助功能权限,Homebrew安装桌宠,Apple Silicon桌宠,Mac桌宠提示已损坏,Mac听歌桌宠,KuroCat官网" />
   <meta name="author" content="chanke17" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
   <meta name="theme-color" content="#fbf8f3" />
@@ -22,16 +22,16 @@
   <meta property="og:site_name" content="KuroCat 官网" />
   <meta property="og:locale" content="zh_CN" />
   <meta property="og:locale:alternate" content="en_US" />
-  <meta property="og:title" content="macOS 敲键盘猫咪桌宠安装与权限配置指南 | KuroCat 官网 (Apple Silicon &amp; Intel)" />
-  <meta property="og:description" content="KuroCat macOS 原生敲键盘猫咪桌宠完整安装与权限指南（v1.10.0）：Apple Silicon (M1–M4) &amp; Intel 通用包仅 ~2 MB，涵盖官网高速直下与 Homebrew Cask 安装、Gatekeeper 放行、输入监控/辅助功能权限配置、端内更新免重授权、台前调度悬浮、听歌自动戴耳机与最新渲染修复。" />
+  <meta property="og:title" content="KuroCat Mac 安装与权限指南 | 2.11 MB 原生 Universal &amp; Homebrew" />
+  <meta property="og:description" content="KuroCat Mac 版（v1.10.0）仅 2.11 MB，纯 Swift 原生支持 Apple Silicon &amp; Intel：支持 brew install --cask 一键安装、首次打开放行、输入监控授权与稳定证书升级不丢权限。" />
   <meta property="og:url" content="https://kurocat.cc/macos-guide/" />
   <meta property="og:image" content="https://kurocat.cc/assets/og-cover.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta property="og:image:alt" content="KuroCat macOS 原生敲键盘猫咪桌宠安装与权限配置指南" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="macOS 敲键盘猫咪桌宠安装与权限配置指南 | KuroCat 官网 (Apple Silicon &amp; Intel)" />
-  <meta name="twitter:description" content="KuroCat macOS 原生敲键盘猫咪桌宠完整安装与权限指南（v1.10.0）：Apple Silicon (M1–M4) &amp; Intel 通用包仅 ~2 MB，涵盖官网高速直下与 Homebrew Cask 安装、Gatekeeper 放行、输入监控/辅助功能权限配置、端内更新免重授权、台前调度悬浮、听歌自动戴耳机与最新渲染修复。" />
+  <meta name="twitter:title" content="KuroCat Mac 安装与权限指南 | 2.11 MB 原生 Universal &amp; Homebrew" />
+  <meta name="twitter:description" content="KuroCat Mac 版（v1.10.0）仅 2.11 MB，纯 Swift 原生支持 Apple Silicon &amp; Intel：支持 brew install --cask 一键安装、首次打开放行、输入监控授权与稳定证书升级不丢权限。" />
   <meta name="twitter:image" content="https://kurocat.cc/assets/og-cover.png" />
   <meta name="twitter:image:alt" content="KuroCat macOS 原生敲键盘猫咪桌宠安装与权限配置指南" />
 
@@ -133,7 +133,7 @@
           "@type": "HowToStep",
           "position": 1,
           "name": "下载官方 macOS Universal 安装包或使用 Homebrew 安装",
-          "text": "前往 https://kurocat.cc/download/ 下载 KuroCat-macOS-universal.zip（仅 ~2 MB，原生支持 arm64 与 x86_64）解压后拖入 /Applications，或在终端执行 brew install --cask chanke17/tap/kurocat。"
+          "text": "前往 https://kurocat.cc/download/ 下载 KuroCat-macOS-universal.zip（2.11 MB / 2157 KB，原生支持 Apple Silicon 与 Intel）解压后拖入 /Applications，或在终端直接执行 brew install --cask chanke17/tap/kurocat。"
         },
         {
           "@type": "HowToStep",
@@ -188,7 +188,7 @@
           "name": "支持 Apple Silicon（M1/M2/M3/M4）和 Intel Mac 吗？可以用 Homebrew 安装吗？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "完全原生支持。官方安装包为 arm64 + x86_64 Universal Binary，纯 Swift + CoreGraphics 编写，压缩包约 2 MB，无需 Rosetta 2，不占 Dock。支持通过官方 Homebrew Tap 一键安装：brew install --cask chanke17/tap/kurocat。"
+            "text": "完全原生支持。官方安装包为 2.11 MB（2157 KB）arm64 + x86_64 Universal Binary，纯 Swift + CoreGraphics 编写，无需 Rosetta 2，不占 Dock。支持通过官方 Homebrew Tap 一键安装：brew install --cask chanke17/tap/kurocat。"
           }
         },
         {
@@ -435,8 +435,8 @@
     </header>
 
     <span class="kicker">macOS 11+ 原生指南 · 同步最新 v1.10.0 (2026-12-22)</span>
-    <h1>macOS 敲键盘猫咪桌宠安装与权限配置指南</h1>
-    <p class="lead"><strong>KuroCat</strong>（唯一官网 <code>kurocat.cc</code>）是一款专为 Mac 打造的纯原生 2.5D 敲键盘猫咪桌宠。全量采用 <strong>Swift + CoreGraphics</strong> 编写，<strong>Universal Binary（arm64 + x86_64）</strong>压缩包仅约 <strong>2157 KB</strong>，零 Electron、零 Rosetta 转译损耗；本页覆盖官网直下与 Homebrew 安装、Gatekeeper 安全放行、输入监控/辅助功能一步授权及端内更新免重授技巧。</p>
+    <h1>KuroCat Mac 安装、Homebrew 与输入监控权限指南</h1>
+    <p class="lead"><strong>KuroCat Mac 版</strong>（<code>kurocat.cc</code>）采用纯原生 <strong>Swift + CoreGraphics</strong> 编写，<strong>Universal Binary（Apple Silicon + Intel）</strong>仅 <strong>2.11 MB（2157 KB）</strong>，无需 Rosetta 转译。支持 <code>brew install --cask chanke17/tap/kurocat</code> 一键安装或北京源站直下，并采用稳定证书签名确保后续端内升级不丢输入监控授权。</p>
 
     <nav class="toc" aria-label="页面目录">
       <a href="#native-universal">01. 原生 Universal 架构</a>
@@ -447,19 +447,19 @@
     </nav>
 
     <section class="stats" aria-label="macOS 原生核心指标">
-      <div class="stat"><strong>2157 KB</strong><span>纯 Swift Universal 压缩包体积</span></div>
+      <div class="stat"><strong>2.11 MB</strong><span>纯 Swift Universal 压缩包（2157 KB）</span></div>
       <div class="stat"><strong>arm64 + x86_64</strong><span>Apple Silicon &amp; Intel 原生双架构</span></div>
-      <div class="stat"><strong>v1.10.0</strong><span>顶头换肤与 OBS 视线校准</span></div>
+      <div class="stat"><strong>v1.10.0</strong><span>游戏模式与听歌/游戏静音呼噜</span></div>
       <div class="stat"><strong>0 Byte</strong><span>键盘内容零记录、零上传</span></div>
     </section>
 
     <section class="box" id="native-universal">
-      <h2>1. 为什么 Mac 推荐纯原生 Universal Binary（零 Electron 零 Rosetta）</h2>
-      <p>许多跨平台桌面宠物依赖 Electron 或内置浏览器内核，仅常驻空闲就会吃掉数百 MB 内存并拖慢 MacBook 续航。KuroCat macOS 版完全使用原生 <strong>Swift + AppKit + CoreGraphics</strong> 实现，单包同时内置 Apple Silicon（M1 / M2 / M3 / M4 <code>arm64</code>）与 Intel（<code>x86_64</code>）机器码，在 macOS 11 Big Sur 至最新 macOS 均无需 Rosetta 2 转译。</p>
+      <h2>1. 为什么 Mac 推荐纯原生 Universal Binary（2.11 MB 零 Rosetta）</h2>
+      <p>许多跨平台桌面宠物常驻空闲就要占用数百 MB 内存并影响 MacBook 续航。KuroCat Mac 版完全使用原生 <strong>Swift + AppKit + CoreGraphics</strong> 实现，2.11 MB 单包同时内置 Apple Silicon（M1 / M2 / M3 / M4 <code>arm64</code>）与 Intel（<code>x86_64</code>）原生代码，在 macOS 11 Big Sur 至最新 macOS 均无需 Rosetta 2 转译。</p>
       <div class="grid-2">
         <article class="card">
           <span class="tag">极致轻量 · 常驻菜单栏</span>
-          <h3>仅 ~2 MB、不占 Dock、智能降帧省电</h3>
+          <h3>2.11 MB 轻量包体、不占 Dock、智能降帧省电</h3>
           <p>启动后安静常驻顶部菜单栏，不占用程序坞（Dock）与 Command+Tab 切换栏；<code>v1.9.0</code> 起进一步收紧窗口透明留白至 <code>64pt</code> 减少边缘误触，闲置一段时间自动团成猫球并自动降低帧率（30 / 20 / 10 fps）。</p>
         </article>
         <article class="card">
@@ -472,7 +472,7 @@
 
     <section class="box" id="install-methods">
       <h2>2. 两种官方安装方式：官网高速直下 .zip vs Homebrew Cask</h2>
-      <p>请仅通过 <strong>KuroCat 官网（<code>kurocat.cc</code>）</strong>、官方 GitHub Releases 或官方 Homebrew Tap 获取安装包，切勿从无备案第三方下载站下载：</p>
+      <p>通过 <strong>KuroCat 官网（<code>kurocat.cc</code>）</strong>、GitHub Releases 或官方 Homebrew Tap 获取，全包提供官方 SHA-256 校验：</p>
       <div class="grid-2">
         <article class="card">
           <span class="tag">方式 A · 推荐普通用户</span>
@@ -562,7 +562,7 @@
       </details>
       <details class="qa">
         <summary>支持 Apple Silicon（M1/M2/M3/M4）和 Intel Mac 吗？可以用 Homebrew 安装吗？</summary>
-        <p>完全原生支持。官方安装包为 arm64 + x86_64 Universal Binary，纯 Swift + CoreGraphics 编写，压缩包约 2 MB，无需 Rosetta 2，不占 Dock。支持通过官方 Homebrew Tap 一键安装：brew install --cask chanke17/tap/kurocat。</p>
+        <p>完全原生支持。官方安装包为 2.11 MB（2157 KB）arm64 + x86_64 Universal Binary，纯 Swift + CoreGraphics 编写，无需 Rosetta 2，不占 Dock。支持通过官方 Homebrew Tap 一键安装：brew install --cask chanke17/tap/kurocat。</p>
       </details>
       <details class="qa">
         <summary>macOS 开启鼠标穿透后怎么拖动小猫或打开设置？支持台前调度和多屏吗？</summary>
@@ -594,6 +594,7 @@
         <a href="/changelog/">更新日志 (v1.10.0)</a> ·
         <a href="/obs-guide/">OBS 直播指南</a> ·
         <a href="/linux-uos-guide/">Linux / UOS 指南</a> ·
+        <a href="/desktop-pet-guide/">轻量开源桌宠选型指南</a> ·
         <a href="/security/">安全与 SHA-256</a> ·
         <a href="https://workshop.kurocat.cc/" target="_blank" rel="noopener">皮肤工坊</a>
       </div>

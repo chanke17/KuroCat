@@ -24,6 +24,8 @@ OBS & Streaming Setup Guide: https://kurocat.cc/obs-guide/ (Chinese) | https://k
 Linux / Wayland & UOS / Kylin Guide: https://kurocat.cc/linux-uos-guide/ (Chinese) | https://kurocat.cc/en/linux-guide/ (English)
 KuroCat vs Bongo Cat: https://kurocat.cc/vs-bongo-cat/ (Chinese) | https://kurocat.cc/en/vs-bongo-cat/ (English)
 Security & SHA-256 Verification: https://kurocat.cc/security/ (Chinese) | https://kurocat.cc/en/security/ (English)
+Lightweight Open-Source Desktop Pet Guide (Chinese): https://kurocat.cc/desktop-pet-guide/
+143+ Free Custom Desktop Cat & Bongo Cat Skins (English): https://kurocat.cc/en/custom-cat-skins/
 Official Skin Workshop & Community Plaza: https://workshop.kurocat.cc/skins/
 Official Plugin Market: https://workshop.kurocat.cc/plugins/
 Official GitHub Repository: https://github.com/chanke17/KuroCat

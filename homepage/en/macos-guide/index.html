@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KuroCat macOS Setup &amp; Accessibility Guide | Native Apple Silicon Pet</title>
-  <meta name="description" content="Official macOS setup guide for KuroCat v1.10.0: ~2 MB pure Swift Universal Binary (Apple Silicon &amp; Intel), direct .zip vs Homebrew Cask install, Gatekeeper approval, Input Monitoring &amp; Accessibility permissions, zero-regrant in-app updates, Stage Manager, music headphones &amp; latest fixes." />
-  <meta name="keywords" content="KuroCat macOS,macOS desktop cat pet,Apple Silicon typing cat,macOS Input Monitoring permission,macOS Accessibility desktop pet,Homebrew cask kurocat,macOS Gatekeeper app damaged fix,native Swift desktop pet" />
+  <title>KuroCat Mac Setup Guide | 2.11 MB Universal &amp; Homebrew</title>
+  <meta name="description" content="KuroCat v1.10.0 for Mac (2.11 MB Apple Silicon &amp; Intel): Homebrew cask install, first-launch Gatekeeper fix, Input Monitoring &amp; zero-regrant updates." />
+  <meta name="keywords" content="KuroCat Mac,KuroCat macOS,macOS desktop cat pet,Apple Silicon typing cat,macOS Input Monitoring permission,macOS Accessibility desktop pet,Homebrew cask kurocat,macOS Gatekeeper app damaged fix,native Swift desktop pet" />
   <meta name="author" content="chanke17" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
   <meta name="theme-color" content="#fbf8f3" />
@@ -22,16 +22,16 @@
   <meta property="og:site_name" content="KuroCat Official Website" />
   <meta property="og:locale" content="en_US" />
   <meta property="og:locale:alternate" content="zh_CN" />
-  <meta property="og:title" content="KuroCat macOS Setup &amp; Accessibility Guide | Native Apple Silicon Pet" />
-  <meta property="og:description" content="Official macOS setup guide for KuroCat v1.10.0: ~2 MB pure Swift Universal Binary (Apple Silicon &amp; Intel), direct .zip vs Homebrew Cask install, Gatekeeper approval, Input Monitoring &amp; Accessibility permissions, zero-regrant in-app updates, Stage Manager, music headphones &amp; latest fixes." />
+  <meta property="og:title" content="KuroCat Mac Setup Guide | 2.11 MB Universal &amp; Homebrew" />
+  <meta property="og:description" content="KuroCat v1.10.0 for Mac (2.11 MB Apple Silicon &amp; Intel): Homebrew cask install, first-launch Gatekeeper fix, Input Monitoring &amp; zero-regrant updates." />
   <meta property="og:url" content="https://kurocat.cc/en/macos-guide/" />
   <meta property="og:image" content="https://kurocat.cc/assets/og-cover-en.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta property="og:image:alt" content="KuroCat native macOS Apple Silicon &amp; Intel setup and permissions guide" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="KuroCat macOS Setup &amp; Accessibility Guide | Native Apple Silicon Pet" />
-  <meta name="twitter:description" content="Official macOS setup guide for KuroCat v1.10.0: ~2 MB pure Swift Universal Binary (Apple Silicon &amp; Intel), direct .zip vs Homebrew Cask install, Gatekeeper approval, Input Monitoring &amp; Accessibility permissions, zero-regrant in-app updates, Stage Manager, music headphones &amp; latest fixes." />
+  <meta name="twitter:title" content="KuroCat Mac Setup Guide | 2.11 MB Universal &amp; Homebrew" />
+  <meta name="twitter:description" content="KuroCat v1.10.0 for Mac (2.11 MB Apple Silicon &amp; Intel): Homebrew cask install, first-launch Gatekeeper fix, Input Monitoring &amp; zero-regrant updates." />
   <meta name="twitter:image" content="https://kurocat.cc/assets/og-cover-en.png" />
   <meta name="twitter:image:alt" content="KuroCat native macOS Apple Silicon &amp; Intel setup and permissions guide" />
 
@@ -133,7 +133,7 @@
           "@type": "HowToStep",
           "position": 1,
           "name": "Install KuroCat Universal Binary via .zip or Homebrew",
-          "text": "Download KuroCat-macOS-universal.zip (~2 MB, native arm64 & x86_64) from https://kurocat.cc/en/download/ and drag KuroCat.app into /Applications, or run brew install --cask chanke17/tap/kurocat."
+          "text": "Download KuroCat-macOS-universal.zip (2.11 MB / 2157 KB, native arm64 & x86_64) from https://kurocat.cc/en/download/ and drag KuroCat.app into /Applications, or run brew install --cask chanke17/tap/kurocat."
         },
         {
           "@type": "HowToStep",
@@ -188,7 +188,7 @@
           "name": "Does KuroCat run natively on Apple Silicon (M1–M4) and Intel Macs? Can I use Homebrew?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes. KuroCat ships as a ~2 MB pure Swift + CoreGraphics Universal Binary (arm64 + x86_64) requiring zero Rosetta 2 and zero Electron, living in the menu bar instead of the Dock. You can install it via Homebrew with: brew install --cask chanke17/tap/kurocat."
+            "text": "Yes. KuroCat ships as a 2.11 MB (2157 KB) pure Swift + CoreGraphics Universal Binary (arm64 + x86_64) requiring zero Rosetta 2 and living in the menu bar instead of the Dock. Install it via Homebrew with: brew install --cask chanke17/tap/kurocat."
           }
         },
         {
@@ -435,8 +435,8 @@
     </header>
 
     <span class="kicker">macOS 11+ Native Guide · Updated for v1.10.0 (2026-12-22)</span>
-    <h1>KuroCat macOS Setup, Gatekeeper &amp; Permissions Guide</h1>
-    <p class="lead"><strong>KuroCat</strong> (official site <code>kurocat.cc</code>) is a 100% pure-native 2.5D typing cat pet for macOS written in <strong>Swift + CoreGraphics</strong>. Its <strong>Universal Binary (arm64 + x86_64)</strong> zip is only ~<strong>2157 KB</strong> with zero Electron and zero Rosetta overhead. Follow this guide to install via direct download or Homebrew, clear Gatekeeper, enable Input Monitoring, and keep permissions across in-app updates.</p>
+    <h1>KuroCat Mac Setup, Homebrew &amp; Input Monitoring Guide</h1>
+    <p class="lead"><strong>KuroCat for Mac</strong> (<code>kurocat.cc</code>) is a 100% pure-native 2.5D typing cat pet written in <strong>Swift + CoreGraphics</strong>. Its <strong>Universal Binary (Apple Silicon + Intel)</strong> zip is only <strong>2.11 MB (2157 KB)</strong> with zero Rosetta overhead. Install via <code>brew install --cask chanke17/tap/kurocat</code> or direct download, clear first-launch Gatekeeper in seconds, and keep Input Monitoring permissions intact across in-app updates.</p>
 
     <nav class="toc" aria-label="Table of contents">
       <a href="#native-universal">01. Native Universal Build</a>
@@ -447,19 +447,19 @@
     </nav>
 
     <section class="stats" aria-label="macOS native highlights">
-      <div class="stat"><strong>2157 KB</strong><span>Pure Swift Universal .zip size</span></div>
+      <div class="stat"><strong>2.11 MB</strong><span>Pure Swift Universal .zip (2157 KB)</span></div>
       <div class="stat"><strong>arm64 + x86_64</strong><span>Native Apple Silicon &amp; Intel</span></div>
-      <div class="stat"><strong>v1.10.0</strong><span>Head-bump swap &amp; OBS gaze fixes</span></div>
+      <div class="stat"><strong>v1.10.0</strong><span>Game Mode &amp; auto-mute purr</span></div>
       <div class="stat"><strong>0 Byte</strong><span>Keystrokes logged or uploaded</span></div>
     </section>
 
     <section class="box" id="native-universal">
-      <h2>1. Pure-Native Universal Binary (Zero Electron, Zero Rosetta)</h2>
-      <p>Unlike webview-wrapped desktop pets that consume hundreds of megabytes of RAM and drain MacBook battery, KuroCat for macOS is written directly against <strong>Swift, AppKit, and CoreGraphics</strong>. One Universal Binary runs natively on Apple Silicon (M1–M4 <code>arm64</code>) and Intel Macs (<code>x86_64</code>) on macOS 11 Big Sur and newer.</p>
+      <h2>1. Pure-Native Universal Binary (2.11 MB, Zero Rosetta)</h2>
+      <p>Unlike heavy webview-wrapped desktop pets that consume hundreds of megabytes of RAM and drain MacBook battery, KuroCat for Mac is written directly against <strong>Swift, AppKit, and CoreGraphics</strong>. One 2.11 MB Universal Binary runs natively on Apple Silicon (M1–M4 <code>arm64</code>) and Intel Macs (<code>x86_64</code>) on macOS 11 Big Sur and newer.</p>
       <div class="grid-2">
         <article class="card">
           <span class="tag">Menu Bar Resident</span>
-          <h3>~2 MB Footprint, No Dock Clutter, Power-Aware FPS</h3>
+          <h3>2.11 MB Footprint, No Dock Clutter, Power-Aware FPS</h3>
           <p>KuroCat lives quietly in the top menu bar without taking a Dock icon or Command+Tab slot. Since <code>v1.9.0</code>, transparent canvas margins tightened to <code>64pt</code> to prevent stray clicks, and the cat curls up into low-FPS sleep (30 / 20 / 10 fps) when idle.</p>
         </article>
         <article class="card">
@@ -562,7 +562,7 @@
       </details>
       <details class="qa">
         <summary>Does KuroCat run natively on Apple Silicon (M1–M4) and Intel Macs? Can I use Homebrew?</summary>
-        <p>Yes. KuroCat ships as a ~2 MB pure Swift + CoreGraphics Universal Binary (arm64 + x86_64) requiring zero Rosetta 2 and zero Electron, living in the menu bar instead of the Dock. You can install it via Homebrew with: brew install --cask chanke17/tap/kurocat.</p>
+        <p>Yes. KuroCat ships as a 2.11 MB (2157 KB) pure Swift + CoreGraphics Universal Binary (arm64 + x86_64) requiring zero Rosetta 2 and living in the menu bar instead of the Dock. Install it via Homebrew with: brew install --cask chanke17/tap/kurocat.</p>
       </details>
       <details class="qa">
         <summary>How do I drag or configure KuroCat with click-through enabled on macOS?</summary>
@@ -594,6 +594,7 @@
         <a href="/en/changelog/">Changelog (v1.10.0)</a> ·
         <a href="/en/obs-guide/">OBS Guide</a> ·
         <a href="/en/linux-guide/">Linux Guide</a> ·
+        <a href="/en/custom-cat-skins/">143+ Free Custom Cat Skins</a> ·
         <a href="/en/security/">Security &amp; SHA-256</a> ·
         <a href="https://workshop.kurocat.cc/" target="_blank" rel="noopener">Skin Workshop</a>
       </div>

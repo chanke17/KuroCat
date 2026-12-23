@@ -47,6 +47,10 @@ def kb(n_bytes):
     return f"{int(n_bytes / 1024 + 0.5)} KB"  # half-up, so 818.5 KiB reads 819 KB everywhere
 
 
+def mb(n_bytes):
+    return f"{n_bytes / (1024 * 1024):.2f} MB"
+
+
 def asset_hash():
     """Cache-busting key: changes whenever any shipped script, style or skin bundle changes."""
     h = hashlib.sha1()
@@ -75,6 +79,7 @@ def release_values(rel):
         a = rel["assets"][key]
         v[f"{short}_file"] = a["file"]
         v[f"{short}_size"] = kb(a["bytes"])
+        v[f"{short}_size_mb"] = mb(a["bytes"])
         v[f"{short}_sha"] = a["sha256"]
         gh_url = rel["github"].format(tag=tag, file=a["file"])
         v[f"{short}_cn"] = rel["originFile"].format(tag=tag, file=a["file"]) if origin_ready else gh_url
@@ -241,7 +246,7 @@ WORKSHOP_PLAZA = "https://workshop.kurocat.cc/#plaza"
 # plugin market & download center and the footer headings. Body copy stays on the system stack.
 DISPLAY_KEYS = (
     "hero_h_a", "hero_h_b", "free", "ribbon", "s1_t", "s2_t", "s3_t", "s4_t", "s5_t",
-    "skins_h", "dl_h", "faq_h", "close_h", "nav_skins", "nav_workshop", "nav_plugins_pill",
+    "skins_h", "dl_h", "faq_h", "close_h", "nav_download_center", "nav_skins", "nav_workshop", "nav_plugins_pill",
     "nav_reward", "hero_try", "hero_dl", "s5_link", "skins_ws", "skins_plaza", "skins_plugins",
     "pl_h", "pl1_t", "pl2_t", "pl3_t", "pl4_t", "pl5_t", "pl6_t", "pl6_cta",
     "dl_cn", "lin_tar", "close_dl", "close_plugins", "mac_t", "win_t", "lin_t",
@@ -684,6 +689,202 @@ def render(lang, rel, all_langs, mg_all):
     print(f"wrote {MG_OUT[lang].relative_to(ROOT)} ({len(mg_page) // 1024} KB)")
 
 
+def render_landing_pages(rel):
+    lp_path = HERE / "landing-pages.json"
+    if not lp_path.exists():
+        return
+    pages = json.loads(lp_path.read_text(encoding="utf-8"))
+    v = release_values(rel)
+    for slug, cfg in pages.items():
+        fmt = lambda s: s.format(**v) if isinstance(s, str) else s
+        home_abs = "https://kurocat.cc/" if cfg["lang"] == "zh" else "https://kurocat.cc/en/"
+        hreflang_html = "\n".join(
+            f'  <link rel="alternate" hreflang="{html.escape(hl)}" href="{html.escape(url)}" />'
+            for hl, url in cfg["hreflang"]
+        )
+        nav_parts = []
+        for item in cfg["nav"]:
+            label, href, active = item[0], item[1], item[2]
+            ext = item[3] if len(item) > 3 else False
+            cls = ' class="active"' if active else ""
+            extra = ' target="_blank" rel="noopener"' if ext else ""
+            nav_parts.append(f'        <a{cls} href="{html.escape(fmt(href))}"{extra}>{html.escape(fmt(label))}</a>')
+        toc_html = "\n".join(
+            f'      <a href="{html.escape(href)}">{html.escape(fmt(label))}</a>'
+            for label, href in cfg["toc"]
+        )
+        stats_html = "\n".join(
+            f'      <div class="stat"><strong>{html.escape(fmt(val))}</strong><span>{html.escape(fmt(desc))}</span></div>'
+            for val, desc in cfg["stats"]
+        )
+        sec_blocks = []
+        for sec in cfg["sections"]:
+            lines = [
+                f'    <section class="box" id="{html.escape(sec["id"])}">',
+                f'      <h2>{html.escape(fmt(sec["h2"]))}</h2>',
+                f'      <p>{fmt(sec["p_html"])}</p>',
+            ]
+            if sec.get("cards"):
+                lines.append('      <div class="grid-2">')
+                for card in sec["cards"]:
+                    lines.append('        <article class="card">')
+                    lines.append(f'          <span class="tag">{html.escape(fmt(card["tag"]))}</span>')
+                    lines.append(f'          <h3>{html.escape(fmt(card["h3"]))}</h3>')
+                    lines.append(f'          <p>{fmt(card["p_html"])}</p>')
+                    lines.append('        </article>')
+                lines.append('      </div>')
+            if sec.get("skins"):
+                lines.append('      <div class="skin-grid">')
+                for sk in sec["skins"]:
+                    lines.append(
+                        f'        <a class="skin-card" href="{html.escape(sk["url"])}" target="_blank" rel="noopener">'
+                        f'<span class="skin-thumb"><img src="/assets/skins/{html.escape(sk["id"])}.webp" alt="{html.escape(sk["title"])} desktop cat skin preview" width="{sk["w"]}" height="{sk["h"]}" loading="lazy" decoding="async" /></span>'
+                        f'<span class="skin-info"><strong>{html.escape(sk["title"])}</strong><span>{html.escape(sk["meta"])}</span></span></a>'
+                    )
+                lines.append('      </div>')
+            if sec.get("table"):
+                tbl = sec["table"]
+                lines.append('      <div class="table-wrap"><table><thead><tr>' + "".join(
+                    f'<th>{html.escape(fmt(h))}</th>' for h in tbl["headers"]
+                ) + '</tr></thead><tbody>')
+                for row in tbl["rows"]:
+                    lines.append('        <tr>' + "".join(f'<td>{fmt(cell)}</td>' for cell in row) + '</tr>')
+                lines.append('      </tbody></table></div>')
+            if sec.get("items"):
+                tag = sec.get("list_type", "ul")
+                lines.append(f'      <{tag}>')
+                for it in sec["items"]:
+                    lines.append(f'        <li>{fmt(it)}</li>')
+                lines.append(f'      </{tag}>')
+            if sec.get("ctas"):
+                lines.append('      <div class="cta-row">')
+                for label, href, style in sec["ctas"]:
+                    h_val = fmt(href)
+                    cls = "cta" if style == "primary" else ("cta cta-amber" if style == "amber" else "cta cta-alt")
+                    ext = ' target="_blank" rel="noopener"' if h_val.startswith("http") else ""
+                    dl_attr = " download" if h_val.startswith("/downloads/") else ""
+                    lines.append(f'        <a class="{cls}" href="{html.escape(h_val)}"{ext}{dl_attr}>{html.escape(fmt(label))}</a>')
+                lines.append('      </div>')
+            lines.append('    </section>')
+            sec_blocks.append("\n".join(lines))
+
+        faq_items = [(fmt(q), fmt(a)) for q, a in cfg["faq"]]
+        footer_parts = []
+        for item in cfg["footer_links"]:
+            label, href = fmt(item[0]), fmt(item[1])
+            ext = item[2] if len(item) > 2 else False
+            extra = ' target="_blank" rel="noopener"' if ext else ""
+            footer_parts.append(f'<a href="{html.escape(href)}"{extra}>{html.escape(label)}</a>')
+
+        graph = [
+            {
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                    {"@type": "ListItem", "position": 1, "name": cfg["crumb_home"], "item": home_abs},
+                    {"@type": "ListItem", "position": 2, "name": cfg["crumb_page"], "item": cfg["canonical"]},
+                ],
+            },
+            {
+                "@type": "Article",
+                "@id": f"{cfg['canonical']}#article",
+                "headline": fmt(cfg["h1"]),
+                "description": fmt(cfg["desc"]),
+                "inLanguage": cfg["html_lang"],
+                "mainEntityOfPage": cfg["canonical"],
+                "image": cfg["og_image"],
+                "dateModified": v["page_modified"],
+                "author": {"@type": "Person", "name": "chanke17", "url": "https://github.com/chanke17"},
+                "publisher": {
+                    "@type": "Organization",
+                    "@id": "https://kurocat.cc/#organization",
+                    "name": "KuroCat",
+                    "url": "https://kurocat.cc/",
+                    "logo": "https://kurocat.cc/assets/favicon-192.png",
+                    "sameAs": OFFICIAL_SAME_AS,
+                },
+            },
+        ]
+        if cfg.get("howto"):
+            ht = cfg["howto"]
+            graph.append({
+                "@type": "HowTo",
+                "name": fmt(ht["name"]),
+                "description": fmt(ht["description"]),
+                "inLanguage": cfg["html_lang"],
+                "totalTime": ht["totalTime"],
+                "tool": [{"@type": "HowToTool", "name": fmt(t)} for t in ht["tools"]],
+                "step": [
+                    {"@type": "HowToStep", "position": idx + 1, "name": fmt(st["name"]), "text": fmt(st["text"])}
+                    for idx, st in enumerate(ht["steps"])
+                ],
+            })
+        for sec in cfg["sections"]:
+            if sec.get("skins"):
+                graph.append({
+                    "@type": "ItemList",
+                    "name": fmt(sec["h2"]),
+                    "numberOfItems": len(sec["skins"]),
+                    "itemListElement": [
+                        {
+                            "@type": "ListItem",
+                            "position": idx + 1,
+                            "name": sk["title"],
+                            "url": sk["url"],
+                        }
+                        for idx, sk in enumerate(sec["skins"])
+                    ],
+                })
+        graph.append({
+            "@type": "FAQPage",
+            "inLanguage": cfg["html_lang"],
+            "mainEntity": [
+                {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}}
+                for q, a in faq_items
+            ],
+        })
+        lp_jsonld = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False, indent=2).replace("</", "<\\/")
+
+        lp_values = {
+            **v,
+            "html_lang": cfg["html_lang"],
+            "og_locale": cfg["og_locale"],
+            "og_image": cfg["og_image"],
+            "lp_title": html.escape(fmt(cfg["title"]), quote=True),
+            "lp_desc": html.escape(fmt(cfg["desc"]), quote=True),
+            "lp_keywords": html.escape(fmt(cfg["keywords"]), quote=True),
+            "lp_canonical": html.escape(cfg["canonical"], quote=True),
+            "@lp_hreflang_html": hreflang_html,
+            "lp_site_name": html.escape(cfg["site_name"], quote=True),
+            "lp_og_alt": html.escape(fmt(cfg["og_alt"]), quote=True),
+            "@lp_jsonld": lp_jsonld,
+            "lp_home_href": cfg["home_href"],
+            "lp_security_href": cfg["security_href"],
+            "lp_brand_aria": html.escape(cfg["brand_aria"], quote=True),
+            "lp_brand_alt": html.escape(cfg["brand_alt"], quote=True),
+            "lp_brand_label": html.escape(cfg["brand_label"], quote=True),
+            "lp_nav_aria": html.escape(cfg["nav_aria"], quote=True),
+            "@lp_nav_html": "\n".join(nav_parts),
+            "lp_kicker": html.escape(fmt(cfg["kicker"]), quote=True),
+            "lp_h1": html.escape(fmt(cfg["h1"]), quote=True),
+            "@lp_lead_html": fmt(cfg["lead_html"]),
+            "@lp_quick_answer_html": fmt(cfg["quick_answer_html"]),
+            "lp_toc_aria": html.escape(cfg["toc_aria"], quote=True),
+            "@lp_toc_html": toc_html,
+            "lp_stats_aria": html.escape(cfg["stats_aria"], quote=True),
+            "@lp_stats_html": stats_html,
+            "@lp_sections_html": "\n\n".join(sec_blocks),
+            "lp_faq_h": html.escape(fmt(cfg["faq_h"]), quote=True),
+            "@lp_faq_html": mg_faq_html(faq_items),
+            "@lp_footer_links_html": "        " + " ·\n        ".join(footer_parts),
+            "lp_verified_badge": html.escape(cfg["verified_badge"], quote=True),
+        }
+        out_path = ROOT / cfg["out"]
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        rendered = substitute(HERE / "landing-template.html", lp_values, slug)
+        out_path.write_text(rendered, encoding="utf-8")
+        print(f"wrote {out_path.relative_to(ROOT)} ({len(rendered) // 1024} KB)")
+
+
 if __name__ == "__main__":
     rel = json.loads((HERE / "release.json").read_text(encoding="utf-8"))
     all_langs = {
@@ -695,3 +896,4 @@ if __name__ == "__main__":
     write_download_manifest(rel)
     for lang in ("zh", "en"):
         render(lang, rel, all_langs, mg_all)
+    render_landing_pages(rel)
