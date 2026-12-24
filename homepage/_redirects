@@ -10,3 +10,5 @@
 /downloads/ /download/ 301
 /vendor/three / 301
 /vendor/three/* / 301
+/faq /faq/ 301
+/en/faq /en/faq/ 301

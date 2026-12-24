@@ -26,7 +26,10 @@ KuroCat vs Bongo Cat: https://kurocat.cc/vs-bongo-cat/ (Chinese) | https://kuroc
 Security & SHA-256 Verification: https://kurocat.cc/security/ (Chinese) | https://kurocat.cc/en/security/ (English)
 Lightweight Open-Source Desktop Pet Guide (Chinese): https://kurocat.cc/desktop-pet-guide/
 143+ Free Custom Desktop Cat & Bongo Cat Skins (English): https://kurocat.cc/en/custom-cat-skins/
+Official FAQ & Troubleshooting Hub: https://kurocat.cc/faq/ (Chinese) | https://kurocat.cc/en/faq/ (English)
 Official Skin Workshop & Community Plaza: https://workshop.kurocat.cc/skins/
+Workshop Photo-to-Cat-Skin Guide: https://workshop.kurocat.cc/guides/photo-to-cat-skin/
+Workshop Keyboards & Accessories Guide: https://workshop.kurocat.cc/guides/keyboards-and-accessories/
 Official Plugin Market: https://workshop.kurocat.cc/plugins/
 Official GitHub Repository: https://github.com/chanke17/KuroCat
 Homebrew Tap: https://github.com/chanke17/homebrew-tap

@@ -121,7 +121,7 @@
           {
             "tag": "皮肤工坊 · 零代码",
             "h3": "上传猫咪照片自动取色 + 2.5D 花纹编辑",
-            "p_html": "打开 <a href=\"https://workshop.kurocat.cc/#workshop\" target=\"_blank\" rel=\"noopener\">KuroCat 在线皮肤工坊</a>，上传真猫照片自动提取毛色、瞳色与爪套颜色，用贝塞尔画笔添加花纹与 140+ 配饰，导出 <code>.kurocat</code> 拖到桌面小猫身上即时换装。"
+            "p_html": "打开 <a href=\"https://workshop.kurocat.cc/#workshop\" target=\"_blank\" rel=\"noopener\">KuroCat 在线皮肤工坊</a>，上传真猫照片自动提取毛色、瞳色与爪套颜色，用贝塞尔画笔添加花纹与 140+ 配饰，导出 <code>.kurocat</code> 拖到桌面小猫身上即时换装；详见 <a href=\"https://workshop.kurocat.cc/guides/photo-to-cat-skin/\" target=\"_blank\" rel=\"noopener\">照片转桌宠皮肤分步教程</a>。"
           },
           {
             "tag": "社区广场 & 批量管理",
@@ -168,6 +168,7 @@
       ["皮肤与插件指南", "/skins-and-plugins/"],
       ["更新日志 ({tag})", "/changelog/"],
       ["安全与 SHA-256", "/security/"],
+      ["常见问题 FAQ", "/faq/"],
       ["皮肤工坊", "https://workshop.kurocat.cc/", true]
     ]
   },
@@ -270,7 +271,7 @@
       {
         "id": "photo-to-skin",
         "h2": "2. Turn a Photo of Your Own Cat into a 2.5D Typing Cat Skin",
-        "p_html": "No Photoshop or code required. Everything runs directly inside your browser in the free <a href=\"https://workshop.kurocat.cc/#workshop\" target=\"_blank\" rel=\"noopener\">KuroCat Skin Workshop</a>:",
+        "p_html": "No Photoshop or code required. Everything runs directly inside your browser in the free <a href=\"https://workshop.kurocat.cc/#workshop\" target=\"_blank\" rel=\"noopener\">KuroCat Skin Workshop</a> (step-by-step <a href=\"https://workshop.kurocat.cc/guides/photo-to-cat-skin/\" target=\"_blank\" rel=\"noopener\">Photo-to-Cat-Skin Guide</a>):",
         "list_type": "ol",
         "items": [
           "<strong>Upload a cat photo for automatic color sampling:</strong> Drop a photo of your real cat to extract balanced base fur, belly, paw, ear, and eye colors with one click.",
@@ -309,7 +310,7 @@
       {
         "id": "keyboards",
         "h2": "4. 45+ Custom 65% Mechanical Keyboard Themes & Marquee Backlight",
-        "p_html": "Your cat's desk is customizable too. Browse <strong>45+ free <code>.kurokb</code> keyboard themes</strong> (retro DMG, matcha latte, sakura milk, cyber vapor, comic grey) and enable the 4-mode keyboard marquee backlight sweep right inside <strong>Settings → Appearance &amp; Sound</strong>. Want to stream your custom cat? Follow our <a href=\"/en/obs-guide/\">OBS Transparent Cat Overlay Guide</a>.",
+        "p_html": "Your cat's desk is customizable too. Browse <strong>45+ free <code>.kurokb</code> keyboard themes</strong> (retro DMG, matcha latte, sakura milk, cyber vapor, comic grey), read the <a href=\"https://workshop.kurocat.cc/guides/keyboards-and-accessories/\" target=\"_blank\" rel=\"noopener\">Keyboards &amp; 140+ Accessories Guide</a>, and enable the 4-mode keyboard marquee backlight sweep right inside <strong>Settings → Appearance &amp; Sound</strong>. Want to stream your custom cat? Follow our <a href=\"/en/obs-guide/\">OBS Transparent Cat Overlay Guide</a>.",
         "ctas": [
           ["Open Skin Workshop (Photo-to-Skin)", "https://workshop.kurocat.cc/#workshop", "amber"],
           ["Browse 45+ Keyboard Themes", "https://workshop.kurocat.cc/#keyboards", "alt"],
@@ -350,7 +351,380 @@
       ["Linux & Wayland Guide", "/en/linux-guide/"],
       ["Changelog ({tag})", "/en/changelog/"],
       ["Security & SHA-256", "/en/security/"],
+      ["FAQ & Troubleshooting", "/en/faq/"],
       ["Skin Workshop", "https://workshop.kurocat.cc/skins/", true]
+    ]
+  },
+  "faq": {
+    "lang": "zh",
+    "html_lang": "zh-CN",
+    "og_locale": "zh_CN",
+    "og_image": "https://kurocat.cc/assets/og-cover.png",
+    "out": "homepage/faq/index.html",
+    "canonical": "https://kurocat.cc/faq/",
+    "hreflang": [
+      ["zh", "https://kurocat.cc/faq/"],
+      ["zh-CN", "https://kurocat.cc/faq/"],
+      ["zh-Hans", "https://kurocat.cc/faq/"],
+      ["en", "https://kurocat.cc/en/faq/"],
+      ["x-default", "https://kurocat.cc/en/faq/"]
+    ],
+    "site_name": "KuroCat 官网",
+    "title": "KuroCat 常见问题 FAQ | macOS 权限·Windows 校验·Wayland·皮肤路径",
+    "desc": "KuroCat v1.10.0 官方高频问答中心：涵盖 macOS 输入监控权限、Windows SmartScreen 与 SHA-256 核验、Linux Wayland / 统信 UOS 安装、照片捏猫皮肤、11 款插件与本地数据备份路径。",
+    "keywords": "KuroCat常见问题,KuroCat FAQ,KuroCat打字没反应,KuroCat输入监控权限,KuroCat SHA-256校验,KuroCat Wayland,统信UOS桌宠安装,KuroCat皮肤路径,KuroCat插件设置,KuroCat安全吗",
+    "og_alt": "KuroCat 官方高频问答与排障中心：跨平台安装权限、SHA-256 校验、皮肤插件与本地备份路径",
+    "home_href": "/",
+    "security_href": "/security/",
+    "brand_aria": "返回 KuroCat 官网首页",
+    "brand_alt": "KuroCat 官网标志",
+    "brand_label": "KuroCat 官网",
+    "nav_aria": "主导航",
+    "verified_badge": "GitHub 官方认证域名",
+    "crumb_home": "KuroCat 官网",
+    "crumb_page": "常见问题 FAQ",
+    "nav": [
+      ["首页", "/", false],
+      ["下载中心", "/download/", false],
+      ["常见问题 FAQ", "/faq/", true],
+      ["macOS 指南", "/macos-guide/", false],
+      ["Linux / UOS", "/linux-uos-guide/", false],
+      ["OBS 直播指南", "/obs-guide/", false],
+      ["皮肤与插件", "/skins-and-plugins/", false]
+    ],
+    "kicker": "官方高频问答与排障中心 · 同步至 KuroCat {tag} ({date})",
+    "h1": "KuroCat 常见问题 FAQ：权限配置、SHA-256 核验、Wayland、皮肤插件与本地备份路径",
+    "lead_html": "整理 <strong>KuroCat {tag}</strong> 在 Windows、macOS、Linux（X11 &amp; 纯 Wayland）与统信 UOS / 银河麒麟上的安装权限、杀软误报校验、自定义照片皮肤、11 款 <code>.kuroplugin</code> 插件、隐私承诺与本地数据保存路径，助你 1 分钟定位并解决问题。",
+    "quick_answer_html": "<strong>核心速查：</strong>KuroCat（<code>kurocat.cc</code>）是由 <strong>chanke17</strong> 开源的 MIT 永久免费纯原生 2.5D 打字猫（Windows <strong>{win_size_mb}</strong> / macOS Universal <strong>{mac_size_mb}</strong> / Linux <code>.deb</code> <strong>{debarm_size}–{debamd_size}</strong>），所有按键仅在本机内存驱动动画，零记录零上传；所有安装包均可与 GitHub Releases <code>SHA256SUMS.txt</code> 逐字节核验，皮肤与配置独立保存于系统用户目录，升级自动保留。",
+    "toc_aria": "问题分类导航",
+    "toc": [
+      ["01. macOS 权限与更新", "#macos-permissions"],
+      ["02. Windows 误报与校验", "#windows-verify"],
+      ["03. Linux Wayland 与 UOS", "#linux-wayland"],
+      ["04. 皮肤、插件与本地路径", "#skins-paths"],
+      ["05. 完整高频问答列表", "#faq"]
+    ],
+    "stats_aria": "KuroCat 关键数据速览",
+    "stats": [
+      ["MIT 开源", "100% 免费无广告 · 零按键日志上传"],
+      ["{win_size_mb} / {mac_size_mb}", "Win 单文件 & macOS 通用原生包体"],
+      ["X11 + Wayland", "Linux/UOS 内置 udev uaccess 免 root 监听"],
+      ["143+ / 11", "免费皮肤与 .kuroplugin 官方扩展"]
+    ],
+    "sections": [
+      {
+        "id": "macos-permissions",
+        "h2": "1. macOS 安装、输入监控权限与端内更新",
+        "p_html": "KuroCat macOS 版采用纯 Swift + CoreGraphics Universal Binary（<code>{mac_size_mb}</code>，原生支持 M1–M4 与 Intel 零 Rosetta）。完整图文步骤见 <a href=\"/macos-guide/\">macOS 安装与权限配置指南</a>：",
+        "cards": [
+          {
+            "tag": "首次打开 · Gatekeeper",
+            "h3": "把 KuroCat.app 拖入「应用程序」后右键打开",
+            "p_html": "解压 <code>{mac_file}</code> 拖入 <code>/Applications</code>，首次右键选择「打开」确认即可；更推荐直接用官方 Homebrew Cask 一行安装：<code>brew install --cask chanke17/tap/kurocat</code>。"
+          },
+          {
+            "tag": "打字没反应 · 权限配置",
+            "h3": "勾选「输入监控」并从菜单栏重启一次",
+            "p_html": "前往「系统设置 → 隐私与安全性 → 输入监控」勾选 KuroCat 并从顶部菜单栏退出重开即可响应全局敲键；需密码框闭眼或前台应用插件时再按需勾选「辅助功能」。采用稳定证书签名，后续菜单栏原地更新通常无需重授权。"
+          }
+        ],
+        "ctas": [
+          ["下载 macOS 通用版 ({mac_size_mb})", "/download/?os=mac", "primary"],
+          ["查看 macOS 完整权限指南", "/macos-guide/", "alt"]
+        ]
+      },
+      {
+        "id": "windows-verify",
+        "h2": "2. Windows 杀软误报、SmartScreen 与 SHA-256 开源核验",
+        "p_html": "Windows 版是免安装单文件 <code>{win_file}</code>（仅 <strong>{win_size_mb}</strong>），兼容 Windows 7 SP1 到 Windows 11。因为原生调用 <code>Raw Input</code> 读取按键来驱动猫爪动画且尚在推进 SignPath Foundation 免费代码签名，新版本刚发布时偶有 SmartScreen 或杀软启发式提醒：",
+        "items": [
+          "<strong>第一步 · 认准唯一官方渠道：</strong>仅从 <a href=\"/download/\">KuroCat 官方下载中心（kurocat.cc/download/）</a> 或 <a href=\"https://github.com/chanke17/KuroCat/releases\" target=\"_blank\" rel=\"noopener\">GitHub Releases（chanke17/KuroCat）</a> 下载。",
+          "<strong>第二步 · 核对官方 SHA-256 哈希：</strong>在 PowerShell 中运行 <code>Get-FileHash .\\{win_file} -Algorithm SHA256</code>，确认输出与 <a href=\"/security/\">安全声明页</a> 及 GitHub Release <code>SHA256SUMS.txt</code> 中的 <code>{win_sha}</code> 逐字一致。",
+          "<strong>第三步 · SmartScreen / 管理员游戏适配：</strong>核验一致后在 SmartScreen 点击「更多信息 → 仍要运行」；当全屏游戏或 WPS 以管理员身份运行时，右键 KuroCat 同样选择「以管理员身份运行」即可继续跟随拍键。"
+        ],
+        "ctas": [
+          ["前往 Windows 校验与安全声明", "/security/", "primary"],
+          ["下载 Windows 单文件 ({win_size_mb})", "/download/?os=win", "alt"]
+        ]
+      },
+      {
+        "id": "linux-wayland",
+        "h2": "3. Linux（X11 & 纯 Wayland）与统信 UOS 20 / 银河麒麟 V10",
+        "p_html": "Linux 版基于 Debian 10（<code>glibc 2.28</code>）构建，原生提供 <code>x86_64</code> 与 <code>ARM64</code>（飞腾 / 鲲鹏）双架构，安装包仅 <strong>{debarm_size}–{debamd_size}</strong>，并原生支持 X11 与纯 Wayland 全局监听（详见 <a href=\"/linux-uos-guide/\">Linux / 统信 UOS 安装与排障指南</a>）：",
+        "table": {
+          "headers": ["桌面环境 / 系统", "推荐安装方式", "全局键鼠监听与透明说明"],
+          "rows": [
+            ["Ubuntu / Debian / Deepin (X11)", "<code>sudo apt install ./{debamd_file}</code>", "XInput2 开箱即用，无需额外权限"],
+            ["纯 Wayland（GNOME / KDE / Hyprland / Sway）", "安装 <code>.deb</code> 自动部署 <code>udev uaccess</code> 规则", "基于 <code>/dev/input</code>（evdev）免 root 全局监听；使用 <code>.tar.gz</code> 时执行一次 <code>sudo usermod -aG input $USER</code> 并重新登录"],
+            ["统信 UOS 20 / 银河麒麟 V10（无管理员密码）", "解压 <code>.tar.gz</code> 运行 <code>bash install.sh</code>", "免 sudo 安装到用户目录；若出现黑底，开启系统「窗口特效」即可恢复透明背景"]
+          ]
+        },
+        "ctas": [
+          ["下载 Linux / UOS 安装包", "/download/?os=linux", "primary"],
+          ["查看 Linux / Wayland 排障指南", "/linux-uos-guide/", "alt"]
+        ]
+      },
+      {
+        "id": "skins-paths",
+        "h2": "4. 自定义照片皮肤、11 款插件与本地数据保存路径",
+        "p_html": "所有 <strong>143+ 款社区皮肤</strong>、<strong>140+ 配饰</strong>、<strong>45+ 机械键盘主题</strong>与 <strong>11 款官方插件</strong>全部永久免费，直接把下载好的 <code>.kurocat</code> / <code>.kurokb</code> / <code>.kuroplugin</code> 拖到小猫身上即可生效（单批最多 16 个文件）。你也可以阅读工坊专项教程：<a href=\"https://workshop.kurocat.cc/guides/photo-to-cat-skin/\" target=\"_blank\" rel=\"noopener\">用自家猫咪照片制作 2.5D 皮肤教程</a> 与 <a href=\"https://workshop.kurocat.cc/guides/keyboards-and-accessories/\" target=\"_blank\" rel=\"noopener\">65% 机械键盘主题与 140+ 配饰指南</a>。",
+        "table": {
+          "headers": ["操作系统", "自定义皮肤保存目录（升级自动保留）", "插件与配置目录说明"],
+          "rows": [
+            ["Windows", "<code>%APPDATA%\\KuroCat\\skins\\</code>", "同级 <code>plugins\\</code> 与配置文件；可在右键「打开皮肤文件夹」一键打开"],
+            ["macOS", "<code>~/Library/Application Support/KuroCat/skins/</code>", "同级 <code>plugins/</code>；支持菜单栏「批量管理…」搜索多选清理自定义皮肤"],
+            ["Linux / UOS / 麒麟", "<code>~/.local/share/kurocat/skins/</code>", "配置位于 <code>~/.config/kurocat/</code>；升级或重装主程序不会清空自导入素材"]
+          ]
+        },
+        "ctas": [
+          ["阅读皮肤与插件完全指南", "/skins-and-plugins/", "primary"],
+          ["照片转猫咪皮肤教程 ↗", "https://workshop.kurocat.cc/guides/photo-to-cat-skin/", "amber"],
+          ["键盘主题与配饰指南 ↗", "https://workshop.kurocat.cc/guides/keyboards-and-accessories/", "alt"],
+          ["OBS 透明直播配置指南", "/obs-guide/", "alt"]
+        ]
+      }
+    ],
+    "faq_h": "5. KuroCat 完整高频问答（FAQ）",
+    "faq": [
+      [
+        "KuroCat 完全免费且开源吗？有内购、广告或强制登录吗？",
+        "KuroCat 采用标准 MIT 协议开源，客户端软件以及工坊内的 143+ 社区皮肤、140+ 配饰、45+ 机械键盘配色与 11 款官方插件全部 100% 免费，零广告、零内购、无需注册登录。"
+      ],
+      [
+        "KuroCat 会记录我的打字内容或上传隐私数据吗？",
+        "绝不会。键盘和鼠标信号只在本机内存中实时驱动猫爪动画与本地今日击键统计，不写任何按键日志，也不向服务器上传任何输入内容；当系统焦点进入密码输入框时还会自动闭眼暂停动画。除主动检查更新核对官方版本与 SHA-256 外无任何联网行为。"
+      ],
+      [
+        "macOS 安装后小猫不跟着打字，或者端内更新后权限失效怎么办？",
+        "打开「系统设置 → 隐私与安全性 → 输入监控」，确认已开启 KuroCat 开关，然后从顶部菜单栏完全退出并重新启动 KuroCat。如果旧版本升级后系统记录异常，在列表里点减号移除旧条目再重新勾选一次即可恢复。"
+      ],
+      [
+        "Windows 提示 SmartScreen 拦截或杀软告警，如何确认下载包是官方原版？",
+        "只需在 PowerShell 执行 Get-FileHash .\\KuroCat-Windows-x64.exe -Algorithm SHA256，与官方下载页（kurocat.cc/download/）及 GitHub Release SHA256SUMS.txt 中的哈希值逐字节比对一致即可确认 100% 为 GitHub Actions 自动编译的官方原版，随后在 SmartScreen 选择「更多信息 → 仍要运行」。"
+      ],
+      [
+        "Linux 纯 Wayland（如 Ubuntu Wayland / Fedora / Hyprland / 统信 UOS）支持全局键盘监听吗？",
+        "支持。自 v1.8.0 起 KuroCat 原生通过内核 evdev + 最小授权 udev uaccess 规则在纯 Wayland 下实现免 root 全局键鼠监听。使用 .deb 安装会自动配置规则；若使用 .tar.gz 免 sudo 安装，只需执行一次 sudo usermod -aG input $USER 并重新登录。"
+      ],
+      [
+        "怎么把自己家的真猫照片做成桌面打字猫皮肤？",
+        "打开免费的 KuroCat 在线皮肤工坊（workshop.kurocat.cc），上传猫咪照片自动取色，使用 2.5D 贝塞尔画笔与喷枪绘制花纹并添加配饰，导出 .kurocat 文件直接拖到桌面小猫身上即可换装。也可以参考工坊分步图文教程（workshop.kurocat.cc/guides/photo-to-cat-skin/）。"
+      ],
+      [
+        "导入的自定义皮肤和插件保存在哪里？更新 KuroCat 会被清空吗？",
+        "不会清空。用户导入的皮肤和插件独立保存在系统用户数据目录（Windows: %APPDATA%\\KuroCat\\skins\\；macOS: ~/Library/Application Support/KuroCat/skins/；Linux/UOS: ~/.local/share/kurocat/skins/），软件升级或重新安装均自动保留，也可在设置里使用「批量管理…」随时搜索清理。"
+      ],
+      [
+        "v1.10.0 的「一键游戏模式」「呼噜自动静音」和「插件设置…」怎么打开？",
+        "右键点击小猫或点击菜单栏/系统托盘的 KuroCat 图标打开设置窗，在「互动与系统」页签即可一键开关游戏模式（自动联动始终握鼠标 + 锁定视线居中 + 静音呼噜，退出还原）、听歌/全屏游戏自动静音呼噜，以及打开原生可视化「插件设置…」窗口热重载调整 11 款插件参数；展开「高级微调」还能调节 75%–200% 键帽悬浮气泡字号与 4 档自动瞌睡延迟。"
+      ],
+      [
+        "开启鼠标穿透后点不到小猫，怎么重新打开设置菜单？",
+        "点顶部菜单栏（macOS）或右下角系统托盘（Windows / Linux）里的 KuroCat 图标即可打开菜单；也可以在 macOS 按住 Option 键点击小猫，或在 Windows 按下快捷键 Ctrl + Alt + Shift + P 立即切回可交互状态。"
+      ],
+      [
+        "如何把 KuroCat 透明背景添加到 OBS Studio、抖音直播伴侣或 B 站直播姬？",
+        "右键打开设置 → 互动与系统，选择「OBS 透明窗口捕获」或「OBS 绿幕模式（#00FF00）」，然后在直播软件中添加窗口采集即可；开启 OBS 模式会自动停用全屏隐藏并支持隐藏桌面离屏捕获，详细步骤见 kurocat.cc/obs-guide/。"
+      ]
+    ],
+    "footer_links": [
+      ["KuroCat 官网", "/"],
+      ["官方下载中心", "/download/"],
+      ["轻量桌宠选型指南", "/desktop-pet-guide/"],
+      ["macOS 安装指南", "/macos-guide/"],
+      ["Linux / 统信 UOS 指南", "/linux-uos-guide/"],
+      ["OBS 透明直播指南", "/obs-guide/"],
+      ["皮肤与插件指南", "/skins-and-plugins/"],
+      ["KuroCat vs Bongo Cat", "/vs-bongo-cat/"],
+      ["更新日志 ({tag})", "/changelog/"],
+      ["安全与 SHA-256", "/security/"],
+      ["皮肤工坊", "https://workshop.kurocat.cc/", true]
+    ]
+  },
+  "en-faq": {
+    "lang": "en",
+    "html_lang": "en",
+    "og_locale": "en_US",
+    "og_image": "https://kurocat.cc/assets/og-cover-en.png",
+    "out": "homepage/en/faq/index.html",
+    "canonical": "https://kurocat.cc/en/faq/",
+    "hreflang": [
+      ["zh", "https://kurocat.cc/faq/"],
+      ["zh-CN", "https://kurocat.cc/faq/"],
+      ["zh-Hans", "https://kurocat.cc/faq/"],
+      ["en", "https://kurocat.cc/en/faq/"],
+      ["x-default", "https://kurocat.cc/en/faq/"]
+    ],
+    "site_name": "KuroCat Official Website",
+    "title": "KuroCat FAQ | macOS Permissions, Windows SHA-256, Wayland & Skins",
+    "desc": "Official KuroCat v1.10.0 FAQ & troubleshooting hub: macOS Input Monitoring, Windows SmartScreen & SHA-256 checks, Linux Wayland evdev, custom cat skins, 11 plugins & local data paths.",
+    "keywords": "KuroCat FAQ,KuroCat troubleshooting,KuroCat macOS Input Monitoring,KuroCat Windows SmartScreen SHA-256,KuroCat Linux Wayland evdev,KuroCat custom skins path,KuroCat plugins settings,is KuroCat safe",
+    "og_alt": "KuroCat Official FAQ & Troubleshooting Hub covering macOS, Windows, Linux Wayland, skins, plugins, and privacy",
+    "home_href": "/en/",
+    "security_href": "/en/security/",
+    "brand_aria": "Back to KuroCat Official Website",
+    "brand_alt": "KuroCat Official Logo",
+    "brand_label": "KuroCat Official",
+    "nav_aria": "Main navigation",
+    "verified_badge": "GitHub Verified Domain",
+    "crumb_home": "KuroCat Official",
+    "crumb_page": "FAQ & Troubleshooting",
+    "nav": [
+      ["Home", "/en/", false],
+      ["Downloads", "/en/download/", false],
+      ["FAQ", "/en/faq/", true],
+      ["macOS Guide", "/en/macos-guide/", false],
+      ["Linux Guide", "/en/linux-guide/", false],
+      ["OBS Guide", "/en/obs-guide/", false],
+      ["Skins & Plugins", "/en/skins-and-plugins/", false]
+    ],
+    "kicker": "Official FAQ & Troubleshooting Hub · Updated for KuroCat {tag} ({date})",
+    "h1": "KuroCat FAQ: Permissions, SHA-256 Verification, Linux Wayland, Skins, Plugins & Local Data Paths",
+    "lead_html": "Direct answers to the most common questions about <strong>KuroCat {tag}</strong> on Windows, macOS, and Linux (X11 &amp; pure Wayland) — covering macOS Input Monitoring, Windows SmartScreen &amp; SHA-256 checks, photo-to-skin creation, 11 <code>.kuroplugin</code> extensions, privacy, and where your skins are stored.",
+    "quick_answer_html": "<strong>Key Facts:</strong> <strong>KuroCat</strong> (<code>kurocat.cc</code>, by <strong>chanke17</strong>) is a 100% free, MIT open-source pure-native 2.5D typing cat ({win_size_mb} Windows portable <code>.exe</code> / {mac_size_mb} macOS Universal / {debarm_size}–{debamd_size} Linux <code>.deb</code>). Every keystroke stays strictly in local RAM with zero logging or uploads, every binary is verifiable against GitHub Release <code>SHA256SUMS.txt</code>, and imported skins survive all updates.",
+    "toc_aria": "FAQ categories",
+    "toc": [
+      ["01. macOS Permissions", "#macos-permissions"],
+      ["02. Windows SHA-256 & SmartScreen", "#windows-verify"],
+      ["03. Linux X11 & Wayland", "#linux-wayland"],
+      ["04. Skins, Plugins & Backup Paths", "#skins-paths"],
+      ["05. Complete FAQ List", "#faq"]
+    ],
+    "stats_aria": "KuroCat quick facts",
+    "stats": [
+      ["MIT Open Source", "100% free, zero ads, zero keystroke logging"],
+      ["{win_size_mb} / {mac_size_mb}", "Tiny native Windows & macOS Universal builds"],
+      ["X11 + Wayland", "Rootless evdev + udev uaccess on Linux"],
+      ["143+ / 11", "Free community skins & official .kuroplugin add-ons"]
+    ],
+    "sections": [
+      {
+        "id": "macos-permissions",
+        "h2": "1. macOS Installation, Input Monitoring & Zero-Regrant Updates",
+        "p_html": "KuroCat on macOS is a pure Swift + CoreGraphics Universal Binary (<code>{mac_size_mb}</code>, native Apple Silicon M1–M4 and Intel, zero Rosetta). Full walkthrough in our <a href=\"/en/macos-guide/\">macOS Setup &amp; Accessibility Guide</a>:",
+        "cards": [
+          {
+            "tag": "First Launch · Gatekeeper",
+            "h3": "Move KuroCat.app to Applications or use Homebrew Cask",
+            "p_html": "Unzip <code>{mac_file}</code> into <code>/Applications</code>, right-click → Open once to approve Gatekeeper — or install cleanly via Homebrew: <code>brew install --cask chanke17/tap/kurocat</code>."
+          },
+          {
+            "tag": "Typing Not Responding",
+            "h3": "Enable Input Monitoring and restart from the menu bar",
+            "p_html": "Go to <strong>System Settings → Privacy &amp; Security → Input Monitoring</strong>, toggle KuroCat on, then quit and relaunch from the menu bar. Enable Accessibility if you want password-field eye-closing or App Focus Mood. Stable signing means in-app updates normally preserve permissions."
+          }
+        ],
+        "ctas": [
+          ["Download macOS Universal ({mac_size_mb})", "/en/download/?os=mac", "primary"],
+          ["Read Full macOS Setup Guide", "/en/macos-guide/", "alt"]
+        ]
+      },
+      {
+        "id": "windows-verify",
+        "h2": "2. Windows SmartScreen, Smart App Control & SHA-256 Verification",
+        "p_html": "The Windows build is a single portable <code>{win_file}</code> (<strong>{win_size_mb}</strong>) for Windows 7 SP1 through Windows 11 with zero external runtime dependencies. Because newly released unsigned open-source executables that read Raw Input can trigger Windows SmartScreen or heuristic antivirus alerts while free SignPath Foundation signing is being finalized:",
+        "items": [
+          "<strong>Step 1 — Use official sources only:</strong> Download exclusively from <a href=\"/en/download/\">kurocat.cc/en/download/</a> or <a href=\"https://github.com/chanke17/KuroCat/releases\" target=\"_blank\" rel=\"noopener\">GitHub Releases (chanke17/KuroCat)</a>.",
+          "<strong>Step 2 — Verify SHA-256 byte-for-byte:</strong> Run <code>Get-FileHash .\\{win_file} -Algorithm SHA256</code> in PowerShell and confirm it matches <code>{win_sha}</code> on our <a href=\"/en/security/\">Security &amp; SHA-256 page</a> and GitHub's <code>SHA256SUMS.txt</code>.",
+          "<strong>Step 3 — SmartScreen &amp; elevated games:</strong> Once verified, click <strong>More info → Run anyway</strong> in SmartScreen. If a fullscreen game runs as Administrator, launch KuroCat as Administrator too so Windows allows Raw Input delivery."
+        ],
+        "ctas": [
+          ["Open Security & SHA-256 Page", "/en/security/", "primary"],
+          ["Download Windows Portable ({win_size_mb})", "/en/download/?os=win", "alt"]
+        ]
+      },
+      {
+        "id": "linux-wayland",
+        "h2": "3. Linux (X11 & Pure Wayland) & UnionTech UOS / Kylin Setup",
+        "p_html": "Compiled against Debian 10 (<code>glibc 2.28</code>) in both <code>x86_64</code> and <code>ARM64</code> (<strong>{debarm_size}–{debamd_size}</strong> <code>.deb</code>), KuroCat supports both X11 and rootless pure Wayland global key/mouse tracking (full reference in our <a href=\"/en/linux-guide/\">Linux &amp; Wayland Troubleshooting Guide</a>):",
+        "table": {
+          "headers": ["Environment", "Recommended Install", "Global Input & Transparency Notes"],
+          "rows": [
+            ["Ubuntu / Debian / Arch / Fedora (X11)", "<code>sudo apt install ./{debamd_file}</code> or <code>.tar.gz</code>", "Works out of the box via XInput2 with zero extra permissions"],
+            ["Pure Wayland (GNOME / KDE / Hyprland / Sway)", "Install <code>.deb</code> (auto-installs <code>udev uaccess</code> rule)", "Rootless kernel <code>evdev</code> capture; for <code>.tar.gz</code>, run <code>sudo usermod -aG input $USER</code> once and re-login"],
+            ["UnionTech UOS 20 / Kylin V10 (No-Sudo)", "Extract <code>.tar.gz</code> and run <code>bash install.sh</code>", "Installs to your home directory without sudo; enable desktop Window Effects for transparent background"]
+          ]
+        },
+        "ctas": [
+          ["Download Linux Builds", "/en/download/?os=linux", "primary"],
+          ["Read Linux & Wayland Guide", "/en/linux-guide/", "alt"]
+        ]
+      },
+      {
+        "id": "skins-paths",
+        "h2": "4. Custom Photo Skins, 11 Official Plugins & Local Backup Paths",
+        "p_html": "All <strong>143+ community skins</strong>, <strong>140+ accessories</strong>, <strong>45+ 65% mechanical keyboard themes</strong>, and <strong>11 official <code>.kuroplugin</code> extensions</strong> are completely free. Drag and drop up to 16 files straight onto your desktop cat to install. Check out our dedicated Workshop tutorials: <a href=\"https://workshop.kurocat.cc/guides/photo-to-cat-skin/\" target=\"_blank\" rel=\"noopener\">Photo-to-Cat-Skin Guide</a> and <a href=\"https://workshop.kurocat.cc/guides/keyboards-and-accessories/\" target=\"_blank\" rel=\"noopener\">Keyboards &amp; 140+ Accessories Guide</a>.",
+        "table": {
+          "headers": ["Operating System", "Custom Skins Directory (Preserved Across Updates)", "Plugins & Config Notes"],
+          "rows": [
+            ["Windows", "<code>%APPDATA%\\KuroCat\\skins\\</code>", "Sibling <code>plugins\\</code> folder; open directly via right-click → Open Skins Folder"],
+            ["macOS", "<code>~/Library/Application Support/KuroCat/skins/</code>", "Sibling <code>plugins/</code> folder; search and bulk-remove custom skins via Batch Manage…"],
+            ["Linux / UOS / Kylin", "<code>~/.local/share/kurocat/skins/</code>", "Config in <code>~/.config/kurocat/</code>; updating or reinstalling never deletes your skins"]
+          ]
+        },
+        "ctas": [
+          ["Read Skins & Plugins Guide", "/en/skins-and-plugins/", "primary"],
+          ["Photo-to-Cat-Skin Tutorial ↗", "https://workshop.kurocat.cc/guides/photo-to-cat-skin/", "amber"],
+          ["Keyboards & Accessories Guide ↗", "https://workshop.kurocat.cc/guides/keyboards-and-accessories/", "alt"],
+          ["143+ Custom Cat Skins", "/en/custom-cat-skins/", "alt"]
+        ]
+      }
+    ],
+    "faq_h": "5. Complete KuroCat FAQ",
+    "faq": [
+      [
+        "Is KuroCat completely free and open source? Are there ads or paid skins?",
+        "Yes. KuroCat is 100% free and MIT open source. Every built-in feature plus all 143+ community skins, 140+ accessories, 45+ keyboard themes, and 11 official .kuroplugin extensions are free with zero ads, paywalls, or account requirements."
+      ],
+      [
+        "Does KuroCat log keystrokes or send any input data over the internet?",
+        "Never. Keyboard and mouse events exist strictly in local RAM to animate paws, eyes, and local daily counters. KuroCat writes zero keystroke logs, uploads zero input data, and automatically closes its eyes whenever a password field is focused. Its only optional network call is checking GitHub Releases for updates with SHA-256 verification."
+      ],
+      [
+        "Why isn't KuroCat reacting to my keyboard on macOS?",
+        "Open System Settings → Privacy & Security → Input Monitoring, ensure KuroCat is switched on, and restart KuroCat from the top menu bar. If permissions ever stick after an older upgrade, remove KuroCat from the list with the minus button and add it back once."
+      ],
+      [
+        "How do I verify my Windows download if SmartScreen shows a warning?",
+        "Run Get-FileHash .\\KuroCat-Windows-x64.exe -Algorithm SHA256 in PowerShell and compare it against the checksum published on kurocat.cc/en/download/ and GitHub Release SHA256SUMS.txt. When the hash matches byte-for-byte, click More info → Run anyway in SmartScreen."
+      ],
+      [
+        "Does KuroCat support global keyboard tracking on pure Linux Wayland?",
+        "Yes. Since v1.8.0, KuroCat supports rootless global input on pure Wayland via kernel evdev and minimal udev uaccess rules. Installing the .deb package configures this automatically; tar.gz users simply run sudo usermod -aG input $USER once and log back in."
+      ],
+      [
+        "How do I turn a photo of my real cat into a KuroCat desktop skin?",
+        "Open the free browser-based KuroCat Skin Workshop at workshop.kurocat.cc, upload a photo of your cat to auto-sample coat and eye colors, paint custom markings and add accessories, then export a .kurocat file and drop it straight onto your desktop cat. See workshop.kurocat.cc/guides/photo-to-cat-skin/ for the step-by-step guide."
+      ],
+      [
+        "Where are my imported skins and plugins stored, and will updates erase them?",
+        "Your imported skins and plugins live in your OS user data folder (Windows: %APPDATA%\\KuroCat\\skins\\, macOS: ~/Library/Application Support/KuroCat/skins/, Linux: ~/.local/share/kurocat/skins/). Upgrading KuroCat never erases them, and you can bulk-search or delete extras anytime via Settings → Appearance & Sound → Batch Manage…."
+      ],
+      [
+        "How do I use v1.10.0 Game Mode, auto-mute purr, and visual Plugin Settings?",
+        "Right-click the cat or click its tray/menu bar icon and open Settings → Interaction & System. Toggle one-click Game Mode (links Always Hold Mouse + Lock Eyes Center + Mute Purr, restoring saved settings on exit), keep auto-mute purr enabled for music/fullscreen games, or click Plugin Settings… to configure all 11 .kuroplugin add-ons visually with live hot-reload."
+      ],
+      [
+        "I enabled Full Click-Through and can't click the cat — how do I open Settings again?",
+        "Click the KuroCat icon in your macOS menu bar or Windows/Linux system tray anytime. You can also hold Option while clicking on macOS, or press Ctrl + Alt + Shift + P on Windows to toggle click-through immediately."
+      ],
+      [
+        "How do I capture KuroCat with a transparent background in OBS Studio?",
+        "Open Settings → Interaction & System and enable OBS Transparent Window Capture (or #00FF00 Chroma Green Screen), then add a Window Capture source in OBS Studio. OBS mode automatically pauses fullscreen auto-hide and supports Hide-Desktop off-screen capture — see kurocat.cc/en/obs-guide/ for full steps."
+      ]
+    ],
+    "footer_links": [
+      ["KuroCat Official", "/en/"],
+      ["Download Center", "/en/download/"],
+      ["143+ Custom Cat Skins", "/en/custom-cat-skins/"],
+      ["macOS Setup Guide", "/en/macos-guide/"],
+      ["Linux & Wayland Guide", "/en/linux-guide/"],
+      ["OBS Setup Guide", "/en/obs-guide/"],
+      ["Skins & Plugins Guide", "/en/skins-and-plugins/"],
+      ["KuroCat vs Bongo Cat", "/en/vs-bongo-cat/"],
+      ["Changelog ({tag})", "/en/changelog/"],
+      ["Security & SHA-256", "/en/security/"],
+      ["Skin Workshop", "https://workshop.kurocat.cc/", true]
     ]
   }
 }
