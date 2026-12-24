@@ -12,6 +12,119 @@ permissions:
   contents: write
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      run_macos: ${{ steps.filter.outputs.run_macos }}
+    steps:
+      - name: Checkout
+        if: github.event_name != 'workflow_dispatch' && !startsWith(github.ref, 'refs/tags/')
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect whether macOS build is required
+        id: filter
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          GITHUB_REF_FULL: ${{ github.ref }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          PUSH_AFTER_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          set_run_macos() {
+            local value="$1"
+            local reason="$2"
+            echo "run_macos=${value} (${reason})"
+            echo "run_macos=${value}" >> "$GITHUB_OUTPUT"
+            exit 0
+          }
+
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            set_run_macos "true" "manual workflow_dispatch"
+          fi
+
+          if [[ "$GITHUB_REF_FULL" == refs/tags/* ]]; then
+            set_run_macos "true" "tag push: ${GITHUB_REF_FULL}"
+          fi
+
+          ensure_commit() {
+            local sha="$1"
+            if [ -z "$sha" ] || [[ "$sha" =~ ^0+$ ]]; then
+              return 1
+            fi
+            if git cat-file -e "${sha}^{commit}" 2>/dev/null; then
+              return 0
+            fi
+            git fetch --no-tags origin "$sha" 2>/dev/null || return 1
+            git cat-file -e "${sha}^{commit}" 2>/dev/null
+          }
+
+          diff_args=()
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            if ! ensure_commit "$PR_BASE_SHA" || ! ensure_commit "$PR_HEAD_SHA"; then
+              set_run_macos "true" "unable to resolve pull_request SHAs (fail-safe)"
+            fi
+            diff_args=("${PR_BASE_SHA}...${PR_HEAD_SHA}")
+          elif [ "$EVENT_NAME" = "push" ]; then
+            if ! ensure_commit "$PUSH_BEFORE_SHA" || ! ensure_commit "$PUSH_AFTER_SHA"; then
+              set_run_macos "true" "unable to resolve push SHAs (fail-safe)"
+            fi
+            diff_args=("$PUSH_BEFORE_SHA" "$PUSH_AFTER_SHA")
+          else
+            set_run_macos "true" "unhandled event ${EVENT_NAME} (fail-safe)"
+          fi
+
+          diff_tmp="$(mktemp)"
+          trap 'rm -f "$diff_tmp"' EXIT
+          if ! git -c core.quotepath=false diff --name-only --no-renames -z "${diff_args[@]}" > "$diff_tmp"; then
+            set_run_macos "true" "git diff failed (fail-safe)"
+          fi
+
+          is_static_or_docs_path() {
+            local path="$1"
+            # homepage/pet/** (renderer.js, spec.js) is validated by scripts/check-rig.sh in build-macos.
+            case "$path" in
+              homepage/pet/*)
+                return 1
+                ;;
+              homepage/*|scripts/homepage/*|docs/*|LICENSE|.gitignore)
+                return 0
+                ;;
+            esac
+            if [[ "$path" =~ ^[^/]+\.md$ ]]; then
+              return 0
+            fi
+            return 1
+          }
+
+          file_count=0
+          trigger_file=""
+          while IFS= read -r -d '' path; do
+            file_count=$((file_count + 1))
+            echo "changed: $path"
+            if ! is_static_or_docs_path "$path"; then
+              trigger_file="$path"
+              break
+            fi
+          done < "$diff_tmp"
+
+          if [ "$file_count" -eq 0 ]; then
+            set_run_macos "true" "empty diff (fail-safe)"
+          fi
+
+          if [ -n "$trigger_file" ]; then
+            set_run_macos "true" "non-static/docs file changed: ${trigger_file}"
+          fi
+
+          set_run_macos "false" "all ${file_count} changed file(s) matched pure static/docs allowlist"
+
   build-windows:
     runs-on: windows-latest
     permissions:
@@ -95,6 +208,8 @@ jobs:
           path: windows/KuroCat.exe
 
   build-macos:
+    needs: changes
+    if: needs.changes.outputs.run_macos == 'true'
     runs-on: macos-latest
     steps:
       - name: Checkout
