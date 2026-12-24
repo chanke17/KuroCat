@@ -314,6 +314,10 @@ OFFICIAL_SAME_AS = [
     "https://github.com/chanke17/KuroCat-Workshop",
     "https://github.com/chanke17/homebrew-tap",
     "https://x.com/ChankeDoki",
+    "https://chanke17.itch.io/kurocat",
+    "https://www.oschina.net/p/kurocat-native",
+    "https://zhuanlan.zhihu.com/p/2118849309533852423",
+    "https://www.bilibili.com/video/BV1S6UCzyEVk/",
 ]
 
 

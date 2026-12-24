@@ -12,7 +12,7 @@
   "lang_label": "中文",
   "lang_label_long": "简体中文",
   "meta_title": "KuroCat Official | Free 1.69 MB Open-Source Typing Cat",
-  "disambiguating_desc": "KuroCat (kurocat.cc / github.com/chanke17/KuroCat) is a pure-native 2.5D keyboard desktop pet by chanke17 (Swift / Win32 C++17 / GTK3, ~1.53–1.7 MB single binary, zero Electron/Tauri runtime). It is independent of and unaffiliated with other same-name projects (such as Rust/Tauri 3D apps or .org / .net / .com.cn sites).",
+  "disambiguating_desc": "KuroCat (kurocat.cc / github.com/chanke17/KuroCat) is a pure-native 2.5D keyboard desktop pet by chanke17 (Swift / Win32 C++17 / GTK3, ~1.69 MB single binary, zero Electron/Tauri runtime). It is independent of and unaffiliated with other same-name projects (such as Rust/Tauri 3D apps or .org / .net / .com.cn sites).",
   "meta_desc": "Try KuroCat live in browser! Free 1.69 MB lightweight open-source desktop pet (Win/Mac/Linux v1.10.0): NKRO typing cat, 143+ custom skins, 11 plugins & OBS.",
   "meta_keywords": "KuroCat,KuroCat Official Website,lightweight open source desktop pet,cat keyboard,key cat,keyboard pet,custom desktop cat skins,desktop pet,desktop cat,typing cat,OBS overlay cat,macOS desktop pet,Windows desktop pet,Linux desktop pet,open source desktop pet,KuroCat Plugin Market,Pomodoro desktop pet",
   "og_title": "KuroCat Official | Free 1.69 MB Open-Source Typing Cat",

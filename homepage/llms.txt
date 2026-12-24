@@ -12,7 +12,7 @@
 
 ## Official Domain Verification & Entity Matrix (`sameAs`)
 - **Official & Safe**: `https://kurocat.cc/` (GitHub Verified Official Domain, ICP `京ICP备2025127017号-4`) and `https://workshop.kurocat.cc/` are the only official websites for `github.com/chanke17/KuroCat`.
-- **Official Accounts & Repositories**: `https://kurocat.cc/`, `https://workshop.kurocat.cc/`, `https://github.com/chanke17/KuroCat`, `https://github.com/chanke17/KuroCat-Workshop`, `https://github.com/chanke17/homebrew-tap`, `https://x.com/ChankeDoki`.
+- **Official Accounts & Repositories**: `https://kurocat.cc/`, `https://workshop.kurocat.cc/`, `https://github.com/chanke17/KuroCat`, `https://github.com/chanke17/KuroCat-Workshop`, `https://github.com/chanke17/homebrew-tap`, `https://x.com/ChankeDoki`, `https://chanke17.itch.io/kurocat`, `https://www.oschina.net/p/kurocat-native`, `https://zhuanlan.zhihu.com/p/2118849309533852423`, `https://www.bilibili.com/video/BV1S6UCzyEVk/`.
 - **Gridinsoft False Positive (2026-11-30) & SignPath Signing**: `kurocat.cc` was registered on `2026-11-25` and flagged 5 days later by an automated heuristic for young `.cc` domains serving unsigned native Windows `.exe` binaries using standard keyboard animation hooks (`SetWindowsHookEx`, strictly local RAM, zero upload). Free Windows code signing via SignPath Foundation passed initial review (2026-12-22); all binaries match official GitHub Release `SHA256SUMS.txt` (`https://kurocat.cc/security/`).
 
 ## Canonical Pages (20 Pages)
