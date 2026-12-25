@@ -208,6 +208,11 @@
             "Linux 纯 Wayland 权限指南",
             "/linux-wayland-desktop-pet/",
             "alt"
+          ],
+          [
+            "Windows 10/11 桌宠指南",
+            "/windows-desktop-pet/",
+            "alt"
           ]
         ]
       },
@@ -289,6 +294,10 @@
       [
         "官方下载中心",
         "/download/"
+      ],
+      [
+        "Windows 10/11 桌宠指南",
+        "/windows-desktop-pet/"
       ],
       [
         "macOS 安装指南",
@@ -615,6 +624,11 @@
             "Download KuroCat {tag}",
             "/en/download/",
             "primary"
+          ],
+          [
+            "Windows 10/11 Desktop Pet Guide",
+            "/en/windows-desktop-pet/",
+            "alt"
           ]
         ]
       }
@@ -650,6 +664,10 @@
       [
         "Download Center",
         "/en/download/"
+      ],
+      [
+        "Windows 10/11 Guide",
+        "/en/windows-desktop-pet/"
       ],
       [
         "Skins & Plugins Guide",
@@ -865,6 +883,11 @@
             "下载 Windows 单文件 ({win_size_mb})",
             "/download/?os=win",
             "alt"
+          ],
+          [
+            "Windows 10/11 桌宠下载与排障指南",
+            "/windows-desktop-pet/",
+            "alt"
           ]
         ]
       },
@@ -967,6 +990,11 @@
             "工坊 OBS 直播挂件教程 ↗",
             "https://workshop.kurocat.cc/guides/obs-stream-overlay/",
             "alt"
+          ],
+          [
+            "Linux 皮肤导入教程 ↗",
+            "https://workshop.kurocat.cc/guides/linux-skin-import/",
+            "alt"
           ]
         ]
       }
@@ -1022,6 +1050,10 @@
       [
         "官方下载中心",
         "/download/"
+      ],
+      [
+        "Windows 10/11 桌宠指南",
+        "/windows-desktop-pet/"
       ],
       [
         "轻量桌宠选型指南",
@@ -1241,6 +1273,11 @@
             "Download Windows Portable ({win_size_mb})",
             "/en/download/?os=win",
             "alt"
+          ],
+          [
+            "Windows 10/11 Desktop Pet Guide",
+            "/en/windows-desktop-pet/",
+            "alt"
           ]
         ]
       },
@@ -1343,6 +1380,11 @@
             "Workshop OBS Overlay Guide ↗",
             "https://workshop.kurocat.cc/guides/obs-stream-overlay/",
             "alt"
+          ],
+          [
+            "Linux Skin Import Guide ↗",
+            "https://workshop.kurocat.cc/guides/linux-skin-import/",
+            "alt"
           ]
         ]
       }
@@ -1398,6 +1440,10 @@
       [
         "Download Center",
         "/en/download/"
+      ],
+      [
+        "Windows 10/11 Guide",
+        "/en/windows-desktop-pet/"
       ],
       [
         "145+ Custom Cat Skins",
@@ -1732,6 +1778,11 @@
           [
             "键盘与配饰指南 ↗",
             "https://workshop.kurocat.cc/guides/keyboards-and-accessories/",
+            "alt"
+          ],
+          [
+            "Linux 皮肤与插件导入教程 ↗",
+            "https://workshop.kurocat.cc/guides/linux-skin-import/",
             "alt"
           ]
         ]
@@ -2132,6 +2183,11 @@
             "Keyboards & Accessories Guide ↗",
             "https://workshop.kurocat.cc/guides/keyboards-and-accessories/",
             "alt"
+          ],
+          [
+            "Linux Skin & Plugin Import Guide ↗",
+            "https://workshop.kurocat.cc/guides/linux-skin-import/",
+            "alt"
           ]
         ]
       },
@@ -2224,6 +2280,856 @@
       [
         "Skins & Plugins Guide",
         "/en/skins-and-plugins/"
+      ],
+      [
+        "Changelog ({tag})",
+        "/en/changelog/"
+      ],
+      [
+        "Security & SHA-256",
+        "/en/security/"
+      ],
+      [
+        "Skin Workshop",
+        "https://workshop.kurocat.cc/",
+        true
+      ]
+    ]
+  },
+  "windows-desktop-pet": {
+    "lang": "zh",
+    "html_lang": "zh-CN",
+    "og_locale": "zh_CN",
+    "og_image": "https://kurocat.cc/assets/og-cover.png",
+    "out": "homepage/windows-desktop-pet/index.html",
+    "canonical": "https://kurocat.cc/windows-desktop-pet/",
+    "hreflang": [
+      [
+        "zh",
+        "https://kurocat.cc/windows-desktop-pet/"
+      ],
+      [
+        "zh-CN",
+        "https://kurocat.cc/windows-desktop-pet/"
+      ],
+      [
+        "zh-Hans",
+        "https://kurocat.cc/windows-desktop-pet/"
+      ],
+      [
+        "en",
+        "https://kurocat.cc/en/windows-desktop-pet/"
+      ],
+      [
+        "x-default",
+        "https://kurocat.cc/en/windows-desktop-pet/"
+      ]
+    ],
+    "site_name": "KuroCat 官网",
+    "title": "Windows 10/11 免费开源轻量桌面打字猫下载与排障指南 | KuroCat",
+    "desc": "KuroCat v1.10.0 Windows 10/11 纯原生打字猫桌宠指南（MIT 免费）：1.69 MB 单文件 .exe / 853 KB 免安装 .zip，零 Electron/WebView2，含 SHA-256 校验、SmartScreen 放行、多屏 DPI、游戏模式、145+ 皮肤与 11 插件。",
+    "keywords": "Windows桌面宠物,Windows11桌宠,Windows10桌宠,免费开源桌面打字猫,轻量单文件桌宠,免安装绿色桌宠,Windows SmartScreen放行,SHA256校验,KuroCat Windows,游戏模式桌宠",
+    "og_alt": "KuroCat Windows 10/11 免费开源 1.69 MB 纯原生桌面打字猫下载与排障指南",
+    "home_href": "/",
+    "security_href": "/security/",
+    "brand_aria": "返回 KuroCat 官网首页",
+    "brand_alt": "KuroCat 官网标志",
+    "brand_label": "KuroCat 官网",
+    "nav_aria": "主导航",
+    "verified_badge": "GitHub 官方认证域名",
+    "crumb_home": "KuroCat 官网",
+    "crumb_page": "Windows 10/11 桌面打字猫指南",
+    "nav": [
+      [
+        "首页",
+        "/",
+        false
+      ],
+      [
+        "下载中心",
+        "/download/",
+        false
+      ],
+      [
+        "Windows 指南",
+        "/windows-desktop-pet/",
+        true
+      ],
+      [
+        "macOS 指南",
+        "/macos-guide/",
+        false
+      ],
+      [
+        "Linux Wayland",
+        "/linux-wayland-desktop-pet/",
+        false
+      ],
+      [
+        "常见问题",
+        "/faq/",
+        false
+      ],
+      [
+        "English",
+        "/en/windows-desktop-pet/",
+        false
+      ]
+    ],
+    "kicker": "Windows 10 / 11 纯原生打字猫完全指南 · 基于 KuroCat {tag} ({date})",
+    "h1": "Windows 10/11 免费开源轻量桌面打字猫：1.69 MB 单文件下载与排障指南",
+    "lead_html": "在 Windows 10/11 上寻找一只不装 Electron、不拉 WebView2、双击即用且长期常驻不卡顿的免费开源桌面打字猫？本指南汇总 <strong>KuroCat {tag}</strong> Windows 纯原生版（Win32 C++17 + GDI+）的 <strong>{win_size_mb} 单文件 <code>.exe</code></strong> 与 <strong>853 KB 绿色免安装 <code>.zip</code></strong> 直下入口、<code>SHA256SUMS.txt</code> 核验命令、SmartScreen / 杀软误报处理、多屏高 DPI 与开机自启、一键游戏模式、145+ 皮肤与 11 款插件拖拽导入以及零联网隐私边界。",
+    "quick_answer_html": "<strong>核心速览：</strong>KuroCat {tag} Windows 版完全采用原生 Win32 C++17 + GDI+ 编写，<strong>零 Electron、零 WebView2、零 VC++ 运行库依赖</strong>，兼容 Windows 7 SP1 到 Windows 11。官方提供 <strong>{win_size_mb}（{win_size}）单文件 <code>{win_file}</code></strong> 与 <strong>853 KB 绿色便携 <code>KuroCat-Windows-x64.zip</code></strong>，MIT 开源永久免费无广告。所有键鼠信号通过硬件层 <code>Raw Input</code> 仅在本机内存驱动动画，密码框自动闭眼，下载后核对官方 <code>SHA256SUMS.txt</code> 即可放心双击运行。",
+    "toc_aria": "页面目录",
+    "toc": [
+      [
+        "01. 安装包下载与 Winget 入口",
+        "#download-options"
+      ],
+      [
+        "02. SHA-256 核验与 SmartScreen 放行",
+        "#smartscreen-verify"
+      ],
+      [
+        "03. 零浏览器壳、多屏 DPI 与开机自启",
+        "#native-dpi-autostart"
+      ],
+      [
+        "04. 游戏模式、听歌静音与 145+ 皮肤插件",
+        "#gaming-skins-plugins"
+      ],
+      [
+        "05. 本地零联网隐私边界",
+        "#privacy"
+      ],
+      [
+        "06. Windows 常见问答 FAQ",
+        "#faq"
+      ]
+    ],
+    "stats_aria": "KuroCat Windows 版实测核心指标",
+    "stats": [
+      [
+        "{win_size_mb}",
+        "单文件 .exe（{win_size}）· 绿色 .zip 仅 853 KB"
+      ],
+      [
+        "0 依赖",
+        "纯 Win32 C++17 + GDI+ · 零 Electron / WebView2"
+      ],
+      [
+        "145+ / 11",
+        "免费社区皮肤 & 原生可视化插件设置窗口"
+      ],
+      [
+        "0 字节上传",
+        "Raw Input 本地内存 · UIA 密码框自动闭眼"
+      ]
+    ],
+    "howto": {
+      "name": "如何在 Windows 10/11 上安全下载、校验并运行 KuroCat 轻量桌面打字猫",
+      "description": "使用官方北京源站或 GitHub Releases 下载 KuroCat v1.10.0 Windows 单文件 .exe（1.69 MB）或免安装 .zip（853 KB），通过 PowerShell 核对 SHA-256，处理 SmartScreen 提示并开启开机自启与皮肤插件。",
+      "totalTime": "PT2M",
+      "tools": [
+        "KuroCat {tag} Windows 单文件 {win_file}（{win_size_mb}）或 KuroCat-Windows-x64.zip（853 KB）",
+        "Windows 7 SP1 / 8 / 10 / 11 (x64) 与系统自带 PowerShell"
+      ],
+      "steps": [
+        {
+          "name": "从官方直链下载单文件 .exe 或绿色 .zip",
+          "text": "前往 https://kurocat.cc/download/?os=win 通过北京源站极速下载 KuroCat-Windows-x64.exe（1.69 MB），或在 GitHub Releases 下载同版本 853 KB 绿色免安装 KuroCat-Windows-x64.zip。"
+        },
+        {
+          "name": "用 PowerShell 核对官方 SHA256SUMS.txt 摘要",
+          "text": "在下载目录运行 Get-FileHash .\\KuroCat-Windows-x64.exe -Algorithm SHA256，确认输出与页面及 GitHub Releases 官方 SHA256SUMS.txt 完全一致。"
+        },
+        {
+          "name": "首次运行放行 SmartScreen 并按需开启自启与皮肤插件",
+          "text": "双击启动；若弹出 Windows SmartScreen 蓝色提示，核对哈希后点击「更多信息 → 仍要运行」。右键小猫或系统托盘图标即可开启开机自启、一键游戏模式，并直接从资源管理器拖入 .kurocat 皮肤与 .kuroplugin 插件。"
+        }
+      ]
+    },
+    "sections": [
+      {
+        "id": "download-options",
+        "h2": "1. Windows 直下入口（.exe 单文件 / .zip 绿色包）与 Winget 说明",
+        "p_html": "KuroCat {tag} Windows 版全部由 GitHub Actions 从公开 MIT 源码自动编译打包，北京源站与 GitHub Releases 字节级完全一致。无需安装向导、不写冗余系统组件，放到任意文件夹即可随身携带：",
+        "table": {
+          "headers": [
+            "获取方式",
+            "文件名与实测体积（{tag}）",
+            "适用场景与安装方式",
+            "官方 SHA-256 摘要（前 16 位）"
+          ],
+          "rows": [
+            [
+              "<strong>北京源站高速直连</strong>（推荐国内用户）",
+              "<code>{win_file}</code><br/><strong>{win_size_mb}</strong>（{win_size} / 1,772,032 B）",
+              "单文件绿色可执行程序，下载后双击直接运行并常驻右下角系统托盘，零解压步骤",
+              "<code>1fa880ecb6f641f0…</code>（下方附完整 64 位）"
+            ],
+            [
+              "<strong>GitHub Releases 绿色压缩包</strong>",
+              "<code>KuroCat-Windows-x64.zip</code><br/><strong>853 KB</strong>（873,492 B）",
+              "适合弱网下载或部分浏览器拦截直接下载 <code>.exe</code> 时使用，解压出同款单文件双击运行",
+              "<code>9cd12997178128d1…</code>（下方附完整 64 位）"
+            ],
+            [
+              "<strong>Winget 包管理器清单</strong>",
+              "包 ID：<code>chanke17.KuroCat</code><br/>Manifest Schema <code>1.28.0</code>",
+              "官方多文件清单已随主仓 <code>packaging/winget/</code> 维护并提交上游 <code>microsoft/winget-pkgs#509185</code> 审核中；上架通过前请优先使用上方官方直链，或克隆主仓使用 <code>winget install --manifest</code> 本地校验试装",
+              "与官方 Release <code>SHA256SUMS.txt</code> 自动同步"
+            ]
+          ]
+        },
+        "ctas": [
+          [
+            "北京源站直下 .exe ({win_size_mb})",
+            "{win_cn}",
+            "primary"
+          ],
+          [
+            "前往 Windows 下载中心",
+            "/download/?os=win",
+            "amber"
+          ],
+          [
+            "GitHub 下载绿色 .zip (853 KB)",
+            "https://github.com/chanke17/KuroCat/releases/download/{tag}/KuroCat-Windows-x64.zip",
+            "alt"
+          ],
+          [
+            "GitHub Release 与 SHA256SUMS.txt ↗",
+            "https://github.com/chanke17/KuroCat/releases/tag/{tag}",
+            "alt"
+          ]
+        ]
+      },
+      {
+        "id": "smartscreen-verify",
+        "h2": "2. SHA-256 逐字节校验与 SmartScreen / 杀软误报处理",
+        "p_html": "独立开源软件在每个新版刚发布时，在完成商业 EV 或开源基金会代码签名下发之前，较容易触发 Windows SmartScreen「不常见的应用」或安全软件启发式提示（KuroCat 已通过 <strong>SignPath Foundation 免费开源代码签名初审</strong>，详见 <a href=\"https://github.com/chanke17/KuroCat/blob/main/docs/CODE_SIGNING_POLICY.md\" target=\"_blank\" rel=\"noopener\">代码签名政策</a>）。运行前只需 10 秒核对官方哈希：",
+        "code": "# 在 PowerShell 中校验单文件 .exe（{tag} 期望值：{win_sha}）\nGet-FileHash .\\{win_file} -Algorithm SHA256\n\n# 如使用绿色压缩包 .zip（{tag} 期望值：9cd12997178128d1f3a35f8cf4d4da94ad1a1cbb8f43afdd6cb4c4dba4514210）\nGet-FileHash .\\KuroCat-Windows-x64.zip -Algorithm SHA256",
+        "cards": [
+          {
+            "tag": "SmartScreen 蓝色提示",
+            "h3": "核对 SHA-256 一致后选「更多信息 → 仍要运行」",
+            "p_html": "当哈希值与本页及 GitHub Release <code>SHA256SUMS.txt</code> 完全一致时，说明安装包未经任何篡改。在 SmartScreen 窗口点击「更多信息」再点「仍要运行」即可放行一次并记住该文件。"
+          },
+          {
+            "tag": "Windows Defender / 第三方杀软启发式",
+            "h3": "桌宠监听按键容易触发通用误报，可加单文件白名单",
+            "p_html": "打字猫必须调用标准 Win32 <code>Raw Input</code> 接口响应按键，部分杀软会对未签名新版本误判。核验哈希无误后，将 <code>{win_file}</code> 所在目录加入排除项即可，绝不要关闭整个系统防护。"
+          },
+          {
+            "tag": "Windows 11 智能应用控制（Smart App Control）",
+            "h3": "强制模式拦截未签名二进制时，可源码 1 分钟本机编译",
+            "p_html": "若你的新装 Windows 11 开启了强制 Smart App Control（SAC），系统会拦截所有尚未正式签名的单文件程序。在 SignPath 正式签名下发前，可直接拉取 GitHub MIT 源码使用 MinGW / MSVC 本机编译运行。"
+          },
+          {
+            "tag": "管理员权限游戏 / WPS 不拍键（UIPI）",
+            "h3": "右键一键「以管理员身份重启」，且保留拖放导入",
+            "p_html": "Windows 安全机制（UIPI）会阻止普通权限程序接收管理员权限窗口的键鼠消息。若某款游戏或办公软件以管理员运行，KuroCat 会友好提示并支持右键一键以管理员重启，同时通过消息过滤器保留资源管理器拖入皮肤功能。"
+          }
+        ],
+        "ctas": [
+          [
+            "完整安全声明与三步验真清单",
+            "/security/",
+            "primary"
+          ],
+          [
+            "阅读常见问题 FAQ 中心",
+            "/faq/",
+            "alt"
+          ]
+        ]
+      },
+      {
+        "id": "native-dpi-autostart",
+        "h2": "3. 零 Electron / 零 WebView2 架构、多屏高 DPI 与开机自启",
+        "p_html": "区别于动辄上百 MB 的浏览器套壳桌宠，KuroCat Windows 端完全基于轻量原生 Win32 栈手写渲染与物理循环，长期后台常驻几乎无感知：",
+        "cards": [
+          {
+            "tag": "极致原生轻量",
+            "h3": "零 Electron、零 WebView2、零额外运行库",
+            "p_html": "单文件 <strong>{win_size_mb}</strong> 静态链接打包，无需额外安装 .NET、VC++ Redistributable 或 Edge WebView2。闲置自动团成猫球进入低帧率节能（30 / 20 / 10 fps 自适应，按需可开 60 fps），笔记本续航友好。"
+          },
+          {
+            "tag": "多屏混合 DPI 精准对齐",
+            "h3": "Per-Monitor V2 DPI 感知 + 跨屏拖动防断触",
+            "p_html": "内置 <code>Per-Monitor V2</code> 高分屏适配（如 4K 150% 主屏 + 1080P 100% 副屏），支持负坐标副屏眼神追踪与跨屏拖拽捕获自动恢复，拖到另一块屏幕不会弹回原位或发虚。"
+          },
+          {
+            "tag": "干净的用户级开机自启",
+            "h3": "写入 HKCU Run 键值，免 UAC、关掉即清除",
+            "p_html": "在设置窗「互动与系统」勾选「开机自启」后，仅写入当前用户的 <code>HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run</code>，无需管理员权限、不装后台系统服务，取消勾选即立刻删除键值。"
+          },
+          {
+            "tag": "完全穿透与快捷唤回",
+            "h3": "Ctrl + Alt + Shift + P 随时找回设置菜单",
+            "p_html": "默认透明区域已自动穿透点击；开启「完全鼠标穿透」防游戏误触后，随时点击右下角系统托盘图标，或按下全局快捷键 <code>Ctrl + Alt + Shift + P</code> 即可立即唤回操作。"
+          }
+        ]
+      },
+      {
+        "id": "gaming-skins-plugins",
+        "h2": "4. 游戏模式、听歌静音呼噜、145+ 皮肤与 11 款插件拖拽导入",
+        "p_html": "KuroCat {tag} 把 Windows 游戏、日常办公、绘画与直播场景的高频需求全部整合进了清爽的 3 页签设置窗：",
+        "list_type": "ul",
+        "items": [
+          "<strong>全屏自动隐藏与一键「游戏模式」（v1.10.0）：</strong>看全屏视频或玩独占全屏游戏时可自动隐藏（开启 OBS 透明或绿幕直播捕获期间自动暂停隐藏，画面不断流）。右键或设置页一键开启<strong>「游戏模式」</strong>，临时联动「始终握鼠标 + 锁定视线居中 + 静音呼噜」，退出后自动原样恢复原有设置。",
+          "<strong>听歌戴 2.5D 耳机 &amp; 听歌/游戏自动静音呼噜：</strong>通过 Windows 系统 <code>SMTC</code> 媒体会话与音频峰值精准识别网易云、QQ 音乐、Spotify 与浏览器音乐，自动戴上 2.5D 耳机随节拍点头；若开启了猫咪呼噜白噪音，v1.10.0 在放歌或全屏游戏时会自动平滑静音呼噜，结束后恢复，绝不篡改你的持久化开关。",
+          "<strong>细节微调与 75%–200% 键帽气泡缩放：</strong>支持三态握鼠标（自动 / 始终 / 不握）、4 档自动瞌睡延迟（45 秒 / 3 分钟 / 5 分钟 / 从不）、全键无冲 3 键翘后脚 / 4 键摇尾巴、数位板压感笔自动切握笔姿态，以及 <code>75%–200%</code> 键盘悬浮气泡字号缩放。",
+          "<strong>145+ 款免费皮肤与 11 款官方插件拖拽即用：</strong>在 <a href=\"https://workshop.kurocat.cc/skins/\" target=\"_blank\" rel=\"noopener\">皮肤工坊</a> 与 <a href=\"https://workshop.kurocat.cc/plugins/\" target=\"_blank\" rel=\"noopener\">插件市场</a> 下载 <code>.kurocat</code> 猫咪皮肤、<code>.kurokb</code> 65% 机械键盘主题或 <code>.kuroplugin</code> 插件（番茄钟、密码捂眼、悬停半透、连击特效、大小写指示等），直接从资源管理器拖到小猫身上松手即刻生效，并在 v1.10.0 原生 Win32 <strong>「插件设置…」</strong>主从分栏弹窗里可视化调参热重载。",
+          "<strong>本地用户数据目录清晰可备份：</strong>所有导入皮肤、键盘与插件独立保存在 <code>%APPDATA%\\KuroCat\\</code>（含 <code>skins\\</code>、<code>keyboards\\</code>、<code>plugins\\</code>），替换新版 <code>.exe</code> 升级不会清空你的收藏，也可在设置里点「批量管理…」一键搜索多选清理。"
+        ],
+        "ctas": [
+          [
+            "浏览 145+ 款免费猫咪皮肤 ↗",
+            "https://workshop.kurocat.cc/skins/",
+            "amber"
+          ],
+          [
+            "探索 11 款官方插件市场 ↗",
+            "https://workshop.kurocat.cc/plugins/",
+            "alt"
+          ],
+          [
+            "OBS / 抖音 / B 站直播指南",
+            "/obs-guide/",
+            "alt"
+          ],
+          [
+            "皮肤与插件完全指南",
+            "/skins-and-plugins/",
+            "alt"
+          ]
+        ]
+      },
+      {
+        "id": "privacy",
+        "h2": "5. 本地零联网隐私边界与 MIT 开源透明审计",
+        "p_html": "Windows 桌面宠物触及全局键鼠输入，因此 KuroCat 把最小权限与零数据上传写进架构铁律：",
+        "list_type": "ul",
+        "items": [
+          "<strong>按键只留在本机内存，零日志零上传：</strong><code>Raw Input (RIDEV_INPUTSINK)</code> 键位与鼠标事件仅在本地进程易失内存中实时驱动猫爪、眼球与本地今日计数，不记录按键内容、不写文本日志、无广告、无遥测统计。",
+          "<strong>Windows UI Automation 密码框自动闭眼：</strong>当系统无障碍接口识别到焦点位于密码输入框时，小猫会自动闭上眼睛，同步暂停拍键动画、键帽悬浮气泡、按键音效与本地击键统计。",
+          "<strong>自动更新强制双源核验官方 SHA-256：</strong>除你主动检查更新外程序无其他联网行为；端内更新只信任官方 GitHub Release 发布的摘要与 <code>SHA256SUMS.txt</code>，校验不通过绝不替换或执行任何文件。",
+          "<strong>100% MIT 开源可自编译：</strong>全部 Windows 端源码（<code>windows/src/</code>）与共享模块（<code>shared/</code>）完全公开在 <a href=\"https://github.com/chanke17/KuroCat\" target=\"_blank\" rel=\"noopener\">github.com/chanke17/KuroCat</a>，任何人均可随时审查或自行编译。"
+        ],
+        "ctas": [
+          [
+            "轻量开源桌宠选型指南",
+            "/desktop-pet-guide/",
+            "primary"
+          ],
+          [
+            "查看更新日志 ({tag})",
+            "/changelog/",
+            "alt"
+          ],
+          [
+            "传猫照自制皮肤教程 ↗",
+            "https://workshop.kurocat.cc/guides/photo-to-cat-skin/",
+            "alt"
+          ],
+          [
+            "OBS 直播叠加教程 ↗",
+            "https://workshop.kurocat.cc/guides/obs-stream-overlay/",
+            "alt"
+          ]
+        ]
+      }
+    ],
+    "faq_h": "6. Windows 10/11 桌面打字猫常见问题 FAQ",
+    "faq": [
+      [
+        "KuroCat Windows 版 1.69 MB 单文件 .exe 和 853 KB .zip 有什么区别？需要安装吗？",
+        "两者包含的是同一个纯原生免安装主程序（KuroCat-Windows-x64.exe），都无需安装向导、不依赖 Electron 或 WebView2。国内用户推荐直接从北京源站下载 1.69 MB 单文件 .exe 双击即用；如果网络较慢或浏览器拦截直接保存 .exe，可从 GitHub Releases 下载 853 KB 的 .zip 压缩包解压运行。"
+      ],
+      [
+        "Windows 提示 SmartScreen「已保护你的电脑」或 Defender 拦截，安全吗？怎么处理？",
+        "由于个人 MIT 开源项目新版发布初期尚未完成商业 EV 证书签名（SignPath Foundation 免费开源代码签名已通过初审推进中），Windows SmartScreen 或杀软容易出现启发式提示。先在 PowerShell 运行 Get-FileHash .\\KuroCat-Windows-x64.exe -Algorithm SHA256 核对与官方 SHA256SUMS.txt 一致，再在 SmartScreen 点击「更多信息 → 仍要运行」即可；如遇 Windows 11 强制 Smart App Control 拦截，可拉取 GitHub 源码本机编译。"
+      ],
+      [
+        "打某些游戏（或开着 WPS / 管理员终端）时小猫不跟着拍键盘怎么办？",
+        "这是因为目标程序以管理员权限运行，Windows 的 UIPI 安全隔离阻止普通权限窗口读取它的按键。右键小猫或托盘图标选择「以管理员身份重启」即可恢复全键无冲拍键；KuroCat 已内置消息过滤器，即使以管理员运行也能直接从资源管理器拖入皮肤和插件。"
+      ],
+      [
+        "开启完全鼠标穿透后点不到小猫了，怎么打开设置或关闭穿透？",
+        "有两种方法：① 点击任务栏右下角系统托盘（若被折叠可点 ^ 展开）中的 KuroCat 图标打开菜单；② 直接按全局快捷键 Ctrl + Alt + Shift + P 即可切换穿透或唤起操作。"
+      ],
+      [
+        "在 4K 主屏 + 1080P 副屏不同缩放比例下，小猫会模糊或拖不过去吗？",
+        "不会。KuroCat Windows 版已启用 Per-Monitor V2 DPI 感知，并在 v1.7.2 / v1.8.0 专门修复了跨不同 DPI 外接显示器拖拽弹回与失捕问题，双屏或多屏自由拖放、眼神追踪与 OBS 透明直播锚点均能精准对齐。"
+      ],
+      [
+        "怎么用 Winget 安装 KuroCat？升级新版会丢掉我导入的皮肤和插件吗？",
+        "官方 Winget 清单（chanke17.KuroCat，Schema 1.28.0）已维护在主仓 packaging/winget/ 并提交至 microsoft/winget-pkgs#509185 审核中；正式合入前推荐直接使用官网高速直链。无论通过端内更新还是手动替换新版 .exe，你导入的 145+ 皮肤、键盘与 11 款插件都独立保存在 %APPDATA%\\KuroCat\\ 目录中，升级不会丢失。"
+      ]
+    ],
+    "footer_links": [
+      [
+        "KuroCat 官网",
+        "/"
+      ],
+      [
+        "官方下载中心",
+        "/download/"
+      ],
+      [
+        "轻量桌宠选型指南",
+        "/desktop-pet-guide/"
+      ],
+      [
+        "macOS 安装指南",
+        "/macos-guide/"
+      ],
+      [
+        "Linux / 统信 UOS",
+        "/linux-uos-guide/"
+      ],
+      [
+        "Linux 纯 Wayland",
+        "/linux-wayland-desktop-pet/"
+      ],
+      [
+        "OBS 透明直播指南",
+        "/obs-guide/"
+      ],
+      [
+        "皮肤与插件指南",
+        "/skins-and-plugins/"
+      ],
+      [
+        "常见问题 FAQ",
+        "/faq/"
+      ],
+      [
+        "更新日志 ({tag})",
+        "/changelog/"
+      ],
+      [
+        "安全与 SHA-256",
+        "/security/"
+      ],
+      [
+        "皮肤工坊",
+        "https://workshop.kurocat.cc/",
+        true
+      ]
+    ]
+  },
+  "en-windows-desktop-pet": {
+    "lang": "en",
+    "html_lang": "en",
+    "og_locale": "en_US",
+    "og_image": "https://kurocat.cc/assets/og-cover-en.png",
+    "out": "homepage/en/windows-desktop-pet/index.html",
+    "canonical": "https://kurocat.cc/en/windows-desktop-pet/",
+    "hreflang": [
+      [
+        "zh",
+        "https://kurocat.cc/windows-desktop-pet/"
+      ],
+      [
+        "zh-CN",
+        "https://kurocat.cc/windows-desktop-pet/"
+      ],
+      [
+        "zh-Hans",
+        "https://kurocat.cc/windows-desktop-pet/"
+      ],
+      [
+        "en",
+        "https://kurocat.cc/en/windows-desktop-pet/"
+      ],
+      [
+        "x-default",
+        "https://kurocat.cc/en/windows-desktop-pet/"
+      ]
+    ],
+    "site_name": "KuroCat Official Website",
+    "title": "Windows 10/11 Lightweight Open-Source Desktop Typing Cat Guide | KuroCat",
+    "desc": "KuroCat v1.10.0 for Windows 10/11 (MIT free): 1.69 MB portable .exe / 853 KB .zip, zero Electron or WebView2, SHA-256 & SmartScreen guide, multi-DPI, Game Mode, 145+ skins & 11 plugins.",
+    "keywords": "Windows desktop pet,Windows 11 desktop pet,Windows 10 typing cat,lightweight open source desktop pet Windows,portable exe desktop cat,zero Electron desktop pet,Windows SmartScreen SHA256,KuroCat Windows,Game Mode desktop pet",
+    "og_alt": "KuroCat Windows 10 and 11 free 1.69 MB open-source native desktop typing cat setup and troubleshooting guide",
+    "home_href": "/en/",
+    "security_href": "/en/security/",
+    "brand_aria": "Back to KuroCat Official Website",
+    "brand_alt": "KuroCat Official Logo",
+    "brand_label": "KuroCat Official",
+    "nav_aria": "Main navigation",
+    "verified_badge": "GitHub Verified Domain",
+    "crumb_home": "KuroCat Official",
+    "crumb_page": "Windows 10/11 Desktop Pet Guide",
+    "nav": [
+      [
+        "Home",
+        "/en/",
+        false
+      ],
+      [
+        "Downloads",
+        "/en/download/",
+        false
+      ],
+      [
+        "Windows Guide",
+        "/en/windows-desktop-pet/",
+        true
+      ],
+      [
+        "macOS Guide",
+        "/en/macos-guide/",
+        false
+      ],
+      [
+        "Linux Wayland",
+        "/en/linux-wayland-desktop-pet/",
+        false
+      ],
+      [
+        "FAQ",
+        "/en/faq/",
+        false
+      ],
+      [
+        "中文",
+        "/windows-desktop-pet/",
+        false
+      ]
+    ],
+    "kicker": "Native Windows 10 / 11 Desktop Typing Cat Guide · KuroCat {tag} ({date})",
+    "h1": "Windows 10/11 Free Open-Source Desktop Typing Cat: 1.69 MB Portable Download & Troubleshooting Guide",
+    "lead_html": "Want a tiny, MIT open-source <strong>Windows 10/11 desktop typing cat</strong> without Electron, WebView2, or bloated installers? This guide covers <strong>KuroCat {tag}</strong> (pure Win32 C++17 + GDI+): direct links for the <strong>{win_size_mb} portable <code>.exe</code></strong> and <strong>853 KB <code>.zip</code></strong>, exact <code>SHA256SUMS.txt</code> verification, SmartScreen / antivirus tips, Per-Monitor V2 multi-DPI &amp; autostart, one-click Game Mode, 145+ skins &amp; 11 drag-and-drop plugins, and strict local zero-network privacy.",
+    "quick_answer_html": "<strong>Quick Summary:</strong> KuroCat {tag} on Windows is written directly in native Win32 C++17 + GDI+ with <strong>zero Electron, zero WebView2, and zero VC++ Redistributable</strong> (Windows 7 SP1 through Windows 11). Choose the <strong>{win_size_mb} ({win_size}) single portable <code>{win_file}</code></strong> or the <strong>853 KB <code>KuroCat-Windows-x64.zip</code></strong> — 100% free, MIT open source, ad-free. Hardware-level <code>Raw Input</code> stays strictly in local RAM with automatic UIA password-field eye closing.",
+    "toc_aria": "Table of contents",
+    "toc": [
+      [
+        "01. Portable .exe / .zip & Winget",
+        "#download-options"
+      ],
+      [
+        "02. SHA-256 & SmartScreen Guide",
+        "#smartscreen-verify"
+      ],
+      [
+        "03. Zero WebView2, Multi-DPI & Autostart",
+        "#native-dpi-autostart"
+      ],
+      [
+        "04. Game Mode, Purr Auto-Mute & 145+ Skins",
+        "#gaming-skins-plugins"
+      ],
+      [
+        "05. Local Zero-Network Privacy",
+        "#privacy"
+      ],
+      [
+        "06. Windows 10/11 FAQ",
+        "#faq"
+      ]
+    ],
+    "stats_aria": "KuroCat Windows native metrics",
+    "stats": [
+      [
+        "{win_size_mb}",
+        "Single portable .exe ({win_size}) · 853 KB .zip"
+      ],
+      [
+        "Zero Bloat",
+        "Pure Win32 C++17 + GDI+ · No Electron / WebView2"
+      ],
+      [
+        "145+ / 11",
+        "Free skins & native Win32 visual Plugin Settings"
+      ],
+      [
+        "0 Bytes Sent",
+        "Local RAM Raw Input · UIA password eye-close"
+      ]
+    ],
+    "howto": {
+      "name": "How to Safely Download, Verify, and Run KuroCat Desktop Typing Cat on Windows 10/11",
+      "description": "Download the 1.69 MB portable KuroCat v1.10.0 Windows .exe or 853 KB .zip, verify its SHA-256 checksum in PowerShell, pass SmartScreen safely, and drag-and-drop skins and plugins.",
+      "totalTime": "PT2M",
+      "tools": [
+        "KuroCat {tag} Windows portable {win_file} ({win_size_mb}) or KuroCat-Windows-x64.zip (853 KB)",
+        "Windows 7 SP1 / 8 / 10 / 11 (x64) with built-in PowerShell"
+      ],
+      "steps": [
+        {
+          "name": "Download the official portable .exe or .zip archive",
+          "text": "Download KuroCat-Windows-x64.exe (1.69 MB) directly from https://kurocat.cc/en/download/?os=win or grab the 853 KB KuroCat-Windows-x64.zip portable archive from GitHub Releases."
+        },
+        {
+          "name": "Verify SHA-256 against official GitHub Release SHA256SUMS.txt",
+          "text": "Run Get-FileHash .\\KuroCat-Windows-x64.exe -Algorithm SHA256 in PowerShell and confirm the hash matches this page and GitHub Release SHA256SUMS.txt byte-for-byte."
+        },
+        {
+          "name": "Launch, approve SmartScreen, and drag-and-drop skins or plugins",
+          "text": "Double-click to run; if SmartScreen prompts, click More info → Run anyway after hash verification. Right-click the cat or system tray icon to enable Autostart, one-click Game Mode, or drop .kurocat skins and .kuroplugin add-ons straight from File Explorer."
+        }
+      ]
+    },
+    "sections": [
+      {
+        "id": "download-options",
+        "h2": "1. Direct Windows Downloads (.exe Portable / .zip) & Winget Status",
+        "p_html": "Every KuroCat {tag} Windows release is compiled transparently by GitHub Actions from public MIT source code, with byte-identical files served via our direct origin and GitHub Releases — no installer wizard, no background services:",
+        "table": {
+          "headers": [
+            "Distribution Option",
+            "File & Verified Size ({tag})",
+            "Best For & Usage",
+            "Official SHA-256 (Prefix)"
+          ],
+          "rows": [
+            [
+              "<strong>Direct Fast Origin (.exe)</strong>",
+              "<code>{win_file}</code><br/><strong>{win_size_mb}</strong> ({win_size} / 1,772,032 B)",
+              "Single portable executable — place in any folder and double-click to launch into the system tray",
+              "<code>1fa880ecb6f641f0…</code> (full 64-char hash below)"
+            ],
+            [
+              "<strong>GitHub Releases Portable .zip</strong>",
+              "<code>KuroCat-Windows-x64.zip</code><br/><strong>853 KB</strong> (873,492 B)",
+              "Smallest download or when browsers/networks prefer zipped archives; extracts the exact same portable binary",
+              "<code>9cd12997178128d1…</code> (full 64-char hash below)"
+            ],
+            [
+              "<strong>Winget Package Manifest</strong>",
+              "ID: <code>chanke17.KuroCat</code><br/>Schema <code>1.28.0</code>",
+              "Official multi-file Winget manifest lives in <code>packaging/winget/</code> and is submitted to <code>microsoft/winget-pkgs#509185</code> (upstream review in progress). Until merged, use direct downloads above or test locally via <code>winget install --manifest</code>",
+              "Synced with official Release <code>SHA256SUMS.txt</code>"
+            ]
+          ]
+        },
+        "ctas": [
+          [
+            "Direct Download .exe ({win_size_mb})",
+            "{win_cn}",
+            "primary"
+          ],
+          [
+            "Open Windows Download Center",
+            "/en/download/?os=win",
+            "amber"
+          ],
+          [
+            "GitHub Portable .zip (853 KB)",
+            "https://github.com/chanke17/KuroCat/releases/download/{tag}/KuroCat-Windows-x64.zip",
+            "alt"
+          ],
+          [
+            "GitHub Release & SHA256SUMS.txt ↗",
+            "https://github.com/chanke17/KuroCat/releases/tag/{tag}",
+            "alt"
+          ]
+        ]
+      },
+      {
+        "id": "smartscreen-verify",
+        "h2": "2. SHA-256 Verification, SmartScreen & Antivirus False-Positive Guide",
+        "p_html": "Fresh releases of indie MIT open-source executables that do not yet carry a commercial EV certificate often trigger Windows SmartScreen or heuristic Defender alerts. KuroCat's free open-source Windows code signing application with <strong>SignPath Foundation</strong> passed initial review on 2026-12-22 (see <a href=\"https://github.com/chanke17/KuroCat/blob/main/docs/CODE_SIGNING_POLICY.md\" target=\"_blank\" rel=\"noopener\">CODE_SIGNING_POLICY.md</a>). Verify your download in 10 seconds before launching:",
+        "code": "# Verify portable .exe in PowerShell ({tag} expected: {win_sha})\nGet-FileHash .\\{win_file} -Algorithm SHA256\n\n# Verify portable .zip ({tag} expected: 9cd12997178128d1f3a35f8cf4d4da94ad1a1cbb8f43afdd6cb4c4dba4514210)\nGet-FileHash .\\KuroCat-Windows-x64.zip -Algorithm SHA256",
+        "cards": [
+          {
+            "tag": "Windows SmartScreen",
+            "h3": "Verify SHA-256, then click More info → Run anyway",
+            "p_html": "Once <code>Get-FileHash</code> matches this page and GitHub Release <code>SHA256SUMS.txt</code>, click <strong>More info → Run anyway</strong> on the blue SmartScreen dialog to allow the verified binary."
+          },
+          {
+            "tag": "Defender / Antivirus Heuristics",
+            "h3": "Allow-list the folder only after verifying the checksum",
+            "p_html": "Typing pets must observe global key events via Win32 <code>Raw Input</code>, which generic scanners sometimes flag on newly released unsigned builds. After matching SHA-256, add the folder containing <code>{win_file}</code> as an exclusion rather than disabling real-time protection."
+          },
+          {
+            "tag": "Windows 11 Smart App Control (SAC)",
+            "h3": "Build locally from MIT source if SAC blocks unsigned apps",
+            "p_html": "Fresh Windows 11 installs with Smart App Control enforced block unsigned executables until signed releases arrive via SignPath. Meanwhile, you can clone the MIT repository and compile locally with MinGW or MSVC in under a minute."
+          },
+          {
+            "tag": "Elevated Games & Admin Apps (UIPI)",
+            "h3": "One-click Restart as Administrator — drag-and-drop still works",
+            "p_html": "Windows UIPI isolates elevated windows from standard-privilege apps. When a game or app runs as Administrator, KuroCat alerts you and offers one-click <strong>Restart as administrator</strong> while preserving File Explorer drag-and-drop via message filtering."
+          }
+        ],
+        "ctas": [
+          [
+            "Full Security & 3-Step Verification",
+            "/en/security/",
+            "primary"
+          ],
+          [
+            "Browse Complete FAQ Hub",
+            "/en/faq/",
+            "alt"
+          ]
+        ]
+      },
+      {
+        "id": "native-dpi-autostart",
+        "h2": "3. Zero Electron / Zero WebView2, Multi-Monitor DPI & Clean Autostart",
+        "p_html": "Instead of shipping a 100+ MB embedded Chromium shell, KuroCat on Windows runs directly on native Win32 APIs and stays featherweight all day:",
+        "cards": [
+          {
+            "tag": "Pure Win32 C++17 + GDI+",
+            "h3": "Zero Electron, zero WebView2, zero VC++ Redistributable",
+            "p_html": "The <strong>{win_size_mb}</strong> single binary is statically linked and self-contained. When idle, the cat curls into a ball and steps rendering down (adaptive 30 / 20 / 10 fps, optional 60 fps) to preserve laptop battery and gaming frame times."
+          },
+          {
+            "tag": "Per-Monitor V2 DPI & Multi-Screen Drag",
+            "h3": "Crisp across mixed 4K + 1080p monitors without bounce-back",
+            "p_html": "Declared <code>Per-Monitor V2</code> DPI-aware with cross-monitor drag-capture recovery and negative-coordinate multi-display gaze alignment — drag smoothly across mixed-scale displays without jumping back."
+          },
+          {
+            "tag": "Clean User-Level Autostart",
+            "h3": "Standard HKCU Run key — zero UAC, zero services",
+            "p_html": "Toggling Autostart in Settings writes a single entry under <code>HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run</code> (no admin prompt, no background daemon) and removes it cleanly the moment you turn it off."
+          },
+          {
+            "tag": "Full Click-Through & Quick Recall",
+            "h3": "Press Ctrl + Alt + Shift + P anytime to toggle back",
+            "p_html": "Transparent areas pass clicks through automatically. With Full Click-Through enabled for competitive games, click the system tray icon or press <code>Ctrl + Alt + Shift + P</code> anytime to regain interaction."
+          }
+        ]
+      },
+      {
+        "id": "gaming-skins-plugins",
+        "h2": "4. Game Mode, Auto-Mute Purr, 145+ Skins & 11 Drag-and-Drop Plugins",
+        "p_html": "KuroCat {tag} brings every Windows gaming, coding, drawing, and streaming control into a clean 3-tab native Settings window:",
+        "list_type": "ul",
+        "items": [
+          "<strong>Fullscreen Auto-Hide &amp; One-Click Game Mode (v1.10.0):</strong> Automatically hides during fullscreen videos or exclusive fullscreen games (and pauses auto-hide automatically while OBS capture is active). Toggle <strong>Game Mode</strong> in one click to temporarily link Always Hold Mouse + Lock Eyes Center + Mute Purr, restoring your saved preferences cleanly on exit.",
+          "<strong>SMTC Music Headphones &amp; Auto-Mute Purr:</strong> Uses native Windows <code>SMTC</code> media detection and audio session peaks so the cat puts on 2.5D headphones during Spotify, browser, or local music playback — and smoothly mutes cat purr white noise during music or fullscreen games without mutating saved purr preferences.",
+          "<strong>Fine Controls &amp; 75%–200% Key Badge Scaling:</strong> Includes 3-state Mouse Hold (Auto / Always / Never), 4-tier Sleep Delay (45s / 3m / 5m / Never), full NKRO (3-key hind paw, 4-key tail tap), automatic graphics tablet pen mode, and <code>75%–200%</code> floating keycap badge scaling.",
+          "<strong>145+ Free Skins &amp; 11 Official Plugins via Drag-and-Drop:</strong> Download any <code>.kurocat</code> cat skin, <code>.kurokb</code> 65% mechanical keyboard theme, or <code>.kuroplugin</code> extension (Pomodoro Timer, Password Eye-Cover, Hover Fade, Typing Combo FX, Caps Lock Indicator, and more) from the <a href=\"https://workshop.kurocat.cc/skins/\" target=\"_blank\" rel=\"noopener\">Skin Plaza</a> or <a href=\"https://workshop.kurocat.cc/plugins/\" target=\"_blank\" rel=\"noopener\">Plugin Market</a>, drop it onto the cat, and tune settings visually in v1.10.0's native Win32 <strong>Plugin Settings…</strong> window.",
+          "<strong>Safe User Data Folder Across Upgrades:</strong> Imported skins, keyboards, and plugins live cleanly in <code>%APPDATA%\\KuroCat\\</code> (<code>skins\\</code>, <code>keyboards\\</code>, <code>plugins\\</code>) — upgrading or replacing the <code>.exe</code> never wipes your collection, and Settings includes a searchable <strong>Batch Manage…</strong> dialog."
+        ],
+        "ctas": [
+          [
+            "Browse 145+ Free Cat Skins ↗",
+            "https://workshop.kurocat.cc/skins/",
+            "amber"
+          ],
+          [
+            "Explore 11 Official Plugins ↗",
+            "https://workshop.kurocat.cc/plugins/",
+            "alt"
+          ],
+          [
+            "OBS Transparent Capture Guide",
+            "/en/obs-guide/",
+            "alt"
+          ],
+          [
+            "Skins & Plugins Complete Guide",
+            "/en/skins-and-plugins/",
+            "alt"
+          ]
+        ]
+      },
+      {
+        "id": "privacy",
+        "h2": "5. Local Zero-Network Privacy & MIT Open-Source Auditability",
+        "p_html": "Any desktop app observing keyboard activity should prove its privacy boundaries in plain code. KuroCat is 100% MIT open source:",
+        "list_type": "ul",
+        "items": [
+          "<strong>Strict local RAM processing, zero logging:</strong> Hardware key codes from <code>Raw Input (RIDEV_INPUTSINK)</code> animate paws, gaze, and local daily counters in volatile memory only — never logged to disk, never uploaded, zero telemetry, zero ads.",
+          "<strong>Automatic Password-Field Eye Closing (Windows UIA):</strong> When Windows UI Automation reports focus on a password input, KuroCat closes its eyes and pauses key animations, floating key badges, key sounds, and local counters.",
+          "<strong>SHA-256 Verified Updater:</strong> Aside from optional update checks, KuroCat makes zero network requests. In-app updates verify official GitHub Release digests / <code>SHA256SUMS.txt</code> and refuse to install any mismatched binary.",
+          "<strong>Public MIT Source Code:</strong> Inspect or build the entire Windows codebase (<code>windows/src/</code> and <code>shared/</code>) anytime at <a href=\"https://github.com/chanke17/KuroCat\" target=\"_blank\" rel=\"noopener\">github.com/chanke17/KuroCat</a>."
+        ],
+        "ctas": [
+          [
+            "145+ Custom Cat Skins Guide",
+            "/en/custom-cat-skins/",
+            "primary"
+          ],
+          [
+            "Official Changelog ({tag})",
+            "/en/changelog/",
+            "alt"
+          ],
+          [
+            "Photo-to-Cat-Skin Tutorial ↗",
+            "https://workshop.kurocat.cc/guides/photo-to-cat-skin/",
+            "alt"
+          ],
+          [
+            "OBS Stream Overlay Guide ↗",
+            "https://workshop.kurocat.cc/guides/obs-stream-overlay/",
+            "alt"
+          ]
+        ]
+      }
+    ],
+    "faq_h": "6. Windows 10/11 Desktop Typing Cat FAQ",
+    "faq": [
+      [
+        "What is the difference between KuroCat's 1.69 MB .exe and 853 KB .zip on Windows?",
+        "Both contain the exact same pure-native portable binary (KuroCat-Windows-x64.exe) with zero Electron, zero WebView2, and no installer wizard. Download the 1.69 MB .exe for instant double-click launch, or grab the 853 KB .zip from GitHub Releases if you prefer a smaller compressed archive."
+      ],
+      [
+        "Is the Windows SmartScreen or Defender warning safe? How do I verify KuroCat?",
+        "Fresh indie MIT open-source executables without a commercial EV certificate (SignPath Foundation free code signing passed initial review on 2026-12-22) often trigger SmartScreen or heuristic alerts. Run Get-FileHash .\\KuroCat-Windows-x64.exe -Algorithm SHA256 in PowerShell, confirm it matches GitHub Release SHA256SUMS.txt, then click More info → Run anyway. On Windows 11 with strict Smart App Control enforced, you can build locally from the MIT repo."
+      ],
+      [
+        "Why doesn't the cat tap keys when a game or app runs as Administrator?",
+        "Windows UIPI blocks standard-privilege windows from observing input directed at elevated apps. Right-click the cat or tray icon and pick Restart as administrator — KuroCat keeps Explorer drag-and-drop working even while elevated."
+      ],
+      [
+        "How do I open Settings or disable Full Click-Through once enabled?",
+        "Click the KuroCat icon in your Windows system tray (check the ^ overflow arrow if hidden) or press the global shortcut Ctrl + Alt + Shift + P anytime."
+      ],
+      [
+        "Does KuroCat work properly across mixed-DPI dual monitors (e.g., 4K 150% + 1080p 100%)?",
+        "Yes. KuroCat is Per-Monitor V2 DPI-aware with cross-monitor drag-capture recovery and negative-coordinate gaze tracking, so dragging between differently scaled displays stays crisp and never snaps back."
+      ],
+      [
+        "Can I install KuroCat via Winget, and will upgrading erase my skins or plugins?",
+        "The official Winget manifest (chanke17.KuroCat, schema 1.28.0) is maintained in packaging/winget/ and submitted to microsoft/winget-pkgs#509185 (under upstream review); until merged, use our direct downloads above. Upgrading never erases your 145+ skins or 11 plugins — they are stored separately in %APPDATA%\\KuroCat\\."
+      ]
+    ],
+    "footer_links": [
+      [
+        "KuroCat Official",
+        "/en/"
+      ],
+      [
+        "Download Center",
+        "/en/download/"
+      ],
+      [
+        "145+ Custom Cat Skins",
+        "/en/custom-cat-skins/"
+      ],
+      [
+        "macOS Setup Guide",
+        "/en/macos-guide/"
+      ],
+      [
+        "Linux & UOS Guide",
+        "/en/linux-guide/"
+      ],
+      [
+        "Pure Wayland Guide",
+        "/en/linux-wayland-desktop-pet/"
+      ],
+      [
+        "OBS Setup Guide",
+        "/en/obs-guide/"
+      ],
+      [
+        "Skins & Plugins Guide",
+        "/en/skins-and-plugins/"
+      ],
+      [
+        "FAQ & Troubleshooting",
+        "/en/faq/"
       ],
       [
         "Changelog ({tag})",
