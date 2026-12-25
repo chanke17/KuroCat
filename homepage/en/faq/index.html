@@ -69,7 +69,7 @@
       "inLanguage": "en",
       "mainEntityOfPage": "https://kurocat.cc/en/faq/",
       "image": "https://kurocat.cc/assets/og-cover-en.png",
-      "dateModified": "2026-12-24",
+      "dateModified": "2026-12-25",
       "author": {
         "@type": "Person",
         "name": "chanke17",
@@ -104,7 +104,7 @@
           "name": "Is KuroCat completely free and open source? Are there ads or paid skins?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes. KuroCat is 100% free and MIT open source. Every built-in feature plus all 143+ community skins, 140+ accessories, 45+ keyboard themes, and 11 official .kuroplugin extensions are free with zero ads, paywalls, or account requirements."
+            "text": "Yes. KuroCat is 100% free and MIT open source. Every built-in feature plus all 145+ community skins, 140+ accessories, 45+ keyboard themes, and 11 official .kuroplugin extensions are free with zero ads, paywalls, or account requirements."
           }
         },
         {
@@ -364,6 +364,17 @@
     th { background: var(--surface-soft); font-weight: 600; }
     ol, ul { padding-left: 20px; margin: 8px 0; }
     li { margin-bottom: 8px; font-size: 14.5px; }
+    pre {
+      background: #231f1d;
+      color: #f7f4ee;
+      padding: 12px 14px;
+      border-radius: 10px;
+      overflow-x: auto;
+      font-size: 13px;
+      line-height: 1.55;
+      margin: 10px 0;
+    }
+    pre code { background: transparent; padding: 0; color: inherit; font-size: inherit; }
     code { background: #f3ede4; padding: 2px 6px; border-radius: 4px; font-size: 13px; word-break: break-word; }
     .cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
     .cta {
@@ -443,7 +454,7 @@
       <div class="stat"><strong>MIT Open Source</strong><span>100% free, zero ads, zero keystroke logging</span></div>
       <div class="stat"><strong>1.69 MB / 2.11 MB</strong><span>Tiny native Windows &amp; macOS Universal builds</span></div>
       <div class="stat"><strong>X11 + Wayland</strong><span>Rootless evdev + udev uaccess on Linux</span></div>
-      <div class="stat"><strong>143+ / 11</strong><span>Free community skins &amp; official .kuroplugin add-ons</span></div>
+      <div class="stat"><strong>145+ / 11</strong><span>Free community skins &amp; official .kuroplugin add-ons</span></div>
     </section>
 
     <section class="box" id="macos-permissions">
@@ -492,12 +503,13 @@
       <div class="cta-row">
         <a class="cta" href="/en/download/?os=linux">Download Linux Builds</a>
         <a class="cta cta-alt" href="/en/linux-guide/">Read Linux &amp; Wayland Guide</a>
+        <a class="cta cta-alt" href="/en/linux-wayland-desktop-pet/">Pure Wayland Setup &amp; evdev Guide</a>
       </div>
     </section>
 
     <section class="box" id="skins-paths">
       <h2>4. Custom Photo Skins, 11 Official Plugins &amp; Local Backup Paths</h2>
-      <p>All <strong>143+ community skins</strong>, <strong>140+ accessories</strong>, <strong>45+ 65% mechanical keyboard themes</strong>, and <strong>11 official <code>.kuroplugin</code> extensions</strong> are completely free. Drag and drop up to 16 files straight onto your desktop cat to install. Check out our dedicated Workshop tutorials: <a href="https://workshop.kurocat.cc/guides/photo-to-cat-skin/" target="_blank" rel="noopener">Photo-to-Cat-Skin Guide</a> and <a href="https://workshop.kurocat.cc/guides/keyboards-and-accessories/" target="_blank" rel="noopener">Keyboards &amp; 140+ Accessories Guide</a>.</p>
+      <p>All <strong>145+ community skins</strong>, <strong>140+ accessories</strong>, <strong>45+ 65% mechanical keyboard themes</strong>, and <strong>11 official <code>.kuroplugin</code> extensions</strong> are completely free. Drag and drop up to 16 files straight onto your desktop cat to install. Check out our dedicated Workshop tutorials: <a href="https://workshop.kurocat.cc/guides/photo-to-cat-skin/" target="_blank" rel="noopener">Photo-to-Cat-Skin Guide</a> and <a href="https://workshop.kurocat.cc/guides/keyboards-and-accessories/" target="_blank" rel="noopener">Keyboards &amp; 140+ Accessories Guide</a>.</p>
       <div class="table-wrap"><table><thead><tr><th>Operating System</th><th>Custom Skins Directory (Preserved Across Updates)</th><th>Plugins &amp; Config Notes</th></tr></thead><tbody>
         <tr><td>Windows</td><td><code>%APPDATA%\KuroCat\skins\</code></td><td>Sibling <code>plugins\</code> folder; open directly via right-click → Open Skins Folder</td></tr>
         <tr><td>macOS</td><td><code>~/Library/Application Support/KuroCat/skins/</code></td><td>Sibling <code>plugins/</code> folder; search and bulk-remove custom skins via Batch Manage…</td></tr>
@@ -507,7 +519,8 @@
         <a class="cta" href="/en/skins-and-plugins/">Read Skins &amp; Plugins Guide</a>
         <a class="cta cta-amber" href="https://workshop.kurocat.cc/guides/photo-to-cat-skin/" target="_blank" rel="noopener">Photo-to-Cat-Skin Tutorial ↗</a>
         <a class="cta cta-alt" href="https://workshop.kurocat.cc/guides/keyboards-and-accessories/" target="_blank" rel="noopener">Keyboards &amp; Accessories Guide ↗</a>
-        <a class="cta cta-alt" href="/en/custom-cat-skins/">143+ Custom Cat Skins</a>
+        <a class="cta cta-alt" href="/en/custom-cat-skins/">145+ Custom Cat Skins</a>
+        <a class="cta cta-alt" href="https://workshop.kurocat.cc/guides/obs-stream-overlay/" target="_blank" rel="noopener">Workshop OBS Overlay Guide ↗</a>
       </div>
     </section>
 
@@ -515,7 +528,7 @@
       <h2>5. Complete KuroCat FAQ</h2>
       <details class="qa" open>
         <summary>Is KuroCat completely free and open source? Are there ads or paid skins?</summary>
-        <p>Yes. KuroCat is 100% free and MIT open source. Every built-in feature plus all 143+ community skins, 140+ accessories, 45+ keyboard themes, and 11 official .kuroplugin extensions are free with zero ads, paywalls, or account requirements.</p>
+        <p>Yes. KuroCat is 100% free and MIT open source. Every built-in feature plus all 145+ community skins, 140+ accessories, 45+ keyboard themes, and 11 official .kuroplugin extensions are free with zero ads, paywalls, or account requirements.</p>
       </details>
       <details class="qa">
         <summary>Does KuroCat log keystrokes or send any input data over the internet?</summary>
@@ -559,9 +572,10 @@
       <div>
         <a href="/en/">KuroCat Official</a> ·
         <a href="/en/download/">Download Center</a> ·
-        <a href="/en/custom-cat-skins/">143+ Custom Cat Skins</a> ·
+        <a href="/en/custom-cat-skins/">145+ Custom Cat Skins</a> ·
         <a href="/en/macos-guide/">macOS Setup Guide</a> ·
         <a href="/en/linux-guide/">Linux &amp; Wayland Guide</a> ·
+        <a href="/en/linux-wayland-desktop-pet/">Pure Wayland Pet Guide</a> ·
         <a href="/en/obs-guide/">OBS Setup Guide</a> ·
         <a href="/en/skins-and-plugins/">Skins &amp; Plugins Guide</a> ·
         <a href="/en/vs-bongo-cat/">KuroCat vs Bongo Cat</a> ·

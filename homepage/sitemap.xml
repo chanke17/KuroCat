@@ -8,7 +8,7 @@
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://kurocat.cc/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://kurocat.cc/en/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://kurocat.cc/en/" />
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
@@ -19,7 +19,7 @@
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://kurocat.cc/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://kurocat.cc/en/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://kurocat.cc/en/" />
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
@@ -30,7 +30,7 @@
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://kurocat.cc/download/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://kurocat.cc/en/download/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://kurocat.cc/en/download/" />
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.95</priority>
   </url>
@@ -41,7 +41,7 @@
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://kurocat.cc/download/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://kurocat.cc/en/download/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://kurocat.cc/en/download/" />
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.95</priority>
   </url>
@@ -52,7 +52,7 @@
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://kurocat.cc/macos-guide/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://kurocat.cc/en/macos-guide/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://kurocat.cc/en/macos-guide/" />
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.90</priority>
   </url>
@@ -63,7 +63,7 @@
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://kurocat.cc/macos-guide/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://kurocat.cc/en/macos-guide/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://kurocat.cc/en/macos-guide/" />
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.90</priority>
   </url>
@@ -162,7 +162,7 @@
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://kurocat.cc/linux-uos-guide/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://kurocat.cc/en/linux-guide/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://kurocat.cc/en/linux-guide/" />
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
@@ -173,7 +173,7 @@
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://kurocat.cc/linux-uos-guide/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://kurocat.cc/en/linux-guide/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://kurocat.cc/en/linux-guide/" />
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
@@ -204,14 +204,14 @@
     <xhtml:link rel="alternate" hreflang="zh" href="https://kurocat.cc/desktop-pet-guide/" />
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://kurocat.cc/desktop-pet-guide/" />
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://kurocat.cc/desktop-pet-guide/" />
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.88</priority>
   </url>
   <url>
     <loc>https://kurocat.cc/en/custom-cat-skins/</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://kurocat.cc/en/custom-cat-skins/" />
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.88</priority>
   </url>
@@ -222,7 +222,7 @@
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://kurocat.cc/faq/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://kurocat.cc/en/faq/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://kurocat.cc/en/faq/" />
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.88</priority>
   </url>
@@ -233,7 +233,29 @@
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://kurocat.cc/faq/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://kurocat.cc/en/faq/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://kurocat.cc/en/faq/" />
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.88</priority>
+  </url>
+  <url>
+    <loc>https://kurocat.cc/linux-wayland-desktop-pet/</loc>
+    <xhtml:link rel="alternate" hreflang="zh" href="https://kurocat.cc/linux-wayland-desktop-pet/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://kurocat.cc/linux-wayland-desktop-pet/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://kurocat.cc/linux-wayland-desktop-pet/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kurocat.cc/en/linux-wayland-desktop-pet/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kurocat.cc/en/linux-wayland-desktop-pet/" />
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.88</priority>
+  </url>
+  <url>
+    <loc>https://kurocat.cc/en/linux-wayland-desktop-pet/</loc>
+    <xhtml:link rel="alternate" hreflang="zh" href="https://kurocat.cc/linux-wayland-desktop-pet/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://kurocat.cc/linux-wayland-desktop-pet/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://kurocat.cc/linux-wayland-desktop-pet/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kurocat.cc/en/linux-wayland-desktop-pet/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kurocat.cc/en/linux-wayland-desktop-pet/" />
+    <lastmod>2026-12-25</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.88</priority>
   </url>

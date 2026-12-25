@@ -760,6 +760,8 @@ def render_landing_pages(rel):
                 for it in sec["items"]:
                     lines.append(f'        <li>{fmt(it)}</li>')
                 lines.append(f'      </{tag}>')
+            if sec.get("code"):
+                lines.append(f'      <pre><code>{html.escape(fmt(sec["code"]))}</code></pre>')
             if sec.get("ctas"):
                 lines.append('      <div class="cta-row">')
                 for label, href, style in sec["ctas"]:

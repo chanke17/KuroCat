@@ -12,3 +12,5 @@
 /vendor/three/* / 301
 /faq /faq/ 301
 /en/faq /en/faq/ 301
+/linux-wayland-desktop-pet /linux-wayland-desktop-pet/ 301
+/en/linux-wayland-desktop-pet /en/linux-wayland-desktop-pet/ 301

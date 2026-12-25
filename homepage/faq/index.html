@@ -69,7 +69,7 @@
       "inLanguage": "zh-CN",
       "mainEntityOfPage": "https://kurocat.cc/faq/",
       "image": "https://kurocat.cc/assets/og-cover.png",
-      "dateModified": "2026-12-24",
+      "dateModified": "2026-12-25",
       "author": {
         "@type": "Person",
         "name": "chanke17",
@@ -104,7 +104,7 @@
           "name": "KuroCat 完全免费且开源吗？有内购、广告或强制登录吗？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "KuroCat 采用标准 MIT 协议开源，客户端软件以及工坊内的 143+ 社区皮肤、140+ 配饰、45+ 机械键盘配色与 11 款官方插件全部 100% 免费，零广告、零内购、无需注册登录。"
+            "text": "KuroCat 采用标准 MIT 协议开源，客户端软件以及工坊内的 145+ 社区皮肤、140+ 配饰、45+ 机械键盘配色与 11 款官方插件全部 100% 免费，零广告、零内购、无需注册登录。"
           }
         },
         {
@@ -364,6 +364,17 @@
     th { background: var(--surface-soft); font-weight: 600; }
     ol, ul { padding-left: 20px; margin: 8px 0; }
     li { margin-bottom: 8px; font-size: 14.5px; }
+    pre {
+      background: #231f1d;
+      color: #f7f4ee;
+      padding: 12px 14px;
+      border-radius: 10px;
+      overflow-x: auto;
+      font-size: 13px;
+      line-height: 1.55;
+      margin: 10px 0;
+    }
+    pre code { background: transparent; padding: 0; color: inherit; font-size: inherit; }
     code { background: #f3ede4; padding: 2px 6px; border-radius: 4px; font-size: 13px; word-break: break-word; }
     .cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
     .cta {
@@ -443,7 +454,7 @@
       <div class="stat"><strong>MIT 开源</strong><span>100% 免费无广告 · 零按键日志上传</span></div>
       <div class="stat"><strong>1.69 MB / 2.11 MB</strong><span>Win 单文件 &amp; macOS 通用原生包体</span></div>
       <div class="stat"><strong>X11 + Wayland</strong><span>Linux/UOS 内置 udev uaccess 免 root 监听</span></div>
-      <div class="stat"><strong>143+ / 11</strong><span>免费皮肤与 .kuroplugin 官方扩展</span></div>
+      <div class="stat"><strong>145+ / 11</strong><span>免费皮肤与 .kuroplugin 官方扩展</span></div>
     </section>
 
     <section class="box" id="macos-permissions">
@@ -492,12 +503,13 @@
       <div class="cta-row">
         <a class="cta" href="/download/?os=linux">下载 Linux / UOS 安装包</a>
         <a class="cta cta-alt" href="/linux-uos-guide/">查看 Linux / Wayland 排障指南</a>
+        <a class="cta cta-alt" href="/linux-wayland-desktop-pet/">Linux 纯 Wayland 完整权限指南</a>
       </div>
     </section>
 
     <section class="box" id="skins-paths">
       <h2>4. 自定义照片皮肤、11 款插件与本地数据保存路径</h2>
-      <p>所有 <strong>143+ 款社区皮肤</strong>、<strong>140+ 配饰</strong>、<strong>45+ 机械键盘主题</strong>与 <strong>11 款官方插件</strong>全部永久免费，直接把下载好的 <code>.kurocat</code> / <code>.kurokb</code> / <code>.kuroplugin</code> 拖到小猫身上即可生效（单批最多 16 个文件）。你也可以阅读工坊专项教程：<a href="https://workshop.kurocat.cc/guides/photo-to-cat-skin/" target="_blank" rel="noopener">用自家猫咪照片制作 2.5D 皮肤教程</a> 与 <a href="https://workshop.kurocat.cc/guides/keyboards-and-accessories/" target="_blank" rel="noopener">65% 机械键盘主题与 140+ 配饰指南</a>。</p>
+      <p>所有 <strong>145+ 款社区皮肤</strong>、<strong>140+ 配饰</strong>、<strong>45+ 机械键盘主题</strong>与 <strong>11 款官方插件</strong>全部永久免费，直接把下载好的 <code>.kurocat</code> / <code>.kurokb</code> / <code>.kuroplugin</code> 拖到小猫身上即可生效（单批最多 16 个文件）。你也可以阅读工坊专项教程：<a href="https://workshop.kurocat.cc/guides/photo-to-cat-skin/" target="_blank" rel="noopener">用自家猫咪照片制作 2.5D 皮肤教程</a> 与 <a href="https://workshop.kurocat.cc/guides/keyboards-and-accessories/" target="_blank" rel="noopener">65% 机械键盘主题与 140+ 配饰指南</a>。</p>
       <div class="table-wrap"><table><thead><tr><th>操作系统</th><th>自定义皮肤保存目录（升级自动保留）</th><th>插件与配置目录说明</th></tr></thead><tbody>
         <tr><td>Windows</td><td><code>%APPDATA%\KuroCat\skins\</code></td><td>同级 <code>plugins\</code> 与配置文件；可在右键「打开皮肤文件夹」一键打开</td></tr>
         <tr><td>macOS</td><td><code>~/Library/Application Support/KuroCat/skins/</code></td><td>同级 <code>plugins/</code>；支持菜单栏「批量管理…」搜索多选清理自定义皮肤</td></tr>
@@ -508,6 +520,7 @@
         <a class="cta cta-amber" href="https://workshop.kurocat.cc/guides/photo-to-cat-skin/" target="_blank" rel="noopener">照片转猫咪皮肤教程 ↗</a>
         <a class="cta cta-alt" href="https://workshop.kurocat.cc/guides/keyboards-and-accessories/" target="_blank" rel="noopener">键盘主题与配饰指南 ↗</a>
         <a class="cta cta-alt" href="/obs-guide/">OBS 透明直播配置指南</a>
+        <a class="cta cta-alt" href="https://workshop.kurocat.cc/guides/obs-stream-overlay/" target="_blank" rel="noopener">工坊 OBS 直播挂件教程 ↗</a>
       </div>
     </section>
 
@@ -515,7 +528,7 @@
       <h2>5. KuroCat 完整高频问答（FAQ）</h2>
       <details class="qa" open>
         <summary>KuroCat 完全免费且开源吗？有内购、广告或强制登录吗？</summary>
-        <p>KuroCat 采用标准 MIT 协议开源，客户端软件以及工坊内的 143+ 社区皮肤、140+ 配饰、45+ 机械键盘配色与 11 款官方插件全部 100% 免费，零广告、零内购、无需注册登录。</p>
+        <p>KuroCat 采用标准 MIT 协议开源，客户端软件以及工坊内的 145+ 社区皮肤、140+ 配饰、45+ 机械键盘配色与 11 款官方插件全部 100% 免费，零广告、零内购、无需注册登录。</p>
       </details>
       <details class="qa">
         <summary>KuroCat 会记录我的打字内容或上传隐私数据吗？</summary>
@@ -562,6 +575,7 @@
         <a href="/desktop-pet-guide/">轻量桌宠选型指南</a> ·
         <a href="/macos-guide/">macOS 安装指南</a> ·
         <a href="/linux-uos-guide/">Linux / 统信 UOS 指南</a> ·
+        <a href="/linux-wayland-desktop-pet/">Linux 纯 Wayland 桌宠指南</a> ·
         <a href="/obs-guide/">OBS 透明直播指南</a> ·
         <a href="/skins-and-plugins/">皮肤与插件指南</a> ·
         <a href="/vs-bongo-cat/">KuroCat vs Bongo Cat</a> ·

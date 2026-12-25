@@ -67,7 +67,7 @@
       "inLanguage": "zh-CN",
       "mainEntityOfPage": "https://kurocat.cc/desktop-pet-guide/",
       "image": "https://kurocat.cc/assets/og-cover.png",
-      "dateModified": "2026-12-24",
+      "dateModified": "2026-12-25",
       "author": {
         "@type": "Person",
         "name": "chanke17",
@@ -110,7 +110,7 @@
           "name": "KuroCat 完全免费吗？会有广告或收费皮肤吗？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "完全免费且无广告。KuroCat 客户端代码采用 MIT 协议开源，全部 143+ 社区猫咪皮肤、140+ 配饰、45+ 键盘主题与 11 款官方插件均免费使用，官方北京源站直链与 GitHub Releases 均可免登录下载。"
+            "text": "完全免费且无广告。KuroCat 客户端代码采用 MIT 协议开源，全部 145+ 社区猫咪皮肤、140+ 配饰、45+ 键盘主题与 11 款官方插件均免费使用，官方北京源站直链与 GitHub Releases 均可免登录下载。"
           }
         },
         {
@@ -322,6 +322,17 @@
     th { background: var(--surface-soft); font-weight: 600; }
     ol, ul { padding-left: 20px; margin: 8px 0; }
     li { margin-bottom: 8px; font-size: 14.5px; }
+    pre {
+      background: #231f1d;
+      color: #f7f4ee;
+      padding: 12px 14px;
+      border-radius: 10px;
+      overflow-x: auto;
+      font-size: 13px;
+      line-height: 1.55;
+      margin: 10px 0;
+    }
+    pre code { background: transparent; padding: 0; color: inherit; font-size: inherit; }
     code { background: #f3ede4; padding: 2px 6px; border-radius: 4px; font-size: 13px; word-break: break-word; }
     .cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
     .cta {
@@ -387,7 +398,7 @@
     <span class="kicker">纯原生桌面宠物选型实测 · 基于 KuroCat v1.10.0 (2026-12-22)</span>
     <h1>轻量开源桌面宠物怎么选：Windows / macOS / Linux / 统信 UOS 原生打字猫体验</h1>
     <p class="lead">想要一只常驻屏幕角落、写代码或打游戏时同步拍键盘、又不拖慢电脑的桌面宠物？本指南从<strong>安装包体积、输入响应、跨平台覆盖、隐私安全与自定义生态</strong> 5 个硬指标，完整拆解纯原生 MIT 开源打字猫 <strong>KuroCat v1.10.0</strong> 在四类系统上的真实表现。</p>
-    <div class="quick-answer"><strong>核心选型结论：</strong>如果看重常驻低占用与隐私透明，优先选择不打包内置浏览器壳的纯原生开源桌宠。<strong>KuroCat v1.10.0</strong> 采用 Swift（macOS）、Win32 C++17（Windows）与 GTK3 Cairo（Linux / 统信 UOS）三端独立重写，Windows 单文件仅 <strong>1.69 MB（1731 KB）</strong>、macOS Universal <strong>2.11 MB（2157 KB）</strong>、Linux .deb <strong>448 KB–513 KB</strong>，所有按键仅在本机内存驱动动画，MIT 永久免费无广告，配套 143+ 免费皮肤与 11 款按需插件。</div>
+    <div class="quick-answer"><strong>核心选型结论：</strong>如果看重常驻低占用与隐私透明，优先选择不打包内置浏览器壳的纯原生开源桌宠。<strong>KuroCat v1.10.0</strong> 采用 Swift（macOS）、Win32 C++17（Windows）与 GTK3 Cairo（Linux / 统信 UOS）三端独立重写，Windows 单文件仅 <strong>1.69 MB（1731 KB）</strong>、macOS Universal <strong>2.11 MB（2157 KB）</strong>、Linux .deb <strong>448 KB–513 KB</strong>，所有按键仅在本机内存驱动动画，MIT 永久免费无广告，配套 145+ 免费皮肤与 11 款按需插件。</div>
 
     <nav class="toc" aria-label="页面目录">
       <a href="#criteria">01. 5 个选型硬指标</a>
@@ -401,7 +412,7 @@
       <div class="stat"><strong>1.69 MB</strong><span>Windows 免安装单文件（1731 KB）</span></div>
       <div class="stat"><strong>2.11 MB</strong><span>macOS Apple Silicon &amp; Intel 通用版</span></div>
       <div class="stat"><strong>448 KB–513 KB</strong><span>Linux / 统信 UOS / 麒麟原生 .deb</span></div>
-      <div class="stat"><strong>143+ / 11</strong><span>免费社区皮肤 &amp; 按需 .kuroplugin 插件</span></div>
+      <div class="stat"><strong>145+ / 11</strong><span>免费社区皮肤 &amp; 按需 .kuroplugin 插件</span></div>
     </section>
 
     <section class="box" id="criteria">
@@ -445,6 +456,7 @@
         <a class="cta cta-alt" href="/downloads/v1.10.0/KuroCat-Windows-x64.exe" download>Windows 单文件直链 (1.69 MB)</a>
         <a class="cta cta-alt" href="/downloads/v1.10.0/KuroCat-macOS-universal.zip" download>macOS 通用版直链 (2.11 MB)</a>
         <a class="cta cta-alt" href="/linux-uos-guide/">Linux / 统信 UOS 指南</a>
+        <a class="cta cta-alt" href="/linux-wayland-desktop-pet/">Linux 纯 Wayland 权限指南</a>
       </div>
     </section>
 
@@ -460,7 +472,7 @@
     </section>
 
     <section class="box" id="customization">
-      <h2>4. 把自家真猫搬上屏幕：143+ 免费皮肤与 11 款按需插件</h2>
+      <h2>4. 把自家真猫搬上屏幕：145+ 免费皮肤与 11 款按需插件</h2>
       <p>所有皮肤与扩展均永久免费、无需登录或付费解锁：</p>
       <div class="grid-2">
         <article class="card">
@@ -470,12 +482,12 @@
         </article>
         <article class="card">
           <span class="tag">社区广场 &amp; 批量管理</span>
-          <h3>143+ 免费皮肤、45+ 机械键盘与 11 款插件</h3>
+          <h3>145+ 免费皮肤、45+ 机械键盘与 11 款插件</h3>
           <p>直接逛 <a href="https://workshop.kurocat.cc/skins/" target="_blank" rel="noopener">皮肤广场</a> 与 <a href="https://workshop.kurocat.cc/plugins/" target="_blank" rel="noopener">插件市场</a>（10 款支持网页拖拽试玩），单次最多拖入 16 个文件，随时在设置里搜索批量管理，详见 <a href="/skins-and-plugins/">皮肤与插件完全指南</a>。</p>
         </article>
       </div>
       <div class="cta-row">
-        <a class="cta cta-amber" href="https://workshop.kurocat.cc/skins/" target="_blank" rel="noopener">浏览 143+ 免费皮肤</a>
+        <a class="cta cta-amber" href="https://workshop.kurocat.cc/skins/" target="_blank" rel="noopener">浏览 145+ 免费皮肤</a>
         <a class="cta cta-alt" href="https://workshop.kurocat.cc/plugins/" target="_blank" rel="noopener">探索 11 款官方插件</a>
         <a class="cta cta-alt" href="/">回首页网页端直接试玩</a>
       </div>
@@ -489,7 +501,7 @@
       </details>
       <details class="qa">
         <summary>KuroCat 完全免费吗？会有广告或收费皮肤吗？</summary>
-        <p>完全免费且无广告。KuroCat 客户端代码采用 MIT 协议开源，全部 143+ 社区猫咪皮肤、140+ 配饰、45+ 键盘主题与 11 款官方插件均免费使用，官方北京源站直链与 GitHub Releases 均可免登录下载。</p>
+        <p>完全免费且无广告。KuroCat 客户端代码采用 MIT 协议开源，全部 145+ 社区猫咪皮肤、140+ 配饰、45+ 键盘主题与 11 款官方插件均免费使用，官方北京源站直链与 GitHub Releases 均可免登录下载。</p>
       </details>
       <details class="qa">
         <summary>在公司电脑（Windows 或统信 UOS）上没有管理员权限可以装吗？</summary>
@@ -512,6 +524,7 @@
         <a href="/macos-guide/">macOS 安装指南</a> ·
         <a href="/obs-guide/">OBS 透明直播指南</a> ·
         <a href="/linux-uos-guide/">Linux / 统信 UOS 指南</a> ·
+        <a href="/linux-wayland-desktop-pet/">Linux 纯 Wayland 桌宠指南</a> ·
         <a href="/skins-and-plugins/">皮肤与插件指南</a> ·
         <a href="/changelog/">更新日志 (v1.10.0)</a> ·
         <a href="/security/">安全与 SHA-256</a> ·

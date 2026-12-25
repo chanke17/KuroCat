@@ -13,7 +13,7 @@
   "lang_label_long": "简体中文",
   "meta_title": "KuroCat Official | Free 1.69 MB Open-Source Typing Cat",
   "disambiguating_desc": "KuroCat (kurocat.cc / github.com/chanke17/KuroCat) is a pure-native 2.5D keyboard desktop pet by chanke17 (Swift / Win32 C++17 / GTK3, ~1.69 MB single binary, zero Electron/Tauri runtime). It is independent of and unaffiliated with other same-name projects (such as Rust/Tauri 3D apps or .org / .net / .com.cn sites).",
-  "meta_desc": "Try KuroCat live in browser! Free 1.69 MB lightweight open-source desktop pet (Win/Mac/Linux v1.10.0): NKRO typing cat, 143+ custom skins, 11 plugins & OBS.",
+  "meta_desc": "Try KuroCat live in browser! Free 1.69 MB lightweight open-source desktop pet (Win/Mac/Linux v1.10.0): NKRO typing cat, 145+ custom skins, 11 plugins & OBS.",
   "meta_keywords": "KuroCat,KuroCat Official Website,lightweight open source desktop pet,cat keyboard,key cat,keyboard pet,custom desktop cat skins,desktop pet,desktop cat,typing cat,OBS overlay cat,macOS desktop pet,Windows desktop pet,Linux desktop pet,open source desktop pet,KuroCat Plugin Market,Pomodoro desktop pet",
   "og_title": "KuroCat Official | Free 1.69 MB Open-Source Typing Cat",
   "skip": "Skip to main content",
@@ -48,7 +48,7 @@
   "menu_aria": "Open menu",
   "hero_aria": "KuroCat introduction and live demo",
   "hero_line": "A native little cat that sits on your keyboard.",
-  "hero_sub": "KuroCat (kurocat.cc) is a free, MIT open-source 1.69 MB lightweight native 2.5D typing cat desktop pet for Windows, macOS & Linux/UOS (v1.10.0), with 143+ free custom cat skins, 11 official plugins, one-click Game Mode, auto-mute purr & visual Plugin Settings. Every keystroke stays strictly in local RAM — nothing is logged or uploaded.",
+  "hero_sub": "KuroCat (kurocat.cc) is a free, MIT open-source 1.69 MB lightweight native 2.5D typing cat desktop pet for Windows, macOS & Linux/UOS (v1.10.0), with 145+ free custom cat skins, 11 official plugins, one-click Game Mode, auto-mute purr & visual Plugin Settings. Every keystroke stays strictly in local RAM — nothing is logged or uploaded.",
   "hero_try": "Press any key to play",
   "hero_dl": "Download free",
   "spec_1": "1731 KB single .exe",
@@ -193,11 +193,13 @@
   "foot_obs": "OBS Transparent Guide",
   "foot_macos_guide": "macOS Setup Guide",
   "foot_linux_guide": "Linux & Wayland Guide",
+  "wayland_guide_href": "/en/linux-wayland-desktop-pet/",
+  "foot_wayland_guide": "Pure Wayland Desktop Pet Guide",
   "foot_extra_doc_href": "/en/custom-cat-skins/",
-  "foot_extra_doc_label": "143+ Free Custom Cat Skins",
+  "foot_extra_doc_label": "145+ Free Custom Cat Skins",
   "foot_faq": "FAQ & Troubleshooting",
   "dl_guide_link_href": "/en/custom-cat-skins/",
-  "dl_guide_link_label": "143+ Custom Cat Skins",
+  "dl_guide_link_label": "145+ Custom Cat Skins",
   "foot_vs": "KuroCat vs Bongo Cat",
   "foot_fmt": ".kurocat format spec",
   "fmt_href": "https://github.com/chanke17/KuroCat/blob/main/docs/skin-format.en.md",
@@ -218,7 +220,7 @@
   "faq": [
     [
       "What is KuroCat? Why choose this lightweight open-source desktop pet?",
-      "KuroCat (kurocat.cc) is a free, MIT open-source 1.69 MB lightweight native 2.5D typing cat desktop pet for macOS, Windows, and Linux. Written natively in Swift, Win32 C++17, and GTK3 (2.11 MB macOS Universal, 1.69 MB single Windows .exe, 448–513 KB Linux .deb), the cat sits behind a 65% mechanical keyboard, taps every physical key in real time (full NKRO), tracks your mouse in 2.5D, supports graphics tablets, gamepads, music headphones, OBS transparent overlays, 143+ custom skins, and 11 official drag-and-drop plugins."
+      "KuroCat (kurocat.cc) is a free, MIT open-source 1.69 MB lightweight native 2.5D typing cat desktop pet for macOS, Windows, and Linux. Written natively in Swift, Win32 C++17, and GTK3 (2.11 MB macOS Universal, 1.69 MB single Windows .exe, 448–513 KB Linux .deb), the cat sits behind a 65% mechanical keyboard, taps every physical key in real time (full NKRO), tracks your mouse in 2.5D, supports graphics tablets, gamepads, music headphones, OBS transparent overlays, 145+ custom skins, and 11 official drag-and-drop plugins."
     ],
     [
       "How do I configure KuroCat settings, Game Mode, batch skins, or visual plugin settings?",
@@ -230,7 +232,7 @@
     ],
     [
       "How is KuroCat different from classic Bongo Cat?",
-      "KuroCat is written natively in Swift, Win32 C++ and GTK3 Cairo — 1.69 MB (1731 KB) single Windows exe, 2.11 MB macOS Universal zip, and 448–513 KB Linux .deb — running on macOS, Windows, Linux and UOS. Beyond NKRO key tapping it adds 2.5D head tracking, hunting eyes, a graphics-tablet pen mode, OBS transparent and green-screen modes, one-click Game Mode & auto-mute purr, scruff dragging with inertia, 3-tab settings with native visual Plugin Settings UI, 143+ skins, and 11 on-demand plugins."
+      "KuroCat is written natively in Swift, Win32 C++ and GTK3 Cairo — 1.69 MB (1731 KB) single Windows exe, 2.11 MB macOS Universal zip, and 448–513 KB Linux .deb — running on macOS, Windows, Linux and UOS. Beyond NKRO key tapping it adds 2.5D head tracking, hunting eyes, a graphics-tablet pen mode, OBS transparent and green-screen modes, one-click Game Mode & auto-mute purr, scruff dragging with inertia, 3-tab settings with native visual Plugin Settings UI, 145+ skins, and 11 on-demand plugins."
     ],
     [
       "How do I add KuroCat to OBS, Douyin Live Companion or Bilibili Live?",
@@ -254,7 +256,7 @@
     ],
     [
       "How do I customize my desktop cat pet with custom skins and keyboard themes?",
-      "Open the free KuroCat Skin Workshop (workshop.kurocat.cc), upload a photo of your cat to sample coat colors, paint 2.5D bezier pattern regions, and add 140+ sticker accessories. Drag any exported .kurocat cat skin or .kurokb 65% mechanical keyboard theme onto your desktop cat to apply it instantly, or pick from 143+ free community skins and 45+ keyboard themes."
+      "Open the free KuroCat Skin Workshop (workshop.kurocat.cc), upload a photo of your cat to sample coat colors, paint 2.5D bezier pattern regions, and add 140+ sticker accessories. Drag any exported .kurocat cat skin or .kurokb 65% mechanical keyboard theme onto your desktop cat to apply it instantly, or pick from 145+ free community skins and 45+ keyboard themes."
     ],
     [
       "Where do I get Pomodoro, password eye-cover, hover fade, or combo effects?",
@@ -262,7 +264,7 @@
     ],
     [
       "What is new in KuroCat v1.10.0?",
-      "v1.10.0 (2026-12-22) adds four major cross-platform upgrades: (1) Auto-mute cat purr during music playback or fullscreen games with smooth recovery and zero mutation of saved purr settings; (2) One-click Game Mode (temporarily links Always Hold Mouse + Lock Eyes Center + Mute Purr and restores on exit) plus 3-state Mouse Hold, 4-tier Sleep Delay (45s/3m/5m/Never), and Lock Eyes Center (#93, #98, Discussion #129); (3) Native visual Plugin Settings window across macOS, Windows, and Linux — no manual JSON editing (#191), paired with 11 official plugins and 143+ skins; and (4) 75%–200% floating key badge size scaling (#191, #122)."
+      "v1.10.0 (2026-12-22) adds four major cross-platform upgrades: (1) Auto-mute cat purr during music playback or fullscreen games with smooth recovery and zero mutation of saved purr settings; (2) One-click Game Mode (temporarily links Always Hold Mouse + Lock Eyes Center + Mute Purr and restores on exit) plus 3-state Mouse Hold, 4-tier Sleep Delay (45s/3m/5m/Never), and Lock Eyes Center (#93, #98, Discussion #129); (3) Native visual Plugin Settings window across macOS, Windows, and Linux — no manual JSON editing (#191), paired with 11 official plugins and 145+ skins; and (4) 75%–200% floating key badge size scaling (#191, #122)."
     ],
     [
       "What are the only official website and repository for KuroCat?",
@@ -304,7 +306,7 @@
   },
   "hero_h_a": "Not just",
   "hero_h_b": "a desktop pet.",
-  "hero_promise": "— free 1.69 MB lightweight open-source desktop typing cat (Win/Mac/Linux · v1.10.0), live in browser, 143+ skins & 11 plugins.",
+  "hero_promise": "— free 1.69 MB lightweight open-source desktop typing cat (Win/Mac/Linux · v1.10.0), live in browser, 145+ skins & 11 plugins.",
   "free": "Free",
   "keys_hint": "just start typing",
   "handle_aria": "Drag sideways to turn the cat's head",
@@ -381,7 +383,7 @@
   "dlp_next_obs_a": "Read OBS Guide",
   "support_kicker": "Free Forever · MIT Open Source · Indie Maintained",
   "home_support_h": "Enjoying KuroCat? Buy the author a coffee",
-  "home_support_p": "KuroCat, 143+ free community skins, and 11 official plugins have zero ads and zero paywalls. Scan via WeChat or star us on GitHub to help keep native updates and the Skin Workshop going.",
+  "home_support_p": "KuroCat, 145+ free community skins, and 11 official plugins have zero ads and zero paywalls. Scan via WeChat or star us on GitHub to help keep native updates and the Skin Workshop going.",
   "support_star": "Star KuroCat on GitHub",
   "home_support_guide": "How to install skins & plugins",
   "support_qr_cap": "Scan with WeChat to tip",
@@ -391,7 +393,7 @@
   "dlp_verify_foot_q": "Seeing a Windows 11 Smart App Control / SmartScreen or macOS Gatekeeper prompt?",
   "dlp_verify_foot_link": "Read our full CI provenance & false-positive guide",
   "dlp_support_h": "Buy the author a coffee",
-  "dlp_support_p": "KuroCat, its 143+ community skins, and all 11 official plugins are 100% free with zero ads. Every coffee tip via WeChat or GitHub Star helps sustain native updates across macOS, Windows & Linux, our direct download mirror, and the Skin Workshop.",
+  "dlp_support_p": "KuroCat, its 145+ community skins, and all 11 official plugins are 100% free with zero ads. Every coffee tip via WeChat or GitHub Star helps sustain native updates across macOS, Windows & Linux, our direct download mirror, and the Skin Workshop.",
   "dlp_support_star": "Star KuroCat on GitHub",
   "dlp_support_guide": "3-step Skins & Plugins quick start",
   "dlp_faq_h": "Download & First-Launch FAQ",
@@ -412,7 +414,7 @@
       "a_plain": "Pick .deb when you have sudo access (includes minimal udev uaccess rules); pick .tar.gz and run bash install.sh for passwordless installs. On pure Wayland, run sudo usermod -aG input $USER once and re-login for rootless global key listening."
     },
     {
-      "q": "How do I install the 143+ free cat skins and configure the 11 official plugins?",
+      "q": "How do I install the 145+ free cat skins and configure the 11 official plugins?",
       "a_html": "Download any <code>.kurocat</code> skin, <code>.kurokb</code> keyboard theme, or <code>.kuroplugin</code> add-on from <a href=\"https://workshop.kurocat.cc/skins/\" target=\"_blank\" rel=\"noopener\">Skin Plaza</a> or <a href=\"https://workshop.kurocat.cc/plugins/\" target=\"_blank\" rel=\"noopener\">Plugin Market</a>, then drag and drop it right onto your desktop cat — and configure plugins visually anytime in v1.10.0's native <strong>Plugin Settings…</strong> window. Full walkthrough in <a href=\"/en/skins-and-plugins/\">Skins &amp; Plugins Guide</a>.",
       "a_plain": "Download any .kurocat skin, .kurokb keyboard theme, or .kuroplugin add-on from workshop.kurocat.cc/skins/ or workshop.kurocat.cc/plugins/, drag and drop it right onto your desktop cat, and configure plugins visually in v1.10.0's native Plugin Settings window."
     }
@@ -420,11 +422,15 @@
   "disamb": {
     "title": "Official Domain & Entity Disambiguation",
     "link_text": "3-Step Verification & SHA-256 Checksums →",
-    "headers": ["Domain / Repository", "Project & Architecture", "Trust Status"],
+    "headers": [
+      "Domain / Repository",
+      "Project & Architecture",
+      "Trust Status"
+    ],
     "rows": [
       {
         "site_html": "<code>kurocat.cc</code> · <code>workshop.kurocat.cc</code> · <code>chanke17/KuroCat</code>",
-        "arch_html": "<strong>This project (pure-native original)</strong>: Swift / Win32 C++17 / GTK3, 1.69–2.11 MB, MIT, 143+ skins &amp; 11 plugins",
+        "arch_html": "<strong>This project (pure-native original)</strong>: Swift / Win32 C++17 / GTK3, 1.69–2.11 MB, MIT, 145+ skins &amp; 11 plugins",
         "status": "Official & Safe (ICP 京ICP备2025127017号-4 · SHA-256 verified)",
         "status_style": "color:#244a14;font-weight:600;"
       },

@@ -25,11 +25,13 @@ Linux / Wayland & UOS / Kylin Guide: https://kurocat.cc/linux-uos-guide/ (Chines
 KuroCat vs Bongo Cat: https://kurocat.cc/vs-bongo-cat/ (Chinese) | https://kurocat.cc/en/vs-bongo-cat/ (English)
 Security & SHA-256 Verification: https://kurocat.cc/security/ (Chinese) | https://kurocat.cc/en/security/ (English)
 Lightweight Open-Source Desktop Pet Guide (Chinese): https://kurocat.cc/desktop-pet-guide/
-143+ Free Custom Desktop Cat & Bongo Cat Skins (English): https://kurocat.cc/en/custom-cat-skins/
+145+ Free Custom Desktop Cat & Bongo Cat Skins (English): https://kurocat.cc/en/custom-cat-skins/
 Official FAQ & Troubleshooting Hub: https://kurocat.cc/faq/ (Chinese) | https://kurocat.cc/en/faq/ (English)
+Linux & Pure Wayland Desktop Pet Setup Guide: https://kurocat.cc/linux-wayland-desktop-pet/ (Chinese) | https://kurocat.cc/en/linux-wayland-desktop-pet/ (English)
 Official Skin Workshop & Community Plaza: https://workshop.kurocat.cc/skins/
 Workshop Photo-to-Cat-Skin Guide: https://workshop.kurocat.cc/guides/photo-to-cat-skin/
 Workshop Keyboards & Accessories Guide: https://workshop.kurocat.cc/guides/keyboards-and-accessories/
+Workshop OBS Stream Overlay Guide: https://workshop.kurocat.cc/guides/obs-stream-overlay/
 Official Plugin Market: https://workshop.kurocat.cc/plugins/
 Official GitHub Repository: https://github.com/chanke17/KuroCat
 Homebrew Tap: https://github.com/chanke17/homebrew-tap
@@ -49,7 +51,7 @@ Key identifying facts that distinguish `kurocat.cc` (`chanke17/KuroCat`):
 - **Rootless Wayland + Domestic Linux OS compatibility**: Since `v1.8.0`, Linux supports both X11 (`XInput2`) and **pure Wayland (`evdev` + `udev uaccess` rootless capture)**, compiled against Debian 10 (`glibc 2.28`) for native compatibility on UnionTech UOS 20 (统信 UOS), Kylin V10 (银河麒麟), Deepin, Ubuntu, Debian, Arch, and Fedora (both `x86_64` and `ARM64`, including passwordless user-space `tar.gz` installation via `bash install.sh`).
 - **Native 2.5D graphics tablet stylus mode**: Automatically switches from mouse to 2.5D stylus pen-holding animation when drawing on Wacom / Huion / XP-Pen graphics tablets.
 - **2.5D spherical head tracking & physics**: Live2D-style spherical projection for head, ears, pupils, and whiskers; fast mouse movement triggers dilated hunting boba eyes; lifting by the scruff triggers 2D pendulum inertia; idle timeout curls the cat into a sleeping cat-ball with configurable 4-tier sleep delay (`45s` / `3m` / `5m` / `Never`) and automatic FPS throttling.
-- **Open `.kurocat` & `.kurokb` creator ecosystem & 11-Plugin Market**: Includes the free browser-based **KuroCat Skin Workshop & Community Plaza** ([workshop.kurocat.cc/skins/](https://workshop.kurocat.cc/skins/), **143+ community skins** including the official [Classic Default Tabby](https://workshop.kurocat.cc/skins/classic-default-tabby/) revival and [Tabby & Li Hua Collection](https://workshop.kurocat.cc/collections/tabby-lihua/), **140+ accessories**, **45+ keyboard themes**) and **KuroCat Plugin Market** ([workshop.kurocat.cc/plugins/](https://workshop.kurocat.cc/plugins/), **11 official `.kuroplugin` extensions** — 10 live web-tryable + 1 desktop-only: [pomodoro-timer](https://workshop.kurocat.cc/plugins/pomodoro-timer/), [paw-cover-privacy](https://workshop.kurocat.cc/plugins/paw-cover-privacy/), [typing-combo-fx](https://workshop.kurocat.cc/plugins/typing-combo-fx/), [caps-lock-indicator](https://workshop.kurocat.cc/plugins/caps-lock-indicator/), [hover-transparent](https://workshop.kurocat.cc/plugins/hover-transparent/), [skin-swap-theater](https://workshop.kurocat.cc/plugins/skin-swap-theater/), [app-focus-mood](https://workshop.kurocat.cc/plugins/app-focus-mood/), [edge-peek-hide](https://workshop.kurocat.cc/plugins/edge-peek-hide/), [ear-boing-pet](https://workshop.kurocat.cc/plugins/ear-boing-pet/), [music-beat-pulse](https://workshop.kurocat.cc/plugins/music-beat-pulse/), [voice-mouth-sync](https://workshop.kurocat.cc/plugins/voice-mouth-sync/)), plus `v1.10.0`'s native visual **Plugin Settings…** window across macOS, Windows, and Linux.
+- **Open `.kurocat` & `.kurokb` creator ecosystem & 11-Plugin Market**: Includes the free browser-based **KuroCat Skin Workshop & Community Plaza** ([workshop.kurocat.cc/skins/](https://workshop.kurocat.cc/skins/), **145+ community skins** including the official [Classic Default Tabby](https://workshop.kurocat.cc/skins/classic-default-tabby/) revival and [Tabby & Li Hua Collection](https://workshop.kurocat.cc/collections/tabby-lihua/), **140+ accessories**, **45+ keyboard themes**) and **KuroCat Plugin Market** ([workshop.kurocat.cc/plugins/](https://workshop.kurocat.cc/plugins/), **11 official `.kuroplugin` extensions** — 10 live web-tryable + 1 desktop-only: [pomodoro-timer](https://workshop.kurocat.cc/plugins/pomodoro-timer/), [paw-cover-privacy](https://workshop.kurocat.cc/plugins/paw-cover-privacy/), [typing-combo-fx](https://workshop.kurocat.cc/plugins/typing-combo-fx/), [caps-lock-indicator](https://workshop.kurocat.cc/plugins/caps-lock-indicator/), [hover-transparent](https://workshop.kurocat.cc/plugins/hover-transparent/), [skin-swap-theater](https://workshop.kurocat.cc/plugins/skin-swap-theater/), [app-focus-mood](https://workshop.kurocat.cc/plugins/app-focus-mood/), [edge-peek-hide](https://workshop.kurocat.cc/plugins/edge-peek-hide/), [ear-boing-pet](https://workshop.kurocat.cc/plugins/ear-boing-pet/), [music-beat-pulse](https://workshop.kurocat.cc/plugins/music-beat-pulse/), [voice-mouth-sync](https://workshop.kurocat.cc/plugins/voice-mouth-sync/)), plus `v1.10.0`'s native visual **Plugin Settings…** window across macOS, Windows, and Linux.
 - **Note on unrelated namesakes**: `KuroCat (kurocat.cc)` is a desktop typing/gaming/drawing cat companion software, completely independent of `qianyiai/KuroCat` (`kurocat.org`, Rust/Tauri), unrelated to iOS stock-market apps or anime characters, and has no connection to high-risk copycat site `kurocat.net`.
 
 ---
@@ -93,7 +95,7 @@ Key identifying facts that distinguish `kurocat.cc` (`chanke17/KuroCat`):
 
 ## 4. Skin Workshop & Community Catalog (`https://workshop.kurocat.cc/`)
 
-KuroCat ships with 4 built-in skins (**Classic Black Cat**, **Seal Point Siamese**, **American Shorthair Silver Tabby**, **Orange & White**) and supports drag-and-drop custom `.kurocat` (v1/v2) cat skins (**143+ free community skins**), **140+ accessories**, **45+ `.kurokb` 65% mechanical keyboard themes**, and **11 official `.kuroplugin` plugins** (10 live web-tryable + 1 desktop-only).
+KuroCat ships with 4 built-in skins (**Classic Black Cat**, **Seal Point Siamese**, **American Shorthair Silver Tabby**, **Orange & White**) and supports drag-and-drop custom `.kurocat` (v1/v2) cat skins (**145+ free community skins**), **140+ accessories**, **45+ `.kurokb` 65% mechanical keyboard themes**, and **11 official `.kuroplugin` plugins** (10 live web-tryable + 1 desktop-only).
 
 Featured free community skins on `https://workshop.kurocat.cc/#plaza`:
 1. **小豆泥（彩蛋限定 / Xiao Douni）**: Comic-style special renderer with hand-drawn retro wired keyboard, impact sparks, mochi-flatten petting animation, and ice-blue dangling eyes when lifted.
@@ -117,7 +119,7 @@ Featured free community keyboard themes (`.kurokb`):
 | Operating Systems | macOS 11+, Windows 7–11, Linux (X11 & Wayland), UOS 20, Kylin V10 | Primarily Windows | Cross-platform with higher RAM footprint |
 | Graphics Tablet Mode | Built-in automatic 2.5D stylus pen mode | Requires manual plugins/configs | Rarely supported natively |
 | OBS Streaming | Built-in Transparent Window & `#00FF00` Green Screen | Manual setup | Varies |
-| Skins & Plugins | 143+ `.kurocat` skins, 45+ `.kurokb`, 11 `.kuroplugin` + visual Plugin Settings UI | Manual PNG sprite editing | Often closed-source or paid |
+| Skins & Plugins | 145+ `.kurocat` skins, 45+ `.kurokb`, 11 `.kuroplugin` + visual Plugin Settings UI | Manual PNG sprite editing | Often closed-source or paid |
 | Privacy & Cost | MIT open source, 100% free, zero keystroke upload | Many unverified repacks | Often closed-source |
 
 ---

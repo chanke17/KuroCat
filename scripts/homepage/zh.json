@@ -13,7 +13,7 @@
   "lang_label_long": "English",
   "meta_title": "KuroCat 官网 | 1.69 MB 免费开源打字猫桌宠（Win/Mac/Linux）",
   "disambiguating_desc": "KuroCat（kurocat.cc / github.com/chanke17/KuroCat，ICP备案：京ICP备2025127017号-4）是由 chanke17 开源的纯原生 2.5D 敲键盘桌宠（Swift / Win32 C++17 / GTK3，单文件 ~1.7 MB，零 Electron / 零 Tauri 本体），与网络上其他同名项目（如采用 Rust/Tauri 架构或使用 .org / .net / .com.cn 域名的独立站点）无任何隶属或合作关系。",
-  "meta_desc": "KuroCat 官网（kurocat.cc）：1.69 MB 免费开源纯原生打字猫桌宠（v1.10.0），网页直接试玩！支持全键无冲、数位板、听歌戴耳机、OBS 透明直播、143+ 免费皮肤与 11 款插件，零广告零上传。",
+  "meta_desc": "KuroCat 官网（kurocat.cc）：1.69 MB 免费开源纯原生打字猫桌宠（v1.10.0），网页直接试玩！支持全键无冲、数位板、听歌戴耳机、OBS 透明直播、145+ 免费皮肤与 11 款插件，零广告零上传。",
   "meta_keywords": "KuroCat,KuroCat官网,开源桌宠,打字猫,猫咪桌宠,小猫桌面宠物,打字宠物,桌宠软件,自定义桌宠软件,桌宠怎么设置,自定义皮肤桌宠,敲键盘小猫,OBS直播桌宠,Mac桌面宠物,Windows桌宠,Linux桌宠,统信UOS桌宠,KuroCat插件市场,番茄钟桌宠,小豆泥桌宠,怪猎呆猫",
   "og_title": "KuroCat 官网 | 1.69 MB 免费开源打字猫桌宠（Win/Mac/Linux）",
   "skip": "跳到主要内容",
@@ -48,7 +48,7 @@
   "menu_aria": "打开菜单",
   "hero_aria": "KuroCat 介绍与网页试玩",
   "hero_line": "一只趴在你键盘上的<wbr>原生小猫。",
-  "hero_sub": "KuroCat（kurocat.cc）是一款免费 MIT 开源的 1.69 MB 纯原生 2.5D 打字猫桌面宠物，原生覆盖 Windows、macOS 与 Linux / 统信 UOS（v1.10.0），配备 143+ 免费皮肤、流光机械键盘与 11 款按需插件，支持一键游戏模式、听歌自动静音呼噜与原生可视化插件设置，所有按键仅在本机内存驱动动画，零记录零上传。",
+  "hero_sub": "KuroCat（kurocat.cc）是一款免费 MIT 开源的 1.69 MB 纯原生 2.5D 打字猫桌面宠物，原生覆盖 Windows、macOS 与 Linux / 统信 UOS（v1.10.0），配备 145+ 免费皮肤、流光机械键盘与 11 款按需插件，支持一键游戏模式、听歌自动静音呼噜与原生可视化插件设置，所有按键仅在本机内存驱动动画，零记录零上传。",
   "hero_try": "按任意键试玩",
   "hero_dl": "免费下载",
   "spec_1": "Windows 单文件 1731 KB",
@@ -193,6 +193,8 @@
   "foot_obs": "OBS 透明直播指南",
   "foot_macos_guide": "macOS 安装与权限指南",
   "foot_linux_guide": "Linux / 统信 UOS 指南",
+  "wayland_guide_href": "/linux-wayland-desktop-pet/",
+  "foot_wayland_guide": "Linux 纯 Wayland 桌宠指南",
   "foot_extra_doc_href": "/desktop-pet-guide/",
   "foot_extra_doc_label": "轻量开源桌宠选型指南",
   "foot_faq": "高频问答 FAQ 中心",
@@ -218,7 +220,7 @@
   "faq": [
     [
       "KuroCat 是什么？作为免费开源桌宠与打字猫软件有什么特点？",
-      "KuroCat（官网 kurocat.cc）是一款免费、MIT 开源、100% 纯原生开发的 2.5D 打字猫桌面宠物软件，原生支持 Windows、macOS、Linux 与统信 UOS / 银河麒麟。它零浏览器内核，Windows 单文件仅 1.69 MB（macOS Universal 2.11 MB、Linux .deb 448–513 KB），支持全键无冲实时拍键、2.5D 球面转头、数位板握笔、手柄与听歌戴耳机、OBS 透明/绿幕直播与 v1.10.0 一键游戏模式，配套 143+ 免费自定义皮肤与 11 款按需插件。"
+      "KuroCat（官网 kurocat.cc）是一款免费、MIT 开源、100% 纯原生开发的 2.5D 打字猫桌面宠物软件，原生支持 Windows、macOS、Linux 与统信 UOS / 银河麒麟。它零浏览器内核，Windows 单文件仅 1.69 MB（macOS Universal 2.11 MB、Linux .deb 448–513 KB），支持全键无冲实时拍键、2.5D 球面转头、数位板握笔、手柄与听歌戴耳机、OBS 透明/绿幕直播与 v1.10.0 一键游戏模式，配套 145+ 免费自定义皮肤与 11 款按需插件。"
     ],
     [
       "KuroCat 桌宠怎么设置？如何调大小、改皮肤、批量管理与可视化配置插件？",
@@ -230,7 +232,7 @@
     ],
     [
       "KuroCat 和传统 Bongo Cat 有什么区别？",
-      "KuroCat 用 Swift、Win32 C++ 与 GTK3 Cairo 原生开发，Windows 单文件仅 1.69 MB（1731 KB）、macOS Universal 2.11 MB、Linux .deb 448–513 KB，覆盖 macOS、Windows、Linux 与统信 UOS。除了全键无冲拍键，还有 2.5D 球面转头、捕猎圆瞳、数位板握笔、OBS 透明与绿幕模式、一键游戏模式与听歌自动静音呼噜、拎后颈惯性拖拽、三端统一 3 页签设置与原生可视化插件设置窗，以及 143+ 皮肤工坊与 11 款按需插件。"
+      "KuroCat 用 Swift、Win32 C++ 与 GTK3 Cairo 原生开发，Windows 单文件仅 1.69 MB（1731 KB）、macOS Universal 2.11 MB、Linux .deb 448–513 KB，覆盖 macOS、Windows、Linux 与统信 UOS。除了全键无冲拍键，还有 2.5D 球面转头、捕猎圆瞳、数位板握笔、OBS 透明与绿幕模式、一键游戏模式与听歌自动静音呼噜、拎后颈惯性拖拽、三端统一 3 页签设置与原生可视化插件设置窗，以及 145+ 皮肤工坊与 11 款按需插件。"
     ],
     [
       "怎么把 KuroCat 加到 OBS、抖音直播伴侣或 B 站直播姬？",
@@ -254,7 +256,7 @@
     ],
     [
       "怎么把自家猫做成自定义皮肤并导入小猫桌面宠物？",
-      "KuroCat 是支持深度定制的免费自定义桌宠软件。打开 KuroCat 皮肤工坊（workshop.kurocat.cc），上传猫咪照片自动取色，用 2.5D 贝塞尔钢笔工具画花纹分区并添加 140+ 配饰贴纸。导出的 .kurocat 猫咪皮肤或 .kurokb 键盘主题直接拖到桌面小猫身上就能生效，也可以在社区广场一键下载 143+ 款免费猫咪皮肤。"
+      "KuroCat 是支持深度定制的免费自定义桌宠软件。打开 KuroCat 皮肤工坊（workshop.kurocat.cc），上传猫咪照片自动取色，用 2.5D 贝塞尔钢笔工具画花纹分区并添加 140+ 配饰贴纸。导出的 .kurocat 猫咪皮肤或 .kurokb 键盘主题直接拖到桌面小猫身上就能生效，也可以在社区广场一键下载 145+ 款免费猫咪皮肤。"
     ],
     [
       "番茄钟、密码捂眼、悬停半透、连击特效这些扩展功能在哪里获取？",
@@ -262,7 +264,7 @@
     ],
     [
       "v1.10.0 带来哪些重点更新？",
-      "v1.10.0（2026-12-22）带来四大跨平台体验升级：① 听音乐或全屏游戏时自动平滑静音呼噜白噪音，退出后自动恢复且绝不改写持久化设置；② 新增一键「游戏模式」（联动始终握鼠标 + 锁定视线居中 + 静音呼噜，退出还原），并补齐三态握鼠标、4 档自动瞌睡延迟（45 秒 / 3 分钟 / 5 分钟 / 从不）与锁定视线居中（#93 / #98 / #129）；③ 三端实现数据驱动主从分栏「插件设置与管理」可视化弹窗，无需手改 JSON（#191），同步工坊 143+ 皮肤与 11 款插件；④ 新增 75%–200% 键盘悬浮气泡字号缩放（#191 / #122）。"
+      "v1.10.0（2026-12-22）带来四大跨平台体验升级：① 听音乐或全屏游戏时自动平滑静音呼噜白噪音，退出后自动恢复且绝不改写持久化设置；② 新增一键「游戏模式」（联动始终握鼠标 + 锁定视线居中 + 静音呼噜，退出还原），并补齐三态握鼠标、4 档自动瞌睡延迟（45 秒 / 3 分钟 / 5 分钟 / 从不）与锁定视线居中（#93 / #98 / #129）；③ 三端实现数据驱动主从分栏「插件设置与管理」可视化弹窗，无需手改 JSON（#191），同步工坊 145+ 皮肤与 11 款插件；④ 新增 75%–200% 键盘悬浮气泡字号缩放（#191 / #122）。"
     ],
     [
       "KuroCat 官网（唯一官方网站）与开源仓库是什么？和其他同名项目有什么区别？",
@@ -304,7 +306,7 @@
   },
   "hero_h_a": "不只是",
   "hero_h_b": "一只桌宠。",
-  "hero_promise": "— 免费开源 1.69 MB 纯原生打字猫桌宠（Win/Mac/Linux · v1.10.0），网页直接试玩，143+ 皮肤与 11 款插件。",
+  "hero_promise": "— 免费开源 1.69 MB 纯原生打字猫桌宠（Win/Mac/Linux · v1.10.0），网页直接试玩，145+ 皮肤与 11 款插件。",
   "free": "免费",
   "keys_hint": "直接敲键盘试试",
   "handle_aria": "左右拖动，让小猫转头",
@@ -381,7 +383,7 @@
   "dlp_next_obs_a": "查看直播指南",
   "support_kicker": "永久免费 · MIT 开源 · 独立维护",
   "home_support_h": "喜欢这只免费小猫？请作者喝杯咖啡",
-  "home_support_p": "KuroCat 本体、143+ 免费皮肤与 11 款官方插件均无广告、零收费。微信扫码赞赏或给仓库点个 Star，支持作者持续打磨三端原生体验与北京高速下载源站。",
+  "home_support_p": "KuroCat 本体、145+ 免费皮肤与 11 款官方插件均无广告、零收费。微信扫码赞赏或给仓库点个 Star，支持作者持续打磨三端原生体验与北京高速下载源站。",
   "support_star": "去 GitHub 点个 Star",
   "home_support_guide": "装好后怎么换皮肤与装插件",
   "support_qr_cap": "微信扫码赞赏作者",
@@ -391,7 +393,7 @@
   "dlp_verify_foot_q": "遇到 Windows 11 Smart App Control / SmartScreen 或 macOS Gatekeeper 提示？",
   "dlp_verify_foot_link": "查看完整安全溯源与误报放行指南",
   "dlp_support_h": "如果小猫陪你度过了开心时光，请作者喝杯咖啡",
-  "dlp_support_p": "KuroCat 全部功能、143+ 社区皮肤与 11 款官方插件均永久免费且无广告。你的每一份赞赏或 GitHub Star，都会支持它继续打磨三端原生体验、维护国内高速下载源站与免费皮肤工坊。",
+  "dlp_support_p": "KuroCat 全部功能、145+ 社区皮肤与 11 款官方插件均永久免费且无广告。你的每一份赞赏或 GitHub Star，都会支持它继续打磨三端原生体验、维护国内高速下载源站与免费皮肤工坊。",
   "dlp_support_star": "给 GitHub 仓库点个 Star",
   "dlp_support_guide": "国内玩家 3 步装皮肤/插件指南",
   "dlp_faq_h": "下载与首次运行常见问题",
@@ -412,7 +414,7 @@
       "a_plain": "有 sudo 权限优先安装 .deb（自带最小授权 udev uaccess 规则）；无管理员密码的办公电脑优先用 .tar.gz 解压后运行 bash install.sh 免 sudo 安装。纯 Wayland 会话若打字无反应，执行一次 sudo usermod -aG input $USER 并注销重登即可免 root 全局监听。"
     },
     {
-      "q": "装好后怎么快速换 143+ 款免费皮肤和配置 11 款官方插件？",
+      "q": "装好后怎么快速换 145+ 款免费皮肤和配置 11 款官方插件？",
       "a_html": "打开 <a href=\"https://workshop.kurocat.cc/skins/\" target=\"_blank\" rel=\"noopener\">皮肤广场</a> 或 <a href=\"https://workshop.kurocat.cc/plugins/\" target=\"_blank\" rel=\"noopener\">插件市场</a> 下载 <code>.kurocat</code>、<code>.kurokb</code> 或 <code>.kuroplugin</code> 文件，直接拖到桌面小猫身上松手即可生效，右键小猫可随时打开 v1.10.0 原生可视化「插件设置…」窗口调参或批量管理皮肤，完整玩法见 <a href=\"/skins-and-plugins/\">皮肤与插件指南</a>。",
       "a_plain": "打开皮肤广场（workshop.kurocat.cc/skins/）下载任意 .kurocat 皮肤或 .kurokb 键盘主题，或到插件市场（workshop.kurocat.cc/plugins/）下载番茄钟、密码捂眼、悬停半透等 11 款 .kuroplugin 插件，直接将文件拖到桌面小猫身上松手即可即时安装，右键小猫即可在 v1.10.0 原生可视化「插件设置…」弹窗随时调参或批量管理。"
     }
@@ -420,11 +422,15 @@
   "disamb": {
     "title": "官方域名与同名项目消歧声明",
     "link_text": "查看三步验真与 SHA-256 校验 →",
-    "headers": ["站点 / 开源仓库", "项目性质与架构", "安全与关系说明"],
+    "headers": [
+      "站点 / 开源仓库",
+      "项目性质与架构",
+      "安全与关系说明"
+    ],
     "rows": [
       {
         "site_html": "<code>kurocat.cc</code> · <code>workshop.kurocat.cc</code> · <code>chanke17/KuroCat</code>",
-        "arch_html": "<strong>本项目纯原生原创</strong>（Swift / Win32 C++17 / GTK3，1.69–2.11 MB，MIT，143+ 皮肤 / 11 款插件）",
+        "arch_html": "<strong>本项目纯原生原创</strong>（Swift / Win32 C++17 / GTK3，1.69–2.11 MB，MIT，145+ 皮肤 / 11 款插件）",
         "status": "唯一官方正版（京ICP备2025127017号-4 · SHA-256 校验）",
         "status_style": "color:#244a14;font-weight:600;"
       },
