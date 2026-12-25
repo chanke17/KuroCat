@@ -160,6 +160,7 @@
       chip.setAttribute(chip.getAttribute('role') === 'radio' ? 'aria-checked' : 'aria-selected', active ? 'true' : 'false');
     });
     emit('kuro:skin', { id: item.id, labelZh: item.labelZh, labelEn: item.labelEn, index: idx });
+    ensureTick();
   }
 
   function setUndocked(undock) {
@@ -191,6 +192,7 @@
         ? (isEn ? 'Dock Back' : '收回画框')
         : (isEn ? 'Float on Page' : '放到网页角落');
     }
+    ensureTick();
   }
 
   // Bind UI controls
@@ -442,17 +444,39 @@
     pressedCaps.clear();
   });
 
-  // Main 60fps animation loop (mirrors Workshop plaza.js physics)
+  // Main 60fps animation loop (mirrors Workshop plaza.js physics).
+  // On-demand: the rAF chain stops completely while the tab is hidden or the cat is scrolled
+  // out of view (and not undocked); visibility / IntersectionObserver events restart it.
   var lastFrameMs = performance.now();
+  var tickRunning = false;
   // Skip all work while the canvas is scrolled out of view (saves battery on phones).
   var canvasOnScreen = true;
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) { canvasOnScreen = entry.isIntersecting; });
+      entries.forEach(function (entry) {
+        canvasOnScreen = entry.isIntersecting;
+        if (canvasOnScreen) ensureTick();
+      });
     }, { rootMargin: '120px' }).observe(canvas);
   }
 
+  function tickShouldRun() {
+    return !!activeSkin && !document.hidden && (isUndocked || canvasOnScreen);
+  }
+
+  function ensureTick() {
+    if (tickRunning || !tickShouldRun()) return;
+    tickRunning = true;
+    lastFrameMs = performance.now();
+    window.requestAnimationFrame(tick);
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) ensureTick();
+  });
+
   function tick(nowMs) {
+    if (!tickShouldRun()) { tickRunning = false; return; }
     var dt = Math.min(0.05, Math.max(0.001, (nowMs - lastFrameMs) / 1000));
     lastFrameMs = nowMs;
 
@@ -669,7 +693,8 @@
       });
     }
 
-    window.requestAnimationFrame(tick);
+    if (tickShouldRun()) window.requestAnimationFrame(tick);
+    else tickRunning = false;
   }
 
   // Load curated skin bundle (supports root / and /en/ subpages)
@@ -757,5 +782,5 @@
   };
   emit('kuro:ready', {});
 
-  window.requestAnimationFrame(tick);
+  ensureTick();
 })();

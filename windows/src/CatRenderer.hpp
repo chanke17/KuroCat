@@ -105,13 +105,54 @@ public:
         std::unique_ptr<Gdiplus::Bitmap> bmp;
     };
 
+    // One cached GDI+ object plus a logical tick stamp for LRU-style eviction. Entries are
+    // evicted least-recently-used instead of clearing the whole map, so a palette / skin change
+    // no longer throws away every warm brush, pen and baked texture at once.
+    template <class T>
+    struct CacheSlot {
+        std::unique_ptr<T> obj;
+        uint64_t lastUse = 0;
+    };
+
     struct GdiplusCachePool {
-        std::unordered_map<uint32_t, std::unique_ptr<Gdiplus::SolidBrush>> brushes;
-        std::unordered_map<uint64_t, std::unique_ptr<Gdiplus::Pen>> pens;
+        // Structural key for baked body/head art (kind 1 = body bake, 2 = head bake) and warped
+        // head-dome textures (kind 3). Carries the full quantized inputs instead of a hash, so
+        // lookups cannot collide and no per-frame string is built.
+        struct TextureCacheKey {
+            uint64_t skin = 0;
+            uint32_t kind = 0;
+            int32_t a = 0;
+            int32_t b = 0;
+            int32_t c = 0;
+            int32_t d = 0;
+            bool operator==(const TextureCacheKey& o) const noexcept {
+                return skin == o.skin && kind == o.kind && a == o.a && b == o.b && c == o.c && d == o.d;
+            }
+        };
+        struct TextureCacheHash {
+            size_t operator()(const TextureCacheKey& k) const noexcept {
+                uint64_t h = 14695981039346656037ULL;
+                auto mix = [&](uint64_t v) { h ^= v; h *= 1099511628211ULL; };
+                mix(k.skin);
+                mix(k.kind);
+                mix((uint64_t)(uint32_t)k.a);
+                mix((uint64_t)(uint32_t)k.b);
+                mix((uint64_t)(uint32_t)k.c);
+                mix((uint64_t)(uint32_t)k.d);
+                return (size_t)h;
+            }
+        };
+        using TextureCache = std::unordered_map<TextureCacheKey, CacheSlot<Gdiplus::Bitmap>, TextureCacheHash>;
+        static constexpr size_t kMaxTextureCacheEntries = 48;
+
+        std::unordered_map<uint32_t, CacheSlot<Gdiplus::SolidBrush>> brushes;
+        std::unordered_map<uint64_t, CacheSlot<Gdiplus::Pen>> pens;
         std::vector<ScratchBitmapSlot> scratchBitmaps;
-        std::unordered_map<std::string, std::unique_ptr<Gdiplus::Bitmap>> bakedCoatTextures;
-        std::unordered_map<std::string, std::unique_ptr<Gdiplus::Bitmap>> partHeadDomeCache;
-        std::vector<std::string> partHeadDomeOrder;
+        TextureCache bakedCoatTextures;
+        TextureCache partHeadDomeCache;
+        uint64_t clock = 0;
+        static constexpr size_t kMaxBrushes = 256;
+        static constexpr size_t kMaxPens = 256;
         static constexpr size_t kMaxLegendFonts = 16;
         struct LegendFontEntry {
             uint32_t key = 0;
@@ -136,34 +177,69 @@ public:
         pool.scratchBitmaps.clear();
         pool.bakedCoatTextures.clear();
         pool.partHeadDomeCache.clear();
-        pool.partHeadDomeOrder.clear();
+        pool.clock = 0;
         for (auto& entry : pool.legendFonts) entry.font.reset();
         pool.legendFontCount = 0;
         pool.legendFontFamily.reset();
     }
 
+    template <class Map>
+    static void evictOldestCacheEntry(Map& cache) {
+        auto oldest = cache.end();
+        for (auto it = cache.begin(); it != cache.end(); ++it) {
+            if (oldest == cache.end() || it->second.lastUse < oldest->second.lastUse) oldest = it;
+        }
+        if (oldest != cache.end()) cache.erase(oldest);
+    }
+
     static Gdiplus::SolidBrush* cachedBrush(const Gdiplus::Color& c) {
-        auto& brushes = cachePool().brushes;
+        auto& pool = cachePool();
         uint32_t key = c.GetValue();
-        auto it = brushes.find(key);
-        if (it != brushes.end()) return it->second.get();
-        if (brushes.size() >= 256) brushes.clear();
+        auto it = pool.brushes.find(key);
+        if (it != pool.brushes.end()) {
+            it->second.lastUse = ++pool.clock;
+            return it->second.obj.get();
+        }
+        if (pool.brushes.size() >= GdiplusCachePool::kMaxBrushes) evictOldestCacheEntry(pool.brushes);
         auto b = std::make_unique<Gdiplus::SolidBrush>(c);
         Gdiplus::SolidBrush* ptr = b.get();
-        brushes.emplace(key, std::move(b));
+        pool.brushes.emplace(key, CacheSlot<Gdiplus::SolidBrush>{ std::move(b), ++pool.clock });
         return ptr;
     }
 
     static Gdiplus::Pen* cachedPen(const Gdiplus::Color& c, float width = 1.0f) {
-        auto& pens = cachePool().pens;
+        auto& pool = cachePool();
         uint64_t key = (static_cast<uint64_t>(c.GetValue()) << 32) |
                        static_cast<uint32_t>(std::lround(width * 100.0f));
-        auto it = pens.find(key);
-        if (it != pens.end()) return it->second.get();
-        if (pens.size() >= 256) pens.clear();
+        auto it = pool.pens.find(key);
+        if (it != pool.pens.end()) {
+            it->second.lastUse = ++pool.clock;
+            return it->second.obj.get();
+        }
+        if (pool.pens.size() >= GdiplusCachePool::kMaxPens) evictOldestCacheEntry(pool.pens);
         auto p = std::make_unique<Gdiplus::Pen>(c, width);
         Gdiplus::Pen* ptr = p.get();
-        pens.emplace(key, std::move(p));
+        pool.pens.emplace(key, CacheSlot<Gdiplus::Pen>{ std::move(p), ++pool.clock });
+        return ptr;
+    }
+
+    /// Returns the cached baked coat bitmap for `key`, baking it on first use. Returns nullptr
+    /// when GDI+ cannot allocate the bitmap (callers fall back to direct drawing).
+    template <class BakeFn>
+    static Gdiplus::Bitmap* bakedCoatTexture(const GdiplusCachePool::TextureCacheKey& key, int w, int h, BakeFn&& bake) {
+        auto& pool = cachePool();
+        auto& cache = pool.bakedCoatTextures;
+        auto it = cache.find(key);
+        if (it != cache.end()) {
+            it->second.lastUse = ++pool.clock;
+            return it->second.obj.get();
+        }
+        if (cache.size() >= GdiplusCachePool::kMaxTextureCacheEntries) evictOldestCacheEntry(cache);
+        auto bmp = std::make_unique<Gdiplus::Bitmap>(w, h, PixelFormat32bppPARGB);
+        if (bmp->GetLastStatus() != Gdiplus::Ok) return nullptr;
+        bake(*bmp);
+        Gdiplus::Bitmap* ptr = bmp.get();
+        cache.emplace(key, CacheSlot<Gdiplus::Bitmap>{ std::move(bmp), ++pool.clock });
         return ptr;
     }
 
@@ -246,55 +322,6 @@ public:
         std::unique_ptr<Gdiplus::Bitmap> owned_;
         Gdiplus::Bitmap* ptr_ = nullptr;
     };
-
-    static uint64_t skinArtHash(const SkinSpec& skin) {
-        uint64_t h = 14695981039346656037ULL;
-        auto mix = [&](uint64_t v) { h ^= v; h *= 1099511628211ULL; };
-        mix(skin.marks.size());
-        mix(skin.regions.size());
-        for (const auto& m : skin.marks) {
-            mix((uint64_t)m.space);
-            mix((uint64_t)m.points.size());
-            mix((uint64_t)std::lround(m.width * 100.0f));
-        }
-        for (const auto& r : skin.regions) {
-            mix((uint64_t)r.space);
-            mix((uint64_t)r.flat.size());
-        }
-        return h;
-    }
-
-    template <typename DrawFn>
-    static void drawWithBakedTexture(Gdiplus::Graphics& g, const SkinSpec& skin, const char* partName,
-                                     float pixelScale, float logicalW, float logicalH, DrawFn&& bakeFn) {
-        float clampedScale = std::clamp(pixelScale, 1.0f, 3.0f);
-        int bw = std::max(1, (int)std::ceil(logicalW * clampedScale));
-        int bh = std::max(1, (int)std::ceil(logicalH * clampedScale));
-        std::string key = skin.id + "|" + partName + "|" +
-                          std::to_string((int)std::lround(clampedScale * 100.0f)) + "|" +
-                          std::to_string(skinArtHash(skin));
-        auto& cache = cachePool().bakedCoatTextures;
-        auto it = cache.find(key);
-        if (it == cache.end()) {
-            if (cache.size() >= 48) cache.clear();
-            auto bmp = std::make_unique<Gdiplus::Bitmap>(bw, bh, PixelFormat32bppPARGB);
-            if (bmp->GetLastStatus() == Gdiplus::Ok) {
-                Gdiplus::Graphics bg(bmp.get());
-                bg.Clear(Gdiplus::Color(0, 0, 0, 0));
-                bg.SetSmoothingMode(Gdiplus::SmoothingModeHighQuality);
-                bg.SetPixelOffsetMode(Gdiplus::PixelOffsetModeHighQuality);
-                bg.ScaleTransform((float)bw / logicalW, (float)bh / logicalH);
-                bakeFn(bg);
-                it = cache.emplace(std::move(key), std::move(bmp)).first;
-            }
-        }
-        if (it != cache.end() && it->second) {
-            g.DrawImage(it->second.get(), Gdiplus::RectF(0.0f, 0.0f, logicalW, logicalH),
-                        0.0f, 0.0f, (Gdiplus::REAL)bw, (Gdiplus::REAL)bh, Gdiplus::UnitPixel);
-        } else {
-            bakeFn(g);
-        }
-    }
 
     static Pt headPosition(const CatPhysics& physics, const SkinSpec& skin) {
         float breath = physics.breathingOffset();
@@ -2697,54 +2724,47 @@ private:
                         constexpr float logicSize = 280.0f;
                         constexpr float halfSize = 140.0f;
                         int pxSize = std::max(1, (int)std::ceil(logicSize * bakeScale));
-                        std::string bKey = (skin.id.empty() ? skin.name : skin.id) + "|bodyBake|" +
-                                           std::to_string((int)std::lround(bw * 100.0f)) +
-                                           "|" + std::to_string((int)std::lround(bakeScale * 100.0f)) +
-                                           "|" + std::to_string(skinArtHash(skin)) +
-                                           (isCustomSkin ? "|bleed" : "");
-                        auto& cache = cachePool().bakedCoatTextures;
-                        auto it = cache.find(bKey);
-                        if (it == cache.end()) {
-                            if (cache.size() >= 48) cache.clear();
-                            auto bmp = std::make_unique<Bitmap>(pxSize, pxSize, PixelFormat32bppPARGB);
-                            if (bmp->GetLastStatus() == Ok) {
-                                {
-                                    Graphics bg(bmp.get());
-                                    bg.Clear(Color(0, 0, 0, 0));
-                                    bg.SetSmoothingMode(SmoothingModeHighQuality);
-                                    bg.SetPixelOffsetMode(PixelOffsetModeHighQuality);
-                                    float ratio = (float)pxSize / logicSize;
-                                    bg.ScaleTransform(ratio, ratio);
-                                    auto localBodyMap = [&](SkinPoint p) -> PointF {
-                                        return PointF(halfSize + p.x * bw, halfSize + p.y);
-                                    };
-                                    for (const SkinRegion& r : skin.regions) {
-                                        if (r.space == SkinSpace::Body) drawRegion(bg, r, localBodyMap);
-                                    }
-                                    for (const SkinMark& m : skin.marks) {
-                                        if (m.space == SkinSpace::Body) drawMark(bg, m, localBodyMap);
-                                    }
+                        GdiplusCachePool::TextureCacheKey bKey{
+                            skin.renderKey(), 1u,
+                            (int32_t)std::lround(bw * 100.0f),
+                            (int32_t)std::lround(bakeScale * 100.0f),
+                            isCustomSkin ? 1 : 0, 0 };
+                        Bitmap* bodyBaked = bakedCoatTexture(bKey, pxSize, pxSize, [&](Bitmap& bmp) {
+                            {
+                                Graphics bg(&bmp);
+                                bg.Clear(Color(0, 0, 0, 0));
+                                bg.SetSmoothingMode(SmoothingModeHighQuality);
+                                bg.SetPixelOffsetMode(PixelOffsetModeHighQuality);
+                                float ratio = (float)pxSize / logicSize;
+                                bg.ScaleTransform(ratio, ratio);
+                                auto localBodyMap = [&](SkinPoint p) -> PointF {
+                                    return PointF(halfSize + p.x * bw, halfSize + p.y);
+                                };
+                                for (const SkinRegion& r : skin.regions) {
+                                    if (r.space == SkinSpace::Body) drawRegion(bg, r, localBodyMap);
                                 }
-                                if (isCustomSkin) {
-                                    BitmapData bbd{};
-                                    Rect lr(0, 0, pxSize, pxSize);
-                                    if (bmp->LockBits(&lr, ImageLockModeRead | ImageLockModeWrite, PixelFormat32bppPARGB, &bbd) == Ok) {
-                                        partwarp::bleedBodyNeckPixels(
-                                            (uint8_t*)bbd.Scan0, pxSize, pxSize, bbd.Stride,
-                                            -halfSize, -halfSize, halfSize, halfSize, true, bw
-                                        );
-                                        bmp->UnlockBits(&bbd);
-                                    }
+                                for (const SkinMark& m : skin.marks) {
+                                    if (m.space == SkinSpace::Body) drawMark(bg, m, localBodyMap);
                                 }
-                                it = cache.emplace(std::move(bKey), std::move(bmp)).first;
                             }
-                        }
-                        if (it != cache.end() && it->second) {
+                            if (isCustomSkin) {
+                                BitmapData bbd{};
+                                Rect lr(0, 0, pxSize, pxSize);
+                                if (bmp.LockBits(&lr, ImageLockModeRead | ImageLockModeWrite, PixelFormat32bppPARGB, &bbd) == Ok) {
+                                    partwarp::bleedBodyNeckPixels(
+                                        (uint8_t*)bbd.Scan0, pxSize, pxSize, bbd.Stride,
+                                        -halfSize, -halfSize, halfSize, halfSize, true, bw
+                                    );
+                                    bmp.UnlockBits(&bbd);
+                                }
+                            }
+                        });
+                        if (bodyBaked) {
                             GraphicsState xformSt = g.Save();
                             g.TranslateTransform(seatX, seatY);
                             g.RotateTransform(bTilt * RadToDeg);
                             g.ScaleTransform(sx, sy);
-                            g.DrawImage(it->second.get(), RectF(-halfSize, -halfSize, logicSize, logicSize),
+                            g.DrawImage(bodyBaked, RectF(-halfSize, -halfSize, logicSize, logicSize),
                                         0.0f, 0.0f, (REAL)pxSize, (REAL)pxSize, UnitPixel);
                             g.Restore(xformSt);
                         } else {
@@ -2773,18 +2793,14 @@ private:
                         constexpr float logicSize = 240.0f;
                         constexpr float halfSize = 120.0f;
                         int pxSize = std::max(1, (int)std::ceil(logicSize * bakeScale));
-                        std::string hKey = skin.id + "|headBake|" +
-                                           std::to_string(skin.headSurface == SkinHeadSurface::Dome ? 1 : 0) + "|" +
-                                           std::to_string(qYaw) + "|" + std::to_string(qPitch) + "|" +
-                                           std::to_string((int)std::lround(bakeScale * 100.0f)) + "|" +
-                                           std::to_string(skinArtHash(skin));
-                        auto& cache = cachePool().bakedCoatTextures;
-                        auto it = cache.find(hKey);
-                        if (it == cache.end()) {
-                            if (cache.size() >= 48) cache.clear();
-                            auto bmp = std::make_unique<Bitmap>(pxSize, pxSize, PixelFormat32bppPARGB);
-                            if (bmp->GetLastStatus() == Ok) {
-                                Graphics bg(bmp.get());
+                        GdiplusCachePool::TextureCacheKey hKey{
+                            skin.renderKey(), 2u,
+                            skin.headSurface == SkinHeadSurface::Dome ? 1 : 0,
+                            qYaw, qPitch,
+                            (int32_t)std::lround(bakeScale * 100.0f) };
+                        Bitmap* headBaked = bakedCoatTexture(hKey, pxSize, pxSize, [&](Bitmap& bmp) {
+                            {
+                                Graphics bg(&bmp);
                                 bg.Clear(Color(0, 0, 0, 0));
                                 bg.SetSmoothingMode(SmoothingModeHighQuality);
                                 bg.SetPixelOffsetMode(PixelOffsetModeHighQuality);
@@ -2809,16 +2825,15 @@ private:
                                     if (m.space == SkinSpace::Skull) drawMark(bg, m, localSkullMap);
                                     else if (m.space == SkinSpace::Head) drawMark(bg, m, localHeadMap);
                                 }
-                                it = cache.emplace(std::move(hKey), std::move(bmp)).first;
                             }
-                        }
-                        if (it != cache.end() && it->second) {
+                        });
+                        if (headBaked) {
                             GraphicsState hsSt = g.Save();
                             g.SetClip(&headSide, CombineModeIntersect);
                             g.TranslateTransform(headCenter.x, headCenter.y);
                             g.RotateTransform(hTilt * RadToDeg);
                             if (hs != 1.0f) g.ScaleTransform(hs, hs);
-                            g.DrawImage(it->second.get(), RectF(-halfSize, -halfSize, logicSize, logicSize),
+                            g.DrawImage(headBaked, RectF(-halfSize, -halfSize, logicSize, logicSize),
                                         0.0f, 0.0f, (REAL)pxSize, (REAL)pxSize, UnitPixel);
                             g.Restore(hsSt);
                         } else {
@@ -3902,16 +3917,15 @@ private:
         if (!partTextureBitmap(tex) || tex.premulRGBA.empty() || tex.pixelWidth <= 0 || tex.pixelHeight <= 0) return nullptr;
         int qYaw = (int)std::lround((double)yawRad * 54.0);
         int qPitch = (int)std::lround((double)pitchRad * 54.0);
-        std::string key = std::to_string(tex.cacheTag) + (dome ? "|1|" : "|0|") +
-                          std::to_string(qYaw) + "|" + std::to_string(qPitch);
+        GdiplusCachePool::TextureCacheKey key{ tex.cacheTag, 3u, dome ? 1 : 0, qYaw, qPitch, 0 };
         auto& pool = cachePool();
         auto it = pool.partHeadDomeCache.find(key);
-        if (it != pool.partHeadDomeCache.end()) return it->second.get();
-
-        while (pool.partHeadDomeOrder.size() >= 48) {
-            pool.partHeadDomeCache.erase(pool.partHeadDomeOrder.front());
-            pool.partHeadDomeOrder.erase(pool.partHeadDomeOrder.begin());
+        if (it != pool.partHeadDomeCache.end()) {
+            it->second.lastUse = ++pool.clock;
+            return it->second.obj.get();
         }
+        if (pool.partHeadDomeCache.size() >= GdiplusCachePool::kMaxTextureCacheEntries)
+            evictOldestCacheEntry(pool.partHeadDomeCache);
 
         auto bmp = std::make_unique<Bitmap>(partwarp::HEAD_WARP_W, partwarp::HEAD_WARP_H, PixelFormat32bppPARGB);
         if (bmp->GetLastStatus() != Ok) return nullptr;
@@ -3925,8 +3939,7 @@ private:
         );
         bmp->UnlockBits(&bd);
         Bitmap* ptr = bmp.get();
-        pool.partHeadDomeCache.emplace(key, std::move(bmp));
-        pool.partHeadDomeOrder.push_back(std::move(key));
+        pool.partHeadDomeCache.emplace(key, CacheSlot<Bitmap>{ std::move(bmp), ++pool.clock });
         return ptr;
     }
 

@@ -1499,10 +1499,10 @@ static const SkinSpec& activeSkin(const LinuxApp& app) {
     return builtInSkin(app.settings.coatTheme);
 }
 
-static KeyboardSkinSpec activeKeyboardSkin(const LinuxApp& app) {
+static const KeyboardSkinSpec& activeKeyboardSkin(const LinuxApp& app) {
     if (!app.settings.customKeyboard.empty())
         if (const KeyboardSkinSpec* s = app.kbLibrary.find(app.settings.customKeyboard)) return *s;
-    return KeyboardSkinSpec::builtInTheme((int)app.settings.keyboardTheme);
+    return KeyboardSkinSpec::builtInThemeRef((int)app.settings.keyboardTheme);
 }
 
 static void showMessage(GtkMessageType type, const char* title, const std::string& detail) {

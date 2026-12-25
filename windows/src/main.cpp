@@ -70,6 +70,7 @@ __CRT_UUID_DECL(IAudioMeterInformation, 0xc02216f6, 0x8c67, 0x4b5b,
 #include "../../shared/RewardQrPng.hpp"
 #include "PluginOverlay.hpp"
 #include "Smtc.hpp"
+#include <psapi.h>
 
 #ifndef AUDCLNT_S_NO_SINGLE_PROCESS
 #define AUDCLNT_S_NO_SINGLE_PROCESS static_cast<HRESULT>(0x0889000DL)
@@ -98,6 +99,7 @@ __CRT_UUID_DECL(IAudioMeterInformation, 0xc02216f6, 0x8c67, 0x4b5b,
 #pragma comment(lib, "wtsapi32.lib")
 #pragma comment(lib, "ole32.lib")
 #pragma comment(lib, "winmm.lib")
+#pragma comment(lib, "psapi.lib")
 
 namespace {
 
@@ -124,6 +126,91 @@ constexpr UINT_PTR TIMER_RENDER = 1;
 constexpr UINT_PTR TIMER_CHANGELOG = 2;
 constexpr int HOTKEY_CLICKTHROUGH_ID = 101;
 UINT g_msgTaskbarCreated = 0;
+
+// MARK: - Optional performance telemetry
+// Enable with KUROCAT_PERF=1 (optionally KUROCAT_PERF_LOG=<path>); appends one CSV row every
+// 2 s with rendered frames, draw/present/tick time, main-loop iterations, messages and RSS.
+// While disabled every hook below is a single predictable branch.
+struct PerfTelemetry {
+    bool enabled = false;
+    FILE* file = nullptr;
+    double windowStart = 0.0;
+    uint64_t ticks = 0;
+    uint64_t draws = 0;
+    uint64_t poseSkips = 0;
+    uint64_t hiddenSkips = 0;
+    uint64_t loopIters = 0;
+    uint64_t loopMsgs = 0;
+    double drawSecSum = 0.0, drawSecMax = 0.0;
+    double presentSecSum = 0.0, presentSecMax = 0.0;
+    double tickSecSum = 0.0, tickSecMax = 0.0;
+};
+PerfTelemetry g_perf;
+
+inline void perfInit() {
+    char flag[8] = {};
+    if (GetEnvironmentVariableA("KUROCAT_PERF", flag, sizeof(flag)) == 0) return;
+    char logPath[MAX_PATH] = {};
+    DWORD n = GetEnvironmentVariableA("KUROCAT_PERF_LOG", logPath, MAX_PATH);
+    if (n == 0 || n >= MAX_PATH) {
+        char tempDir[MAX_PATH] = {};
+        DWORD tn = GetTempPathA(MAX_PATH, tempDir);
+        if (tn == 0 || tn >= MAX_PATH) return;
+        std::snprintf(logPath, sizeof(logPath), "%skurocat-perf.log", tempDir);
+    }
+    g_perf.file = std::fopen(logPath, "a");
+    if (!g_perf.file) return;
+    g_perf.enabled = true;
+    g_perf.windowStart = nowSeconds();
+    std::fprintf(g_perf.file,
+                 "time,sec,ticks,draws,poseSkips,hiddenSkips,drawAvgMs,drawMaxMs,presentAvgMs,presentMaxMs,"
+                 "tickAvgMs,tickMaxMs,loopIters,loopMsgs,rssMB\n");
+    std::fflush(g_perf.file);
+}
+
+inline void perfRecordDraw(double sec) {
+    if (!g_perf.enabled) return;
+    g_perf.drawSecSum += sec;
+    if (sec > g_perf.drawSecMax) g_perf.drawSecMax = sec;
+}
+
+inline void perfRecordPresent(double sec) {
+    if (!g_perf.enabled) return;
+    g_perf.presentSecSum += sec;
+    if (sec > g_perf.presentSecMax) g_perf.presentSecMax = sec;
+}
+
+inline void perfMaybeFlush() {
+    if (!g_perf.enabled || !g_perf.file) return;
+    double now = nowSeconds();
+    double elapsed = now - g_perf.windowStart;
+    if (elapsed < 2.0) return;
+
+    auto avgMs = [&](double sum, uint64_t count) { return count ? sum * 1000.0 / (double)count : 0.0; };
+    PROCESS_MEMORY_COUNTERS pmc{};
+    double rssMB = 0.0;
+    if (GetProcessMemoryInfo(GetCurrentProcess(), &pmc, sizeof(pmc)))
+        rssMB = (double)pmc.WorkingSetSize / (1024.0 * 1024.0);
+    SYSTEMTIME st{};
+    GetLocalTime(&st);
+    std::fprintf(g_perf.file,
+                 "%04u-%02u-%02u %02u:%02u:%02u,%.2f,%llu,%llu,%llu,%llu,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%llu,%llu,%.1f\n",
+                 st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond,
+                 elapsed, (unsigned long long)g_perf.ticks, (unsigned long long)g_perf.draws,
+                 (unsigned long long)g_perf.poseSkips, (unsigned long long)g_perf.hiddenSkips,
+                 avgMs(g_perf.drawSecSum, g_perf.draws), g_perf.drawSecMax * 1000.0,
+                 avgMs(g_perf.presentSecSum, g_perf.draws), g_perf.presentSecMax * 1000.0,
+                 avgMs(g_perf.tickSecSum, g_perf.ticks), g_perf.tickSecMax * 1000.0,
+                 (unsigned long long)g_perf.loopIters, (unsigned long long)g_perf.loopMsgs, rssMB);
+    std::fflush(g_perf.file);
+
+    g_perf.windowStart = now;
+    g_perf.ticks = g_perf.draws = g_perf.poseSkips = g_perf.hiddenSkips = 0;
+    g_perf.loopIters = g_perf.loopMsgs = 0;
+    g_perf.drawSecSum = g_perf.drawSecMax = 0.0;
+    g_perf.presentSecSum = g_perf.presentSecMax = 0.0;
+    g_perf.tickSecSum = g_perf.tickSecMax = 0.0;
+}
 
 enum MenuCmd : UINT {
     CMD_TOGGLE_VISIBLE = 1001,
@@ -7235,9 +7322,14 @@ bool physicsLooksSane(const CatPhysics& p) {
 }
 
 void tickAndRender(AppState& app) {
-    if (!app.isVisible || app.hiddenByFullscreen || !app.hwnd || IsIconic(app.hwnd)) { app.keySound.silencePurr(); return; }
+    if (!app.isVisible || app.hiddenByFullscreen || !app.hwnd || IsIconic(app.hwnd)) {
+        if (g_perf.enabled) ++g_perf.hiddenSkips;
+        app.keySound.silencePurr();
+        return;
+    }
 
     double now = nowSeconds();
+    if (g_perf.enabled) ++g_perf.ticks;
     app.lastRenderTime = now;
     float dt = (float)(now - app.lastTickTime);
     app.lastTickTime = now;
@@ -7496,6 +7588,7 @@ void tickAndRender(AppState& app) {
         || app.physics.scruffDizzyIntensity.value > 0.01f;
 
     if (!app.forceRedraw && !dragAnimating && curPose == app.lastRenderedPose) {
+        if (g_perf.enabled) ++g_perf.poseSkips;
         return;
     }
     app.lastRenderedPose = curPose;
@@ -7531,6 +7624,7 @@ void tickAndRender(AppState& app) {
             g.Flush(Gdiplus::FlushIntentionSync);
         }
     }
+    if (g_perf.enabled) perfRecordDraw(nowSeconds() - drawStart);
     if (app.settings.obsCaptureMode == 2) {
         InvalidateRect(app.hwnd, nullptr, FALSE);
         UpdateWindow(app.hwnd);
@@ -7566,9 +7660,11 @@ void tickAndRender(AppState& app) {
         blend.SourceConstantAlpha = 255;
         blend.AlphaFormat = AC_SRC_ALPHA;
 
+        double presentStart = nowSeconds();
         HDC screenDC = GetDC(nullptr);
         BOOL presented = UpdateLayeredWindow(app.hwnd, screenDC, &ptDst, &szWnd, app.memDC, &ptSrc, 0, &blend, ULW_ALPHA);
         ReleaseDC(nullptr, screenDC);
+        if (g_perf.enabled) perfRecordPresent(nowSeconds() - presentStart);
         if (presented) {
             app.ulwFailures = 0;
             if (atomicDragMove || app.isDragging) app.pendingDragMove = false;
@@ -7587,6 +7683,12 @@ void tickAndRender(AppState& app) {
     if (app.isDragging) {
         double drawSec = std::clamp(nowSeconds() - drawStart, 0.0005, 0.05);
         app.dragDrawSec = app.dragDrawSec * 0.75 + drawSec * 0.25;
+    }
+    if (g_perf.enabled) {
+        double tickSec = nowSeconds() - now;
+        g_perf.tickSecSum += tickSec;
+        if (tickSec > g_perf.tickSecMax) g_perf.tickSecMax = tickSec;
+        ++g_perf.draws;
     }
 }
 
@@ -8592,6 +8694,7 @@ static LONG WINAPI kuroCrashFilter(EXCEPTION_POINTERS* ep) {
 
 int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int) {
     SetUnhandledExceptionFilter(kuroCrashFilter);
+    perfInit();
     { // skins carrying a newer minAppVersion are refused with an upgrade hint
         std::wstring v = APP_VERSION;
         SkinSpec::appVersion.assign(v.begin(), v.end());
@@ -8866,6 +8969,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int) {
     int exitCode = 0;
     bool running = true;
     while (running) {
+        if (g_perf.enabled) ++g_perf.loopIters;
         double now = nowSeconds();
         double waitSec = std::clamp(app.nextFrameTime - now, 0.0, 0.25);
         if (waitSec > 0.0) {
@@ -8873,6 +8977,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int) {
         }
         double drainUntil = nowSeconds() + 0.010;
         while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
+            if (g_perf.enabled) ++g_perf.loopMsgs;
             if (msg.message == WM_QUIT) {
                 running = false;
                 exitCode = (int)msg.wParam;
@@ -8898,6 +9003,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int) {
         }
         if (!running) break;
         renderIfDue(app);
+        perfMaybeFlush();
         if (!app.isDragging || app.settings.obsCaptureMode == 2) {
             flushPendingDragMove(app);
         }
@@ -8913,6 +9019,11 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int) {
 
     CatSettings::saveStatsToRegistry(app.statsDay, app.input.totalKeystrokesToday, app.physics.totalPetSessions);
     g_app = nullptr;
+    if (g_perf.file) {
+        std::fclose(g_perf.file);
+        g_perf.file = nullptr;
+        g_perf.enabled = false;
+    }
     CatRenderer::cleanupGdiplusCaches();
     Gdiplus::GdiplusShutdown(gdipToken);
     if (app.oleInitialized) OleUninitialize();

@@ -472,12 +472,17 @@
   var shown = null;
   var introStart = 0;          // when the cat starts rising (0 = not yet)
   var lastT = performance.now();
+  var lastPoseTransform = null;
   function applyPose(p) {
     var vw = stableVw, vh = stableVh;
     var s = (p.h * vh) / BOX_H;
     var tx = p.x * vw - BOX_W / 2;
     var ty = p.y * vh - BOX_H / 2;
-    place.style.transform = 'translate3d(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px,0) scale(' + s.toFixed(4) + ') rotate(' + p.r.toFixed(2) + 'deg)';
+    var tf = 'translate3d(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px,0) scale(' + s.toFixed(4) + ') rotate(' + p.r.toFixed(2) + 'deg)';
+    if (tf !== lastPoseTransform) {
+      place.style.transform = tf;
+      lastPoseTransform = tf;
+    }
     var gone = p.y + p.h / 2 < -0.05 || p.y - p.h / 2 > 1.05;
     if (layer.classList.contains('is-gone') !== gone) layer.classList.toggle('is-gone', gone);
   }
@@ -488,6 +493,7 @@
   var ribbonOn = true;
   var phraseLen = 0;
   var ribbonOffset = 0;
+  var lastRibbonOffset = null;
   function measureRibbon() {
     try { phraseLen = ribbonText.getComputedTextLength() / 5; } catch (e) { phraseLen = 0; }
   }
@@ -527,7 +533,7 @@
       colEl.className = 'wall-col';
       wallGrid.appendChild(colEl);
       heights.push(0);
-      wallCols.push({ el: colEl, offset: 0, speed: (c % 2 ? -1 : 1) * (16 + (c * 7) % 13), paused: false, half: 0 });
+      wallCols.push({ el: colEl, offset: 0, speed: (c % 2 ? -1 : 1) * (16 + (c * 7) % 13), paused: false, half: 0, lastTransform: null });
     }
     cards.forEach(function (card) {
       var img = $('img', card);
@@ -563,7 +569,11 @@
       var v = col.paused || focused ? 0 : col.speed * (1 + boost);
       col.offset = (col.offset + v * dt) % col.half;
       if (col.offset < 0) col.offset += col.half;
-      col.el.style.transform = 'translate3d(0,' + (-col.offset).toFixed(1) + 'px,0)';
+      var tf = 'translate3d(0,' + (-col.offset).toFixed(1) + 'px,0)';
+      if (tf !== col.lastTransform) {
+        col.el.style.transform = tf;
+        col.lastTransform = tf;
+      }
     });
   }
   if (wallView) {
@@ -626,7 +636,11 @@
   setTimeout(startIntro, 1500);
 
   /* ---------- One frame loop ---------- */
+  // Runs only while the tab is visible: cancelled on hide and restarted on show, so a
+  // backgrounded homepage tab does no rAF work at all.
+  var rafId = 0;
   function frame(now) {
+    rafId = 0;
     var dt = Math.min(.05, (now - lastT) / 1000);
     lastT = now;
     if (!document.hidden) {
@@ -654,11 +668,27 @@
 
       if (ribbonOn && ribbonText && phraseLen && !reduceMotion) {
         ribbonOffset = (ribbonOffset - 70 * dt) % phraseLen;
-        ribbonText.setAttribute('startOffset', ribbonOffset.toFixed(1));
+        var off = ribbonOffset.toFixed(1);
+        if (off !== lastRibbonOffset) {
+          ribbonText.setAttribute('startOffset', off);
+          lastRibbonOffset = off;
+        }
       }
       if (wallOn && wallCols.length) stepWall(dt);
     }
-    requestAnimationFrame(frame);
+    rafId = requestAnimationFrame(frame);
   }
-  requestAnimationFrame(frame);
+  function startFrameLoop() {
+    if (rafId || document.hidden) return;
+    lastT = performance.now();
+    rafId = requestAnimationFrame(frame);
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) {
+      if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    } else {
+      startFrameLoop();
+    }
+  });
+  startFrameLoop();
 })();

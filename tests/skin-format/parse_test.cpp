@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <string>
 #include "../../shared/SkinSpec.hpp"
+#include "../../shared/KeyboardSkinSpec.hpp"
 #include "../../shared/PartTextureWarp.hpp"
 
 static int failures = 0;
@@ -223,6 +224,27 @@ int main() {
         rejects(R"({"formatVersion":2,"name":"x","palette":{"body":"#000000"},"partTextures":123})", "partTextures");
         rejects(R"({"formatVersion":2,"name":"x","palette":{"body":"#000000"},"partTextures":{"head":"aGVsbG8="}})", "PNG");
         rejects(R"({"formatVersion":2,"name":"x","palette":{"body":"#000000"},"partTextureOptions":{"hideDefaultPupil":"yes"}})", "hideDefaultPupil");
+    }
+
+    // Cached render fingerprints (shared/SkinSpec.hpp): stable across calls, distinct per skin
+    // content, and refreshed by parse() (the cache lives on a fresh SkinSpec).
+    {
+        SkinSpec a = accepts(R"({"formatVersion":1,"name":"h1","palette":{"body":"#000000"},"marks":[{"space":"body","kind":"stroke","color":"#FF0000","points":[[0,0],[5,5]]}]})");
+        SkinSpec a2 = accepts(R"({"formatVersion":1,"name":"h1","palette":{"body":"#000000"},"marks":[{"space":"body","kind":"stroke","color":"#FF0000","points":[[0,0],[5,5]]}]})");
+        SkinSpec b = accepts(R"({"formatVersion":1,"name":"h1","palette":{"body":"#000000"},"marks":[{"space":"body","kind":"stroke","color":"#00FF00","points":[[0,0],[5,5]]}]})");
+        uint64_t ah = a.artHash(), ar = a.renderKey();
+        CHECK(ah != 0 && ar != 0, "render fingerprints non-zero");
+        CHECK(ah == a.artHash() && ar == a.renderKey(), "render fingerprints cached/stable");
+        CHECK(ah == a2.artHash() && ar == a2.renderKey(), "render fingerprints deterministic");
+        CHECK(ah != b.artHash() && ar != b.renderKey(), "render fingerprints include art/colors");
+        SkinSpec c = accepts(R"({"formatVersion":1,"name":"h2","palette":{"body":"#000000"},"marks":[{"space":"body","kind":"stroke","color":"#FF0000","points":[[0,0],[5,5]]}]})");
+        CHECK(ar != c.renderKey(), "renderKey includes skin identity");
+        const KeyboardSkinSpec& kb0 = KeyboardSkinSpec::builtInThemeRef(0);
+        CHECK(&kb0 == &KeyboardSkinSpec::builtInThemeRef(0), "built-in keyboard theme cache returns a stable reference");
+        CHECK(kb0.id == "builtin:0" && KeyboardSkinSpec::builtInThemeRef(-5).id == "builtin:0"
+              && KeyboardSkinSpec::builtInThemeRef(1).id == "builtin:1" && KeyboardSkinSpec::builtInThemeRef(2).id == "builtin:2"
+              && KeyboardSkinSpec::builtInThemeRef(99).id == KeyboardSkinSpec::builtInTheme(99).id
+              && KeyboardSkinSpec::builtInThemeRef(99).id == "builtin:0", "built-in keyboard theme cache matches builtInTheme mapping");
     }
 
     // The same errors follow the UI language (shared/UiLanguage.hpp); Chinese stays the default.

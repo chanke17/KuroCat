@@ -67,6 +67,17 @@ struct KeyboardSkinSpec {
         return s;
     }
 
+    // Process-lifetime cached copy of the three built-in themes. Render loops call this every
+    // frame; returning a reference avoids rebuilding three std::strings and the palette each time.
+    static const KeyboardSkinSpec& builtInThemeRef(int themeIdx) {
+        static const KeyboardSkinSpec themes[3] = {
+            builtInTheme(0), builtInTheme(1), builtInTheme(2)
+        };
+        // Same mapping as builtInTheme(): 1 and 2 select their themes, anything else is theme 0.
+        const int i = themeIdx == 1 ? 1 : (themeIdx == 2 ? 2 : 0);
+        return themes[i];
+    }
+
     static bool parse(const std::string& bytes, KeyboardSkinSpec& out, std::string& error) {
         using namespace skinjson;
         if (bytes.size() > MaxFileBytes) { error = kuro_i18n::tr("键盘皮肤文件超过 256 KB 上限", "The keyboard skin file is larger than the 256 KB limit", "Файл скина клавиатуры больше допустимых 256 КБ"); return false; }
