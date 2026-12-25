@@ -82,6 +82,67 @@ h1, h2, h3, p, dl, dd, dt, ol, ul { margin: 0; }
 .i-xs { width: 15px; height: 15px; }
 .i-plat { width: 30px; height: 30px; }
 
+/* ---------- Top PotePup launch banner ---------- */
+html.launch-dismissed .launch-bar { display: none; }
+.launch-bar {
+  position: relative;
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: calc(40px + env(safe-area-inset-top, 0px));
+  padding-top: env(safe-area-inset-top, 0px);
+  background: #C9362B;
+  background: linear-gradient(180deg, #C9362B 0%, #B92B22 100%);
+  color: #FFFFFF;
+  border-bottom: 1px solid rgba(92, 16, 11, .45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14);
+}
+.launch-link {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 44px;
+  color: #FFFFFF;
+  text-decoration: none;
+  font-family: var(--body);
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: .01em;
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+  transition: background-color .2s var(--ease-out);
+}
+.launch-link:hover { background: rgba(255, 255, 255, .09); }
+.launch-link:focus-visible { outline: 2px solid #FFFFFF; outline-offset: -3px; border-radius: 4px; }
+.launch-copy { display: inline; max-width: 100%; }
+.launch-arrow { display: inline-block; margin-left: 6px; font-weight: 700; transition: transform .22s var(--ease-out); }
+.launch-link:hover .launch-arrow, .launch-link:focus-visible .launch-arrow { transform: translateX(3px); }
+.launch-close {
+  position: absolute;
+  right: 10px;
+  top: calc(50% + env(safe-area-inset-top, 0px) / 2);
+  transform: translateY(-50%);
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: rgba(255, 255, 255, .82);
+  display: grid;
+  place-items: center;
+  transition: background-color .2s, color .2s;
+}
+.launch-close .i { width: 13px; height: 13px; }
+.launch-close:hover { background: rgba(255, 255, 255, .18); color: #FFFFFF; }
+.launch-close:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; }
+
 /* ---------- Topbar ---------- */
 .topbar {
   position: sticky; top: 0; z-index: 30;
@@ -509,6 +570,8 @@ h1, h2, h3, p, dl, dd, dt, ol, ul { margin: 0; }
   .dl-col.is-detected { order: -1; }
 }
 @media (max-width: 819px) {
+  .launch-link { padding: 8px 40px 8px 14px; font-size: 13px; line-height: 1.42; }
+  .launch-close { right: 8px; width: 24px; height: 24px; }
   .topbar-in { min-height: 58px; gap: 8px; }
   .brand { font-size: 21px; gap: 7px; }
   .brand-mark { width: 26px; height: 26px; }

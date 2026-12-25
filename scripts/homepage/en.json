@@ -448,6 +448,9 @@
       }
     ]
   },
+  "launch_aria": "New launch announcement: PotePup typing dog desktop pet is now live",
+  "launch_text": "PotePup typing dog desktop pet is now live — try it!",
+  "launch_close_aria": "Dismiss launch banner for this session",
   "sky_aria": "Announcement: Stop Asian Hate · Jackie Liang case ongoing (Next hearings: Jan 11 & Feb 8, 2027) · Follow Jacky's Law (S9938A / A11222)",
   "sky_text": "Stop Asian Hate · Jackie Liang case ongoing (Next hearings: Jan 11 & Feb 8, 2027) · Follow Jacky's Law (S9938A / A11222)",
   "sky_cta": "Updates",

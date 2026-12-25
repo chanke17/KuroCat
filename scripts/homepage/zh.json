@@ -448,6 +448,9 @@
       }
     ]
   },
+  "launch_aria": "新品上线通知：小狗敲键盘桌宠 PotePup 现已上线",
+  "launch_text": "小狗敲键盘桌宠也已上线，欢迎点击体验！",
+  "launch_close_aria": "本次会话收起新品上线通知",
   "sky_aria": "顶部公告：Stop Asian Hate · 梁杰财（Jackie Liang）案持续审理中（下次开庭 2027-01-11 / 02-08）· 关注《梁杰财法案》S9938A / A11222",
   "sky_text": "Stop Asian Hate · 梁杰财（Jackie Liang）案持续审理中（下次开庭 2027-01-11 / 02-08）· 关注《梁杰财法案》S9938A / A11222",
   "sky_cta": "最新进展",

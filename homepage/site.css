@@ -45,7 +45,8 @@
   --body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", "Segoe UI", "Microsoft YaHei", "Noto Sans SC", Arial, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
-  --u: min(calc(100vw / 1440), calc(100vh / 900));
+  --u: min(calc(100vw / 1440), calc((100vh - var(--sky-h, 0px) - var(--launch-h, 0px)) / 900));
+  --launch-h: 40px;
   --sky-h: 38px;
   --ease-out: cubic-bezier(.22, 1, .36, 1);
   --pop: cubic-bezier(.34, 1.56, .64, 1);
@@ -54,11 +55,14 @@
 }
 @media (max-width: 819px), (max-aspect-ratio: 4/5) {
   :root {
-    --u: min(calc(100vw / 390), calc(100vh / 844));
-    --u: min(calc(100vw / 390), calc(100svh / 844));
+    --u: min(calc(100vw / 390), calc((100vh - var(--sky-h, 0px) - var(--launch-h, 0px)) / 844));
+    --u: min(calc(100vw / 390), calc((100svh - var(--sky-h, 0px) - var(--launch-h, 0px)) / 844));
+    --launch-h: 40px;
     --sky-h: 36px;
   }
 }
+html.launch-dismissed { --launch-h: 0px; }
+html.launch-dismissed .launch-bar { display: none; }
 html.sky-dismissed { --sky-h: 0px; }
 html.sky-dismissed .sky-bar { display: none; }
 
@@ -102,6 +106,89 @@ h1, h2, h3, p { margin: 0; }
 .i .fill, .i.fill { fill: currentColor; stroke: none; }
 .i-xs { width: 16px; height: 16px; }
 
+/* ---------- Top PotePup launch banner ---------- */
+.launch-bar {
+  position: relative;
+  z-index: 13;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: calc(var(--launch-h) + env(safe-area-inset-top, 0px));
+  padding-top: env(safe-area-inset-top, 0px);
+  background: #C9362B;
+  background: linear-gradient(180deg, #C9362B 0%, #B92B22 100%);
+  color: #FFFFFF;
+  border-bottom: 1px solid rgba(92, 16, 11, .45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14);
+}
+.launch-link {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: var(--launch-h);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 44px;
+  color: #FFFFFF;
+  text-decoration: none;
+  font-family: var(--body);
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: .01em;
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+  transition: background-color .2s var(--ease-out);
+}
+.launch-link:hover {
+  background: rgba(255, 255, 255, .09);
+}
+.launch-link:focus-visible {
+  outline: 2px solid #FFFFFF;
+  outline-offset: -3px;
+  border-radius: 4px;
+}
+.launch-copy {
+  display: inline;
+  max-width: 100%;
+}
+.launch-arrow {
+  display: inline-block;
+  margin-left: 6px;
+  font-weight: 700;
+  transition: transform .22s var(--ease-out);
+}
+.launch-link:hover .launch-arrow,
+.launch-link:focus-visible .launch-arrow {
+  transform: translateX(3px);
+}
+.launch-close {
+  position: absolute;
+  right: 10px;
+  top: calc(50% + env(safe-area-inset-top, 0px) / 2);
+  transform: translateY(-50%);
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: rgba(255, 255, 255, .82);
+  display: grid;
+  place-items: center;
+  transition: background-color .2s, color .2s;
+}
+.launch-close .i { width: 13px; height: 13px; }
+.launch-close:hover {
+  background: rgba(255, 255, 255, .18);
+  color: #FFFFFF;
+}
+.launch-close:focus-visible {
+  outline: 2px solid #FFFFFF;
+  outline-offset: 2px;
+}
+
 /* ---------- Top memorial airplane banner ---------- */
 .sky-bar {
   position: relative;
@@ -109,8 +196,8 @@ h1, h2, h3, p { margin: 0; }
   display: flex;
   align-items: center;
   width: 100%;
-  height: calc(var(--sky-h) + env(safe-area-inset-top, 0px));
-  padding-top: env(safe-area-inset-top, 0px);
+  height: var(--sky-h);
+  padding-top: 0;
   background: linear-gradient(180deg, #1A1A1E 0%, #141417 100%);
   color: var(--cream);
   border-bottom: 1px solid rgba(247, 179, 41, .28);
@@ -118,6 +205,10 @@ h1, h2, h3, p { margin: 0; }
   --sky-accent: #F7B329;
   --sky-wing: #D7D3C5;
   --sky-rope: rgba(247, 246, 240, .54);
+}
+html.launch-dismissed .sky-bar {
+  height: calc(var(--sky-h) + env(safe-area-inset-top, 0px));
+  padding-top: env(safe-area-inset-top, 0px);
 }
 .sky-lane {
   flex: 1 1 auto;
@@ -284,7 +375,7 @@ h1, h2, h3, p { margin: 0; }
     var(--stage);
 }
 .hero {
-  min-height: max(calc(100vh - var(--sky-h, 0px)), 620px);
+  min-height: max(calc(100vh - var(--sky-h, 0px) - var(--launch-h, 0px)), 620px);
   overflow: hidden;
   --gw: 48%; --gh: 60%; --gx: 50%; --gy: 50%;
 }
@@ -394,7 +485,7 @@ h1, h2, h3, p { margin: 0; }
 
 .hero-h {
   position: absolute; z-index: 7;
-  left: calc(40 * var(--u)); bottom: 28vh;
+  left: calc(40 * var(--u)); bottom: 28%;
   font-family: var(--disp); font-weight: 900; font-size: calc(76 * var(--u)); line-height: .92;
   letter-spacing: -.01em; white-space: nowrap;
   transform-origin: left bottom;
@@ -404,7 +495,7 @@ h1, h2, h3, p { margin: 0; }
 :lang(zh-CN) .hero-h {
   /* Chinese reads top-to-bottom, columns right-to-left: set it as real vertical type */
   writing-mode: vertical-rl; transform: none;
-  top: calc(150 * var(--u)); bottom: auto; left: calc(48 * var(--u));
+  top: calc(122 * var(--u)); bottom: auto; left: calc(48 * var(--u));
   font-size: calc(84 * var(--u)); line-height: 1.08; letter-spacing: .04em;
 }
 :lang(zh-CN) .hero-h-b { margin-top: calc(84 * var(--u)); }
@@ -1377,8 +1468,19 @@ h1, h2, h3, p { margin: 0; }
 @media (max-width: 819px), (max-aspect-ratio: 4/5) {
   .scene { min-height: max(86vh, 580px); min-height: max(86svh, 580px); }
   .hero {
-    min-height: max(calc(100vh - var(--sky-h, 0px)), 600px);
-    min-height: max(calc(100svh - var(--sky-h, 0px)), 600px);
+    min-height: max(calc(100vh - var(--sky-h, 0px) - var(--launch-h, 0px)), 600px);
+    min-height: max(calc(100svh - var(--sky-h, 0px) - var(--launch-h, 0px)), 600px);
+  }
+
+  .launch-link {
+    padding: 8px 40px 8px 14px;
+    font-size: 13px;
+    line-height: 1.42;
+  }
+  .launch-close {
+    right: 8px;
+    width: 24px;
+    height: 24px;
   }
 
   .sky-unit { padding: 0 56px; }
@@ -1395,7 +1497,7 @@ h1, h2, h3, p { margin: 0; }
     padding: 0 calc(14 * var(--u));
     gap: 6px;
   }
-  html.sky-dismissed .nav {
+  html.launch-dismissed.sky-dismissed .nav {
     top: calc(14 * var(--u) + env(safe-area-inset-top, 0px));
   }
   .brand { font-size: clamp(18px, calc(21 * var(--u)), 24px); gap: 6px; min-height: 38px; flex-shrink: 0; }
@@ -1420,7 +1522,7 @@ h1, h2, h3, p { margin: 0; }
   .kc1 { --s: 58; left: 42%; top: 12%; }
   .kc2 { --s: 52; left: 78%; top: 14%; }
   .kc3 { --s: 50; left: 80%; top: 32%; font-size: calc(22 * var(--u)); }
-  .kc4 { --s: 48; left: 50%; top: 25%; }
+  .kc4 { --s: 48; left: 36%; top: 23%; }
 
   .ring { width: calc(290 * var(--u)); height: calc(54 * var(--u)); left: 56%; top: 54%; }
   .handle { left: 56%; top: calc(54% + 27 * var(--u)); width: 32px; height: 32px; }
@@ -1432,7 +1534,7 @@ h1, h2, h3, p { margin: 0; }
 
   .thumbs { left: calc(16 * var(--u)); top: 74.5%; grid-template-columns: repeat(5, calc(50 * var(--u))); gap: calc(7 * var(--u)); }
   .thumb { width: calc(50 * var(--u)); height: calc(50 * var(--u)); border-radius: calc(11 * var(--u)); padding: calc(3 * var(--u)); border-width: calc(2.5 * var(--u)); }
-  .promise { left: calc(16 * var(--u)); top: calc(74.5% + 58 * var(--u)); width: calc(182 * var(--u)); font-size: max(12px, calc(12 * var(--u))); line-height: 1.45; }
+  .promise { left: calc(16 * var(--u)); top: calc(74.5% + 58 * var(--u)); width: min(calc(152 * var(--u)), calc(100vw - 246px)); font-size: max(11.5px, calc(12 * var(--u))); line-height: 1.42; }
 
   .arrows { right: calc(16 * var(--u)); top: auto; bottom: calc(116 * var(--u) + env(safe-area-inset-bottom, 0px)); gap: 8px; }
   .arrow { width: 40px; height: 40px; }

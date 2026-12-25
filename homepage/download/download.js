@@ -203,6 +203,13 @@
 
   var thanksBar = $('#dlThanks');
   var supportCard = $('#support');
+  var dismissLaunchBtn = $('#dismissLaunchBar');
+  if (dismissLaunchBtn) {
+    dismissLaunchBtn.addEventListener('click', function () {
+      document.documentElement.classList.add('launch-dismissed');
+      try { sessionStorage.setItem('kuro-potepup-dismissed', '1'); } catch (e) {}
+    });
+  }
   var closeThanksBtn = $('#closeDlThanks');
   if (closeThanksBtn && thanksBar) {
     closeThanksBtn.addEventListener('click', function () { thanksBar.hidden = true; });
