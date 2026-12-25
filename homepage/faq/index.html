@@ -201,10 +201,67 @@
       background: var(--bg);
       color: var(--ink);
       margin: 0;
-      padding: 28px 20px 48px;
+      padding: 0;
       line-height: 1.72;
     }
-    main { max-width: 940px; margin: 0 auto; }
+    html.launch-dismissed .launch-bar { display: none; }
+    .launch-bar {
+      position: relative;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 40px;
+      background: #C9362B;
+      background: linear-gradient(180deg, #C9362B 0%, #B92B22 100%);
+      color: #FFFFFF;
+      border-bottom: 1px solid rgba(92, 16, 11, .45);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14);
+    }
+    .launch-link {
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 44px;
+      color: #FFFFFF;
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 600;
+      letter-spacing: .01em;
+      line-height: 1.4;
+      text-align: center;
+      text-wrap: balance;
+      transition: background-color .2s ease;
+    }
+    .launch-link:hover { background: rgba(255, 255, 255, .09); }
+    .launch-link:focus-visible { outline: 2px solid #FFFFFF; outline-offset: -3px; border-radius: 4px; }
+    .launch-copy { display: inline; max-width: 100%; }
+    .launch-arrow { display: inline-block; margin-left: 6px; font-weight: 700; transition: transform .22s ease; }
+    .launch-link:hover .launch-arrow, .launch-link:focus-visible .launch-arrow { transform: translateX(3px); }
+    .launch-close {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: rgba(255, 255, 255, .82);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: background-color .2s, color .2s;
+    }
+    .launch-close:hover { background: rgba(255, 255, 255, .18); color: #FFFFFF; }
+    .launch-close:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; }
+    main { max-width: 980px; margin: 0 auto; padding: 28px 20px 48px; }
     .topbar {
       display: flex;
       flex-wrap: wrap;
@@ -413,13 +470,26 @@
     footer a { color: var(--ink); text-decoration: none; }
     footer a:hover { text-decoration: underline; }
     @media (max-width: 600px) {
-      body { padding: 20px 14px 40px; }
+      .launch-link { padding: 8px 40px 8px 14px; font-size: 13px; line-height: 1.42; }
+      .launch-close { right: 8px; width: 24px; height: 24px; }
+      main { padding: 20px 14px 40px; }
       h1 { font-size: 24px; }
       .box { padding: 18px 16px; }
     }
   </style>
+  <script>
+    try {
+      if (sessionStorage.getItem('kuro-potepup-dismissed') === '1') {
+        document.documentElement.classList.add('launch-dismissed');
+      }
+    } catch (e) {}
+  </script>
 </head>
 <body>
+  <aside class="launch-bar" id="launchBar" aria-label="新品上线通知：小狗敲键盘桌宠 PotePup 现已上线">
+    <a class="launch-link" href="https://potepup.kurocat.cc/" target="_blank" rel="noopener noreferrer"><span class="launch-copy">小狗敲键盘桌宠也已上线，欢迎点击体验！<span class="launch-arrow" aria-hidden="true">→</span></span></a>
+    <button class="launch-close" type="button" id="dismissLaunchBar" aria-label="本次会话收起新品上线通知"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5l11 11m0-11-11 11"/></svg></button>
+  </aside>
   <main>
     <header class="topbar">
       <a class="brand" href="/" aria-label="返回 KuroCat 官网首页">
@@ -589,5 +659,14 @@
       </div>
     </footer>
   </main>
+  <script>
+    (function () {
+      var b = document.getElementById('dismissLaunchBar');
+      if (b) b.addEventListener('click', function () {
+        document.documentElement.classList.add('launch-dismissed');
+        try { sessionStorage.setItem('kuro-potepup-dismissed', '1'); } catch (e) {}
+      });
+    })();
+  </script>
 </body>
 </html>

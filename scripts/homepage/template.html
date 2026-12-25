@@ -46,6 +46,9 @@
   <script>
     document.documentElement.classList.add('js');
     try {
+      if (sessionStorage.getItem('kuro-potepup-dismissed') === '1') {
+        document.documentElement.classList.add('launch-dismissed');
+      }
       if (sessionStorage.getItem('kuro-sky-dismissed') === '1') {
         document.documentElement.classList.add('sky-dismissed');
       }
@@ -104,6 +107,12 @@
       <line x1="30.8" y1="3.2" x2="30.8" y2="19.6" stroke="var(--sky-accent, #F7B329)" stroke-width="1.8" stroke-linecap="round"/>
     </symbol>
   </svg>
+
+  <!-- Top PotePup launch banner -->
+  <aside class="launch-bar" id="launchBar" aria-label="{{launch_aria}}">
+    <a class="launch-link" href="https://potepup.kurocat.cc/" target="_blank" rel="noopener noreferrer"><span class="launch-copy">{{launch_text}}<span class="launch-arrow" aria-hidden="true">→</span></span></a>
+    <button class="launch-close" type="button" id="dismissLaunchBar" aria-label="{{launch_close_aria}}"><svg class="i i-xs" aria-hidden="true"><use href="#i-close" /></svg></button>
+  </aside>
 
   <!-- Top memorial airplane banner -->
   <aside class="sky-bar" id="skyBar" aria-label="{{sky_aria}}">

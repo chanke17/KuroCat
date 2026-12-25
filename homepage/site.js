@@ -179,6 +179,14 @@
       if (e.target === memorialDlg) closeMemorial();
     });
   }
+  var dismissLaunchBtn = $('#dismissLaunchBar');
+  if (dismissLaunchBtn) {
+    dismissLaunchBtn.addEventListener('click', function () {
+      root.classList.add('launch-dismissed');
+      try { sessionStorage.setItem('kuro-potepup-dismissed', '1'); } catch (e) {}
+      if (typeof measure === 'function') measure(true);
+    });
+  }
   var dismissSkyBtn = $('#dismissSkyBar');
   if (dismissSkyBtn) {
     dismissSkyBtn.addEventListener('click', function () {

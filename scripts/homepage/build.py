@@ -693,13 +693,14 @@ def render(lang, rel, all_langs, mg_all):
     print(f"wrote {MG_OUT[lang].relative_to(ROOT)} ({len(mg_page) // 1024} KB)")
 
 
-def render_landing_pages(rel):
+def render_landing_pages(rel, all_langs):
     lp_path = HERE / "landing-pages.json"
     if not lp_path.exists():
         return
     pages = json.loads(lp_path.read_text(encoding="utf-8"))
     v = release_values(rel)
     for slug, cfg in pages.items():
+        lang_d = all_langs[cfg["lang"]]
         fmt = lambda s: s.format(**v) if isinstance(s, str) else s
         home_abs = "https://kurocat.cc/" if cfg["lang"] == "zh" else "https://kurocat.cc/en/"
         hreflang_html = "\n".join(
@@ -852,6 +853,9 @@ def render_landing_pages(rel):
 
         lp_values = {
             **v,
+            "launch_aria": html.escape(lang_d["launch_aria"], quote=True),
+            "launch_text": html.escape(lang_d["launch_text"], quote=True),
+            "launch_close_aria": html.escape(lang_d["launch_close_aria"], quote=True),
             "html_lang": cfg["html_lang"],
             "og_locale": cfg["og_locale"],
             "og_image": cfg["og_image"],
@@ -902,4 +906,4 @@ if __name__ == "__main__":
     write_download_manifest(rel)
     for lang in ("zh", "en"):
         render(lang, rel, all_langs, mg_all)
-    render_landing_pages(rel)
+    render_landing_pages(rel, all_langs)

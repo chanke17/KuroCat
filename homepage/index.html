@@ -43,10 +43,13 @@
 
   <link rel="preload" href="assets/fonts/sour-gummy-900-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="assets/fonts/zcool-kuaile-subset.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="site.css?v=a85bb2bb0b" />
+  <link rel="stylesheet" href="site.css?v=5808f93bb4" />
   <script>
     document.documentElement.classList.add('js');
     try {
+      if (sessionStorage.getItem('kuro-potepup-dismissed') === '1') {
+        document.documentElement.classList.add('launch-dismissed');
+      }
       if (sessionStorage.getItem('kuro-sky-dismissed') === '1') {
         document.documentElement.classList.add('sky-dismissed');
       }
@@ -56,7 +59,7 @@
       setTimeout(function () { document.documentElement.classList.remove('intro'); }, 4000);
     }
     window.KUROCAT_ASSET_BASE = "";
-    window.KUROCAT_BUILD = "a85bb2bb0b";
+    window.KUROCAT_BUILD = "5808f93bb4";
   </script>
   <script type="application/ld+json">
 {
@@ -368,6 +371,12 @@
       <line x1="30.8" y1="3.2" x2="30.8" y2="19.6" stroke="var(--sky-accent, #F7B329)" stroke-width="1.8" stroke-linecap="round"/>
     </symbol>
   </svg>
+
+  <!-- Top PotePup launch banner -->
+  <aside class="launch-bar" id="launchBar" aria-label="新品上线通知：小狗敲键盘桌宠 PotePup 现已上线">
+    <a class="launch-link" href="https://potepup.kurocat.cc/" target="_blank" rel="noopener noreferrer"><span class="launch-copy">小狗敲键盘桌宠也已上线，欢迎点击体验！<span class="launch-arrow" aria-hidden="true">→</span></span></a>
+    <button class="launch-close" type="button" id="dismissLaunchBar" aria-label="本次会话收起新品上线通知"><svg class="i i-xs" aria-hidden="true"><use href="#i-close" /></svg></button>
+  </aside>
 
   <!-- Top memorial airplane banner -->
   <aside class="sky-bar" id="skyBar" aria-label="顶部公告：Stop Asian Hate · 梁杰财（Jackie Liang）案持续审理中（下次开庭 2027-01-11 / 02-08）· 关注《梁杰财法案》S9938A / A11222">
@@ -1117,9 +1126,9 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>window.KURO_I18N = {"dl_for": "免费下载 {os} 版", "os_mac": "macOS", "os_win": "Windows", "os_linux": "Linux", "copied": "已复制 SHA-256", "copy_fail": "复制失败，请手动选择", "float_on": "让它陪你逛", "float_off": "收回来", "cap_desk": "敲键盘、晃鼠标，或者按住小猫拎起来", "cap_type": "同时按住 3 个键会用脚，4 个键会用尾巴", "cap_hunt": "快速晃动鼠标，触发捕猎眼", "cap_pet": "把鼠标移到猫头上轻轻撸，或者按住拖动", "cap_sleep": "zZ… 睡熟后自动降帧节能", "cap_obs": "绿幕模式：直播软件里抠掉 #00FF00 就好", "typed_try": "喵喵喵，你好呀", "your_os": "你的系统", "kb_mods": {"mac": ["control", "option", "cmd"], "other": ["Ctrl", "Alt", "Win"]}, "mode_gamepad_d": "Xbox、PlayStation、Switch 三种手柄布局，按下的键会浮出角标", "mode_tablet_d": "检测到数位板笔，自动换成握笔姿势", "mode_music_d": "电脑在放歌时自动戴上耳机，音符跟着节拍飘"};</script>
-  <script src="pet/spec.js?v=a85bb2bb0b"></script>
-  <script src="pet/renderer.js?v=a85bb2bb0b"></script>
-  <script src="pet/web-pet.js?v=a85bb2bb0b"></script>
-  <script src="site.js?v=a85bb2bb0b" defer></script>
+  <script src="pet/spec.js?v=5808f93bb4"></script>
+  <script src="pet/renderer.js?v=5808f93bb4"></script>
+  <script src="pet/web-pet.js?v=5808f93bb4"></script>
+  <script src="site.js?v=5808f93bb4" defer></script>
 </body>
 </html>
