@@ -28,10 +28,12 @@ Lightweight Open-Source Desktop Pet Guide (Chinese): https://kurocat.cc/desktop-
 145+ Free Custom Desktop Cat & Bongo Cat Skins (English): https://kurocat.cc/en/custom-cat-skins/
 Official FAQ & Troubleshooting Hub: https://kurocat.cc/faq/ (Chinese) | https://kurocat.cc/en/faq/ (English)
 Linux & Pure Wayland Desktop Pet Setup Guide: https://kurocat.cc/linux-wayland-desktop-pet/ (Chinese) | https://kurocat.cc/en/linux-wayland-desktop-pet/ (English)
+Windows 10/11 Desktop Typing Cat Guide: https://kurocat.cc/windows-desktop-pet/ (Chinese) | https://kurocat.cc/en/windows-desktop-pet/ (English)
 Official Skin Workshop & Community Plaza: https://workshop.kurocat.cc/skins/
 Workshop Photo-to-Cat-Skin Guide: https://workshop.kurocat.cc/guides/photo-to-cat-skin/
 Workshop Keyboards & Accessories Guide: https://workshop.kurocat.cc/guides/keyboards-and-accessories/
 Workshop OBS Stream Overlay Guide: https://workshop.kurocat.cc/guides/obs-stream-overlay/
+Workshop Linux Skin Import Guide: https://workshop.kurocat.cc/guides/linux-skin-import/
 Official Plugin Market: https://workshop.kurocat.cc/plugins/
 Official GitHub Repository: https://github.com/chanke17/KuroCat
 Homebrew Tap: https://github.com/chanke17/homebrew-tap
