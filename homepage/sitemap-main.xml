@@ -2,19 +2,19 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://kurocat.cc/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://kurocat.cc/en/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://kurocat.cc/download/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://kurocat.cc/en/download/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://kurocat.cc/macos-guide/</loc>
@@ -26,11 +26,11 @@
   </url>
   <url>
     <loc>https://kurocat.cc/skins-and-plugins/</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://kurocat.cc/en/skins-and-plugins/</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://kurocat.cc/changelog/</loc>
@@ -74,19 +74,19 @@
   </url>
   <url>
     <loc>https://kurocat.cc/desktop-pet-guide/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://kurocat.cc/en/custom-cat-skins/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://kurocat.cc/faq/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://kurocat.cc/en/faq/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://kurocat.cc/linux-wayland-desktop-pet/</loc>
@@ -103,5 +103,13 @@
   <url>
     <loc>https://kurocat.cc/en/windows-desktop-pet/</loc>
     <lastmod>2026-12-25</lastmod>
+  </url>
+  <url>
+    <loc>https://kurocat.cc/typing-cat-skin-maker/</loc>
+    <lastmod>2026-12-26</lastmod>
+  </url>
+  <url>
+    <loc>https://kurocat.cc/en/typing-cat-skin-maker/</loc>
+    <lastmod>2026-12-26</lastmod>
   </url>
 </urlset>

@@ -236,7 +236,7 @@
           {
             "tag": "皮肤工坊 · 零代码",
             "h3": "上传猫咪照片自动取色 + 2.5D 花纹编辑",
-            "p_html": "打开 <a href=\"https://workshop.kurocat.cc/#workshop\" target=\"_blank\" rel=\"noopener\">KuroCat 在线皮肤工坊</a>，上传真猫照片自动提取毛色、瞳色与爪套颜色，用贝塞尔画笔添加花纹与 140+ 配饰，导出 <code>.kurocat</code> 拖到桌面小猫身上即时换装；详见 <a href=\"https://workshop.kurocat.cc/guides/photo-to-cat-skin/\" target=\"_blank\" rel=\"noopener\">照片转桌宠皮肤分步教程</a>。"
+            "p_html": "打开 <a href=\"https://workshop.kurocat.cc/#workshop\" target=\"_blank\" rel=\"noopener\">KuroCat 在线皮肤工坊</a>，上传真猫照片自动提取毛色、瞳色与爪套颜色，用贝塞尔画笔添加花纹与 140+ 配饰，导出 <code>.kurocat</code> 拖到桌面小猫身上即时换装；详见主站 <a href=\"/typing-cat-skin-maker/\">用猫咪照片一键做桌面打字猫皮肤教程</a> 与工坊 <a href=\"https://workshop.kurocat.cc/guides/photo-to-cat-skin/\" target=\"_blank\" rel=\"noopener\">照片转桌宠皮肤分步教程</a>。"
           },
           {
             "tag": "社区广场 & 批量管理",
@@ -245,6 +245,11 @@
           }
         ],
         "ctas": [
+          [
+            "照片一键做猫咪皮肤教程",
+            "/typing-cat-skin-maker/",
+            "primary"
+          ],
           [
             "浏览 145+ 免费皮肤",
             "https://workshop.kurocat.cc/skins/",
@@ -318,6 +323,10 @@
       [
         "皮肤与插件指南",
         "/skins-and-plugins/"
+      ],
+      [
+        "照片一键做猫咪皮肤",
+        "/typing-cat-skin-maker/"
       ],
       [
         "更新日志 ({tag})",
@@ -564,7 +573,7 @@
       {
         "id": "photo-to-skin",
         "h2": "2. Turn a Photo of Your Own Cat into a 2.5D Typing Cat Skin",
-        "p_html": "No Photoshop or code required. Everything runs directly inside your browser in the free <a href=\"https://workshop.kurocat.cc/#workshop\" target=\"_blank\" rel=\"noopener\">KuroCat Skin Workshop</a> (step-by-step <a href=\"https://workshop.kurocat.cc/guides/photo-to-cat-skin/\" target=\"_blank\" rel=\"noopener\">Photo-to-Cat-Skin Guide</a>):",
+        "p_html": "No Photoshop or code required. Everything runs directly inside your browser in the free <a href=\"https://workshop.kurocat.cc/#workshop\" target=\"_blank\" rel=\"noopener\">KuroCat Skin Workshop</a> — read our complete <a href=\"/en/typing-cat-skin-maker/\">Typing Cat Skin Maker Guide</a> or the Workshop <a href=\"https://workshop.kurocat.cc/guides/photo-to-cat-skin/\" target=\"_blank\" rel=\"noopener\">Photo-to-Cat-Skin Guide</a>:",
         "list_type": "ol",
         "items": [
           "<strong>Upload a cat photo for automatic color sampling:</strong> Drop a photo of your real cat to extract balanced base fur, belly, paw, ear, and eye colors with one click.",
@@ -609,6 +618,11 @@
             "Open Skin Workshop (Photo-to-Skin)",
             "https://workshop.kurocat.cc/#workshop",
             "amber"
+          ],
+          [
+            "Typing Cat Skin Maker Guide",
+            "/en/typing-cat-skin-maker/",
+            "alt"
           ],
           [
             "Browse 45+ Keyboard Themes",
@@ -672,6 +686,10 @@
       [
         "Skins & Plugins Guide",
         "/en/skins-and-plugins/"
+      ],
+      [
+        "Typing Cat Skin Maker",
+        "/en/typing-cat-skin-maker/"
       ],
       [
         "OBS Setup Guide",
@@ -940,7 +958,7 @@
       {
         "id": "skins-paths",
         "h2": "4. 自定义照片皮肤、11 款插件与本地数据保存路径",
-        "p_html": "所有 <strong>145+ 款社区皮肤</strong>、<strong>140+ 配饰</strong>、<strong>45+ 机械键盘主题</strong>与 <strong>11 款官方插件</strong>全部永久免费，直接把下载好的 <code>.kurocat</code> / <code>.kurokb</code> / <code>.kuroplugin</code> 拖到小猫身上即可生效（单批最多 16 个文件）。你也可以阅读工坊专项教程：<a href=\"https://workshop.kurocat.cc/guides/photo-to-cat-skin/\" target=\"_blank\" rel=\"noopener\">用自家猫咪照片制作 2.5D 皮肤教程</a> 与 <a href=\"https://workshop.kurocat.cc/guides/keyboards-and-accessories/\" target=\"_blank\" rel=\"noopener\">65% 机械键盘主题与 140+ 配饰指南</a>。",
+        "p_html": "所有 <strong>145+ 款社区皮肤</strong>、<strong>140+ 配饰</strong>、<strong>45+ 机械键盘主题</strong>与 <strong>11 款官方插件</strong>全部永久免费，直接把下载好的 <code>.kurocat</code> / <code>.kurokb</code> / <code>.kuroplugin</code> 拖到小猫身上即可生效（单批最多 16 个文件）。想把自家真猫做成桌宠？可直接查看 <a href=\"/typing-cat-skin-maker/\">用猫咪照片一键做桌面打字猫皮肤教程</a>，或阅读工坊 <a href=\"https://workshop.kurocat.cc/guides/photo-to-cat-skin/\" target=\"_blank\" rel=\"noopener\">用自家猫咪照片制作 2.5D 皮肤教程</a> 与 <a href=\"https://workshop.kurocat.cc/guides/keyboards-and-accessories/\" target=\"_blank\" rel=\"noopener\">65% 机械键盘主题与 140+ 配饰指南</a>。",
         "table": {
           "headers": [
             "操作系统",
@@ -972,9 +990,14 @@
             "primary"
           ],
           [
+            "照片一键做猫咪皮肤教程",
+            "/typing-cat-skin-maker/",
+            "amber"
+          ],
+          [
             "照片转猫咪皮肤教程 ↗",
             "https://workshop.kurocat.cc/guides/photo-to-cat-skin/",
-            "amber"
+            "alt"
           ],
           [
             "键盘主题与配饰指南 ↗",
@@ -1078,6 +1101,10 @@
       [
         "皮肤与插件指南",
         "/skins-and-plugins/"
+      ],
+      [
+        "照片一键做猫咪皮肤",
+        "/typing-cat-skin-maker/"
       ],
       [
         "KuroCat vs Bongo Cat",
@@ -1330,7 +1357,7 @@
       {
         "id": "skins-paths",
         "h2": "4. Custom Photo Skins, 11 Official Plugins & Local Backup Paths",
-        "p_html": "All <strong>145+ community skins</strong>, <strong>140+ accessories</strong>, <strong>45+ 65% mechanical keyboard themes</strong>, and <strong>11 official <code>.kuroplugin</code> extensions</strong> are completely free. Drag and drop up to 16 files straight onto your desktop cat to install. Check out our dedicated Workshop tutorials: <a href=\"https://workshop.kurocat.cc/guides/photo-to-cat-skin/\" target=\"_blank\" rel=\"noopener\">Photo-to-Cat-Skin Guide</a> and <a href=\"https://workshop.kurocat.cc/guides/keyboards-and-accessories/\" target=\"_blank\" rel=\"noopener\">Keyboards &amp; 140+ Accessories Guide</a>.",
+        "p_html": "All <strong>145+ community skins</strong>, <strong>140+ accessories</strong>, <strong>45+ 65% mechanical keyboard themes</strong>, and <strong>11 official <code>.kuroplugin</code> extensions</strong> are completely free. Drag and drop up to 16 files straight onto your desktop cat to install. Want to turn your own cat photo into a skin? Read our <a href=\"/en/typing-cat-skin-maker/\">Typing Cat Skin Maker Guide</a>, or check out the Workshop <a href=\"https://workshop.kurocat.cc/guides/photo-to-cat-skin/\" target=\"_blank\" rel=\"noopener\">Photo-to-Cat-Skin Guide</a> and <a href=\"https://workshop.kurocat.cc/guides/keyboards-and-accessories/\" target=\"_blank\" rel=\"noopener\">Keyboards &amp; 140+ Accessories Guide</a>.",
         "table": {
           "headers": [
             "Operating System",
@@ -1362,9 +1389,14 @@
             "primary"
           ],
           [
+            "Typing Cat Skin Maker Guide",
+            "/en/typing-cat-skin-maker/",
+            "amber"
+          ],
+          [
             "Photo-to-Cat-Skin Tutorial ↗",
             "https://workshop.kurocat.cc/guides/photo-to-cat-skin/",
-            "amber"
+            "alt"
           ],
           [
             "Keyboards & Accessories Guide ↗",
@@ -1468,6 +1500,10 @@
       [
         "Skins & Plugins Guide",
         "/en/skins-and-plugins/"
+      ],
+      [
+        "Typing Cat Skin Maker",
+        "/en/typing-cat-skin-maker/"
       ],
       [
         "KuroCat vs Bongo Cat",
@@ -1876,6 +1912,10 @@
       [
         "皮肤与插件指南",
         "/skins-and-plugins/"
+      ],
+      [
+        "照片一键做猫咪皮肤",
+        "/typing-cat-skin-maker/"
       ],
       [
         "更新日志 ({tag})",
@@ -3141,6 +3181,838 @@
       ],
       [
         "Skin Workshop",
+        "https://workshop.kurocat.cc/",
+        true
+      ]
+    ]
+  },
+  "typing-cat-skin-maker": {
+    "lang": "zh",
+    "html_lang": "zh-CN",
+    "og_locale": "zh_CN",
+    "og_image": "https://kurocat.cc/assets/og-cover.png",
+    "out": "homepage/typing-cat-skin-maker/index.html",
+    "canonical": "https://kurocat.cc/typing-cat-skin-maker/",
+    "hreflang": [
+      [
+        "zh",
+        "https://kurocat.cc/typing-cat-skin-maker/"
+      ],
+      [
+        "zh-CN",
+        "https://kurocat.cc/typing-cat-skin-maker/"
+      ],
+      [
+        "zh-Hans",
+        "https://kurocat.cc/typing-cat-skin-maker/"
+      ],
+      [
+        "en",
+        "https://kurocat.cc/en/typing-cat-skin-maker/"
+      ],
+      [
+        "x-default",
+        "https://kurocat.cc/en/typing-cat-skin-maker/"
+      ]
+    ],
+    "site_name": "KuroCat 官网",
+    "title": "用猫咪照片一键做桌面打字猫皮肤教程 | 本地离线零上传 2.5D 捏猫 | KuroCat",
+    "desc": "免费用自家猫咪照片制作 KuroCat v1.10.0 桌面打字猫皮肤：本地浏览器零上传、抗阴影 CIELAB 色彩聚类与轮廓拟合、7 动作实时试玩、145+ 皮肤与 140+ 配饰生态，导出 .kurocat 拖放即装。",
+    "keywords": "用猫咪照片做桌宠皮肤,桌面打字猫皮肤制作,打字猫捏猫教程,自制桌宠皮肤,免费在线捏猫,kurocat皮肤制作,CIELAB取色,桌宠皮肤编辑器,自定义猫咪桌宠,KuroCat",
+    "og_alt": "KuroCat 用猫咪照片一键制作 2.5D 桌面打字猫皮肤完整教程：本地浏览器零上传、CIELAB 色彩聚类与拖放导入",
+    "home_href": "/",
+    "security_href": "/security/",
+    "brand_aria": "返回 KuroCat 官网首页",
+    "brand_alt": "KuroCat 官网标志",
+    "brand_label": "KuroCat 官网",
+    "nav_aria": "主导航",
+    "verified_badge": "GitHub 官方认证域名",
+    "crumb_home": "KuroCat 官网",
+    "crumb_page": "照片一键做打字猫皮肤教程",
+    "nav": [
+      [
+        "首页",
+        "/",
+        false
+      ],
+      [
+        "下载中心",
+        "/download/",
+        false
+      ],
+      [
+        "照片捏猫教程",
+        "/typing-cat-skin-maker/",
+        true
+      ],
+      [
+        "皮肤与插件",
+        "/skins-and-plugins/",
+        false
+      ],
+      [
+        "桌面宠物选型",
+        "/desktop-pet-guide/",
+        false
+      ],
+      [
+        "FAQ",
+        "/faq/",
+        false
+      ],
+      [
+        "English",
+        "/en/typing-cat-skin-maker/",
+        false
+      ]
+    ],
+    "kicker": "本地零上传 · 免费在线 2.5D 捏猫教程 · 适配 KuroCat {tag} ({date})",
+    "h1": "用猫咪照片一键做桌面打字猫皮肤教程：本地零上传、CIELAB 取色与拖放导入",
+    "lead_html": "想把自家真实猫咪搬上电脑桌面，陪你敲代码、写文档或打游戏？打开免费的 <a href=\"https://workshop.kurocat.cc/\" target=\"_blank\" rel=\"noopener\"><strong>KuroCat 在线皮肤工坊</strong></a>，无需 Photoshop、无需登录、<strong>原图绝不上传服务器</strong>：全程在本地浏览器 Canvas 内完成抗阴影 CIELAB 色彩聚类与贝塞尔轮廓拟合，7 动作实时试玩，一键导出 <code>.kurocat</code> 拖放到纯原生 <strong>KuroCat {tag}</strong>（Windows {win_size_mb} / macOS {mac_size_mb} / Linux {debarm_size}–{debamd_size}）即可换装。",
+    "quick_answer_html": "<strong>核心流程速览：</strong>打开 <a href=\"https://workshop.kurocat.cc/\" target=\"_blank\" rel=\"noopener\">workshop.kurocat.cc</a> → 拖入一张自然光正面猫照（100% 本地离线运算，零上传）→ 校准猫脸圈与 2–5 色 CIELAB 聚类色板 → 可选叠加 <strong>140+ 款 2.5D 配饰</strong>并在舞台实测 <strong>7 种动态姿势</strong> → 导出单个 <code>.kurocat</code> 文件并直接拖到 <a href=\"/download/\">KuroCat {tag}</a> 桌面小猫窗口松手生效（支持一次拖入 16 个文件）。",
+    "toc_aria": "页面目录",
+    "toc": [
+      [
+        "01. 本地零上传与 CIELAB 原理",
+        "#local-cielab"
+      ],
+      [
+        "02. 5 步照片捏猫 + 7 动作试玩",
+        "#five-steps"
+      ],
+      [
+        "03. 145+ 皮肤 / 配饰 / 键盘 / 插件生态",
+        "#ecosystem"
+      ],
+      [
+        "04. 拖放导入 v1.10.0、校验与目录",
+        "#import-paths"
+      ],
+      [
+        "05. 常见制作问答 FAQ",
+        "#faq"
+      ]
+    ],
+    "stats_aria": "KuroCat 皮肤制作器核心亮点",
+    "stats": [
+      [
+        "0 字节上传",
+        "纯本地浏览器 Canvas 离线解析，关闭页面即释放"
+      ],
+      [
+        "CIELAB 聚类",
+        "自动抗阴影与环境偏色 · 2–5 色自由调 + 轮廓拟合"
+      ],
+      [
+        "7+ 实时动作",
+        "打字 / 生气 / 晕倒 / 拎起 / 撸猫 / 团球睡 / 数位板"
+      ],
+      [
+        "145+ / 140+ / 45+ / 11",
+        "免费社区皮肤 · 配饰 · 机械键盘 · 官方插件生态"
+      ]
+    ],
+    "howto": {
+      "name": "如何用猫咪照片在浏览器里零上传制作 KuroCat 桌面打字猫皮肤",
+      "description": "使用 KuroCat 在线皮肤工坊（workshop.kurocat.cc）在本地浏览器内通过抗阴影 CIELAB 色彩聚类与轮廓拟合，将自家猫照生成 .kurocat 动态 2.5D 皮肤并拖放导入 KuroCat v1.10.0。",
+      "totalTime": "PT3M",
+      "tools": [
+        "现代浏览器（Chrome / Edge / Safari / Firefox，纯本地离线运行）",
+        "KuroCat 在线皮肤工坊（https://workshop.kurocat.cc/）",
+        "KuroCat {tag} 纯原生桌面端（Windows / macOS / Linux / 统信 UOS）"
+      ],
+      "steps": [
+        {
+          "name": "准备清晰自然光正面猫咪照片",
+          "text": "挑选自然漫射光下的猫脸或半身正面照，确保双耳、额头花斑、胸腹毛色与瞳色清晰可见，尽量避开强逆光或彩色灯光。"
+        },
+        {
+          "name": "打开皮肤工坊本地分析并校准猫脸位置",
+          "text": "访问 https://workshop.kurocat.cc/ 拖入照片（图片全程留在本地浏览器内存不上传），拖动平移或滚轮缩放对齐参考圈，引擎自动执行环境偏色估计与抗阴影 CIELAB 色彩聚类和贝塞尔轮廓拟合。"
+        },
+        {
+          "name": "精修毛色分区、虎斑纹与 140+ 2.5D 配饰",
+          "text": "按需切换 2–5 色聚类与柔和还原/萌系提亮/原图直取风格，用吸管校准瞳色与底毛色，可在手绘花纹或 12 部位像素图层（.kurocat v2）精修细节，并叠加头顶/面部/颈部/尾尖 2.5D 配饰。"
+        },
+        {
+          "name": "在实时舞台试玩 7 种动态动作并导出 .kurocat",
+          "text": "在工坊舞台依次预览打字拍键、快打生气、摇鼠晕倒、拎后颈长猫拖拽、摸头撸猫、团球睡与数位板握笔等 7+ 动作确认无穿帮，导出单个 <= 2 MB 的 .kurocat 文件。"
+        },
+        {
+          "name": "拖放到 KuroCat v1.10.0 桌面小猫即时换装",
+          "text": "从 https://kurocat.cc/download/ 下载并核验 SHA256SUMS.txt 后启动 KuroCat v1.10.0，把导出的 .kurocat 文件直接拖到桌面小猫窗口松手即可立刻生效。"
+        }
+      ]
+    },
+    "sections": [
+      {
+        "id": "local-cielab",
+        "h2": "1. 本地浏览器零上传：抗阴影 CIELAB 色彩聚类与贝塞尔轮廓拟合",
+        "p_html": "很多在线捏脸工具会把原图传到远程云端，或者只能产出死板的静态贴图。KuroCat 官方皮肤工坊（<a href=\"https://workshop.kurocat.cc/\" target=\"_blank\" rel=\"noopener\">workshop.kurocat.cc</a>）内置纯前端解析引擎，在保护隐私的同时把真实毛色自然映射到 2.5D 骨骼模型（深度原理解析另见工坊 <a href=\"https://workshop.kurocat.cc/guides/photo-to-cat-skin/\" target=\"_blank\" rel=\"noopener\">照片转皮肤分步文档 ↗</a>）：",
+        "cards": [
+          {
+            "tag": "隐私红线 · 零服务器上传",
+            "h3": "100% 本地浏览器 Canvas 离线运算",
+            "p_html": "猫照读取、猫脸对框、色彩聚类、花斑拟合与 <code>.kurocat</code> 打包导出全部在本机浏览器内存中完成，无任何图片上传接口，无需登录注册，关闭网页即彻底释放内存。"
+          },
+          {
+            "tag": "核心算法 · 抗阴影 CIELAB",
+            "h3": "环境偏色估计 + CIELAB 感知色彩聚类",
+            "p_html": "自动估计室内灯光偏色，在 <strong>CIE Lab</strong> 感知色彩空间内执行抗阴影聚类，准确分离白围脖、橘斑、黑背毛与渐变重点色，避免把下巴或耳侧阴影误拆成灰斑；支持 2–5 色、柔和还原 / 萌系提亮 / 原图直取三种风格与虎斑开关。"
+          },
+          {
+            "tag": "动态绑定 · 轮廓拟合",
+            "h3": "自动贝塞尔花斑拟合，告别静态贴纸穿帮",
+            "p_html": "将聚类出的脸斑、八字刘海、胸毛与爪套拟合为 2.5D 贝塞尔分区曲线，并支持 <code>.kurocat</code> v2 <strong>12 部位透明像素图层</strong>（头、耳、身、左右前臂、尾巴等）与「手绘/板绘猫图」自动去白底模式，转头、拍键与正面拎起长猫都自然贴合。"
+          },
+          {
+            "tag": "一键校准 · 零美术门槛",
+            "h3": "吸管取瞳色 + 柔边喷枪 + 左右三视图校验",
+            "p_html": "觉得自动提取的瞳色或主毛色略偏暗？用一键吸管直接点选猫眼与毛色，再配合贝塞尔钢笔与柔边喷枪微调额头 M 纹、腮红与肉垫，无需 Photoshop 或代码基础。"
+          }
+        ]
+      },
+      {
+        "id": "five-steps",
+        "h2": "2. 5 步照片变桌面打字猫 + 7 种核心动作实时舞台试玩",
+        "p_html": "从选图到把自家主子请到桌面上敲键盘，只需 3 分钟跟着以下 5 步操作即可完成：",
+        "list_type": "ol",
+        "items": [
+          "<strong>准备清晰自然光正面猫照：</strong>优先选自然漫射光下拍到的正脸或半身照，能看清双耳、额头花纹、鼻周毛色与眼睛瞳色；避开强逆光剪影或过重彩色氛围灯。",
+          "<strong>拖入工坊并对齐猫脸参考圈：</strong>打开 <a href=\"https://workshop.kurocat.cc/#workshop\" target=\"_blank\" rel=\"noopener\">KuroCat 皮肤工坊</a> 拖入照片，平移/滚轮缩放让橙色参考圈套住猫脸（或点「重新点猫鼻子」快速定位），立即生成初版 2.5D 配色与花斑轮廓。",
+          "<strong>调节 CIELAB 色板与手绘细节：</strong>在 2 / 3 / 4 / 5 色之间切换，对比「柔和还原」「萌系提亮」「原图直取」三种色板风格，打开/关闭虎斑条纹，并用 12 部位透明图层精修独特小痣、花鼻头或三花斑块。",
+          "<strong>叠搭 140+ 款 2.5D 配饰并试玩 7 种动态动作：</strong>为小猫挑一顶皇冠、墨镜、蝴蝶结或铃铛项圈，并在工坊实时舞台依次点测<strong>全部 7+ 核心动作</strong>——<strong>① 全键无冲打字拍键</strong>、<strong>② 快打生气表情</strong>、<strong>③ 晃鼠晕倒</strong>、<strong>④ 拎起后颈长猫惯性拖拽</strong>、<strong>⑤ 摸头眯眼撸猫</strong>、<strong>⑥ 闲置团球睡觉</strong>、<strong>⑦ 3 键翘后脚 / 4 键摇尾巴与数位板握笔</strong>，确认左/正/右转头与前臂配色完全一致。",
+          "<strong>一键导出 <code>.kurocat</code> 单文件：</strong>点击「导出皮肤」保存轻量单文件（单包 ≤ 2 MB），准备拖放进本地桌面端，也可向开源工坊仓库提交 PR 分享给社区。"
+        ],
+        "ctas": [
+          [
+            "立即打开皮肤工坊 · 免费本地捏猫 ↗",
+            "https://workshop.kurocat.cc/",
+            "amber"
+          ],
+          [
+            "阅读工坊照片转皮肤技术详解 ↗",
+            "https://workshop.kurocat.cc/guides/photo-to-cat-skin/",
+            "alt"
+          ],
+          [
+            "下载 KuroCat {tag} 桌面端",
+            "/download/",
+            "primary"
+          ]
+        ]
+      },
+      {
+        "id": "ecosystem",
+        "h2": "3. 145+ 免费社区皮肤、140+ 配饰、45+ 机械键盘与 11 款官方插件生态",
+        "p_html": "除了亲手用照片捏自家真猫，KuroCat 开源生态还免费收录了 <strong>145+ 款社区猫咪皮肤</strong>（覆盖布偶、三花、狸花、英短、奶牛、暹罗与漫画风彩蛋）、<strong>140+ 2.5D 配饰</strong>、<strong>45+ 款 <code>.kurokb</code> 65% 机械键盘主题</strong>与 <strong>11 款按需 <code>.kuroplugin</code> 插件</strong>（10 款网页试玩 + 1 款仅桌面端），全部零收费免注册（更多玩法见 <a href=\"/skins-and-plugins/\">皮肤与插件完全指南</a>）：",
+        "skins": [
+          {
+            "id": "mackerel-tabby",
+            "title": "经典默认狸花猫",
+            "meta": "官方复刻 · 暖棕鲭鱼虎斑参考",
+            "w": 453,
+            "h": 449,
+            "url": "https://workshop.kurocat.cc/skins/classic-default-tabby/"
+          },
+          {
+            "id": "soft-calico",
+            "title": "软萌三花猫",
+            "meta": "社区热门 · 三色分区花斑范例",
+            "w": 453,
+            "h": 449,
+            "url": "https://workshop.kurocat.cc/skins/soft-calico/"
+          },
+          {
+            "id": "seal-ragdoll",
+            "title": "海双布偶猫",
+            "meta": "社区热门 · 重点色面罩与蓝瞳",
+            "w": 453,
+            "h": 452,
+            "url": "https://workshop.kurocat.cc/skins/seal-ragdoll/"
+          },
+          {
+            "id": "british-blue",
+            "title": "圆脸英短蓝猫",
+            "meta": "社区热门 · 蓝灰纯毛与琥珀瞳",
+            "w": 454,
+            "h": 441,
+            "url": "https://workshop.kurocat.cc/skins/british-blue/"
+          },
+          {
+            "id": "royal-tuxedo",
+            "title": "皇家墨镜奶牛猫",
+            "meta": "社区热门 · 皇冠/墨镜/铃铛配饰示范",
+            "w": 468,
+            "h": 461,
+            "url": "https://workshop.kurocat.cc/skins/royal-tuxedo/"
+          },
+          {
+            "id": "xiao-douni",
+            "title": "小豆泥（漫画彩蛋）",
+            "meta": "专属渲染器 · 复古灰机械键盘",
+            "w": 480,
+            "h": 294,
+            "url": "https://workshop.kurocat.cc/skins/xiao-douni/"
+          }
+        ],
+        "ctas": [
+          [
+            "逛 145+ 款免费皮肤广场 ↗",
+            "https://workshop.kurocat.cc/skins/",
+            "amber"
+          ],
+          [
+            "挑 45+ 款机械键盘与 140+ 配饰 ↗",
+            "https://workshop.kurocat.cc/guides/keyboards-and-accessories/",
+            "alt"
+          ],
+          [
+            "查看 11 款官方插件与皮肤指南",
+            "/skins-and-plugins/",
+            "alt"
+          ]
+        ]
+      },
+      {
+        "id": "import-paths",
+        "h2": "4. 导出 .kurocat 拖放导入 v1.10.0、SHA256SUMS.txt 核验与三端皮肤目录速查",
+        "p_html": "导出 <code>.kurocat</code> 后，确保已安装纯原生 <strong>KuroCat {tag}</strong>（零 Electron / 零 WebView2，支持全键无冲、一键游戏模式、听歌/全屏自动静音呼噜与原生可视化「插件设置…」窗口）。下载客户端后建议对照官方 GitHub Release <code>SHA256SUMS.txt</code> 一键核验完整性：",
+        "code": "# Windows (PowerShell) — 核验 {win_file} ({win_size_mb})\nGet-FileHash .\\{win_file} -Algorithm SHA256\n# 预期: {win_sha}\n\n# macOS (Terminal) — 核验 {mac_file} ({mac_size_mb})\nshasum -a 256 {mac_file}\n# 预期: {mac_sha}\n\n# Linux / 统信 UOS (x86_64) — 核验 {debamd_file} ({debamd_size})\nsha256sum {debamd_file}\n# 预期: {debamd_sha}",
+        "table": {
+          "headers": [
+            "操作系统（KuroCat {tag}）",
+            "导入方式（皮肤 / 键盘 / 插件通用）",
+            "三端自定义皮肤本地目录（升级自动保留）"
+          ],
+          "rows": [
+            [
+              "<strong>Windows 7 SP1–11</strong><br/>单文件 {win_size_mb} · <a href=\"/windows-desktop-pet/\">Windows 指南</a>",
+              "把 <code>.kurocat</code> / <code>.kurokb</code> / <code>.kuroplugin</code> 直接拖到桌面小猫窗口松手即换装（单次最多 16 个；即使以管理员运行游戏也保持可拖放）",
+              "<code>%APPDATA%\\KuroCat\\skins\\</code><br/>（同级 <code>keyboards\\</code> 与 <code>plugins\\</code>，右键可直达「打开皮肤文件夹」）"
+            ],
+            [
+              "<strong>macOS 11+ (M1–M4 / Intel)</strong><br/>Universal {mac_size_mb} · <a href=\"/macos-guide/\">macOS 指南</a>",
+              "直接拖放文件到桌面小猫，或在顶部菜单栏「外观与声音 → 导入皮肤…」选中导入；支持「批量管理…」搜索多选删除",
+              "<code>~/Library/Application Support/KuroCat/skins/</code><br/>（端内稳定证书更新自动保留全部收藏）"
+            ],
+            [
+              "<strong>Linux / 纯 Wayland / 统信 UOS</strong><br/>.deb {debarm_size}–{debamd_size} · <a href=\"/linux-wayland-desktop-pet/\">Wayland 指南</a>",
+              "直接拖放文件到桌面小猫窗口，或在设置窗「导入皮肤…」打开文件；另见工坊 <a href=\"https://workshop.kurocat.cc/guides/linux-skin-import/\" target=\"_blank\" rel=\"noopener\">Linux 皮肤导入教程 ↗</a>",
+              "<code>~/.local/share/kurocat/skins/</code><br/>（配置存于 <code>~/.config/kurocat/</code>，重装或升级不清空）"
+            ]
+          ]
+        },
+        "ctas": [
+          [
+            "前往官网高速下载中心 ({tag})",
+            "/download/",
+            "primary"
+          ],
+          [
+            "查看完整安全声明与 SHA-256",
+            "/security/",
+            "alt"
+          ],
+          [
+            "OBS 透明直播叠加指南",
+            "/obs-guide/",
+            "alt"
+          ],
+          [
+            "常见问题 FAQ 中心",
+            "/faq/",
+            "alt"
+          ]
+        ]
+      }
+    ],
+    "faq_h": "5. 用猫咪照片做桌面打字猫皮肤常见问题 FAQ",
+    "faq": [
+      [
+        "上传自家猫咪照片制作皮肤时，照片会被传到云端服务器吗？",
+        "绝不会。KuroCat 在线皮肤工坊（workshop.kurocat.cc）的图片分割、环境偏色估计、抗阴影 CIELAB 色彩聚类、贝塞尔轮廓拟合与 .kurocat 导出 100% 在你本机浏览器的 Canvas 内存中离线执行，没有任何上传接口，也无需登录，关闭标签页即刻释放。"
+      ],
+      [
+        "什么角度和光线的猫咪照片，生成的 2.5D 打字猫皮肤最还原？",
+        "最推荐自然漫射光下拍摄的正面半身照或大头照，确保猫脸、双耳、额头 M 纹/刘海、胸口毛色和瞳色清晰可见；尽量避免强逆光剪影或过黄台灯偏色。若局部偏暗，可在工坊切换「萌系提亮」并用一键吸管校准瞳色与主毛色。"
+      ],
+      [
+        "为什么有时候照片生成的花纹像静态贴图，而 KuroCat 转头、拎起和打字都很自然？",
+        "因为 KuroCat 的 .kurocat（v1/v2）不是静态贴纸，而是 2.5D 矢量曲线分区 + 12 部位拆件透明图层架构。花纹与 140+ 配饰均锚定到头部、耳朵、身体、左右前臂与尾巴骨骼，转头、3 键翘后脚、4 键摇尾巴、摸头、团球睡与正面拎起长猫都会自动随动且前臂配色与坐姿完全一致。"
+      ],
+      [
+        "除了真实猫照，可以把自己画的猫图或二次元角色做成 .kurocat 皮肤吗？",
+        "完全可以。皮肤工坊内置「手绘/板绘猫图」模式，支持自动去除白底或纯色背景并隐藏默认轮廓线，也可直接在 12 部位透明像素图层（.kurocat v2）上用笔刷与喷枪自由绘制，单文件 ≤ 2 MB 即可导出给三端桌面小猫。"
+      ],
+      [
+        "导出的 .kurocat 皮肤如何导入 Windows / macOS / Linux？升级新版会丢吗？",
+        "直接把 .kurocat 文件拖到正在运行的 KuroCat v1.10.0 桌面小猫窗口松手即可即时换装（单次最多批量拖入 16 个文件）。皮肤独立保存在系统用户目录（Windows: %APPDATA%\\KuroCat\\skins\\；macOS: ~/Library/Application Support/KuroCat/skins\\；Linux/UOS: ~/.local/share/kurocat/skins/），后续升级不会丢失，也可在设置里点「批量管理…」随时搜索清理。"
+      ],
+      [
+        "制作好的猫咪皮肤免费吗？可以搭配机械键盘主题、插件和 OBS 直播使用吗？",
+        "全部 100% 免费、MIT 开源、无广告无内购。你做的 .kurocat 皮肤可以自由搭配 45+ 款 .kurokb 65% 机械键盘主题、11 款官方 .kuroplugin 插件（番茄钟、密码捂眼、悬停半透、连击特效等），并在 OBS 透明窗口捕获或 #00FF00 绿幕直播中原样渲染。"
+      ]
+    ],
+    "footer_links": [
+      [
+        "KuroCat 官网",
+        "/"
+      ],
+      [
+        "官方下载中心",
+        "/download/"
+      ],
+      [
+        "皮肤与插件指南",
+        "/skins-and-plugins/"
+      ],
+      [
+        "轻量桌宠选型指南",
+        "/desktop-pet-guide/"
+      ],
+      [
+        "Windows 10/11 指南",
+        "/windows-desktop-pet/"
+      ],
+      [
+        "macOS 安装指南",
+        "/macos-guide/"
+      ],
+      [
+        "Linux 纯 Wayland 指南",
+        "/linux-wayland-desktop-pet/"
+      ],
+      [
+        "OBS 透明直播指南",
+        "/obs-guide/"
+      ],
+      [
+        "常见问题 FAQ",
+        "/faq/"
+      ],
+      [
+        "安全与 SHA-256",
+        "/security/"
+      ],
+      [
+        "在线皮肤工坊",
+        "https://workshop.kurocat.cc/",
+        true
+      ]
+    ]
+  },
+  "en-typing-cat-skin-maker": {
+    "lang": "en",
+    "html_lang": "en",
+    "og_locale": "en_US",
+    "og_image": "https://kurocat.cc/assets/og-cover-en.png",
+    "out": "homepage/en/typing-cat-skin-maker/index.html",
+    "canonical": "https://kurocat.cc/en/typing-cat-skin-maker/",
+    "hreflang": [
+      [
+        "zh",
+        "https://kurocat.cc/typing-cat-skin-maker/"
+      ],
+      [
+        "zh-CN",
+        "https://kurocat.cc/typing-cat-skin-maker/"
+      ],
+      [
+        "zh-Hans",
+        "https://kurocat.cc/typing-cat-skin-maker/"
+      ],
+      [
+        "en",
+        "https://kurocat.cc/en/typing-cat-skin-maker/"
+      ],
+      [
+        "x-default",
+        "https://kurocat.cc/en/typing-cat-skin-maker/"
+      ]
+    ],
+    "site_name": "KuroCat Official Website",
+    "title": "Typing Cat Skin Maker: Turn Your Cat Photo into a Desktop Pet Skin | KuroCat",
+    "desc": "Turn your real cat photo into a KuroCat v1.10.0 desktop typing cat skin for free: 100% local browser zero-upload, shadow-tolerant CIELAB clustering & contour fitting, 7 live poses, 145+ skins & drag-and-drop .kurocat export.",
+    "keywords": "typing cat skin maker,turn cat photo into desktop pet,custom desktop cat skin creator,photo to cat skin,2.5D cat skin editor,free kurocat skin maker,CIELAB cat color analyzer,kurocat workshop,custom typing cat",
+    "og_alt": "KuroCat Typing Cat Skin Maker Guide: turn your cat photo into a 2.5D .kurocat desktop pet skin locally with zero server uploads",
+    "home_href": "/en/",
+    "security_href": "/en/security/",
+    "brand_aria": "Back to KuroCat Official Website",
+    "brand_alt": "KuroCat Official Logo",
+    "brand_label": "KuroCat Official",
+    "nav_aria": "Main navigation",
+    "verified_badge": "GitHub Verified Domain",
+    "crumb_home": "KuroCat Official",
+    "crumb_page": "Typing Cat Skin Maker Guide",
+    "nav": [
+      [
+        "Home",
+        "/en/",
+        false
+      ],
+      [
+        "Downloads",
+        "/en/download/",
+        false
+      ],
+      [
+        "Skin Maker",
+        "/en/typing-cat-skin-maker/",
+        true
+      ],
+      [
+        "Custom Skins",
+        "/en/custom-cat-skins/",
+        false
+      ],
+      [
+        "Skins & Plugins",
+        "/en/skins-and-plugins/",
+        false
+      ],
+      [
+        "FAQ",
+        "/en/faq/",
+        false
+      ],
+      [
+        "中文",
+        "/typing-cat-skin-maker/",
+        false
+      ]
+    ],
+    "kicker": "100% Local Zero-Upload · Free Browser 2.5D Skin Maker · For KuroCat {tag} ({date})",
+    "h1": "Typing Cat Skin Maker: Turn Your Cat Photo into a Native 2.5D Desktop Pet Skin",
+    "lead_html": "Want your real cat sitting behind a 65% mechanical keyboard on your desktop while you code, write, or game? Open the free <a href=\"https://workshop.kurocat.cc/\" target=\"_blank\" rel=\"noopener\"><strong>KuroCat Online Skin Workshop</strong></a> — no Photoshop, no login, and <strong>zero server uploads</strong>. Everything runs offline inside your browser Canvas using shadow-tolerant CIELAB color clustering and bezier contour fitting, lets you preview 7 live actions, and exports a drag-and-drop <code>.kurocat</code> skin for native <strong>KuroCat {tag}</strong> ({win_size_mb} Windows / {mac_size_mb} macOS / {debarm_size}–{debamd_size} Linux).",
+    "quick_answer_html": "<strong>Quick Workflow:</strong> Open <a href=\"https://workshop.kurocat.cc/\" target=\"_blank\" rel=\"noopener\">workshop.kurocat.cc</a> → drop a clear, front-facing cat photo (processed 100% locally in browser memory — zero uploads) → align the face ring &amp; tune 2–5 CIELAB fur colors → optionally attach from <strong>140+ 2.5D accessories</strong> and test <strong>7 live poses</strong> → export a single <code>.kurocat</code> file and drag-and-drop it straight onto <a href=\"/en/download/\">KuroCat {tag}</a> on Windows, macOS, or Linux.",
+    "toc_aria": "Table of contents",
+    "toc": [
+      [
+        "01. Local Zero-Upload & CIELAB Engine",
+        "#local-cielab"
+      ],
+      [
+        "02. 5-Step Photo Maker & 7 Live Poses",
+        "#five-steps"
+      ],
+      [
+        "03. 145+ Skins, Accessories & Plugins",
+        "#ecosystem"
+      ],
+      [
+        "04. Drag-and-Drop v1.10.0, SHA-256 & Paths",
+        "#import-paths"
+      ],
+      [
+        "05. Skin Maker FAQ",
+        "#faq"
+      ]
+    ],
+    "stats_aria": "KuroCat typing cat skin maker highlights",
+    "stats": [
+      [
+        "0 Bytes Sent",
+        "100% local browser Canvas — photos never leave your device"
+      ],
+      [
+        "CIELAB Engine",
+        "Shadow-tolerant clustering (2–5 colors) & bezier contour fitting"
+      ],
+      [
+        "7+ Live Poses",
+        "Typing, angry, dizzy, scruff-drag, petting, cat-ball sleep & tablet"
+      ],
+      [
+        "145+ / 140+ / 45+ / 11",
+        "Free skins, 2.5D accessories, 65% keyboards & official plugins"
+      ]
+    ],
+    "howto": {
+      "name": "How to Turn a Photo of Your Cat into a Native KuroCat Typing Cat Skin",
+      "description": "Use the free local-only KuroCat Skin Workshop (workshop.kurocat.cc) with CIELAB color clustering and contour fitting to create a 2.5D .kurocat skin, test 7 live animations, and drag-and-drop it into KuroCat v1.10.0.",
+      "totalTime": "PT3M",
+      "tools": [
+        "Any modern web browser (Chrome, Edge, Safari, or Firefox — 100% offline Canvas)",
+        "KuroCat Online Skin Workshop (https://workshop.kurocat.cc/)",
+        "KuroCat {tag} native desktop app (Windows, macOS, or Linux)"
+      ],
+      "steps": [
+        {
+          "name": "Choose a well-lit front-facing photo of your cat",
+          "text": "Pick a natural diffused-light photo where your cat's ears, forehead markings, chest fur, and eye colors are clearly visible without harsh backlighting or colored ambient cast."
+        },
+        {
+          "name": "Drop the photo into the local Skin Workshop and align the face",
+          "text": "Open https://workshop.kurocat.cc/ and drop your image (all pixels stay strictly in local browser memory with zero upload). Pan and zoom to fit the face guide so the analyzer runs ambient cast correction, shadow-tolerant CIELAB color clustering, and bezier contour fitting."
+        },
+        {
+          "name": "Refine 2–5 coat colors, tabby stripes, 12 part layers & 140+ accessories",
+          "text": "Adjust 2–5 clustered colors and palette modes, sample exact eye and fur tones with the eyedropper, touch up details across 12 .kurocat v2 body-part pixel layers, and snap on hats, glasses, ribbons, or collar bells from 140+ 2.5D accessories."
+        },
+        {
+          "name": "Preview 7+ live actions and export a single .kurocat file",
+          "text": "Test real-time typing, fast-typing angry face, mouse-shake dizzy eyes, scruff-of-neck long-cat drag, head petting, idle cat-ball sleep, and tablet stylus grip right on the Workshop stage, then export a lightweight .kurocat file (<= 2 MB)."
+        },
+        {
+          "name": "Drag and drop the .kurocat file onto KuroCat v1.10.0",
+          "text": "Download KuroCat v1.10.0 from https://kurocat.cc/en/download/, verify SHA256SUMS.txt, and drag your exported .kurocat file directly onto the desktop cat window to apply it instantly."
+        }
+      ]
+    },
+    "sections": [
+      {
+        "id": "local-cielab",
+        "h2": "1. 100% Local Zero-Upload Engine: Shadow-Tolerant CIELAB Clustering & Contour Fitting",
+        "p_html": "Instead of uploading personal pet photos to remote servers or producing rigid flat PNG frames, the official <a href=\"https://workshop.kurocat.cc/\" target=\"_blank\" rel=\"noopener\">KuroCat Skin Workshop</a> runs completely client-side and maps real coat geometry onto KuroCat's 2.5D rig (technical deep-dive in the Workshop <a href=\"https://workshop.kurocat.cc/guides/photo-to-cat-skin/\" target=\"_blank\" rel=\"noopener\">Photo-to-Cat-Skin Guide ↗</a>):",
+        "cards": [
+          {
+            "tag": "Privacy First · Zero Uploads",
+            "h3": "Runs 100% offline in your browser Canvas",
+            "p_html": "Image loading, face alignment, segmentation, color clustering, and <code>.kurocat</code> packaging happen strictly in local browser RAM. There is no image upload endpoint, no login wall, and closing the tab immediately clears memory."
+          },
+          {
+            "tag": "Color Science · CIELAB",
+            "h3": "Ambient color-cast correction & shadow-tolerant CIELAB clustering",
+            "p_html": "Estimates warm or cool room lighting and clusters fur in perceptual <strong>CIE Lab</strong> space so white bibs, ginger patches, charcoal coats, and shaded point masks separate cleanly without turning indoor shadows into gray blotches. Switch freely between 2–5 colors, 3 palette presets, and automatic or manual tabby stripes."
+          },
+          {
+            "tag": "2.5D Rigging · Contour Fitting",
+            "h3": "Bezier coat regions + 12 transparent body-part layers (.kurocat v2)",
+            "p_html": "Fits clustered patches into editable 2.5D bezier regions across head, ears, torso, front arms, and tail — plus optional <strong>12 transparent pixel layers</strong> and a <strong>hand-drawn art mode</strong> (auto background removal + optional hidden outlines) so every marking stays anchored during head turns and scruff drags."
+          },
+          {
+            "tag": "Zero-Code Refinement",
+            "h3": "One-click eye & fur eyedropper, airbrush & 3-angle turn check",
+            "p_html": "Sample exact iris or base coat hues with one click, paint fine nose spots, cheek blushes, or tabby M-marks with the soft airbrush, and inspect left/center/right 2.5D head turns live — no Photoshop or coding needed."
+          }
+        ]
+      },
+      {
+        "id": "five-steps",
+        "h2": "2. 5 Steps from Cat Photo to Desktop Pet + 7 Live Preview Actions",
+        "p_html": "Turn your cat into a live 2.5D typing pet in about 3 minutes:",
+        "list_type": "ol",
+        "items": [
+          "<strong>Pick a clear front-facing cat photo:</strong> Soft natural daylight showing ears, forehead markings, chest fur, and eyes yields the crispest color extraction; avoid harsh silhouettes or heavy neon lighting.",
+          "<strong>Drop into the Workshop &amp; align the face ring:</strong> Open <a href=\"https://workshop.kurocat.cc/#workshop\" target=\"_blank\" rel=\"noopener\">workshop.kurocat.cc</a>, drop your photo locally, and pan/zoom to fit the orange face circle (or click the nose anchor) to run automatic CIELAB clustering and contour fitting.",
+          "<strong>Tune colors, markings &amp; 12 part layers:</strong> Toggle 2–5 fur clusters, compare soft/bright/true palette modes, refine eye and base colors with the eyedropper, and add unique calico spots or paw mittens across the 12 <code>.kurocat</code> v2 part layers.",
+          "<strong>Style with 140+ accessories &amp; test 7+ live actions:</strong> Snap on hats, glasses, bows, or collar bells, then preview <strong>all 7+ built-in animations live on stage</strong> — <strong>(1) full-NKRO key tapping</strong>, <strong>(2) fast-typing angry face</strong>, <strong>(3) mouse-shake dizzy eyes</strong>, <strong>(4) scruff-of-neck long-cat inertia drag</strong>, <strong>(5) head petting sparkles</strong>, <strong>(6) idle cat-ball sleep</strong>, and <strong>(7) 3-key hind paw / 4-key tail tap &amp; tablet pen grip</strong> — verifying consistent front-arm colors in both sitting and dragged poses.",
+          "<strong>Export a single <code>.kurocat</code> file (≤ 2 MB):</strong> Click Export to save one portable JSON skin file ready for instant drag-and-drop on Windows, macOS, and Linux — or submit a PR to share it with the community."
+        ],
+        "ctas": [
+          [
+            "Open Skin Workshop · Make Your Cat Free ↗",
+            "https://workshop.kurocat.cc/",
+            "amber"
+          ],
+          [
+            "Read Workshop Photo-to-Skin Deep Dive ↗",
+            "https://workshop.kurocat.cc/guides/photo-to-cat-skin/",
+            "alt"
+          ],
+          [
+            "Download KuroCat {tag} Free",
+            "/en/download/",
+            "primary"
+          ]
+        ]
+      },
+      {
+        "id": "ecosystem",
+        "h2": "3. Full Free Ecosystem: 145+ Community Skins, 140+ Accessories, 45+ Keyboards & 11 Plugins",
+        "p_html": "Mix your custom photo skin with KuroCat's 100% free, account-free community ecosystem — <strong>145+ <code>.kurocat</code> cat skins</strong>, <strong>140+ 2.5D accessories</strong>, <strong>45+ <code>.kurokb</code> 65% mechanical keyboard themes</strong>, and <strong>11 official <code>.kuroplugin</code> extensions</strong> (10 live web-tryable + 1 desktop-only; full breakdown in our <a href=\"/en/skins-and-plugins/\">Skins &amp; Plugins Guide</a>):",
+        "skins": [
+          {
+            "id": "mackerel-tabby",
+            "title": "Classic Default Tabby",
+            "meta": "Official revival · Warm mackerel stripes reference",
+            "w": 453,
+            "h": 449,
+            "url": "https://workshop.kurocat.cc/skins/classic-default-tabby/"
+          },
+          {
+            "id": "soft-calico",
+            "title": "Soft Calico Cat",
+            "meta": "Community pick · Tri-color bezier patches",
+            "w": 453,
+            "h": 449,
+            "url": "https://workshop.kurocat.cc/skins/soft-calico/"
+          },
+          {
+            "id": "seal-ragdoll",
+            "title": "Seal Bicolor Ragdoll",
+            "meta": "Community pick · Point mask & sapphire eyes",
+            "w": 453,
+            "h": 452,
+            "url": "https://workshop.kurocat.cc/skins/seal-ragdoll/"
+          },
+          {
+            "id": "british-blue",
+            "title": "British Shorthair Blue",
+            "meta": "Community pick · Plush gray coat & amber eyes",
+            "w": 454,
+            "h": 441,
+            "url": "https://workshop.kurocat.cc/skins/british-blue/"
+          },
+          {
+            "id": "royal-tuxedo",
+            "title": "Royal Sunglasses Tuxedo",
+            "meta": "Community pick · Crown, shades & bell accessories",
+            "w": 468,
+            "h": 461,
+            "url": "https://workshop.kurocat.cc/skins/royal-tuxedo/"
+          },
+          {
+            "id": "xiao-douni",
+            "title": "Xiao Douni (Comic Special)",
+            "meta": "Custom renderer · Retro wired keyboard",
+            "w": 480,
+            "h": 294,
+            "url": "https://workshop.kurocat.cc/skins/xiao-douni/"
+          }
+        ],
+        "ctas": [
+          [
+            "Browse All 145+ Free Cat Skins ↗",
+            "https://workshop.kurocat.cc/skins/",
+            "amber"
+          ],
+          [
+            "45+ Keyboards & 140+ Accessories Guide ↗",
+            "https://workshop.kurocat.cc/guides/keyboards-and-accessories/",
+            "alt"
+          ],
+          [
+            "Explore 11 Official Plugins & Skins Guide",
+            "/en/skins-and-plugins/",
+            "alt"
+          ]
+        ]
+      },
+      {
+        "id": "import-paths",
+        "h2": "4. Drag-and-Drop Import into v1.10.0, SHA256SUMS.txt Check & Local Skin Folders",
+        "p_html": "Drop your exported <code>.kurocat</code> directly into pure-native <strong>KuroCat {tag}</strong> (zero Electron, zero WebView2 — featuring one-click Game Mode, auto-mute purr during music/games, and native visual Plugin Settings). Verify every official installer against GitHub Release <code>SHA256SUMS.txt</code> in seconds:",
+        "code": "# Windows (PowerShell) — verify {win_file} ({win_size_mb})\nGet-FileHash .\\{win_file} -Algorithm SHA256\n# Expected: {win_sha}\n\n# macOS (Terminal) — verify {mac_file} ({mac_size_mb})\nshasum -a 256 {mac_file}\n# Expected: {mac_sha}\n\n# Linux (x86_64) — verify {debamd_file} ({debamd_size})\nsha256sum {debamd_file}\n# Expected: {debamd_sha}",
+        "table": {
+          "headers": [
+            "Platform (KuroCat {tag})",
+            "How to Import (.kurocat / .kurokb / .kuroplugin)",
+            "Local Skins Directory (Preserved Across Upgrades)"
+          ],
+          "rows": [
+            [
+              "<strong>Windows 7 SP1–11</strong><br/>Portable {win_size_mb} · <a href=\"/en/windows-desktop-pet/\">Windows Guide</a>",
+              "Drag and drop up to 16 files straight onto the desktop cat window (Explorer drag-and-drop works even when running as Administrator for elevated games)",
+              "<code>%APPDATA%\\KuroCat\\skins\\</code><br/>(Sibling <code>keyboards\\</code> &amp; <code>plugins\\</code>; right-click → Open Skins Folder)"
+            ],
+            [
+              "<strong>macOS 11+ (Apple Silicon &amp; Intel)</strong><br/>Universal {mac_size_mb} · <a href=\"/en/macos-guide/\">macOS Guide</a>",
+              "Drag and drop directly onto the cat, or use Settings → Appearance &amp; Sound → Import Skin… and Batch Manage… to search or bulk-delete",
+              "<code>~/Library/Application Support/KuroCat/skins/</code><br/>(Intact across stable-signed in-app updates)"
+            ],
+            [
+              "<strong>Linux / Pure Wayland / UOS</strong><br/>.deb {debarm_size}–{debamd_size} · <a href=\"/en/linux-wayland-desktop-pet/\">Wayland Guide</a>",
+              "Drag and drop onto the cat window or import via Settings; see the Workshop <a href=\"https://workshop.kurocat.cc/guides/linux-skin-import/\" target=\"_blank\" rel=\"noopener\">Linux Skin Import Guide ↗</a>",
+              "<code>~/.local/share/kurocat/skins/</code><br/>(Config lives in <code>~/.config/kurocat/</code>; upgrades never wipe skins)"
+            ]
+          ]
+        },
+        "ctas": [
+          [
+            "Download KuroCat {tag} Now",
+            "/en/download/",
+            "primary"
+          ],
+          [
+            "Security & SHA-256 Verification",
+            "/en/security/",
+            "alt"
+          ],
+          [
+            "145+ Custom Cat Skins Catalog",
+            "/en/custom-cat-skins/",
+            "alt"
+          ],
+          [
+            "FAQ & Troubleshooting Hub",
+            "/en/faq/",
+            "alt"
+          ]
+        ]
+      }
+    ],
+    "faq_h": "5. Typing Cat Skin Maker FAQ",
+    "faq": [
+      [
+        "Are my cat photos uploaded to any server when using the KuroCat Skin Maker?",
+        "Never. Foreground segmentation, ambient color-cast estimation, shadow-tolerant CIELAB clustering, bezier contour fitting, and .kurocat export in workshop.kurocat.cc run 100% locally inside your browser Canvas. No photo bytes ever leave your device, no account is needed, and closing the tab releases memory immediately."
+      ],
+      [
+        "What kind of cat photo produces the most accurate 2.5D typing cat skin?",
+        "A clear front-facing head or upper-body photo taken in soft natural daylight works best so ears, forehead markings (such as tabby M-stripes or calico patches), chest fur, and iris color are easy to sample. Avoid harsh backlighting or colored neon lights, and use the one-click eyedropper if you want to fine-tune eye or base coat hues."
+      ],
+      [
+        "How does a .kurocat skin stay smooth across typing, head turns, and scruff dragging?",
+        "Instead of static PNG frames, .kurocat (v1/v2) combines 2.5D vector coat regions with 12 transparent body-part pixel layers anchored directly to the cat's head, ears, torso, front arms, and tail rig. One export automatically animates full-NKRO typing, 3-key hind paw, 4-key tail tap, petting, cat-ball sleep, and front-facing long-cat drag with consistent sitting/dragged front-arm colors."
+      ],
+      [
+        "Can I also import hand-drawn cat illustrations instead of real photos?",
+        "Yes. The Skin Workshop includes a dedicated hand-drawn illustration mode with automatic white/solid background removal and optional hidden base outlines, plus 12 body-part pixel layers (.kurocat v2) for custom brushwork up to 2 MB per exported .kurocat file."
+      ],
+      [
+        "How do I install my exported .kurocat skin on Windows, macOS, or Linux, and will updates erase it?",
+        "Drag and drop the exported .kurocat file (or up to 16 files at once) directly onto your running KuroCat v1.10.0 window to activate it immediately. Skins are stored safely in your OS user directory (Windows: %APPDATA%\\KuroCat\\skins\\, macOS: ~/Library/Application Support/KuroCat/skins/, Linux: ~/.local/share/kurocat/skins/) and survive every update."
+      ],
+      [
+        "Is the Typing Cat Skin Maker free, and do custom skins work with OBS streaming and plugins?",
+        "Yes — 100% free, MIT open source, with zero ads or paywalls. Your custom .kurocat skin pairs seamlessly with all 45+ .kurokb 65% mechanical keyboard themes, all 11 official .kuroplugin extensions (Pomodoro, Password Eye-Cover, Hover Fade, Typing Combo FX, etc.), and OBS Transparent Window or #00FF00 Green Screen capture."
+      ]
+    ],
+    "footer_links": [
+      [
+        "KuroCat Official",
+        "/en/"
+      ],
+      [
+        "Download Center",
+        "/en/download/"
+      ],
+      [
+        "Skins & Plugins Guide",
+        "/en/skins-and-plugins/"
+      ],
+      [
+        "145+ Custom Cat Skins",
+        "/en/custom-cat-skins/"
+      ],
+      [
+        "Windows 10/11 Guide",
+        "/en/windows-desktop-pet/"
+      ],
+      [
+        "macOS Setup Guide",
+        "/en/macos-guide/"
+      ],
+      [
+        "Pure Wayland Guide",
+        "/en/linux-wayland-desktop-pet/"
+      ],
+      [
+        "OBS Setup Guide",
+        "/en/obs-guide/"
+      ],
+      [
+        "FAQ & Troubleshooting",
+        "/en/faq/"
+      ],
+      [
+        "Security & SHA-256",
+        "/en/security/"
+      ],
+      [
+        "Online Skin Workshop",
         "https://workshop.kurocat.cc/",
         true
       ]

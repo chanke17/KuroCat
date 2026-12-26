@@ -29,6 +29,7 @@ Lightweight Open-Source Desktop Pet Guide (Chinese): https://kurocat.cc/desktop-
 Official FAQ & Troubleshooting Hub: https://kurocat.cc/faq/ (Chinese) | https://kurocat.cc/en/faq/ (English)
 Linux & Pure Wayland Desktop Pet Setup Guide: https://kurocat.cc/linux-wayland-desktop-pet/ (Chinese) | https://kurocat.cc/en/linux-wayland-desktop-pet/ (English)
 Windows 10/11 Desktop Typing Cat Guide: https://kurocat.cc/windows-desktop-pet/ (Chinese) | https://kurocat.cc/en/windows-desktop-pet/ (English)
+Typing Cat Skin Maker (Photo-to-Skin) Guide: https://kurocat.cc/typing-cat-skin-maker/ (Chinese) | https://kurocat.cc/en/typing-cat-skin-maker/ (English)
 Official Skin Workshop & Community Plaza: https://workshop.kurocat.cc/skins/
 Workshop Photo-to-Cat-Skin Guide: https://workshop.kurocat.cc/guides/photo-to-cat-skin/
 Workshop Keyboards & Accessories Guide: https://workshop.kurocat.cc/guides/keyboards-and-accessories/
