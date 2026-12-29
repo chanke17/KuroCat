@@ -61,13 +61,16 @@ public:
             mix((int64_t)std::llround(s.a * 1000.0));
         }
         auto it = cache_.find(h);
-        if (it != cache_.end()) return it->second;
-        if (cache_.size() >= 256) clear();
+        if (it != cache_.end()) {
+            it->second.lastUsed = ++clock_;
+            return it->second.pattern;
+        }
+        if (cache_.size() >= 256) evictLeastRecentlyUsed();
         cairo_pattern_t* pat = cairo_pattern_create_linear(x0, y0, x1, y1);
         for (const auto& s : stops) {
             cairo_pattern_add_color_stop_rgba(pat, s.offset, s.r, s.g, s.b, s.a);
         }
-        cache_.emplace(h, pat);
+        cache_.emplace(h, Entry{pat, ++clock_});
         return pat;
     }
 
@@ -92,26 +95,45 @@ public:
             mix((int64_t)std::llround(s.a * 1000.0));
         }
         auto it = cache_.find(h);
-        if (it != cache_.end()) return it->second;
-        if (cache_.size() >= 256) clear();
+        if (it != cache_.end()) {
+            it->second.lastUsed = ++clock_;
+            return it->second.pattern;
+        }
+        if (cache_.size() >= 256) evictLeastRecentlyUsed();
         cairo_pattern_t* pat = cairo_pattern_create_radial(cx0, cy0, r0, cx1, cy1, r1);
         for (const auto& s : stops) {
             cairo_pattern_add_color_stop_rgba(pat, s.offset, s.r, s.g, s.b, s.a);
         }
-        cache_.emplace(h, pat);
+        cache_.emplace(h, Entry{pat, ++clock_});
         return pat;
     }
 
     ~CairoPatternCache() { clear(); }
 
 private:
+    struct Entry {
+        cairo_pattern_t* pattern = nullptr;
+        uint64_t lastUsed = 0;
+    };
+
+    void evictLeastRecentlyUsed() {
+        auto victim = cache_.end();
+        for (auto it = cache_.begin(); it != cache_.end(); ++it) {
+            if (victim == cache_.end() || it->second.lastUsed < victim->second.lastUsed) victim = it;
+        }
+        if (victim == cache_.end()) return;
+        if (victim->second.pattern) cairo_pattern_destroy(victim->second.pattern);
+        cache_.erase(victim);
+    }
+
     void clear() {
         for (auto& kv : cache_) {
-            if (kv.second) cairo_pattern_destroy(kv.second);
+            if (kv.second.pattern) cairo_pattern_destroy(kv.second.pattern);
         }
         cache_.clear();
     }
-    std::unordered_map<uint64_t, cairo_pattern_t*> cache_;
+    std::unordered_map<uint64_t, Entry> cache_;
+    uint64_t clock_ = 0;
 };
 
 class BakedSurfaceCache {
@@ -121,53 +143,58 @@ public:
         return inst;
     }
 
-    cairo_surface_t* find(uint64_t key) const {
+    cairo_surface_t* find(uint64_t key) {
         auto it = cache_.find(key);
-        return (it != cache_.end()) ? it->second : nullptr;
+        if (it == cache_.end()) return nullptr;
+        it->second.lastUsed = ++clock_;
+        return it->second.surface;
     }
 
     void insert(uint64_t key, cairo_surface_t* surf) {
         if (!surf) return;
         auto it = cache_.find(key);
         if (it != cache_.end()) {
-            if (it->second) cairo_surface_destroy(it->second);
-            it->second = surf;
+            if (it->second.surface) cairo_surface_destroy(it->second.surface);
+            it->second.surface = surf;
+            it->second.lastUsed = ++clock_;
             return;
         }
-        while (cache_.size() >= 32 && !fifo_.empty()) {
-            uint64_t evictKey = fifo_.front();
-            fifo_.erase(fifo_.begin());
-            auto eit = cache_.find(evictKey);
-            if (eit != cache_.end()) {
-                if (eit->second) cairo_surface_destroy(eit->second);
-                cache_.erase(eit);
+        while (cache_.size() >= 32) {
+            auto victim = cache_.end();
+            for (auto e = cache_.begin(); e != cache_.end(); ++e) {
+                if (victim == cache_.end() || e->second.lastUsed < victim->second.lastUsed) victim = e;
             }
+            if (victim == cache_.end()) break;
+            if (victim->second.surface) cairo_surface_destroy(victim->second.surface);
+            cache_.erase(victim);
         }
-        cache_.emplace(key, surf);
-        fifo_.push_back(key);
+        cache_.emplace(key, Entry{surf, ++clock_});
     }
 
     ~BakedSurfaceCache() { clear(); }
 
 private:
+    struct Entry {
+        cairo_surface_t* surface = nullptr;
+        uint64_t lastUsed = 0;
+    };
     void clear() {
         for (auto& kv : cache_) {
-            if (kv.second) cairo_surface_destroy(kv.second);
+            if (kv.second.surface) cairo_surface_destroy(kv.second.surface);
         }
         cache_.clear();
-        fifo_.clear();
     }
-    std::unordered_map<uint64_t, cairo_surface_t*> cache_;
-    std::vector<uint64_t> fifo_;
+    std::unordered_map<uint64_t, Entry> cache_;
+    uint64_t clock_ = 0;
 };
 
-inline uint64_t hashSkinPartKey(const std::string& skinId, uint64_t partTag, size_t count, double pixelScale, uint64_t poseHash = 0) {
+inline uint64_t hashSkinPartKey(uint64_t skinKey, uint64_t partTag, size_t count, double pixelScale, uint64_t poseHash = 0) {
     uint64_t h = 14695981039346656037ULL;
     auto mix = [&](uint64_t v) {
         h ^= v;
         h *= 1099511628211ULL;
     };
-    for (unsigned char c : skinId) mix(c);
+    mix(skinKey);
     mix(partTag);
     mix((uint64_t)count);
     mix((uint64_t)std::llround(pixelScale * 100.0));
@@ -377,11 +404,11 @@ public:
     }
 
     static void draw(cairo_t* cr, const CatPhysics& physics, const CatSettings& settings) {
-        draw(cr, physics, settings, builtInSkin(settings.coatTheme), KeyboardSkinSpec::builtInTheme((int)settings.keyboardTheme));
+        draw(cr, physics, settings, builtInSkin(settings.coatTheme), KeyboardSkinSpec::builtInThemeRef((int)settings.keyboardTheme));
     }
 
     static void draw(cairo_t* cr, const CatPhysics& physics, const CatSettings& settings, const SkinSpec& skin) {
-        draw(cr, physics, settings, skin, KeyboardSkinSpec::builtInTheme((int)settings.keyboardTheme));
+        draw(cr, physics, settings, skin, KeyboardSkinSpec::builtInThemeRef((int)settings.keyboardTheme));
     }
 
     // True while draw() re-enters itself to paint the seated pose underneath a fading scruff-lift pose.
@@ -3045,39 +3072,9 @@ private:
                 bakeScale = std::clamp(std::hypot(cm.xx, cm.xy), 1.0, 3.0);
             }
             if (useBakedBody) {
-                uint64_t bodyArtHash = 14695981039346656037ULL;
-                auto mixBody = [&](uint64_t v) { bodyArtHash ^= v; bodyArtHash *= 1099511628211ULL; };
-                for (const SkinRegion& r : skin.regions) {
-                    if (r.space != SkinSpace::Body) continue;
-                    mixBody((uint64_t)std::llround(r.fill.r * 255.0));
-                    mixBody((uint64_t)std::llround(r.fill.g * 255.0));
-                    mixBody((uint64_t)std::llround(r.fill.b * 255.0));
-                    mixBody((uint64_t)std::llround(r.fill.a * 255.0));
-                    mixBody((uint64_t)r.flat.size());
-                    if (!r.flat.empty()) {
-                        mixBody((uint64_t)(int64_t)std::llround(r.flat.front().x * 10.0f));
-                        mixBody((uint64_t)(int64_t)std::llround(r.flat.front().y * 10.0f));
-                        mixBody((uint64_t)(int64_t)std::llround(r.flat.back().x * 10.0f));
-                        mixBody((uint64_t)(int64_t)std::llround(r.flat.back().y * 10.0f));
-                    }
-                }
-                for (const SkinMark& m : skin.marks) {
-                    if (m.space != SkinSpace::Body) continue;
-                    mixBody(m.stroke ? 1ULL : 0ULL);
-                    mixBody((uint64_t)std::llround(m.color.r * 255.0));
-                    mixBody((uint64_t)std::llround(m.color.g * 255.0));
-                    mixBody((uint64_t)std::llround(m.color.b * 255.0));
-                    mixBody((uint64_t)std::llround(m.color.a * 255.0));
-                    mixBody((uint64_t)m.points.size());
-                    if (!m.points.empty()) {
-                        mixBody((uint64_t)(int64_t)std::llround(m.points.front().x * 10.0f));
-                        mixBody((uint64_t)(int64_t)std::llround(m.points.front().y * 10.0f));
-                        mixBody((uint64_t)(int64_t)std::llround(m.points.back().x * 10.0f));
-                        mixBody((uint64_t)(int64_t)std::llround(m.points.back().y * 10.0f));
-                    }
-                }
-                const std::string& cacheId = skin.id.empty() ? skin.name : skin.id;
-                uint64_t bodyKey = detail::hashSkinPartKey(cacheId, isCustomSkin ? 11 : 1, skin.marks.size() + skin.regions.size(), bakeScale, bodyArtHash);
+                // Body art is baked in neutral coordinates (pose-independent); skin.renderKey()
+                // already folds in the cached artHash(), so the pose slot stays 0.
+                uint64_t bodyKey = detail::hashSkinPartKey(skin.renderKey(), isCustomSkin ? 11 : 1, skin.marks.size() + skin.regions.size(), bakeScale, 0);
                 cairo_surface_t* bodySurf = detail::BakedSurfaceCache::instance().find(bodyKey);
                 constexpr double halfBodyBakeSize = 140.0;
                 const int bodyPixels = (int)std::ceil(halfBodyBakeSize * 2.0 * bakeScale);
@@ -3151,8 +3148,7 @@ private:
                 mixPose((uint64_t)std::llround(bakeYaw * 16.0));
                 mixPose((uint64_t)std::llround(bakePitch * 16.0));
                 mixPose(skin.headSurface == SkinHeadSurface::Dome ? 1ULL : 0ULL);
-                const std::string& cacheId = skin.id.empty() ? skin.name : skin.id;
-                uint64_t headKey = detail::hashSkinPartKey(cacheId, 2, skin.marks.size() + skin.regions.size(), bakeScale, headPoseHash);
+                uint64_t headKey = detail::hashSkinPartKey(skin.renderKey(), 2, skin.marks.size() + skin.regions.size(), bakeScale, headPoseHash);
                 cairo_surface_t* headSurf = detail::BakedSurfaceCache::instance().find(headKey);
                 const int hw = (int)std::ceil(240.0 * bakeScale);
                 const int hh = (int)std::ceil(240.0 * bakeScale);

@@ -135,6 +135,65 @@ struct SkinSpec {
         auto it = partTextures.find(key);
         return it == partTextures.end() ? nullptr : &it->second;
     }
+
+    // Render-cache fingerprints. A SkinSpec is immutable after parse()/built-in construction, so
+    // these are computed lazily once and reused by the render loops instead of rebuilding strings
+    // and walking every mark/region on each frame. 0 means "not computed yet".
+    mutable uint64_t artHashCache = 0;
+    mutable uint64_t renderKeyCache = 0;
+
+    uint64_t artHash() const {
+        if (artHashCache) return artHashCache;
+        uint64_t h = 14695981039346656037ULL;
+        auto mix = [&](uint64_t v) { h ^= v; h *= 1099511628211ULL; };
+        mix(marks.size());
+        mix(regions.size());
+        for (const SkinMark& m : marks) {
+            mix((uint64_t)m.space);
+            mix(m.stroke ? 1ULL : 0ULL);
+            mix((uint64_t)m.brush);
+            mix(m.clipToBib ? 1ULL : 0ULL);
+            mix((uint64_t)std::llround(m.width * 100.0f));
+            mix((uint64_t)std::llround(m.softness * 1000.0f));
+            mix((uint64_t)std::llround(m.color.r * 255.0));
+            mix((uint64_t)std::llround(m.color.g * 255.0));
+            mix((uint64_t)std::llround(m.color.b * 255.0));
+            mix((uint64_t)std::llround(m.color.a * 255.0));
+            mix((uint64_t)m.points.size());
+            for (const SkinPoint& p : m.points) {
+                mix((uint64_t)(int64_t)std::llround(p.x * 10.0f));
+                mix((uint64_t)(int64_t)std::llround(p.y * 10.0f));
+            }
+        }
+        for (const SkinRegion& r : regions) {
+            mix((uint64_t)r.space);
+            mix((uint64_t)std::llround(r.fill.r * 255.0));
+            mix((uint64_t)std::llround(r.fill.g * 255.0));
+            mix((uint64_t)std::llround(r.fill.b * 255.0));
+            mix((uint64_t)std::llround(r.fill.a * 255.0));
+            mix((uint64_t)r.flat.size());
+            for (const SkinPoint& p : r.flat) {
+                mix((uint64_t)(int64_t)std::llround(p.x * 10.0f));
+                mix((uint64_t)(int64_t)std::llround(p.y * 10.0f));
+            }
+        }
+        artHashCache = h ? h : 1;
+        return artHashCache;
+    }
+
+    // Stable per-skin identity for render caches: content id (or name when id is empty), the art
+    // fingerprint and the head surface mode. Does not allocate once cached.
+    uint64_t renderKey() const {
+        if (renderKeyCache) return renderKeyCache;
+        uint64_t h = 14695981039346656037ULL;
+        auto mix = [&](uint64_t v) { h ^= v; h *= 1099511628211ULL; };
+        const std::string& nameKey = id.empty() ? name : id;
+        for (unsigned char c : nameKey) mix(c);
+        mix(artHash());
+        mix((uint64_t)headSurface);
+        renderKeyCache = h ? h : 1;
+        return renderKeyCache;
+    }
     static inline const char* partSpaceTextureKey(SkinSpace s) {
         switch (s) {
             case SkinSpace::Head:     return "head";
