@@ -1952,6 +1952,11 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     private var mouseHoldPopup: NSPopUpButton?
     private var sleepDelayPopup: NSPopUpButton?
     private var lockGazeSwitch: KuroSwitchControl?
+    private var gazeXSlider: NSSlider?
+    private var gazeXValLabel: NSTextField?
+    private var gazeYSlider: NSSlider?
+    private var gazeYValLabel: NSTextField?
+    private var catViewPointerSwitch: KuroSwitchControl?
     private var typingLimbPopup: NSPopUpButton?
     private var dragAnimSwitch: KuroSwitchControl?
     private var angerSwitch: KuroSwitchControl?
@@ -2022,6 +2027,8 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         badgeScaleSlider = nil; badgeScaleValLabel = nil
         legendsSwitch = nil; skinSwapSwitch = nil
         mouseHoldPopup = nil; sleepDelayPopup = nil; lockGazeSwitch = nil
+        gazeXSlider = nil; gazeXValLabel = nil; gazeYSlider = nil; gazeYValLabel = nil
+        catViewPointerSwitch = nil
         typingLimbPopup = nil
         dragAnimSwitch = nil; angerSwitch = nil; petInteractionSwitch = nil
     }
@@ -2108,7 +2115,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
 
         let baseWinH: CGFloat = 542
         let detailRowH: CGFloat = 34
-        let detailRowsCount: CGFloat = 7
+        let detailRowsCount: CGFloat = 9
         let detailExpandedExtraH: CGFloat = detailRowsCount * detailRowH + 8
         let winH: CGFloat = (activeTab == 1 && detailsExpanded) ? (baseWinH + detailExpandedExtraH) : baseWinH
         resizeWindowKeepingTop(to: NSSize(width: winW, height: winH))
@@ -2733,6 +2740,48 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
                 let angSw = makeSwitch(s.enableAnger, action: #selector(onToggleAnger), x: 428, yPos: d6, rowH: detailRowH)
                 discCard.addSubview(angSw)
                 angerSwitch = angSw
+                addRowDivider(in: discCard, yPos: d6 + detailRowH)
+
+                // Detail Row 7: Custom Lock Eyes target X/Y (#202)
+                let d7 = d0 + detailRowH * 7
+                let fmtGaze = { (v: Int) -> String in v == 0 ? "0" : String(format: "%+d", v) }
+                let gx0 = Int((KuroUxBehavior.clampLockGazeAxis(s.lockGazeX) * 100.0).rounded())
+                let gy0 = Int((KuroUxBehavior.clampLockGazeAxis(s.lockGazeY) * 100.0).rounded())
+                discCard.addSubview(makeLabel(tr("锁定视线位置", "Lock Gaze X / Y", "Точка взгляда X / Y"), x: 16, yPos: d7, rowH: detailRowH, width: 100))
+                let gxSl = NSSlider(value: Double(gx0), minValue: -100, maxValue: 100, target: self, action: #selector(onGazeXChanged))
+                gxSl.trackFillColor = KuroUITheme.accent
+                gxSl.isContinuous = true
+                gxSl.frame = NSRect(x: 118, y: d7 + 7, width: 148, height: 20)
+                discCard.addSubview(gxSl)
+                gazeXSlider = gxSl
+                let gxVal = NSTextField(labelWithString: fmtGaze(gx0))
+                gxVal.font = .monospacedDigitSystemFont(ofSize: 12, weight: .medium)
+                gxVal.textColor = KuroUITheme.secondaryInk
+                gxVal.alignment = .right
+                gxVal.frame = NSRect(x: 266, y: d7 + 8, width: 36, height: 18)
+                discCard.addSubview(gxVal)
+                gazeXValLabel = gxVal
+                let gySl = NSSlider(value: Double(gy0), minValue: -100, maxValue: 100, target: self, action: #selector(onGazeYChanged))
+                gySl.trackFillColor = KuroUITheme.accent
+                gySl.isContinuous = true
+                gySl.frame = NSRect(x: 312, y: d7 + 7, width: 128, height: 20)
+                discCard.addSubview(gySl)
+                gazeYSlider = gySl
+                let gyVal = NSTextField(labelWithString: fmtGaze(gy0))
+                gyVal.font = .monospacedDigitSystemFont(ofSize: 12, weight: .medium)
+                gyVal.textColor = KuroUITheme.secondaryInk
+                gyVal.alignment = .right
+                gyVal.frame = NSRect(x: 442, y: d7 + 8, width: 34, height: 18)
+                discCard.addSubview(gyVal)
+                gazeYValLabel = gyVal
+                addRowDivider(in: discCard, yPos: d7 + detailRowH)
+
+                // Detail Row 8: Cat-View Pointer Direction (#92)
+                let d8 = d0 + detailRowH * 8
+                discCard.addSubview(makeLabel(tr("猫视角鼠标方向（上下左右反向）", "Cat-View Pointer Direction", "Мышь от лица кота"), x: 16, yPos: d8, rowH: detailRowH, width: 390))
+                let cvSw = makeSwitch(s.catViewPointer, action: #selector(onToggleCatViewPointer), x: 428, yPos: d8, rowH: detailRowH)
+                discCard.addSubview(cvSw)
+                catViewPointerSwitch = cvSw
             }
 
         } else {
@@ -3148,6 +3197,29 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
 
     @objc private func onToggleLockGaze() {
         CatSettings.shared.lockGazeCenter = (lockGazeSwitch?.isOn == true)
+        onSettingsChanged?()
+    }
+
+    @objc private func onGazeXChanged() {
+        guard let sl = gazeXSlider else { return }
+        let raw = (sl.doubleValue / 5.0).rounded() * 5.0
+        let v = Int(max(-100.0, min(100.0, raw)))
+        CatSettings.shared.lockGazeX = KuroUxBehavior.clampLockGazeAxis(CGFloat(v) / 100.0)
+        gazeXValLabel?.stringValue = v == 0 ? "0" : String(format: "%+d", v)
+        onSettingsChanged?()
+    }
+
+    @objc private func onGazeYChanged() {
+        guard let sl = gazeYSlider else { return }
+        let raw = (sl.doubleValue / 5.0).rounded() * 5.0
+        let v = Int(max(-100.0, min(100.0, raw)))
+        CatSettings.shared.lockGazeY = KuroUxBehavior.clampLockGazeAxis(CGFloat(v) / 100.0)
+        gazeYValLabel?.stringValue = v == 0 ? "0" : String(format: "%+d", v)
+        onSettingsChanged?()
+    }
+
+    @objc private func onToggleCatViewPointer() {
+        CatSettings.shared.catViewPointer = (catViewPointerSwitch?.isOn == true)
         onSettingsChanged?()
     }
 

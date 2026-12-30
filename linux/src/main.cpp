@@ -122,6 +122,11 @@ struct LinuxApp {
     GtkWidget* setMouseHoldCombo = nullptr;
     GtkWidget* setSleepDelayCombo = nullptr;
     GtkWidget* setLockGazeChk = nullptr;
+    GtkWidget* setGazeXSlider = nullptr;
+    GtkWidget* setGazeXLabel = nullptr;
+    GtkWidget* setGazeYSlider = nullptr;
+    GtkWidget* setGazeYLabel = nullptr;
+    GtkWidget* setCatViewPointerChk = nullptr;
     GtkWidget* setCoatCombo = nullptr;
     GtkWidget* setDeleteSkinBtn = nullptr;
     GtkWidget* setBatchSkinsBtn = nullptr;
@@ -2420,6 +2425,19 @@ static void refreshSettingsWindow(LinuxApp& app) {
     setChk(app.setGameModeChk, app.settings.gameMode);
     setChk(app.setAutoMutePurrChk, app.settings.autoMutePurrOnMediaOrGame);
     setChk(app.setLockGazeChk, app.settings.lockGazeCenter);
+    setChk(app.setCatViewPointerChk, app.settings.catViewPointer);
+    if (app.setGazeXSlider && app.setGazeXLabel) {
+        const int gx = static_cast<int>(std::lround(kuro_ux::clampLockGazeAxis(app.settings.lockGazeX) * 100.0f));
+        gtk_range_set_value(GTK_RANGE(app.setGazeXSlider), (double)gx);
+        char buf[32]; std::snprintf(buf, sizeof(buf), gx == 0 ? "0" : "%+d", gx);
+        gtk_label_set_text(GTK_LABEL(app.setGazeXLabel), buf);
+    }
+    if (app.setGazeYSlider && app.setGazeYLabel) {
+        const int gy = static_cast<int>(std::lround(kuro_ux::clampLockGazeAxis(app.settings.lockGazeY) * 100.0f));
+        gtk_range_set_value(GTK_RANGE(app.setGazeYSlider), (double)gy);
+        char buf[32]; std::snprintf(buf, sizeof(buf), gy == 0 ? "0" : "%+d", gy);
+        gtk_label_set_text(GTK_LABEL(app.setGazeYLabel), buf);
+    }
     if (app.setMouseHoldCombo) {
         gtk_combo_box_set_active(GTK_COMBO_BOX(app.setMouseHoldCombo),
                                  static_cast<int>(kuro_ux::clampMouseHoldMode(app.settings.mouseHoldMode)));
@@ -2552,6 +2570,8 @@ static void showSettingsWindow() {
         g_app->settingsWindow = nullptr;
         g_app->setHeaderSubLabel = nullptr;
         g_app->setGameModeChk = g_app->setAutoMutePurrChk = g_app->setLockGazeChk = nullptr;
+        g_app->setGazeXSlider = g_app->setGazeXLabel = g_app->setGazeYSlider = g_app->setGazeYLabel = nullptr;
+        g_app->setCatViewPointerChk = nullptr;
         g_app->setBadgeScaleSlider = g_app->setBadgeScaleLabel = nullptr;
         g_app->setMouseHoldCombo = g_app->setSleepDelayCombo = nullptr;
         g_app->setCoatCombo = g_app->setDeleteSkinBtn = g_app->setBatchSkinsBtn = g_app->setEyeCombo = g_app->setKbCombo = g_app->setDeleteKbBtn = nullptr;
@@ -3343,6 +3363,51 @@ static void showSettingsWindow() {
             g_app->settings.save();
         }), nullptr);
         attachPair(dg, dr, app.setLockGazeChk, app.setPetChk);
+
+        // Custom Lock Eyes target (#202): X = -100 (left) .. +100 (right), Y = -100 (up) .. +100 (down)
+        auto makeGazeAxis = [&](const char* zh, const char* en, const char* ru,
+                                GtkWidget*& slider, GtkWidget*& label, bool isX) {
+            gtk_grid_attach(GTK_GRID(dg), leftLabel(tr(zh, en, ru)), 0, dr, 1, 1);
+            slider = gtk_scale_new_with_range(GTK_ORIENTATION_HORIZONTAL, -100.0, 100.0, 5.0);
+            gtk_scale_set_draw_value(GTK_SCALE(slider), FALSE);
+            gtk_widget_set_hexpand(slider, TRUE);
+            label = gtk_label_new("0");
+            gtk_widget_set_size_request(label, 44, -1);
+            gtk_label_set_xalign(GTK_LABEL(label), 1.0f);
+            g_signal_connect(slider, "value-changed", G_CALLBACK(+[](GtkRange* r, gpointer userData) {
+                if (g_app->settingsUpdating || !g_app->setGazeXSlider || !g_app->setGazeYSlider) return;
+                bool x = GPOINTER_TO_INT(userData) != 0;
+                int raw = static_cast<int>(std::lround(gtk_range_get_value(r) / 5.0)) * 5;
+                float v = kuro_ux::clampLockGazeAxis(static_cast<float>(raw) / 100.0f);
+                if (x) g_app->settings.lockGazeX = v; else g_app->settings.lockGazeY = v;
+                int shown = static_cast<int>(std::lround(v * 100.0f));
+                GtkWidget* lbl = x ? g_app->setGazeXLabel : g_app->setGazeYLabel;
+                if (lbl) {
+                    char buf[32]; std::snprintf(buf, sizeof(buf), shown == 0 ? "0" : "%+d", shown);
+                    gtk_label_set_text(GTK_LABEL(lbl), buf);
+                }
+                g_app->settings.save();
+                if (g_app->drawArea) gtk_widget_queue_draw(g_app->drawArea);
+            }), GINT_TO_POINTER(isX ? 1 : 0));
+            gtk_grid_attach(GTK_GRID(dg), slider, 1, dr, 1, 1);
+            gtk_grid_attach(GTK_GRID(dg), label, 2, dr++, 1, 1);
+        };
+        makeGazeAxis("锁视方向 X（左 ↔ 右）", "Lock Gaze X (Left ↔ Right)", "Взгляд X (влево ↔ вправо)",
+                     app.setGazeXSlider, app.setGazeXLabel, true);
+        makeGazeAxis("锁视方向 Y（上 ↔ 下）", "Lock Gaze Y (Up ↔ Down)", "Взгляд Y (вверх ↔ вниз)",
+                     app.setGazeYSlider, app.setGazeYLabel, false);
+
+        app.setCatViewPointerChk = gtk_check_button_new_with_label(tr(
+            "猫视角鼠标方向（上下左右反向）",
+            "Cat-View Pointer Direction (invert mouse motion)",
+            "Мышь от лица кота (инверсия движения)"));
+        g_signal_connect(app.setCatViewPointerChk, "toggled", G_CALLBACK(+[](GtkToggleButton* b, gpointer) {
+            if (g_app->settingsUpdating) return;
+            g_app->settings.catViewPointer = gtk_toggle_button_get_active(b);
+            g_app->settings.save();
+            if (g_app->drawArea) gtk_widget_queue_draw(g_app->drawArea);
+        }), nullptr);
+        gtk_grid_attach(GTK_GRID(dg), app.setCatViewPointerChk, 0, dr++, 3, 1);
 
         app.setHighFpsChk = gtk_check_button_new_with_label(tr("高帧率 60fps", "High FPS (60fps)", "60 fps"));
         g_signal_connect(app.setHighFpsChk, "toggled", G_CALLBACK(+[](GtkToggleButton* b, gpointer) {

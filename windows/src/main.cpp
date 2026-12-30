@@ -4190,6 +4190,11 @@ enum CtrlId : int {
     ID_MOUSE_HOLD_COMBO,
     ID_SLEEP_DELAY_COMBO,
     ID_CHK_LOCK_GAZE,
+    ID_GAZE_X_SLIDER,
+    ID_GAZE_X_VAL,
+    ID_GAZE_Y_SLIDER,
+    ID_GAZE_Y_VAL,
+    ID_CHK_CAT_VIEW_POINTER,
     ID_TYPING_LIMB_COMBO,
     ID_CHK_DRAG_ANIM,
     ID_CHK_ANGER,
@@ -4424,6 +4429,18 @@ void rebuildCombosAndSync(AppState& app) {
     SendMessageW(GetDlgItem(hwnd, ID_SLEEP_DELAY_COMBO), CB_SETCURSEL,
                  (WPARAM)static_cast<int>(kuro_ux::clampSleepDelayMode(app.settings.sleepDelayMode)), 0);
     setChk(ID_CHK_LOCK_GAZE, app.settings.lockGazeCenter);
+    setChk(ID_CHK_CAT_VIEW_POINTER, app.settings.catViewPointer);
+    {
+        const int gx = static_cast<int>(std::lround(kuro_ux::clampLockGazeAxis(app.settings.lockGazeX) * 100.0f));
+        const int gy = static_cast<int>(std::lround(kuro_ux::clampLockGazeAxis(app.settings.lockGazeY) * 100.0f));
+        kuro_slider::setPos(GetDlgItem(hwnd, ID_GAZE_X_SLIDER), gx);
+        kuro_slider::setPos(GetDlgItem(hwnd, ID_GAZE_Y_SLIDER), gy);
+        wchar_t gBuf[32] = {};
+        swprintf_s(gBuf, gx == 0 ? L"0" : L"%+d", gx);
+        SetWindowTextW(GetDlgItem(hwnd, ID_GAZE_X_VAL), gBuf);
+        swprintf_s(gBuf, gy == 0 ? L"0" : L"%+d", gy);
+        SetWindowTextW(GetDlgItem(hwnd, ID_GAZE_Y_VAL), gBuf);
+    }
     setChk(ID_CHK_DRAG_ANIM, app.settings.enableDragAnimation);
     setChk(ID_CHK_ANGER, app.settings.enableAnger);
     setChk(ID_CHK_PET_INTERACTION, app.settings.petInteraction);
@@ -4481,7 +4498,7 @@ void switchSettingsTab(AppState& app, int tab) {
         const float k = app.settingsScale > 0.1f ? app.settingsScale : 1.0f;
         auto px = [&](int v) { return (int)std::lround(v * k); };
         const int targetClientW = px(520);
-        const int targetClientH = px(showDetails ? 772 : 548);
+        const int targetClientH = px(showDetails ? 804 : 548);
         RECT curClient = {};
         GetClientRect(win, &curClient);
         if (curClient.right != targetClientW || curClient.bottom != targetClientH) {
@@ -4711,7 +4728,8 @@ LRESULT CALLBACK settingsWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
             int cur = kuro_slider::getPos(sb);
             int lo = 0, hi = 100;
             kuro_slider::getRange(sb, lo, hi);
-            int stepSmall = (id == settings_ui::ID_SOUND_VOLUME_SLIDER || id == settings_ui::ID_BADGE_SCALE_SLIDER) ? 5 : 2;
+            int stepSmall = (id == settings_ui::ID_SOUND_VOLUME_SLIDER || id == settings_ui::ID_BADGE_SCALE_SLIDER ||
+                             id == settings_ui::ID_GAZE_X_SLIDER || id == settings_ui::ID_GAZE_Y_SLIDER) ? 5 : 2;
             int stepPage = 10;
             const WORD code = LOWORD(wParam);
             switch (code) {
@@ -4764,6 +4782,18 @@ LRESULT CALLBACK settingsWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
                 wchar_t buf[32] = {};
                 swprintf_s(buf, L"%d%%", snapped);
                 SetWindowTextW(GetDlgItem(hwnd, settings_ui::ID_BADGE_SCALE_VAL), buf);
+            } else if (id == settings_ui::ID_GAZE_X_SLIDER || id == settings_ui::ID_GAZE_Y_SLIDER) {
+                int snapped = std::clamp(((cur + 2) / 5) * 5, -100, 100);
+                kuro_slider::setPos(sb, snapped);
+                const float v = kuro_ux::clampLockGazeAxis(static_cast<float>(snapped) / 100.0f);
+                const bool isX = (id == settings_ui::ID_GAZE_X_SLIDER);
+                if (isX) app->settings.lockGazeX = v; else app->settings.lockGazeY = v;
+                app->settings.saveToRegistry();
+                app->forceRedraw = true;
+                int shown = static_cast<int>(std::lround(v * 100.0f));
+                wchar_t buf[32] = {};
+                swprintf_s(buf, shown == 0 ? L"0" : L"%+d", shown);
+                SetWindowTextW(GetDlgItem(hwnd, isX ? settings_ui::ID_GAZE_X_VAL : settings_ui::ID_GAZE_Y_VAL), buf);
             }
             return 0;
         }
@@ -5255,6 +5285,11 @@ LRESULT CALLBACK settingsWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
                         app->settings.saveToRegistry();
                         app->forceRedraw = true;
                         break;
+                    case ID_CHK_CAT_VIEW_POINTER:
+                        app->settings.catViewPointer = isChk(id);
+                        app->settings.saveToRegistry();
+                        app->forceRedraw = true;
+                        break;
                     case ID_BTN_PLUGIN_SETTINGS:
                         showPluginSettingsWindow(*app);
                         break;
@@ -5644,6 +5679,17 @@ void showSettingsWindow(AppState& app) {
         addDetailCtrl(L"BUTTON", tr(L"\u6478\u5934\u4E92\u52A8\u53CD\u5E94", L"Head Petting", L"Поглаживание"), BS_AUTOCHECKBOX | WS_TABSTOP, xR, mid(22), 220, 22, ID_CHK_PET_INTERACTION);
         y += dy;
 
+        // Custom Lock Eyes target (#202): X = -100 (left) .. +100 (right), Y = -100 (up) .. +100 (down)
+        addDetailCtrl(L"STATIC", tr(L"\u9501\u89C6 X", L"Gaze X", L"Взгляд X"), SS_LEFT, xL, mid(20), 60, 20, 0);
+        HWND gazeXSb = addDetailCtrl(kuro_slider::kClass, L"", WS_TABSTOP, 100, mid(18), 150, 18, ID_GAZE_X_SLIDER);
+        kuro_slider::setRange(gazeXSb, -100, 100);
+        addDetailCtrl(L"STATIC", L"0", SS_RIGHT, 254, mid(20), 38, 20, ID_GAZE_X_VAL);
+        addDetailCtrl(L"STATIC", L"Y", SS_LEFT, 302, mid(20), 16, 20, 0);
+        HWND gazeYSb = addDetailCtrl(kuro_slider::kClass, L"", WS_TABSTOP, 320, mid(18), 130, 18, ID_GAZE_Y_SLIDER);
+        kuro_slider::setRange(gazeYSb, -100, 100);
+        addDetailCtrl(L"STATIC", L"0", SS_RIGHT, 454, mid(20), 30, 20, ID_GAZE_Y_VAL);
+        y += dy;
+
         addDetailCtrl(L"STATIC", tr(L"\u591A\u952E\u6253\u5B57\u65B9\u5F0F", L"Multi-Key Typing", L"Многоклавишный"), SS_LEFT, xL, mid(20), 110, 20, 0);
         HWND limbCb = addDetailCtrl(L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_TABSTOP, 150, y, 334, 140, ID_TYPING_LIMB_COMBO);
         SendMessageW(limbCb, CB_ADDSTRING, 0, (LPARAM)tr(L"\u540E\u811A + \u5C3E\u5DF4\uFF083\u952E\u540E\u811A / 4\u952E\u5C3E\u5DF4\uFF09", L"Hind Foot + Tail (3-Key / 4-Key)", L"Задняя лапа + хвост (3 / 4)"));
@@ -5656,7 +5702,8 @@ void showSettingsWindow(AppState& app) {
         addDetailCtrl(L"BUTTON", tr(L"\u5FEB\u6253\u751F\u6C14\u8868\u60C5", L"Fast-Type Anger", L"Злость при наборе"), BS_AUTOCHECKBOX | WS_TABSTOP, xR, mid(22), 220, 22, ID_CHK_ANGER);
         y += dy;
 
-        addDetailCtrl(L"BUTTON", tr(L"\u542F\u52A8\u65F6\u7BA1\u7406\u5458\u8FD0\u884C", L"Run as Admin at Startup", L"Запуск от админа"), BS_AUTOCHECKBOX | WS_TABSTOP, xL, mid(22), 240, 22, ID_CHK_RUN_ADMIN);
+        addDetailCtrl(L"BUTTON", tr(L"\u542F\u52A8\u65F6\u7BA1\u7406\u5458\u8FD0\u884C", L"Run as Admin at Startup", L"Запуск от админа"), BS_AUTOCHECKBOX | WS_TABSTOP, xL, mid(22), 220, 22, ID_CHK_RUN_ADMIN);
+        addDetailCtrl(L"BUTTON", tr(L"\u732B\u89C6\u89D2\u9F20\u6807\u65B9\u5411", L"Cat-View Pointer", L"Мышь от лица кота"), BS_AUTOCHECKBOX | WS_TABSTOP, xR, mid(22), 220, 22, ID_CHK_CAT_VIEW_POINTER);
     }
 
     // Bottom Clean Action Bar (Website, Workshop, GitHub, Skins Dir + Import Skin...)

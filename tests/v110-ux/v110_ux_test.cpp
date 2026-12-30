@@ -151,6 +151,28 @@ static void testGameModeMouseHoldSleepAndGaze() {
     assert(outGame.suppressPurr == false);
 }
 
+static void testLockGazeTargetMousePawAndCatViewPointer() {
+    // Custom Lock Eyes target (#202) clamps to -1..1 and rejects non-finite input
+    assert(clampLockGazeAxis(0.0f) == 0.0f);
+    assert(std::fabs(clampLockGazeAxis(0.45f) - 0.45f) < 1e-6f);
+    assert(clampLockGazeAxis(5.0f) == 1.0f);
+    assert(clampLockGazeAxis(-5.0f) == -1.0f);
+    assert(clampLockGazeAxis(std::numeric_limits<float>::quiet_NaN()) == 0.0f);
+    assert(clampLockGazeAxis(std::numeric_limits<float>::infinity()) == 0.0f);
+
+    // Always-hold (#202): the mouse paw is locked only in Always mode (also Game Mode's effective mode)
+    assert(!mousePawLocked(MouseHoldMode::Auto));
+    assert(mousePawLocked(MouseHoldMode::Always));
+    assert(!mousePawLocked(MouseHoldMode::Never));
+    EffectiveBehavior game = resolveEffectiveBehavior(
+        MouseHoldMode::Never, false, /*gameMode*/ true, false, false, false);
+    assert(mousePawLocked(game.mouseHoldMode));
+
+    // Cat-view pointer (#92): default keeps the cursor direction, enabled inverts both axes
+    assert(pointerDirectionSign(false) == 1.0f);
+    assert(pointerDirectionSign(true) == -1.0f);
+}
+
 static void testKeyBadgeScaleAndBounds() {
     assert(clampKeyBadgeScalePct(0) == 75);
     assert(clampKeyBadgeScalePct(74) == 75);
@@ -295,6 +317,7 @@ static void testPluginSettingsSchemaFallbackAndMalformedJson() {
 int main() {
     testPurrAutoMuteAndSmoothEnvelope();
     testGameModeMouseHoldSleepAndGaze();
+    testLockGazeTargetMousePawAndCatViewPointer();
     testKeyBadgeScaleAndBounds();
     testPluginSettingsSchemaFallbackAndMalformedJson();
     std::cout << "v110_ux_test: ALL PASSED\n";

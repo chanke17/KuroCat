@@ -136,6 +136,27 @@ inline MouseHoldActivity resolveMouseHoldActivity(MouseHoldMode mode,
     }
 }
 
+// In Always mode the viewer-left paw stays on the mouse: every key goes to the right paw
+// (or hind foot/tail) instead of stealing the mouse paw (#202).
+inline bool mousePawLocked(MouseHoldMode mode) {
+    return mode == MouseHoldMode::Always;
+}
+
+// Custom "Lock Eyes" target (#202). Canonical units: -1..1, +X = viewer right, +Y = screen down.
+// All three physics engines use +Y down for lookTargetY / headPitch.
+constexpr float kLockGazeLimit = 1.0f;
+
+inline float clampLockGazeAxis(float v) {
+    if (!std::isfinite(v)) return 0.0f;
+    return std::clamp(v, -kLockGazeLimit, kLockGazeLimit);
+}
+
+// Cat-view pointer (#92): the mini mouse is rotated 180° to face the cat, so the user asked for
+// an option to move it in the cat's own up/down/left/right sense (opposite to the cursor).
+inline float pointerDirectionSign(bool catViewPointer) {
+    return catViewPointer ? -1.0f : 1.0f;
+}
+
 // Ensure background media / fullscreen detection stays active when purr auto-mute needs it,
 // even if the user disabled visual headphones or fullscreen auto-hide.
 inline bool shouldPollMusic(bool autoHeadphonesOnMusic, int purrMode, bool autoMutePurrOnMediaOrGame) {

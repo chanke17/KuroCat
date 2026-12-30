@@ -60,6 +60,9 @@ struct CatSettings {
     int mouseHoldMode = 0;   // kuro_ux::MouseHoldMode: 0 = auto, 1 = always, 2 = never
     int sleepDelayMode = 0;  // kuro_ux::SleepDelayMode: 0 = default (45s), 1 = 3m, 2 = 5m, 3 = never
     bool lockGazeCenter = false;
+    float lockGazeX = 0.0f; // -1..1, +X = viewer right (#202)
+    float lockGazeY = 0.0f; // -1..1, +Y = screen down (#202)
+    bool catViewPointer = false; // mini mouse follows the cat's own directions (#92)
     int keyBadgeScalePct = kuro_ux::kKeyBadgeScaleDefaultPct; // 75..200 (%)
     bool skinSwapAnimation = true;
     bool levelKeyboard = true;
@@ -143,6 +146,9 @@ struct CatSettings {
                 else if (k == "mouseHoldMode") mouseHoldMode = static_cast<int>(kuro_ux::clampMouseHoldMode(std::stoi(v)));
                 else if (k == "sleepDelayMode") sleepDelayMode = static_cast<int>(kuro_ux::clampSleepDelayMode(std::stoi(v)));
                 else if (k == "lockGazeCenter") lockGazeCenter = (std::stoi(v) != 0);
+                else if (k == "lockGazeX") lockGazeX = kuro_ux::clampLockGazeAxis(std::stof(v));
+                else if (k == "lockGazeY") lockGazeY = kuro_ux::clampLockGazeAxis(std::stof(v));
+                else if (k == "catViewPointer") catViewPointer = (std::stoi(v) != 0);
                 else if (k == "keyBadgeScalePct") keyBadgeScalePct = kuro_ux::clampKeyBadgeScalePct(std::stoi(v));
                 else if (k == "skinSwapAnimation") skinSwapAnimation = (std::stoi(v) != 0);
                 else if (k == "levelKeyboard") levelKeyboard = (std::stoi(v) != 0);
@@ -220,6 +226,9 @@ struct CatSettings {
           << "mouseHoldMode=" << static_cast<int>(kuro_ux::clampMouseHoldMode(mouseHoldMode)) << "\n"
           << "sleepDelayMode=" << static_cast<int>(kuro_ux::clampSleepDelayMode(sleepDelayMode)) << "\n"
           << "lockGazeCenter=" << (lockGazeCenter ? 1 : 0) << "\n"
+          << "lockGazeX=" << kuro_ux::clampLockGazeAxis(lockGazeX) << "\n"
+          << "lockGazeY=" << kuro_ux::clampLockGazeAxis(lockGazeY) << "\n"
+          << "catViewPointer=" << (catViewPointer ? 1 : 0) << "\n"
           << "keyBadgeScalePct=" << kuro_ux::clampKeyBadgeScalePct(keyBadgeScalePct) << "\n"
           << "skinSwapAnimation=" << (skinSwapAnimation ? 1 : 0) << "\n"
           << "levelKeyboard=" << (levelKeyboard ? 1 : 0) << "\n"
@@ -601,7 +610,8 @@ public:
         hasLastTypedPoint_ = true;
         lastTypedPoint_ = pt;
 
-        if (prefersViewerLeftPaw(key)) {
+        const bool pawLocked = kuro_ux::mousePawLocked(kuro_ux::clampMouseHoldMode(settings.gameMode ? 1 : settings.mouseHoldMode));
+        if (prefersViewerLeftPaw(key) && !pawLocked) {
             recentLeftKey_ = vk;
             recentLeftTime_ = now;
             leftPaw.y.velocity -= 180.0f;
@@ -1055,9 +1065,11 @@ public:
         bool mouseRecent = mouseHold.recent;
         bool mouseActivelyUsed = mouseHold.activelyUsed;
 
+        // Always-hold (#202): the mouse paw never leaves the mouse to type; all keys go right.
+        const bool mousePawLocked = kuro_ux::mousePawLocked(effUx.mouseHoldMode);
         std::vector<PhysicalKey> leftCands, rightCands;
         for (PhysicalKey k : orderedKeys) {
-            if (prefersViewerLeftPaw(k)) leftCands.push_back(k);
+            if (!mousePawLocked && prefersViewerLeftPaw(k)) leftCands.push_back(k);
             else rightCands.push_back(k);
         }
 
@@ -1099,7 +1111,7 @@ public:
         if (recentRightKey_ != PhysicalKey::None && now - recentRightTime_ >= tapHoldWindow) {
             recentRightKey_ = PhysicalKey::None;
         }
-        if (leftKey == PhysicalKey::None && recentLeftKey_ != PhysicalKey::None) {
+        if (!mousePawLocked && leftKey == PhysicalKey::None && recentLeftKey_ != PhysicalKey::None) {
             leftKey = recentLeftKey_;
         }
         if (rightKey == PhysicalKey::None && recentRightKey_ != PhysicalKey::None) {
@@ -1111,9 +1123,10 @@ public:
         float flipSign = settings.flipHorizontal ? -1.0f : 1.0f;
         float rotVelDx = hasRot ? (engine.mouseVelocity.x * std::cos(-rotRad) - engine.mouseVelocity.y * std::sin(-rotRad)) : engine.mouseVelocity.x;
         float rotVelDy = hasRot ? (engine.mouseVelocity.x * std::sin(-rotRad) + engine.mouseVelocity.y * std::cos(-rotRad)) : engine.mouseVelocity.y;
+        const float ptrDir = kuro_ux::pointerDirectionSign(settings.catViewPointer);
         mouseOffset.setTarget({
-            std::clamp(rotVelDx * 0.0045f * flipSign, -5.5f, 5.5f),
-            std::clamp(rotVelDy * 0.0045f, -4.5f, 4.5f)
+            std::clamp(rotVelDx * 0.0045f * flipSign * ptrDir, -5.5f, 5.5f),
+            std::clamp(rotVelDy * 0.0045f * ptrDir, -4.5f, 4.5f)
         });
         mouseOffset.step(dt, 120.0f, 16.0f);
         mousePressLeft.step(dt, 400.0f, 24.0f);
@@ -1248,7 +1261,7 @@ public:
             leftPawTyping = false;
             rightPawTyping = false;
             leftPawOnMouse = false;
-        } else if (douniActive) {
+        } else if (douniActive && !mousePawLocked) {
             float sx = SeatAnchor.x + bodyShiftX.value;
             float lRaise = std::clamp(douniLeftRaise.value, 0.0f, 1.18f);
             Pt lDown = (leftKey != PhysicalKey::None) ? KeyboardLayout::canvasPointForKey(leftKey) : Pt{ sx - 44.0f, 246.0f };
@@ -1427,8 +1440,8 @@ public:
 
         float lookX = cursorNX, lookY = cursorNY;
         if (effUx.lockGazeCenter) {
-            lookX = 0.0f;
-            lookY = 0.0f;
+            lookX = kuro_ux::clampLockGazeAxis(settings.lockGazeX);
+            lookY = kuro_ux::clampLockGazeAxis(settings.lockGazeY);
         } else if (typingRecently && !mouseMovedRecently && hasLastTypedPoint_) {
             lookX = std::clamp((lastTypedPoint_.x - eyeOrigin.x) / 95.0f, -0.85f, 0.85f);
             lookY = std::clamp((lastTypedPoint_.y - eyeOrigin.y) / 125.0f, -0.3f, 0.92f);

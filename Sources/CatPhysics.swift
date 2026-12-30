@@ -306,9 +306,28 @@ final class CatSettings {
             UserDefaults.standard.set(clamped, forKey: "KuroCat.SleepDelayMode")
         }
     }
-    /// Lock eyes & head gaze to center instead of following cursor/keys (#98)
+    /// Lock eyes & head gaze to a fixed point instead of following cursor/keys (#98 / #202)
     var lockGazeCenter: Bool {
         didSet { UserDefaults.standard.set(lockGazeCenter, forKey: "KuroCat.LockGazeCenter") }
+    }
+    /// Custom locked-gaze target in canonical units -1...1: +X = viewer right, +Y = screen down (#202).
+    var lockGazeX: CGFloat {
+        didSet {
+            let c = KuroUxBehavior.clampLockGazeAxis(lockGazeX)
+            if lockGazeX != c { lockGazeX = c; return }
+            UserDefaults.standard.set(Double(c), forKey: "KuroCat.LockGazeX")
+        }
+    }
+    var lockGazeY: CGFloat {
+        didSet {
+            let c = KuroUxBehavior.clampLockGazeAxis(lockGazeY)
+            if lockGazeY != c { lockGazeY = c; return }
+            UserDefaults.standard.set(Double(c), forKey: "KuroCat.LockGazeY")
+        }
+    }
+    /// Mini mouse moves in the cat's own up/down/left/right sense (opposite of the cursor) (#92)
+    var catViewPointer: Bool {
+        didSet { UserDefaults.standard.set(catViewPointer, forKey: "KuroCat.CatViewPointer") }
     }
     /// Floating keycap/mouse/gamepad badge scale percentage [75, 200], default 100 (#191 / #122)
     var keyBadgeScalePct: Int {
@@ -477,6 +496,9 @@ final class CatSettings {
         mouseHoldMode = KuroUxBehavior.clampMouseHoldMode(d.object(forKey: "KuroCat.MouseHoldMode") as? Int ?? 0).rawValue
         sleepDelayMode = KuroUxBehavior.clampSleepDelayMode(d.object(forKey: "KuroCat.SleepDelayMode") as? Int ?? 0).rawValue
         lockGazeCenter = d.object(forKey: "KuroCat.LockGazeCenter") as? Bool ?? false
+        lockGazeX = KuroUxBehavior.clampLockGazeAxis(CGFloat(d.object(forKey: "KuroCat.LockGazeX") as? Double ?? 0))
+        lockGazeY = KuroUxBehavior.clampLockGazeAxis(CGFloat(d.object(forKey: "KuroCat.LockGazeY") as? Double ?? 0))
+        catViewPointer = d.object(forKey: "KuroCat.CatViewPointer") as? Bool ?? false
         keyBadgeScalePct = KuroUxBehavior.clampKeyBadgeScalePct(d.object(forKey: "KuroCat.KeyBadgeScalePct") as? Int ?? 100)
         suppressAutoUpdatePrompt = d.object(forKey: "KuroCat.SuppressAutoUpdatePrompt") as? Bool ?? false
         lastSeenChangelogVersion = d.string(forKey: "KuroCat.LastSeenChangelogVersion") ?? ""
@@ -564,6 +586,18 @@ enum KuroUxBehavior {
 
     static func clampKeyBadgeScalePct(_ pct: Int) -> Int {
         max(keyBadgeScaleMinPct, min(keyBadgeScaleMaxPct, pct))
+    }
+
+    static func clampLockGazeAxis(_ v: CGFloat) -> CGFloat {
+        v.isFinite ? max(-1.0, min(1.0, v)) : 0.0
+    }
+
+    static func mousePawLocked(_ mode: MouseHoldMode) -> Bool {
+        mode == .always
+    }
+
+    static func pointerDirectionSign(catViewPointer: Bool) -> CGFloat {
+        catViewPointer ? -1.0 : 1.0
     }
 
     static func keyBadgeScaleFactor(_ pct: Int) -> CGFloat {
@@ -1192,7 +1226,10 @@ final class CatPhysics {
         let leftHeld = active.contains { $0.prefersLeftPaw }
         let rightHeld = active.contains { !$0.prefersLeftPaw }
 
-        if key.prefersLeftPaw {
+        let holdMode: MouseHoldMode = (CatSettings.shared.gameMode || CatSettings.shared.mouseHoldMode == MouseHoldMode.always.rawValue)
+            ? .always : KuroUxBehavior.clampMouseHoldMode(CatSettings.shared.mouseHoldMode)
+        let pawLocked = KuroUxBehavior.mousePawLocked(holdMode)
+        if key.prefersLeftPaw && !pawLocked {
             recentLeftKey = (vk, now)
             leftPaw.y.velocity -= 180
         } else if !rightHeld || !leftHeld {
@@ -1773,11 +1810,13 @@ final class CatPhysics {
         let mouseRecent = mouseHold.recent
         let mouseActivelyUsed = mouseHold.activelyUsed
 
-        // Partition active keys
+        // Partition active keys. Always-hold (#202): the mouse paw never leaves the mouse to
+        // type; every key is handled by the right paw (and hind foot/tail easter eggs).
+        let mousePawLocked = KuroUxBehavior.mousePawLocked(effUx.mouseHoldMode)
         var leftCandidates: [PhysicalKey] = []
         var rightCandidates: [PhysicalKey] = []
         for k in orderedKeys {
-            if k.prefersLeftPaw { leftCandidates.append(k) }
+            if !mousePawLocked && k.prefersLeftPaw { leftCandidates.append(k) }
             else { rightCandidates.append(k) }
         }
 
@@ -1811,7 +1850,7 @@ final class CatPhysics {
         }
 
         // Keep quick taps visible for a tiny snappy window, and clear stale recent state once expired
-        if leftKey == nil, let rec = recentLeftKey {
+        if !mousePawLocked, leftKey == nil, let rec = recentLeftKey {
             if now - rec.time < tapHoldWindow {
                 leftKey = rec.key
             } else {
@@ -1835,8 +1874,9 @@ final class CatPhysics {
         let velDownY = -curMouseVel.dy
         let rotVelDx = hasRot ? (curMouseVel.dx * cos(-rotRad) - velDownY * sin(-rotRad)) : curMouseVel.dx
         let rotVelDy = hasRot ? (curMouseVel.dx * sin(-rotRad) + velDownY * cos(-rotRad)) : velDownY
-        let targetMouseDx = max(-5.5, min(5.5, rotVelDx * 0.0045 * flipSign))
-        let targetMouseDy = max(-4.5, min(4.5, rotVelDy * 0.0045))
+        let ptrDir = KuroUxBehavior.pointerDirectionSign(catViewPointer: CatSettings.shared.catViewPointer)
+        let targetMouseDx = max(-5.5, min(5.5, rotVelDx * 0.0045 * flipSign * ptrDir))
+        let targetMouseDy = max(-4.5, min(4.5, rotVelDy * 0.0045 * ptrDir))
         mouseOffset.target = CGPoint(x: targetMouseDx, y: targetMouseDy)
         mouseOffset.step(dt: dt, stiffness: 120, damping: 16)
         mousePressLeft.step(dt: dt, stiffness: 400, damping: 24)
@@ -1963,7 +2003,7 @@ final class CatPhysics {
             leftPaw.target = CatPhysics.leftPawRest
             leftPawTyping = false
             leftPawOnMouse = false
-        } else if douniActive {
+        } else if douniActive && !mousePawLocked {
             let raise = max(0, min(1.18, douniLeftRaise.value))
             let sx = CatPhysics.seatAnchor.x + bodyShiftX.value
             let downPt = leftKey.map { KeyboardLayout.canvasPoint(for: $0) } ?? CGPoint(x: sx - 44, y: 246)
@@ -2163,9 +2203,12 @@ final class CatPhysics {
 
         var lookTargetX: CGFloat
         var lookTargetY: CGFloat
+        // Canonical lock target: +X = viewer right, +Y = screen down (same sign as curDy below).
+        let lockedGazeX = KuroUxBehavior.clampLockGazeAxis(CatSettings.shared.lockGazeX)
+        let lockedGazeY = KuroUxBehavior.clampLockGazeAxis(CatSettings.shared.lockGazeY)
         if effUx.lockGazeCenter {
-            lookTargetX = 0
-            lookTargetY = 0
+            lookTargetX = lockedGazeX
+            lookTargetY = lockedGazeY
         } else if typingRecently && !mouseMovedRecently, let keyPt = lastTypedPoint {
             let kdx = max(-0.85, min(0.85, (keyPt.x - eyeOriginCanvas.x) / 95.0))
             let kdy = max(-0.3, min(0.92, (keyPt.y - eyeOriginCanvas.y) / 125.0))
@@ -2200,10 +2243,12 @@ final class CatPhysics {
         let musicSway = sin(musicPhase * 0.5) * 0.068 * musicRhythm
 
         if effUx.lockGazeCenter {
-            lookTargetX = 0
-            lookTargetY = 0
-            headYaw.target = 0
-            headPitch.target = (sleepiness > 0.45) ? (0.45 * sleepiness * (1.0 - classicSleepBlend)) : musicNod
+            lookTargetX = lockedGazeX
+            lookTargetY = lockedGazeY
+            headYaw.target = lookTargetX
+            headPitch.target = (sleepiness > 0.45)
+                ? (0.45 * sleepiness * (1.0 - classicSleepBlend))
+                : max(-1.0, min(1.0, lookTargetY + musicNod))
         } else if holdsGamepad {
             lookTargetX = gamepad.x * 0.34
             lookTargetY = 0.23 + gamepad.y * 0.21
