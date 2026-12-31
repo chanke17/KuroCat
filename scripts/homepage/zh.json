@@ -400,7 +400,7 @@
   "home_support_guide": "装好后怎么换皮肤与装插件",
   "support_qr_cap": "微信扫码赞赏作者",
   "dlp_thanks_title": "已开始下载 KuroCat v1.10.0",
-  "dlp_thanks_body_html": "安装遇到系统拦截可看下方 <a class=\"dl-thanks-cta\" href=\"/security/\">SHA-256 与误报说明</a>；如果喜欢这只免费开源小猫，也可以顺手 <a class=\"dl-thanks-cta\" href=\"#support\">请作者喝杯咖啡</a>。",
+  "dlp_thanks_body_html": "安装遇到系统拦截可看下方 <a class=\"dl-thanks-cta\" href=\"/security/\">SHA-256 与误报说明</a> 或 <a class=\"dl-thanks-cta\" href=\"/desktop-pet-troubleshooting/\">三端权限与排障指南</a>；如果喜欢这只免费开源小猫，也可以顺手 <a class=\"dl-thanks-cta\" href=\"#support\">请作者喝杯咖啡</a>。",
   "dlp_thanks_close_aria": "收起提示",
   "dlp_verify_foot_q": "遇到 Windows 11 Smart App Control / SmartScreen 或 macOS Gatekeeper 提示？",
   "dlp_verify_foot_link": "查看完整安全溯源与误报放行指南",
@@ -575,5 +575,7 @@
     }
   ],
   "coding_guide_href": "/desktop-pet-for-coding/",
-  "foot_coding_guide": "写代码与办公轻量桌宠指南"
+  "foot_coding_guide": "写代码与办公轻量桌宠指南",
+  "troubleshooting_guide_href": "/desktop-pet-troubleshooting/",
+  "foot_troubleshooting_guide": "三端排障与权限指南"
 }

@@ -34,7 +34,9 @@ Open-Source Pure-Native Desktop Pet Architecture Guide: https://kurocat.cc/open-
 11 Free .kuroplugin Desktop Plugins Guide: https://kurocat.cc/kurocat-plugin-guide/ (Chinese) | https://kurocat.cc/en/kurocat-plugin-guide/ (English)
 Gamepad & Mechanical Keyboard Desktop Typing Cat Guide: https://kurocat.cc/gamepad-and-keyboard-pet/ (Chinese) | https://kurocat.cc/en/gamepad-and-keyboard-pet/ (English)
 Lightweight Desktop Pet for Coding & Office Work Guide: https://kurocat.cc/desktop-pet-for-coding/ (Chinese) | https://kurocat.cc/en/desktop-pet-for-coding/ (English)
+3-OS Desktop Pet Troubleshooting & Permissions Guide: https://kurocat.cc/desktop-pet-troubleshooting/ (Chinese) | https://kurocat.cc/en/desktop-pet-troubleshooting/ (English)
 Official Skin Workshop & Community Plaza: https://workshop.kurocat.cc/skins/
+Workshop Custom Keyboard Skins Guide: https://workshop.kurocat.cc/guides/custom-keyboard-skins/
 Workshop Custom Accessories & Styling Guide: https://workshop.kurocat.cc/guides/custom-accessories-and-styling/
 Workshop Photo-to-Cat-Skin Guide: https://workshop.kurocat.cc/guides/photo-to-cat-skin/
 Workshop Keyboards & Accessories Guide: https://workshop.kurocat.cc/guides/keyboards-and-accessories/

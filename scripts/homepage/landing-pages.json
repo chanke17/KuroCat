@@ -879,6 +879,11 @@
             "查看 macOS 完整权限指南",
             "/macos-guide/",
             "alt"
+          ],
+          [
+            "三端权限与排障总指南",
+            "/desktop-pet-troubleshooting/",
+            "alt"
           ]
         ]
       },
@@ -1102,6 +1107,10 @@
         "/desktop-pet-for-coding/"
       ],
       [
+        "三端常见问题与权限排查指南",
+        "/desktop-pet-troubleshooting/"
+      ],
+      [
         "轻量桌宠选型指南",
         "/desktop-pet-guide/"
       ],
@@ -1308,6 +1317,11 @@
           [
             "Read Full macOS Setup Guide",
             "/en/macos-guide/",
+            "alt"
+          ],
+          [
+            "Full 3-OS Troubleshooting Guide",
+            "/en/desktop-pet-troubleshooting/",
             "alt"
           ]
         ]
@@ -1530,6 +1544,10 @@
       [
         "Desktop Pet for Coding Guide",
         "/en/desktop-pet-for-coding/"
+      ],
+      [
+        "3-OS Troubleshooting Guide",
+        "/en/desktop-pet-troubleshooting/"
       ],
       [
         "146+ Custom Cat Skins",
@@ -1816,6 +1834,11 @@
             "Linux / UOS / 麒麟排障全集",
             "/linux-uos-guide/",
             "alt"
+          ],
+          [
+            "三端排障与权限总指南",
+            "/desktop-pet-troubleshooting/",
+            "alt"
           ]
         ]
       },
@@ -1974,6 +1997,10 @@
       [
         "常见问题 FAQ",
         "/faq/"
+      ],
+      [
+        "三端排障与权限指南",
+        "/desktop-pet-troubleshooting/"
       ],
       [
         "macOS 安装指南",
@@ -2236,6 +2263,11 @@
             "Full Linux & UOS Troubleshooting",
             "/en/linux-guide/",
             "alt"
+          ],
+          [
+            "3-OS Troubleshooting Guide",
+            "/en/desktop-pet-troubleshooting/",
+            "alt"
           ]
         ]
       },
@@ -2394,6 +2426,10 @@
       [
         "FAQ & Troubleshooting",
         "/en/faq/"
+      ],
+      [
+        "3-OS Troubleshooting Guide",
+        "/en/desktop-pet-troubleshooting/"
       ],
       [
         "macOS Setup Guide",
@@ -2837,6 +2873,10 @@
         "/faq/"
       ],
       [
+        "三端排障与权限指南",
+        "/desktop-pet-troubleshooting/"
+      ],
+      [
         "更新日志 ({tag})",
         "/changelog/"
       ],
@@ -2882,7 +2922,7 @@
     ],
     "site_name": "KuroCat Official Website",
     "title": "Windows 10/11 Lightweight Open-Source Desktop Typing Cat Guide | KuroCat",
-    "desc": "KuroCat v1.10.0 for Windows 10/11 (MIT free): 1.69 MB portable .exe / 853 KB .zip, zero Electron or WebView2, SHA-256 & SmartScreen guide, multi-DPI, Game Mode, 146+ skins & 11 plugins.",
+    "desc": "Free MIT Windows 10/11 typing cat: instant 1.69 MB .exe / 853 KB .zip download, zero Electron/Tauri, SHA256SUMS, 146+ skins, 11 plugins & Game Mode.",
     "keywords": "Windows desktop pet,Windows 11 desktop pet,Windows 10 typing cat,lightweight open source desktop pet Windows,portable exe desktop cat,zero Electron desktop pet,Windows SmartScreen SHA256,KuroCat Windows,Game Mode desktop pet",
     "og_alt": "KuroCat Windows 10 and 11 free 1.69 MB open-source native desktop typing cat setup and troubleshooting guide",
     "home_href": "/en/",
@@ -2933,7 +2973,7 @@
     ],
     "kicker": "Native Windows 10 / 11 Desktop Typing Cat Guide · KuroCat {tag} ({date})",
     "h1": "Windows 10/11 Free Open-Source Desktop Typing Cat: 1.69 MB Portable Download & Troubleshooting Guide",
-    "lead_html": "Want a tiny, MIT open-source <strong>Windows 10/11 desktop typing cat</strong> without Electron, WebView2, or bloated installers? This guide covers <strong>KuroCat {tag}</strong> (pure Win32 C++17 + GDI+): direct links for the <strong>{win_size_mb} portable <code>.exe</code></strong> and <strong>853 KB <code>.zip</code></strong>, exact <code>SHA256SUMS.txt</code> verification, SmartScreen / antivirus tips, Per-Monitor V2 multi-DPI &amp; autostart, one-click Game Mode, 146+ skins &amp; 11 drag-and-drop plugins, and strict local zero-network privacy.",
+    "lead_html": "Need a fast, free MIT <strong>Windows 10/11 desktop typing cat</strong> with zero Electron, zero Tauri, and zero WebView2? Download pure-native <strong>KuroCat {tag}</strong> (Win32 C++17 + GDI+) as a <strong>{win_size_mb} portable <code>.exe</code></strong> or <strong>853 KB <code>.zip</code></strong> — verified with <code>SHA256SUMS.txt</code>, 146+ skins, 11 plugins, Per-Monitor V2 DPI, and one-click Game Mode.",
     "quick_answer_html": "<strong>Quick Summary:</strong> KuroCat {tag} on Windows is written directly in native Win32 C++17 + GDI+ with <strong>zero Electron, zero WebView2, and zero VC++ Redistributable</strong> (Windows 7 SP1 through Windows 11). Choose the <strong>{win_size_mb} ({win_size}) single portable <code>{win_file}</code></strong> or the <strong>853 KB <code>KuroCat-Windows-x64.zip</code></strong> — 100% free, MIT open source, ad-free. Hardware-level <code>Raw Input</code> stays strictly in local RAM with automatic UIA password-field eye closing.",
     "toc_aria": "Table of contents",
     "toc": [
@@ -3264,6 +3304,10 @@
       [
         "FAQ & Troubleshooting",
         "/en/faq/"
+      ],
+      [
+        "3-OS Troubleshooting Guide",
+        "/en/desktop-pet-troubleshooting/"
       ],
       [
         "Changelog ({tag})",
@@ -5974,6 +6018,11 @@
             "下载 KuroCat {tag}",
             "/download/",
             "primary"
+          ],
+          [
+            "自定义机械键盘皮肤规范与投稿教程 ↗",
+            "https://workshop.kurocat.cc/guides/custom-keyboard-skins/",
+            "alt"
           ]
         ]
       },
@@ -6367,6 +6416,11 @@
             "Download KuroCat {tag}",
             "/en/download/",
             "primary"
+          ],
+          [
+            "Custom Keyboard Skins Spec & Guide ↗",
+            "https://workshop.kurocat.cc/guides/custom-keyboard-skins/",
+            "alt"
           ]
         ]
       },
@@ -6938,6 +6992,10 @@
         "/faq/"
       ],
       [
+        "三端排障与权限指南",
+        "/desktop-pet-troubleshooting/"
+      ],
+      [
         "安全与 SHA-256",
         "/security/"
       ],
@@ -7322,6 +7380,10 @@
         "/en/faq/"
       ],
       [
+        "3-OS Troubleshooting Guide",
+        "/en/desktop-pet-troubleshooting/"
+      ],
+      [
         "Security & SHA-256",
         "/en/security/"
       ],
@@ -7331,5 +7393,1097 @@
         true
       ]
     ]
+  },
+  "desktop-pet-troubleshooting": {
+    "lang": "zh",
+    "out": "homepage/desktop-pet-troubleshooting/index.html",
+    "html_lang": "zh-CN",
+    "og_locale": "zh_CN",
+    "og_image": "https://kurocat.cc/assets/og-cover.png",
+    "og_alt": "KuroCat 三端常见问题与权限排查指南（macOS / Windows / Linux / OBS）",
+    "site_name": "KuroCat 官网",
+    "canonical": "https://kurocat.cc/desktop-pet-troubleshooting/",
+    "hreflang": [
+      [
+        "zh",
+        "https://kurocat.cc/desktop-pet-troubleshooting/"
+      ],
+      [
+        "zh-CN",
+        "https://kurocat.cc/desktop-pet-troubleshooting/"
+      ],
+      [
+        "zh-Hans",
+        "https://kurocat.cc/desktop-pet-troubleshooting/"
+      ],
+      [
+        "en",
+        "https://kurocat.cc/en/desktop-pet-troubleshooting/"
+      ],
+      [
+        "x-default",
+        "https://kurocat.cc/en/desktop-pet-troubleshooting/"
+      ]
+    ],
+    "title": "桌面宠物打字无反应、权限与透明异常排查指南（Mac/Win/Linux）| KuroCat",
+    "desc": "KuroCat v1.10.0 三端排障手册：解决 macOS 输入监控/Gatekeeper、Windows SmartScreen/SHA256SUMS/管理员 UIPI 拖拽、Linux Wayland evdev/udev uaccess/黑底/托盘、OBS 透明捕获与帧率、皮肤插件导入目录及多屏 DPI/自动瞌睡恢复。",
+    "keywords": "KuroCat 排障,桌面宠物打字没反应,macOS 输入监控权限,macOS Gatekeeper 已损坏,Windows SmartScreen 校验,Windows UIPI 管理员窗口,Linux Wayland evdev 权限,OBS 透明背景采集,kurocat 皮肤目录,KuroCat 插件导入失败",
+    "crumb_home": "KuroCat 官网",
+    "crumb_page": "三端常见问题与权限排查指南",
+    "home_href": "/",
+    "brand_aria": "返回 KuroCat 官网首页",
+    "brand_alt": "KuroCat 官方图标",
+    "brand_label": "KuroCat 官网",
+    "nav_aria": "主导航",
+    "nav": [
+      [
+        "首页",
+        "/",
+        false
+      ],
+      [
+        "下载中心",
+        "/download/",
+        false
+      ],
+      [
+        "三端排障指南",
+        "/desktop-pet-troubleshooting/",
+        true
+      ],
+      [
+        "macOS 指南",
+        "/macos-guide/",
+        false
+      ],
+      [
+        "Windows 指南",
+        "/windows-desktop-pet/",
+        false
+      ],
+      [
+        "Linux Wayland",
+        "/linux-wayland-desktop-pet/",
+        false
+      ],
+      [
+        "OBS 指南",
+        "/obs-guide/",
+        false
+      ],
+      [
+        "English",
+        "/en/desktop-pet-troubleshooting/",
+        false
+      ]
+    ],
+    "kicker": "三端排障实战手册 · 同步 KuroCat {tag} ({date})",
+    "h1": "KuroCat 三端常见问题与权限排查指南：macOS、Windows、Linux、OBS 与皮肤导入全解",
+    "lead_html": "打字小猫不动、首次打开被系统拦截、Wayland 或管理员游戏里按键失灵、OBS 采集出黑底，还是 <code>.kurocat</code> / <code>.kurokb</code> / <code>.kuroplugin</code> 拖进去没反应？本手册基于 <strong>KuroCat {tag}</strong> 三端纯原生源码整理，按症状给出 <strong>1 分钟定位步骤、可直接复制的终端命令与精确本地目录</strong>。",
+    "quick_answer_html": "<strong>核心定位速查：</strong>KuroCat {tag}（<code>kurocat.cc</code>）三端均采用纯原生底层实现（Linux <strong>C++17 + GTK3 + Cairo</strong> <code>{debarm_size}–{debamd_size}</code> 零 WebKitGTK、Windows <strong>Win32 C++17 + GDI+</strong> <code>{win_size_mb}</code> 单文件 <code>.exe</code> / <code>853 KB</code> <code>.zip</code> 零 WebView2、macOS <strong>Swift + AppKit + CoreGraphics</strong> <code>{mac_size_mb}</code> Universal <code>.zip</code>，仅在启用可选富交互插件时按需调用零依赖系统 <code>WKWebView</code>；全平台<strong>零 Electron、零 Tauri、零内置 Chromium 运行时</strong>）。95% 的「按键无反应 / 拦截 / 透明异常」均由系统输入权限、窗口提权隔离或合成器设置引起，按下方症状表 1 步排查即可恢复。",
+    "toc_aria": "页面目录",
+    "toc": [
+      [
+        "01. 症状速查总表",
+        "#quick-diagnosis"
+      ],
+      [
+        "02. macOS 权限与 Gatekeeper",
+        "#macos-troubleshooting"
+      ],
+      [
+        "03. Windows 校验与 UIPI",
+        "#windows-troubleshooting"
+      ],
+      [
+        "04. Linux Wayland / X11 / 托盘",
+        "#linux-troubleshooting"
+      ],
+      [
+        "05. OBS 透明采集与帧率",
+        "#obs-troubleshooting"
+      ],
+      [
+        "06. 皮肤/键盘/插件目录与报错",
+        "#assets-import"
+      ],
+      [
+        "07. 多屏 DPI / 高刷 / 自动瞌睡",
+        "#dpi-sleep-recovery"
+      ],
+      [
+        "08. 排障 FAQ",
+        "#faq"
+      ]
+    ],
+    "stats_aria": "三端排障与恢复关键参数",
+    "stats": [
+      [
+        "448 KB–2.11 MB",
+        "三端纯原生 · 零 Electron / 零 Tauri"
+      ],
+      [
+        "单批 ≤ 16 文件",
+        "统一拖放导入皮肤 / 键盘 / 插件"
+      ],
+      [
+        "Ctrl+Alt+Shift+P",
+        "Win 穿透唤回 · Mac Option · Linux Alt"
+      ],
+      [
+        "30/20/10 · 60 fps",
+        "智能降帧省电 · 可选 60 fps 高刷"
+      ]
+    ],
+    "sections": [
+      {
+        "id": "quick-diagnosis",
+        "h2": "1. 三端常见症状 1 分钟速查矩阵",
+        "p_html": "先对照下表找到你遇到的现象，点击对应章节直接执行精确命令或设置项，无需反复重装：",
+        "table": {
+          "headers": [
+            "现象 / 报错症状",
+            "最常见根因",
+            "1 分钟定位与解决动作"
+          ],
+          "rows": [
+            [
+              "<strong>macOS 敲键盘小猫完全不动</strong>",
+              "未勾选「输入监控」，或移动/覆盖 App 导致 TCC 权限条目绑定旧路径",
+              "将 <code>KuroCat.app</code> 放进 <code>/Applications</code> → 系统设置「输入监控」先 <code>-</code> 删旧项再 <code>+</code> 重加 → 从菜单栏点击「重启」"
+            ],
+            [
+              "<strong>macOS 提示无法验证或「已损坏」</strong>",
+              "开源独立应用未购商业公证，且浏览器附加 <code>com.apple.quarantine</code> 标记",
+              "核对官方 <code>SHA256SUMS.txt</code> 后右键打开（macOS 15+ 点「仍要打开」），或执行 <code>xattr -dr com.apple.quarantine /Applications/KuroCat.app</code>"
+            ],
+            [
+              "<strong>Windows 弹出 SmartScreen 或游戏内按键不动</strong>",
+              "新发版无商业 EV 签名触发启发式提醒；管理员游戏触发 UIPI 隔离",
+              "PowerShell <code>Get-FileHash</code> 验真后选「更多信息 → 仍要运行」；管理员游戏/WPS 场景右键小猫选「以管理员身份重启」"
+            ],
+            [
+              "<strong>Linux 纯 Wayland 无按键反应</strong>",
+              "未安装 <code>99-kurocat-input-uaccess.rules</code> 或用户不在 <code>input</code> 组",
+              "装 <code>.deb</code> 或执行 <code>bash install.sh --with-input-access</code>，无 logind 环境执行 <code>sudo usermod -aG input $USER</code> 并注销重登"
+            ],
+            [
+              "<strong>Linux / UOS / 麒麟窗口出现黑色方框</strong>",
+              "桌面未开启窗口特效 / 合成器，GTK3 无法获得 RGBA 透明通道",
+              "开启统信 UOS / 银河麒麟 / Deepin「窗口特效」，或在极简 X11 桌面启动 <code>picom</code> 合成器"
+            ],
+            [
+              "<strong>OBS 采集黑底、透明失效或切全屏消失</strong>",
+              "未开 OBS 捕获模式，或直播工具采集源不保留窗口 Alpha",
+              "在「互动与系统」开启 <strong>OBS 透明窗口捕获</strong>（自动暂停全屏隐藏）；若仍黑底改用 <strong>OBS 绿幕 <code>#00FF00</code></strong> + 色度键"
+            ],
+            [
+              "<strong>拖放皮肤/插件无反应或提示超限</strong>",
+              "开启了完全穿透、Windows UIPI 跨权限拖拽、拖了 <code>.zip</code> 或单批超 16 个文件",
+              "先临时解除穿透（Mac 按住 <code>Option</code> / Win <code>Ctrl+Alt+Shift+P</code>）；解压后单批 ≤ 16 个直接拖放，或复制到下方三端原生目录"
+            ],
+            [
+              "<strong>开启鼠标穿透后点不到小猫 / 移出屏幕</strong>",
+              "完全穿透拦截右键；拔插副屏导致逻辑坐标越界",
+              "菜单栏/托盘打开设置关闭穿透，或用快捷键唤回；多屏越界在「外观与声音」点「重置姿势」立即回正"
+            ]
+          ]
+        }
+      },
+      {
+        "id": "macos-troubleshooting",
+        "h2": "2. macOS 排障：Gatekeeper 未公证放行、输入监控与辅助功能授权",
+        "p_html": "macOS 版采用纯原生 <strong>Swift + AppKit + CoreGraphics</strong>（<code>{mac_size_mb}</code> Universal <code>arm64 + x86_64</code>，零 Electron / 零 Tauri，仅在启用可选富交互 <code>.kuroplugin</code> 插件时按需创建零依赖系统 <code>WKWebView</code>）。首次安装与升级请按以下顺序核验：",
+        "cards": [
+          {
+            "tag": "Gatekeeper 放行",
+            "h3": "「无法验证开发者」或「已损坏，无法打开」",
+            "p_html": "先在终端运行下方 <code>shasum</code> 核对官方 SHA-256，再将 <code>KuroCat.app</code> 移入 <code>/Applications</code>。首次<strong>右键 → 打开</strong>（macOS 15+ Sequoia 到「系统设置 → 隐私与安全性」底部点「仍要打开」）。若浏览器隔离标记触发「已损坏」，执行下方 <code>xattr</code> 清除隔离属性即可。"
+          },
+          {
+            "tag": "输入监控（必需）",
+            "h3": "已勾选仍打字无反应？清理旧 TCC 缓存",
+            "p_html": "日常敲键依赖 <code>IOHIDManager</code>：前往「系统设置 → 隐私与安全性 → 输入监控」勾选 <code>KuroCat</code> 后，<strong>必须从顶部菜单栏点击「重启」</strong>。若曾经移动或手动覆盖过 App，先选中旧条目点左下角 <code>-</code> 彻底移除，再点 <code>+</code> 重选 <code>/Applications/KuroCat.app</code> 并重启。"
+          },
+          {
+            "tag": "辅助功能（可选）",
+            "h3": "密码框自动闭眼与全屏应用精准识别",
+            "p_html": "日常拍键仅需「输入监控」即可工作；如需更灵敏的浏览器/编辑器密码框闭眼保护与全屏应用识别，可在「隐私与安全性 → 辅助功能」按需勾选 <code>KuroCat</code>。后续使用菜单栏「检查更新」原地升级通常免重复授权。"
+          },
+          {
+            "tag": "穿透与菜单栏",
+            "h3": "不占 Dock、Option 键临时抓回与 Homebrew",
+            "p_html": "KuroCat 常驻顶部菜单栏不占程序坞。开启完全穿透后，按住 <code>Option (⌥)</code> 即可随时拖动、右键设置或双击缩放旋转。开发者亦可用 <code>brew install --cask chanke17/tap/kurocat</code> 一键安装。"
+          }
+        ],
+        "code": "# 1) 校验 macOS Universal 安装包 SHA-256（对照官方 SHA256SUMS.txt）\nshasum -a 256 KuroCat-macOS-universal.zip\n# 预期（v1.10.0）: {mac_sha}\n\n# 2) 仅当已核对 SHA-256 但仍提示「已损坏」时清除浏览器隔离属性\nxattr -dr com.apple.quarantine /Applications/KuroCat.app",
+        "ctas": [
+          [
+            "查看 macOS 完整安装与权限指南",
+            "/macos-guide/",
+            "primary"
+          ],
+          [
+            "下载 macOS 通用版 ({mac_size_mb})",
+            "/download/?os=mac",
+            "alt"
+          ]
+        ]
+      },
+      {
+        "id": "windows-troubleshooting",
+        "h2": "3. Windows 排障：SmartScreen、SHA256SUMS 校验与管理员窗口 UIPI 拖拽",
+        "p_html": "Windows 版采用纯原生 <strong>Win32 C++17 + GDI+</strong>（<code>{win_size_mb}</code> 单文件 <code>{win_file}</code> / <code>853 KB</code> 绿色免安装 <code>.zip</code>，连插件浮层亦由 GDI+ 绘制，<strong>零 Electron、零 Tauri、零 WebView2、零 VC++ 运行库</strong>）。常见安全提示与提权隔离排查如下：",
+        "items": [
+          "<strong>SmartScreen / Defender 启发式提醒与 SHA256SUMS 核验</strong>：独立 MIT 开源项目目前正通过 SignPath Foundation 推进免费代码签名（<code>docs/CODE_SIGNING_POLICY.md</code>，2026-12-22 已过初审），新版初期可能触发 SmartScreen。务必先用下方 PowerShell <code>Get-FileHash</code> 核对官方 GitHub Release <code>SHA256SUMS.txt</code>，确认字节一致后点「更多信息 → 仍要运行」；如 Windows 11 强制开启智能应用控制（Smart App Control）拦截未签名程序，可参考安全页从 MIT 源码本机编译。",
+          "<strong>管理员窗口 UIPI 导致游戏/WPS 内按键无反应</strong>：当游戏、反作弊启动器（如 WeGame）、WPS 或管理员终端以 Administrator 权限运行时，Windows UIPI（用户界面特权隔离）会屏蔽普通权限进程的全局 <code>Raw Input</code>。右键桌面小猫或系统托盘图标选择<strong>「以管理员身份重启」</strong>即可同步按键。",
+          "<strong>管理员模式下无法从资源管理器拖放皮肤（UIPI 拖拽限制）</strong>：Windows UIPI 同样禁止普通权限资源管理器向管理员权限窗口发送 <code>WM_DROPFILES</code>。若你启用了管理员模式，请先切回普通权限拖放 <code>.kurocat</code> / <code>.kurokb</code> / <code>.kuroplugin</code>，或直接将文件放入 <code>%APPDATA%\\KuroCat\\</code> 对应子目录后重启。",
+          "<strong>完全穿透唤回与系统托盘找回</strong>：Windows 开启完全鼠标穿透后，随时按下全局热键 <strong><code>Ctrl + Alt + Shift + P</code></strong> 立即切换穿透状态，或点击右下角任务栏托盘（含折叠箭头 <code>^</code> 内）的 KuroCat 图标打开设置。"
+        ],
+        "code": "# PowerShell 核验 Windows 单文件 SHA-256（对照官方 SHA256SUMS.txt）\nGet-FileHash .\\{win_file} -Algorithm SHA256\n# 预期（v1.10.0）: {win_sha}",
+        "ctas": [
+          [
+            "Windows 10/11 桌宠下载与排障指南",
+            "/windows-desktop-pet/",
+            "primary"
+          ],
+          [
+            "安全声明与 SHA-256 三步验真",
+            "/security/",
+            "alt"
+          ],
+          [
+            "下载 Windows 单文件 ({win_size_mb})",
+            "/download/?os=win",
+            "alt"
+          ]
+        ]
+      },
+      {
+        "id": "linux-troubleshooting",
+        "h2": "4. Linux 排障：Wayland evdev / udev uaccess / input 组、X11 黑底与托盘图标",
+        "p_html": "Linux 版采用纯原生 <strong>C++17 + GTK3 + Cairo</strong>（<code>{debarm_size}–{debamd_size}</code> <code>.deb</code>，<code>584–634 KB</code> 免 sudo <code>.tar.gz</code>，编译于 Debian 10 <code>glibc 2.28</code> 基线，兼容 Ubuntu、Debian、Arch、Fedora、统信 UOS 20 与银河麒麟 V10；<strong>零 Electron、零 Tauri、零 WebKitGTK</strong>）：",
+        "cards": [
+          {
+            "tag": "纯 Wayland 权限",
+            "h3": "evdev + udev uaccess 最小会话授权 / input 组",
+            "p_html": "X11 通过 <code>XInput2</code> 开箱即用；纯 Wayland（GNOME / KDE Plasma / Hyprland / Sway）通过只读 <code>/dev/input/event*</code>（<code>evdev</code>）监听按键。<code>.deb</code> 会自动安装会话级 <code>/usr/lib/udev/rules.d/99-kurocat-input-uaccess.rules</code>（<code>TAG+=\"uaccess\"</code>）；<code>.tar.gz</code> 可执行 <code>bash install.sh --with-input-access</code>。无 <code>systemd-logind</code> 环境则执行一次 <code>sudo usermod -aG input $USER</code> 并注销重登。"
+          },
+          {
+            "tag": "X11 / UOS 黑底",
+            "h3": "透明背景变成黑色方框怎么修？",
+            "p_html": "Cairo RGBA 透明窗口需要桌面合成器支持。统信 UOS 20、银河麒麟 V10、Deepin 请在「控制中心 → 个性化 / 显示」中打开<strong>窗口特效</strong>；使用 i3 / bspwm / Openbox 等极简 X11 窗口管理器时，启动 <code>picom</code> 即可立刻恢复透明边缘。"
+          },
+          {
+            "tag": "GNOME 托盘图标",
+            "h3": "找不到系统托盘图标或无法右键设置？",
+            "p_html": "GNOME Wayland 默认隐藏传统 <code>GtkStatusIcon</code> 托盘图标。你可以安装 GNOME 扩展 <strong>AppIndicator and KStatusNotifierItem Support</strong> 显示托盘图标，或直接<strong>右键桌面小猫</strong>打开 3 页签设置窗（开启穿透时按住 <code>Alt</code> 键临时唤回）。"
+          },
+          {
+            "tag": "输入法与免 sudo",
+            "h3": "fcitx5 / ibus 共存与无管理员办公机安装",
+            "p_html": "<code>XInput2</code> 与只读 <code>evdev</code> 不拦截也不改写任何按键事件，与 <code>fcitx5</code>、<code>ibus</code> 中日韩输入法和平共存。没有 <code>sudo</code> 权限的办公机或信创终端可解压 <code>.tar.gz</code> 执行 <code>bash install.sh</code> 安装至用户主目录。"
+          }
+        ],
+        "code": "# 方案 A：.deb 自动部署 udev uaccess 规则（推荐，装完注销重登生效）\nsudo apt install ./{debamd_file}\n\n# 方案 B：.tar.gz 免 sudo 安装；若有 sudo 可附加 --with-input-access 启用 Wayland\ntar -xzf {taramd_file} && cd KuroCat-Linux-x86_64 && bash install.sh --with-input-access\n\n# 方案 C：无 systemd-logind 环境手动加入 input 组（需注销重登）\nsudo usermod -aG input \"$USER\"",
+        "ctas": [
+          [
+            "Linux 纯 Wayland 权限与合成器详解",
+            "/linux-wayland-desktop-pet/",
+            "primary"
+          ],
+          [
+            "Linux / 统信 UOS / 麒麟排障指南",
+            "/linux-uos-guide/",
+            "alt"
+          ],
+          [
+            "下载 Linux 安装包",
+            "/download/?os=linux",
+            "alt"
+          ]
+        ]
+      },
+      {
+        "id": "obs-troubleshooting",
+        "h2": "5. OBS 透明背景采集、绿幕抠像、隐藏桌面与帧率排查",
+        "p_html": "面向 OBS Studio、抖音直播伴侣与 B 站直播姬的透明挂件排查要点（含 <code>v1.9.2+</code> 多屏视线校准与 <code>v1.10.0</code> 一键游戏模式）：",
+        "items": [
+          "<strong>优先选「OBS 透明窗口捕获」</strong>：右键小猫 → 设置 → 互动与系统 → 开启<strong>OBS 透明窗口捕获</strong>，在 OBS 中新增「窗口采集」并选中 KuroCat（Windows 优先选 <em>Windows 10/11 图形捕获 WGC</em> 并勾选「允许透明度」）。开启 OBS 模式后，全屏自动隐藏会自动暂停，直播切全屏游戏小猫也不会突然消失。",
+          "<strong>透明失败或出现黑底时一键切绿幕</strong>：若部分直播伴侣或采集管线不保留窗口 Alpha，在设置中改选<strong>OBS 绿幕模式（<code>#00FF00</code>）</strong>，在 OBS 对应窗口采集源上添加「色度键（Chroma Key）」滤镜即可秒去背景。",
+          "<strong>隐藏桌面离屏捕获视线偏斜（#89）</strong>：<code>v1.9.2+</code> 引入共享头文件 <code>shared/ObsGaze.hpp</code> 统一多屏/负坐标显示器可见性校验，使用「隐藏桌面 + OBS 透明捕获」时按逻辑锚点保持正确视线追踪与底边居中缩放；如仍在旧版请升级至 <code>{tag}</code>。",
+          "<strong>直播帧率与 CPU 平衡</strong>：KuroCat 默认采用自适应 <strong>30 / 20 / 10 fps</strong>（闲置自动降帧省电）；若你以 60 fps 推流并希望猫爪拍键更丝滑，可在设置里按需开启 <strong>60 fps 高刷模式</strong>，配合 <code>{tag}</code> <strong>一键游戏模式</strong>（联动始终握鼠标 + 锁定视线居中 + 静音呼噜）更省心。"
+        ],
+        "ctas": [
+          [
+            "阅读 OBS 透明与绿幕保姆级指南",
+            "/obs-guide/",
+            "primary"
+          ],
+          [
+            "工坊 OBS 直播挂件图文教程 ↗",
+            "https://workshop.kurocat.cc/guides/obs-stream-overlay/",
+            "amber"
+          ]
+        ]
+      },
+      {
+        "id": "assets-import",
+        "h2": "6. 皮肤 / 键盘 / 插件导入目录速查与常见报错处理",
+        "p_html": "KuroCat 桌面端支持将工坊下载的 <strong><code>.kurocat</code>（146+ 皮肤）</strong>、<strong><code>.kurokb</code>（46+ 65% 机械键盘）</strong> 与 <strong><code>.kuroplugin</code>（11 款免费插件）</strong> 直接拖放到桌面小猫窗口上一步安装（单批上限 <strong>16 个文件</strong>）。当拖放受限时，也可直接对照下表核对三端真实本地存储目录：",
+        "table": {
+          "headers": [
+            "操作系统",
+            "皮肤目录（.kurocat）",
+            "键盘目录（.kurokb）",
+            "插件目录（.kuroplugin & plugins-state.json）"
+          ],
+          "rows": [
+            [
+              "<strong>macOS</strong>",
+              "<code>~/Library/Application Support/KuroCat/skins/</code>",
+              "<code>~/Library/Application Support/KuroCat/keyboards/</code>",
+              "<code>~/Library/Application Support/KuroCat/plugins/</code>"
+            ],
+            [
+              "<strong>Windows</strong>",
+              "<code>%APPDATA%\\KuroCat\\skins\\</code>",
+              "<code>%APPDATA%\\KuroCat\\keyboards\\</code>",
+              "<code>%APPDATA%\\KuroCat\\plugins\\</code>（设置项存 <code>HKCU\\Software\\KuroCat</code>）"
+            ],
+            [
+              "<strong>Linux / UOS / 麒麟</strong>",
+              "<code>~/.local/share/kurocat/skins/</code>（<code>$XDG_DATA_HOME</code>）",
+              "<code>~/.config/kurocat/keyboards/</code>（<code>$XDG_CONFIG_HOME</code>）",
+              "<code>~/.local/share/kurocat/plugins/</code>（<code>$XDG_DATA_HOME</code>）"
+            ]
+          ]
+        },
+        "items": [
+          "<strong>报错 1 · 拖入后提示格式不支持</strong>：确认拖的是解压后的 <code>.kurocat</code>、<code>.kurokb</code> 或 <code>.kuroplugin</code> / <code>.kuroplugin.json</code>，而非外层 <code>.zip</code> 压缩包；单次批量拖放超过 16 个文件时请分批拖入。",
+          "<strong>报错 2 · 提示 <code>minAppVersion</code> 版本过低或皮肤花纹异常</strong>：部分 <code>formatVersion 2</code> 高级皮肤与插件需要 <code>v1.9.1+</code> / <code>{tag}</code>（例如 macOS 爪尖遮罩修复 #182 与顶头换肤修复 #151），先更新客户端至 <code>{tag}</code> 即可。",
+          "<strong>报错 3 · 插件装好后想改参数、重置或卸载</strong>：无需手改 <code>plugins-state.json</code>！右键小猫或托盘打开「互动与系统 → <strong>插件设置…</strong>」即可在 <code>{tag}</code> 三端原生可视化窗口中启停、实时调参热重载、恢复默认或二次确认删除。",
+          "<strong>报错 4 · 导入几十款皮肤后如何快速清理</strong>：在「外观与声音」点击皮肤行右侧「<strong>批量管理…</strong>」可实时搜索过滤与多选批量删除，4 款经典内置猫自动受保护不会被误删。"
+        ],
+        "ctas": [
+          [
+            "浏览 146+ 免费社区皮肤 ↗",
+            "https://workshop.kurocat.cc/skins/",
+            "amber"
+          ],
+          [
+            "11 款插件全览与使用指南",
+            "/kurocat-plugin-guide/",
+            "alt"
+          ],
+          [
+            "自定义机械键盘皮肤规范与教程 ↗",
+            "https://workshop.kurocat.cc/guides/custom-keyboard-skins/",
+            "alt"
+          ]
+        ]
+      },
+      {
+        "id": "dpi-sleep-recovery",
+        "h2": "7. 多屏混合 DPI、高刷新率显示器与自动瞌睡/呼噜恢复",
+        "p_html": "日常写代码、多屏办公与高刷游戏显示器上的常见视觉与状态恢复技巧：",
+        "cards": [
+          {
+            "tag": "多屏混合 DPI",
+            "h3": "4K 副屏发糊、缩放突跳或窗口跑出屏幕",
+            "p_html": "Windows 已原生启用 <code>Per-Monitor V2</code> DPI 感知（兼容 Win7–11 动态加载），跨屏拖动自动重绘高清矢量；macOS 原生适配 Retina 混合分辨率与台前调度。若拔掉外接显示器后小猫留在屏幕外，从托盘/菜单栏打开「外观与声音 → 重置姿势」即可一键拉回主屏。"
+          },
+          {
+            "tag": "高刷屏省电",
+            "h3": "120Hz / 144Hz / 240Hz 显示器占用高吗？",
+            "p_html": "不会。KuroCat 默认使用智能自适应 <strong>30 / 20 / 10 fps</strong>，读文档或离开桌面后会自动团成猫球逐级降帧省电；仅在需要极高丝滑度时才在设置里打开 60 fps 模式。"
+          },
+          {
+            "tag": "自动瞌睡恢复",
+            "h3": "不想小猫 45 秒就趴下睡觉，或睡着切肤卡顿？",
+            "p_html": "敲任意键、晃鼠标或摸猫头会立即唤醒小猫。<code>{tag}</code> 在「互动与系统 → 动作与气泡细节微调」新增 <strong>4 档自动瞌睡延迟</strong>（<code>默认 45 秒</code> / <code>3 分钟</code> / <code>5 分钟</code> / <code>从不</code>）与三态握鼠标、锁定视线居中，彻底按你的习惯掌控节奏。"
+          },
+          {
+            "tag": "听歌与呼噜声",
+            "h3": "为什么放歌或开全屏游戏时呼噜声自动停了？",
+            "p_html": "这是 <code>{tag}</code> 默认开启的<strong>「听歌/游戏自动静音呼噜」</strong>贴心特性（通过 macOS Now Playing / Windows SMTC / Linux MPRIS 联动）：播放音乐或全屏游戏时平滑淡出呼噜白噪音，退出后原样恢复且绝不篡改你的持久配置，也可在设置里随时关闭。"
+          }
+        ],
+        "ctas": [
+          [
+            "前往官方下载中心 ({tag})",
+            "/download/",
+            "primary"
+          ],
+          [
+            "写代码与办公轻量桌宠指南",
+            "/desktop-pet-for-coding/",
+            "alt"
+          ],
+          [
+            "查看完整高频问答 FAQ",
+            "/faq/",
+            "alt"
+          ]
+        ]
+      }
+    ],
+    "faq_h": "8. 三端排障高频补充问答 FAQ",
+    "faq": [
+      [
+        "macOS 已经打开了「输入监控」，为什么升级系统或换新版本后敲键盘突然没反应？",
+        "通常是 macOS TCC 权限缓存绑定了旧路径或旧签名哈希。请确认 KuroCat.app 固定放在 /Applications，进入「系统设置 → 隐私与安全性 → 输入监控」，选中 KuroCat 点左下角「-」彻底移除，再点「+」重新添加 /Applications/KuroCat.app，最后从顶部菜单栏点击「重启」即可立刻恢复。"
+      ],
+      [
+        "Windows 玩全屏或反作弊游戏时小猫不拍键，或者管理员模式下拖不进皮肤怎么办？",
+        "这是因为 Windows UIPI（用户界面特权隔离）阻止普通进程读取管理员窗口按键，同时也阻止普通资源管理器向管理员窗口拖放文件。玩管理员游戏时右键小猫选「以管理员身份重启」；导入皮肤/键盘/插件时切回普通权限拖放，或直接把文件放进 %APPDATA%\\KuroCat\\skins\\（keyboards\\ / plugins\\）后重启即可。"
+      ],
+      [
+        "Linux 纯 Wayland 下打字无反应或 GNOME 看不到托盘图标怎么解决？",
+        "纯 Wayland 依赖只读 evdev（/dev/input/event*）：安装 .deb 会自动部署会话级 udev uaccess 规则（99-kurocat-input-uaccess.rules），.tar.gz 可运行 bash install.sh --with-input-access，无 systemd-logind 环境运行 sudo usermod -aG input $USER 并注销重登。GNOME 托盘可安装 AppIndicator 扩展，或直接右键桌面小猫（穿透态按住 Alt）打开设置。"
+      ],
+      [
+        "OBS 捕获 KuroCat 为什么出现黑底，或者切换全屏游戏后直播画面里猫不见了？",
+        "请先在 KuroCat 设置「互动与系统」中开启「OBS 透明窗口捕获」（该模式会自动暂停全屏自动隐藏，防止切全屏游戏消失），并在 OBS 窗口采集里选择 WGC 并允许透明度；若所用直播工具不支持窗口透明，改开「OBS 绿幕模式（#00FF00）」加色度键滤镜即可彻底消除黑底。"
+      ],
+      [
+        "KuroCat 是用 Electron 或 Tauri 写的吗？排障或授权会不会上传我的按键内容？",
+        "都不是。KuroCat 三端均为纯原生实现（Linux C++17 + GTK3 + Cairo 448–513 KB、Windows Win32 C++17 + GDI+ 1.69 MB、macOS Swift + AppKit + CoreGraphics 2.11 MB，零 Electron / 零 Tauri / 零内置 Chromium 运行时；macOS 仅在启用可选富交互插件时按需调用零依赖系统 WKWebView）。所有键鼠事件只在本地内存驱动动画，密码框自动闭眼，零日志、零上传，MIT 源码全程可审计。"
+      ]
+    ],
+    "howto": {
+      "name": "如何快速排查并解决 KuroCat 桌面宠物在 macOS、Windows 与 Linux 上的打字无反应与透明异常",
+      "description": "按平台权限校验、文件哈希验真、合成器与 OBS 透明配置、资产导入目录核对 4 步，快速恢复 KuroCat v1.10.0 全平台正常运行。",
+      "totalTime": "PT3M",
+      "tools": [
+        "KuroCat {tag} 官方安装包（kurocat.cc）",
+        "macOS 11+ / Windows 7–11 / Linux (X11 & Wayland)"
+      ],
+      "steps": [
+        {
+          "name": "核对安装包 SHA-256 并通过系统首次运行安全提示",
+          "text": "对照 GitHub Releases 官方 SHA256SUMS.txt 校验安装包哈希：macOS 右键 /Applications/KuroCat.app 打开（必要时执行 xattr -dr com.apple.quarantine），Windows SmartScreen 选择「更多信息 → 仍要运行」。"
+        },
+        {
+          "name": "授予对应平台的全局输入监听权限",
+          "text": "macOS 在「系统设置 → 隐私与安全性 → 输入监控」勾选 KuroCat 并从菜单栏重启（旧项失效先点减号删再重加）；Windows 遇管理员游戏右键选择「以管理员身份重启」；Linux 纯 Wayland 安装 .deb udev uaccess 规则或执行 sudo usermod -aG input $USER 并注销重登。"
+        },
+        {
+          "name": "检查透明合成器与 OBS 捕获模式",
+          "text": "Linux / 统信 UOS / 银河麒麟黑底时开启窗口特效或启动 picom；直播在「互动与系统」开启「OBS 透明窗口捕获」（自动暂停全屏隐藏）或改用「OBS 绿幕模式（#00FF00）」加色度键。"
+        },
+        {
+          "name": "核对三端皮肤/键盘/插件目录并恢复穿透或多屏位置",
+          "text": "单批拖放不超过 16 个 .kurocat / .kurokb / .kuroplugin 文件（开启穿透先按 Option / Ctrl+Alt+Shift+P / Alt 临时唤回），或直接放入对应 OS 数据目录并在「插件设置…」与「重置姿势」中调整。"
+        }
+      ]
+    },
+    "footer_links": [
+      [
+        "KuroCat 官网",
+        "/"
+      ],
+      [
+        "官方下载中心",
+        "/download/"
+      ],
+      [
+        "常见问题 FAQ",
+        "/faq/"
+      ],
+      [
+        "macOS 安装与权限指南",
+        "/macos-guide/"
+      ],
+      [
+        "Windows 10/11 桌宠指南",
+        "/windows-desktop-pet/"
+      ],
+      [
+        "Linux 纯 Wayland 指南",
+        "/linux-wayland-desktop-pet/"
+      ],
+      [
+        "Linux / 统信 UOS 指南",
+        "/linux-uos-guide/"
+      ],
+      [
+        "OBS 透明直播指南",
+        "/obs-guide/"
+      ],
+      [
+        "写代码与办公轻量桌宠指南",
+        "/desktop-pet-for-coding/"
+      ],
+      [
+        "11 款插件全览与使用指南",
+        "/kurocat-plugin-guide/"
+      ],
+      [
+        "手柄与机械键盘指南",
+        "/gamepad-and-keyboard-pet/"
+      ],
+      [
+        "开源纯原生桌宠架构指南",
+        "/open-source-desktop-pet/"
+      ],
+      [
+        "安全与 SHA-256",
+        "/security/"
+      ],
+      [
+        "官方皮肤工坊",
+        "https://workshop.kurocat.cc/",
+        true
+      ]
+    ],
+    "security_href": "/security/",
+    "verified_badge": "GitHub 官方认证域名"
+  },
+  "en-desktop-pet-troubleshooting": {
+    "lang": "en",
+    "out": "homepage/en/desktop-pet-troubleshooting/index.html",
+    "html_lang": "en",
+    "og_locale": "en_US",
+    "og_image": "https://kurocat.cc/assets/og-cover-en.png",
+    "og_alt": "KuroCat 3-OS Desktop Pet Troubleshooting Guide for macOS, Windows, Linux & OBS",
+    "site_name": "KuroCat Official Website",
+    "canonical": "https://kurocat.cc/en/desktop-pet-troubleshooting/",
+    "hreflang": [
+      [
+        "zh",
+        "https://kurocat.cc/desktop-pet-troubleshooting/"
+      ],
+      [
+        "zh-CN",
+        "https://kurocat.cc/desktop-pet-troubleshooting/"
+      ],
+      [
+        "zh-Hans",
+        "https://kurocat.cc/desktop-pet-troubleshooting/"
+      ],
+      [
+        "en",
+        "https://kurocat.cc/en/desktop-pet-troubleshooting/"
+      ],
+      [
+        "x-default",
+        "https://kurocat.cc/en/desktop-pet-troubleshooting/"
+      ]
+    ],
+    "title": "Desktop Pet Not Responding? Mac, Windows & Linux Troubleshooting Guide | KuroCat",
+    "desc": "Fix KuroCat v1.10.0 on macOS, Windows & Linux: Input Monitoring/Gatekeeper, SmartScreen, SHA256SUMS & UIPI admin drag, Wayland evdev/udev uaccess/tray, OBS transparency & FPS, skin/plugin paths & multi-DPI sleep recovery.",
+    "keywords": "desktop pet not responding,KuroCat troubleshooting,macOS Input Monitoring not working,macOS Gatekeeper damaged fix,Windows SmartScreen SHA256SUMS,Windows UIPI admin game keys,Linux Wayland evdev udev uaccess,OBS transparent window capture black box,kurocat skins folder path,desktop pet click-through shortcut",
+    "crumb_home": "KuroCat Official",
+    "crumb_page": "3-OS Troubleshooting Guide",
+    "home_href": "/en/",
+    "brand_aria": "Back to KuroCat Official Website",
+    "brand_alt": "KuroCat Official Logo",
+    "brand_label": "KuroCat Official",
+    "nav_aria": "Main navigation",
+    "nav": [
+      [
+        "Home",
+        "/en/",
+        false
+      ],
+      [
+        "Downloads",
+        "/en/download/",
+        false
+      ],
+      [
+        "Troubleshooting",
+        "/en/desktop-pet-troubleshooting/",
+        true
+      ],
+      [
+        "macOS Guide",
+        "/en/macos-guide/",
+        false
+      ],
+      [
+        "Windows Guide",
+        "/en/windows-desktop-pet/",
+        false
+      ],
+      [
+        "Linux Wayland",
+        "/en/linux-wayland-desktop-pet/",
+        false
+      ],
+      [
+        "OBS Guide",
+        "/en/obs-guide/",
+        false
+      ],
+      [
+        "中文",
+        "/desktop-pet-troubleshooting/",
+        false
+      ]
+    ],
+    "kicker": "Cross-Platform Troubleshooting Handbook · KuroCat {tag} ({date})",
+    "h1": "Desktop Pet Troubleshooting Guide: Fix macOS, Windows, Linux Wayland, OBS & Skin Import Issues",
+    "lead_html": "Typing cat not reacting to keys, blocked by Gatekeeper or SmartScreen, silent inside elevated games or pure Wayland, showing a black box in OBS, or ignoring dropped <code>.kurocat</code> / <code>.kurokb</code> / <code>.kuroplugin</code> files? This source-verified <strong>KuroCat {tag}</strong> handbook gives you <strong>exact 1-minute fixes, copy-ready commands, and verified 3-OS data paths</strong>.",
+    "quick_answer_html": "<strong>Fast Root-Cause Check:</strong> KuroCat {tag} (<code>kurocat.cc</code>) is built 100% natively per OS — <strong>C++17 + GTK3 + Cairo</strong> on Linux (<code>{debarm_size}–{debamd_size}</code> <code>.deb</code>, zero WebKitGTK), <strong>Win32 C++17 + GDI+</strong> on Windows (<code>{win_size_mb}</code> portable <code>.exe</code> / <code>853 KB</code> <code>.zip</code>, zero WebView2), and <strong>Swift + AppKit + CoreGraphics</strong> on macOS (<code>{mac_size_mb}</code> Universal <code>.zip</code>; zero-dependency system <code>WKWebView</code> is created only on demand when an optional rich-overlay plugin is enabled) — with <strong>zero Electron, zero Tauri, and zero bundled Chromium runtime</strong>. Almost all issues come from OS input permissions, privilege isolation (UIPI), or compositor transparency; match your symptom below for an instant fix.",
+    "toc_aria": "Table of contents",
+    "toc": [
+      [
+        "01. Symptom Diagnosis Matrix",
+        "#quick-diagnosis"
+      ],
+      [
+        "02. macOS Permissions & Gatekeeper",
+        "#macos-troubleshooting"
+      ],
+      [
+        "03. Windows SHA-256 & UIPI",
+        "#windows-troubleshooting"
+      ],
+      [
+        "04. Linux Wayland, X11 & Tray",
+        "#linux-troubleshooting"
+      ],
+      [
+        "05. OBS Transparency & FPS",
+        "#obs-troubleshooting"
+      ],
+      [
+        "06. Skin/Keyboard/Plugin Paths",
+        "#assets-import"
+      ],
+      [
+        "07. Multi-DPI, High-Hz & Sleep",
+        "#dpi-sleep-recovery"
+      ],
+      [
+        "08. Troubleshooting FAQ",
+        "#faq"
+      ]
+    ],
+    "stats_aria": "Key troubleshooting reference values",
+    "stats": [
+      [
+        "448 KB–2.11 MB",
+        "Pure-native 3-OS binaries · Zero Electron/Tauri"
+      ],
+      [
+        "<= 16 Files/Drop",
+        "Batch drag-and-drop skins, keyboards & plugins"
+      ],
+      [
+        "Ctrl+Alt+Shift+P",
+        "Win recall · Mac Option · Linux Alt"
+      ],
+      [
+        "30/20/10 · 60 fps",
+        "Auto sleep throttling · Optional 60 fps mode"
+      ]
+    ],
+    "sections": [
+      {
+        "id": "quick-diagnosis",
+        "h2": "1. Quick 1-Minute Symptom Diagnosis Matrix",
+        "p_html": "Find your exact symptom below before reinstalling — each row points directly to the verified root cause and fastest resolution:",
+        "table": {
+          "headers": [
+            "Symptom",
+            "Most Likely Root Cause",
+            "1-Minute Verified Fix"
+          ],
+          "rows": [
+            [
+              "<strong>macOS: Cat ignores keystrokes</strong>",
+              "Input Monitoring not enabled, or stale TCC entry after moving/replacing the app",
+              "Keep <code>KuroCat.app</code> in <code>/Applications</code> → Input Monitoring: click <code>-</code> to remove old entry, <code>+</code> to re-add → Restart from menu bar"
+            ],
+            [
+              "<strong>macOS: “Unverified developer” or “damaged”</strong>",
+              "Free indie open-source app without paid notarization + browser <code>com.apple.quarantine</code> flag",
+              "Verify SHA-256, right-click → Open (macOS 15+: Privacy & Security → Open Anyway), or run <code>xattr -dr com.apple.quarantine /Applications/KuroCat.app</code>"
+            ],
+            [
+              "<strong>Windows: SmartScreen warning or keys stop in games</strong>",
+              "New unsigned indie release triggers heuristic; admin game triggers UIPI isolation",
+              "Verify <code>Get-FileHash</code> against <code>SHA256SUMS.txt</code> → More info → Run anyway; for admin games/apps right-click cat → Restart as administrator"
+            ],
+            [
+              "<strong>Linux pure Wayland: No key animation</strong>",
+              "Missing <code>99-kurocat-input-uaccess.rules</code> or user not in <code>input</code> group",
+              "Install <code>.deb</code> or run <code>bash install.sh --with-input-access</code>; without <code>systemd-logind</code>, run <code>sudo usermod -aG input $USER</code> and re-login"
+            ],
+            [
+              "<strong>Linux / UOS / Kylin: Black rectangle background</strong>",
+              "Desktop compositor / window effects disabled (no RGBA alpha channel)",
+              "Enable Window Effects in UOS / Kylin / Deepin settings, or start <code>picom</code> on minimal X11 window managers"
+            ],
+            [
+              "<strong>OBS: Black background or cat vanishes in fullscreen</strong>",
+              "OBS capture mode off, or capture pipeline drops window alpha",
+              "Enable <strong>OBS Transparent Window Capture</strong> (auto-pauses fullscreen hide) with WGC + Allow Transparency; fallback to <strong>OBS Green Screen <code>#00FF00</code></strong> + Chroma Key"
+            ],
+            [
+              "<strong>Drag-and-drop skin/plugin does nothing</strong>",
+              "Click-through active, Windows UIPI admin mismatch, dropped <code>.zip</code>, or >16 files",
+              "Recall click-through first (<code>Option</code> / <code>Ctrl+Alt+Shift+P</code> / <code>Alt</code>), drop <=16 extracted files, or copy into the OS folder paths below"
+            ],
+            [
+              "<strong>Click-through locked or cat lost off-screen</strong>",
+              "Full Click-Through blocks right-click; unplugged monitor left off-screen coordinates",
+              "Use menu bar/tray icon or recall shortcut; click <strong>Reset Pose</strong> under Appearance & Sound to snap back onto the primary display"
+            ]
+          ]
+        }
+      },
+      {
+        "id": "macos-troubleshooting",
+        "h2": "2. macOS Troubleshooting: Gatekeeper, Input Monitoring & Accessibility",
+        "p_html": "KuroCat for macOS is compiled natively in <strong>Swift + AppKit + CoreGraphics</strong> (<code>{mac_size_mb}</code> Universal <code>arm64 + x86_64</code>, zero Electron, zero Tauri; zero-dependency system <code>WKWebView</code> is instantiated only when an optional rich-overlay <code>.kuroplugin</code> is enabled). Follow these exact steps if macOS blocks launching or typing:",
+        "cards": [
+          {
+            "tag": "Gatekeeper",
+            "h3": "Fixing “Unverified Developer” or “App is Damaged”",
+            "p_html": "Verify the downloaded archive with <code>shasum -a 256</code> below, drag <code>KuroCat.app</code> into <code>/Applications</code>, then <strong>Right-click → Open</strong> (on macOS 15+ Sequoia, click <strong>Open Anyway</strong> at the bottom of <em>System Settings → Privacy &amp; Security</em>). If browser quarantine still reports “damaged”, clear it with the single <code>xattr</code> command below."
+          },
+          {
+            "tag": "Input Monitoring (Required)",
+            "h3": "Toggle Is On, Yet Keys Still Don't Animate?",
+            "p_html": "Global typing uses native <code>IOHIDManager</code>. After enabling <code>KuroCat</code> under <em>Privacy &amp; Security → Input Monitoring</em>, click <strong>Restart</strong> in the top menu bar. If you previously moved or replaced the app, select KuroCat, click <code>-</code> to purge the stale macOS TCC entry, re-add <code>/Applications/KuroCat.app</code> with <code>+</code>, and restart."
+          },
+          {
+            "tag": "Accessibility (Optional)",
+            "h3": "Enhanced Password-Field Eye-Close & Fullscreen Awareness",
+            "p_html": "Daily key tapping requires only Input Monitoring. Optionally enabling <code>KuroCat</code> under <em>Privacy &amp; Security → Accessibility</em> strengthens secure-field and fullscreen detection. Using menu bar <strong>Check for Updates</strong> replaces the app in place with a stable signing identity so permissions normally stay intact."
+          },
+          {
+            "tag": "Click-Through & Homebrew",
+            "h3": "Menu-Bar Only, Option Recall & Cask Install",
+            "p_html": "KuroCat stays in the menu bar without cluttering your Dock. With Full Click-Through enabled, hold <strong><code>Option (⌥)</code></strong> anytime to drag, double-click resize/rotate, or right-click Settings. Homebrew users can also install cleanly via <code>brew install --cask chanke17/tap/kurocat</code>."
+          }
+        ],
+        "code": "# 1) Verify macOS Universal archive SHA-256 against official SHA256SUMS.txt\nshasum -a 256 KuroCat-macOS-universal.zip\n# Expected (v1.10.0): {mac_sha}\n\n# 2) Only after SHA-256 matches, clear browser quarantine if macOS says “damaged”\nxattr -dr com.apple.quarantine /Applications/KuroCat.app",
+        "ctas": [
+          [
+            "Read Full macOS Setup & Permissions Guide",
+            "/en/macos-guide/",
+            "primary"
+          ],
+          [
+            "Download macOS Universal ({mac_size_mb})",
+            "/en/download/?os=mac",
+            "alt"
+          ]
+        ]
+      },
+      {
+        "id": "windows-troubleshooting",
+        "h2": "3. Windows Troubleshooting: SmartScreen, SHA256SUMS & Admin UIPI Drag/Keys",
+        "p_html": "KuroCat for Windows is pure native <strong>Win32 C++17 + GDI+</strong> (<code>{win_size_mb}</code> single portable <code>{win_file}</code> or <code>853 KB</code> <code>.zip</code> — even plugin overlays draw with GDI+, meaning <strong>zero Electron, zero Tauri, zero WebView2, and zero VC++ Redistributable</strong>):",
+        "items": [
+          "<strong>SmartScreen / Defender heuristics & SHA256SUMS verification</strong>: Free MIT open-source code signing via SignPath Foundation passed initial review on 2026-12-22 (<code>docs/CODE_SIGNING_POLICY.md</code>); until signed builds ship, verify the file with PowerShell <code>Get-FileHash</code> against official GitHub Release <code>SHA256SUMS.txt</code>, then choose <strong>More info → Run anyway</strong>. If Windows 11 Smart App Control (SAC) enforces signed-only binaries, check the Security page or compile locally from MIT source.",
+          "<strong>Elevated games/apps ignoring keystrokes (Windows UIPI)</strong>: When games, anti-cheat launchers (such as WeGame), WPS, or elevated terminals run as Administrator, Windows User Interface Privilege Isolation (UIPI) blocks standard-privilege <code>Raw Input</code>. Right-click the cat or system tray icon and choose <strong>Restart as administrator</strong> so keystrokes sync smoothly.",
+          "<strong>Why drag-and-drop skin import fails while running as Administrator</strong>: Windows UIPI also blocks a standard-privilege File Explorer from sending <code>WM_DROPFILES</code> to an elevated KuroCat window. Drop <code>.kurocat</code> / <code>.kurokb</code> / <code>.kuroplugin</code> files while running as a normal user, or copy them directly into <code>%APPDATA%\\KuroCat\\</code> subfolders and restart.",
+          "<strong>Click-through recall & hidden tray icon</strong>: Press global hotkey <strong><code>Ctrl + Alt + Shift + P</code></strong> anytime to toggle Full Click-Through back off, or click the KuroCat icon inside the taskbar tray overflow (<code>^</code>) to open Settings."
+        ],
+        "code": "# PowerShell SHA-256 verification against official GitHub Release SHA256SUMS.txt\nGet-FileHash .\\{win_file} -Algorithm SHA256\n# Expected (v1.10.0): {win_sha}",
+        "ctas": [
+          [
+            "Windows 10/11 Desktop Pet Guide",
+            "/en/windows-desktop-pet/",
+            "primary"
+          ],
+          [
+            "Security & SHA-256 Verification",
+            "/en/security/",
+            "alt"
+          ],
+          [
+            "Download Windows Portable ({win_size_mb})",
+            "/en/download/?os=win",
+            "alt"
+          ]
+        ]
+      },
+      {
+        "id": "linux-troubleshooting",
+        "h2": "4. Linux Troubleshooting: Wayland evdev / udev uaccess, X11 Black Box & Tray Icons",
+        "p_html": "KuroCat for Linux is pure native <strong>C++17 + GTK3 + Cairo</strong> (<code>{debarm_size}–{debamd_size}</code> <code>.deb</code>, <code>584–634 KB</code> no-sudo <code>.tar.gz</code>, Debian 10 <code>glibc 2.28</code> baseline for Ubuntu, Debian, Arch, Fedora, UnionTech UOS 20 &amp; Kylin V10; <strong>zero Electron, zero Tauri, zero WebKitGTK</strong>):",
+        "cards": [
+          {
+            "tag": "Pure Wayland Input",
+            "h3": "Rootless evdev + udev uaccess Rules or input Group",
+            "p_html": "X11 works immediately via <code>XInput2</code>. Pure Wayland (GNOME, KDE Plasma, Hyprland, Sway) reads keyboard events via read-only <code>/dev/input/event*</code> (<code>evdev</code>). Installing the <code>.deb</code> automatically deploys session-scoped <code>/usr/lib/udev/rules.d/99-kurocat-input-uaccess.rules</code> (<code>TAG+=\"uaccess\"</code>); tarball users can run <code>bash install.sh --with-input-access</code>. On systems without <code>systemd-logind</code>, run <code>sudo usermod -aG input $USER</code> once and log back in."
+          },
+          {
+            "tag": "Black Background",
+            "h3": "Fixing Opaque Black Box on UOS / Kylin / Minimal X11",
+            "p_html": "Cairo RGBA transparency requires an active desktop compositor. On UnionTech UOS 20, Kylin V10, or Deepin, turn on <strong>Window Effects</strong> in Control Center; on lightweight X11 window managers (i3, bspwm, Openbox), launch <code>picom</code> to restore transparent edges."
+          },
+          {
+            "tag": "GNOME Wayland Tray",
+            "h3": "Missing System Tray Icon on GNOME",
+            "p_html": "GNOME Wayland hides legacy <code>GtkStatusIcon</code> tray icons by default. Install the <strong>AppIndicator and KStatusNotifierItem Support</strong> GNOME extension if you want a top-bar icon, or simply <strong>right-click the cat directly</strong> (hold <code>Alt</code> when click-through is enabled) to open the 3-tab Settings window."
+          },
+          {
+            "tag": "IME & No-Sudo",
+            "h3": "fcitx5 / ibus Coexistence & Non-Admin Machines",
+            "p_html": "Read-only <code>XInput2</code> and <code>evdev</code> capture never swallows or conflicts with <code>fcitx5</code> or <code>ibus</code> IMEs. On managed workstations without <code>sudo</code>, extract the <code>.tar.gz</code> and run <code>bash install.sh</code> into your home directory."
+          }
+        ],
+        "code": "# Option A: .deb auto-installs minimal udev uaccess rules (re-login to apply)\nsudo apt install ./{debamd_file}\n\n# Option B: No-sudo tarball install (add --with-input-access if sudo is available)\ntar -xzf {taramd_file} && cd KuroCat-Linux-x86_64 && bash install.sh --with-input-access\n\n# Option C: Systems without systemd-logind (re-login required)\nsudo usermod -aG input \"$USER\"",
+        "ctas": [
+          [
+            "Linux & Pure Wayland Setup Guide",
+            "/en/linux-wayland-desktop-pet/",
+            "primary"
+          ],
+          [
+            "Linux / UOS / Kylin Guide",
+            "/en/linux-guide/",
+            "alt"
+          ],
+          [
+            "Download Linux Builds",
+            "/en/download/?os=linux",
+            "alt"
+          ]
+        ]
+      },
+      {
+        "id": "obs-troubleshooting",
+        "h2": "5. OBS Transparent Window Capture, Chroma Green & Stream Frame Rate",
+        "p_html": "Solve transparent background dropouts, fullscreen auto-hide surprises, and multi-monitor Hide-Desktop gaze alignment in OBS Studio:",
+        "items": [
+          "<strong>Turn on OBS Transparent Window Capture first</strong>: Right-click cat → Settings → Interaction &amp; System → enable <strong>OBS Transparent Window Capture</strong>, then add a <em>Window Capture</em> source in OBS Studio (on Windows, select <em>Windows 10/11 Graphics Capture</em> and check <em>Allow Transparency</em>). OBS mode automatically pauses fullscreen auto-hide so the cat stays live over fullscreen games.",
+          "<strong>Instant Chroma Green fallback (<code>#00FF00</code>)</strong>: If your streaming app or capture pipeline strips window alpha, switch to <strong>OBS Green Screen (<code>#00FF00</code>)</strong> in Settings and add a standard <em>Chroma Key</em> filter in OBS.",
+          "<strong>Hide-Desktop off-screen gaze fix (#89)</strong>: <code>v1.9.2+</code> uses shared <code>shared/ObsGaze.hpp</code> monitor-bounds validation so Hide-Desktop capture keeps accurate eye tracking and bottom-centered scaling even across negative-coordinate multi-monitor layouts.",
+          "<strong>Adaptive 30/20/10 fps vs 60 fps streaming</strong>: By default KuroCat uses adaptive <strong>30 / 20 / 10 fps</strong> to minimize idle CPU; toggle the optional <strong>60 fps</strong> mode in Settings for 60 fps streams, and pair with <code>{tag}</code> one-click <strong>Game Mode</strong> (Always Hold Mouse + Lock Eyes Center + Mute Purr)."
+        ],
+        "ctas": [
+          [
+            "Read Full OBS Streaming Guide",
+            "/en/obs-guide/",
+            "primary"
+          ],
+          [
+            "Workshop OBS Stream Overlay Tutorial ↗",
+            "https://workshop.kurocat.cc/guides/obs-stream-overlay/",
+            "amber"
+          ]
+        ]
+      },
+      {
+        "id": "assets-import",
+        "h2": "6. Skin, Keyboard & Plugin Folders + Common Import Errors",
+        "p_html": "Drag and drop up to <strong>16 files per batch</strong> — <strong><code>.kurocat</code> (146+ skins)</strong>, <strong><code>.kurokb</code> (46+ 65% keyboards)</strong>, or <strong><code>.kuroplugin</code> (11 official plugins)</strong> — directly onto your desktop cat. If drag-and-drop is blocked, use these exact source-verified local directories:",
+        "table": {
+          "headers": [
+            "OS",
+            "Cat Skins (.kurocat)",
+            "Keyboards (.kurokb)",
+            "Plugins (.kuroplugin & plugins-state.json)"
+          ],
+          "rows": [
+            [
+              "<strong>macOS</strong>",
+              "<code>~/Library/Application Support/KuroCat/skins/</code>",
+              "<code>~/Library/Application Support/KuroCat/keyboards/</code>",
+              "<code>~/Library/Application Support/KuroCat/plugins/</code>"
+            ],
+            [
+              "<strong>Windows</strong>",
+              "<code>%APPDATA%\\KuroCat\\skins\\</code>",
+              "<code>%APPDATA%\\KuroCat\\keyboards\\</code>",
+              "<code>%APPDATA%\\KuroCat\\plugins\\</code> (prefs in <code>HKCU\\Software\\KuroCat</code>)"
+            ],
+            [
+              "<strong>Linux / UOS / Kylin</strong>",
+              "<code>~/.local/share/kurocat/skins/</code> (<code>$XDG_DATA_HOME</code>)",
+              "<code>~/.config/kurocat/keyboards/</code> (<code>$XDG_CONFIG_HOME</code>)",
+              "<code>~/.local/share/kurocat/plugins/</code> (<code>$XDG_DATA_HOME</code>)"
+            ]
+          ]
+        },
+        "items": [
+          "<strong>Error 1 · Unsupported format or batch > 16</strong>: Drop extracted <code>.kurocat</code>, <code>.kurokb</code>, or <code>.kuroplugin</code> / <code>.kuroplugin.json</code> files rather than wrapping <code>.zip</code> archives, and keep each drop batch to 16 files or fewer.",
+          "<strong>Error 2 · <code>minAppVersion</code> mismatch or legacy clipping</strong>: Newer <code>formatVersion 2</code> skins and plugins expect <code>v1.9.1+</code> / <code>{tag}</code> (which includes macOS paw-tip mask fix #182 and head-bump swap fix #151); update to <code>{tag}</code> first.",
+          "<strong>Error 3 · Configuring, resetting, or removing plugins</strong>: No manual <code>plugins-state.json</code> editing required — open Settings → Interaction &amp; System → <strong>Plugin Settings…</strong> in <code>{tag}</code> for live hot-reload toggles, sliders, reset-to-defaults, and confirmed deletion.",
+          "<strong>Error 4 · Cleaning up dozens of custom skins</strong>: Click <strong>Batch Manage…</strong> in Appearance &amp; Sound to search, select all/clear, and bulk-delete imported skins while keeping the 4 built-in cats safely protected."
+        ],
+        "ctas": [
+          [
+            "Browse 146+ Free Skins ↗",
+            "https://workshop.kurocat.cc/skins/",
+            "amber"
+          ],
+          [
+            "Read 11-Plugin Complete Guide",
+            "/en/kurocat-plugin-guide/",
+            "alt"
+          ],
+          [
+            "Custom Keyboard Skins Spec & Guide ↗",
+            "https://workshop.kurocat.cc/guides/custom-keyboard-skins/",
+            "alt"
+          ]
+        ]
+      },
+      {
+        "id": "dpi-sleep-recovery",
+        "h2": "7. Multi-Monitor DPI, High-Refresh Displays & Auto-Sleep / Purr Recovery",
+        "p_html": "Quick fixes for mixed-DPI setups, 120Hz–240Hz monitors, sleep timers, and automatic purr muting:",
+        "cards": [
+          {
+            "tag": "Mixed-DPI Multi-Monitor",
+            "h3": "Blurry Scaling or Cat Stuck Off-Screen",
+            "p_html": "Windows enables <code>Per-Monitor V2</code> DPI awareness dynamically (Win7–11 safe) so vector rendering stays sharp across 100%/150%/200% displays; macOS handles mixed Retina + external Spaces natively. If disconnecting a monitor leaves the cat off-screen, click <strong>Reset Pose</strong> under Appearance &amp; Sound."
+          },
+          {
+            "tag": "High-Refresh Monitors",
+            "h3": "120Hz / 144Hz / 240Hz Battery & GPU Efficiency",
+            "p_html": "KuroCat intentionally renders at adaptive <strong>30 / 20 / 10 fps</strong> by default and drops FPS while curled asleep, preventing unnecessary GPU wakeups on high-refresh monitors. Turn on optional <strong>60 fps</strong> mode only when you want extra smoothness."
+          },
+          {
+            "tag": "Auto-Sleep Recovery",
+            "h3": "Customize Sleep Delay Instead of Fixed 45s",
+            "p_html": "Any keystroke, mouse movement, or head pet wakes the cat immediately. Under Settings → Interaction &amp; System → Detail Tweaks, <code>{tag}</code> lets you pick <strong>4-tier Sleep Delay</strong> (<code>45s</code> / <code>3m</code> / <code>5m</code> / <code>Never</code>), 3-state Mouse Hold, and Lock Eyes Center."
+          },
+          {
+            "tag": "Auto-Mute Purr",
+            "h3": "Why Did Purring Fade Out During Music or Games?",
+            "p_html": "<code>{tag}</code> enables <strong>Auto-mute purr during music &amp; fullscreen games</strong> by default (using macOS Now Playing, Windows SMTC, and Linux MPRIS). Purring fades out cleanly while media/games run and restores afterward without modifying your saved purr preferences; toggle it off anytime in Settings."
+          }
+        ],
+        "ctas": [
+          [
+            "Go to Official Download Center ({tag})",
+            "/en/download/",
+            "primary"
+          ],
+          [
+            "Coding & Office Desktop Pet Guide",
+            "/en/desktop-pet-for-coding/",
+            "alt"
+          ],
+          [
+            "Browse Complete FAQ Hub",
+            "/en/faq/",
+            "alt"
+          ]
+        ]
+      }
+    ],
+    "faq_h": "8. Quick Troubleshooting FAQ",
+    "faq": [
+      [
+        "Why did KuroCat stop reacting to keystrokes on macOS even though Input Monitoring is checked?",
+        "Moving or manually replacing KuroCat.app can leave a stale macOS TCC entry. Keep KuroCat.app in /Applications, open System Settings → Privacy & Security → Input Monitoring, select KuroCat and click '-' to remove it completely, re-add /Applications/KuroCat.app with '+', and choose Restart from the top menu bar."
+      ],
+      [
+        "Why does Windows ignore keys inside admin games or block drag-and-drop skin imports?",
+        "Windows UIPI (User Interface Privilege Isolation) blocks standard-privilege apps from reading keys inside Administrator windows, and also blocks non-admin Explorer from dropping files onto an elevated KuroCat window. Use right-click → Restart as administrator for elevated games, and drop skins in normal mode or copy them into %APPDATA%\\KuroCat\\skins\\ (keyboards\\ / plugins\\)."
+      ],
+      [
+        "How do I fix no key animation on Linux pure Wayland or a missing GNOME tray icon?",
+        "Pure Wayland uses read-only evdev (/dev/input/event*): install the .deb package (auto-installs 99-kurocat-input-uaccess.rules), run bash install.sh --with-input-access for tarballs, or run sudo usermod -aG input $USER and re-login on non-logind setups. On GNOME Wayland, install the AppIndicator extension or right-click the cat directly (hold Alt when click-through is active)."
+      ],
+      [
+        "How do I eliminate a black box in OBS or stop the cat from hiding during fullscreen games?",
+        "Enable OBS Transparent Window Capture in KuroCat Settings → Interaction & System (which automatically pauses fullscreen auto-hide) and choose Windows Graphics Capture with Allow Transparency in OBS. If your capture pipeline drops alpha, switch to OBS Green Screen (#00FF00) and apply a Chroma Key filter."
+      ],
+      [
+        "Does KuroCat use Electron or Tauri, and does granting input permission upload my typing?",
+        "No. KuroCat is pure native on all three platforms — Linux C++17 + GTK3 + Cairo (448–513 KB), Windows Win32 C++17 + GDI+ (1.69 MB), and macOS Swift + AppKit + CoreGraphics (2.11 MB; system WKWebView is created only on demand for optional rich plugins) — with zero Electron, zero Tauri, and zero bundled Chromium. Keystrokes stay strictly in local RAM with automatic password-field eye closing and full MIT source auditability."
+      ]
+    ],
+    "howto": {
+      "name": "How to Troubleshoot KuroCat Desktop Pet Permissions, Transparency, and Imports on macOS, Windows & Linux",
+      "description": "Four quick steps to resolve input permissions, OS security prompts, OBS/compositor transparency, and skin/plugin imports in KuroCat v1.10.0.",
+      "totalTime": "PT3M",
+      "tools": [
+        "Official KuroCat {tag} package (kurocat.cc)",
+        "macOS 11+, Windows 7–11, or Linux (X11 / Wayland)"
+      ],
+      "steps": [
+        {
+          "name": "Verify SHA-256 and pass first-launch OS security prompts",
+          "text": "Match your download against official GitHub Release SHA256SUMS.txt using shasum -a 256 (macOS) or Get-FileHash (Windows). Right-click /Applications/KuroCat.app → Open on macOS (or clear com.apple.quarantine with xattr) and select More info → Run anyway on Windows SmartScreen."
+        },
+        {
+          "name": "Grant platform-specific global input permission",
+          "text": "On macOS, enable Input Monitoring (remove stale '-' entry and re-add /Applications/KuroCat.app if needed) and restart from the menu bar; on Windows, use Restart as administrator for elevated games; on Linux pure Wayland, install the .deb udev uaccess rules or add your user to the input group and re-login."
+        },
+        {
+          "name": "Fix compositor transparency and OBS capture settings",
+          "text": "Enable Window Effects (or picom) on Linux/UOS/Kylin to remove black borders; turn on OBS Transparent Window Capture (auto-pauses fullscreen hide) or OBS Green Screen (#00FF00) with Chroma Key in OBS Studio."
+        },
+        {
+          "name": "Check 3-OS skin/keyboard/plugin directories and recall click-through",
+          "text": "Recall click-through with Option (macOS), Ctrl+Alt+Shift+P (Windows), or Alt (Linux), drop up to 16 extracted .kurocat/.kurokb/.kuroplugin files, or copy them into the verified OS directories and manage settings visually in Plugin Settings… or Reset Pose."
+        }
+      ]
+    },
+    "footer_links": [
+      [
+        "KuroCat Official",
+        "/en/"
+      ],
+      [
+        "Download Center",
+        "/en/download/"
+      ],
+      [
+        "FAQ & Troubleshooting",
+        "/en/faq/"
+      ],
+      [
+        "macOS Setup Guide",
+        "/en/macos-guide/"
+      ],
+      [
+        "Windows 10/11 Guide",
+        "/en/windows-desktop-pet/"
+      ],
+      [
+        "Pure Wayland Guide",
+        "/en/linux-wayland-desktop-pet/"
+      ],
+      [
+        "Linux & UOS Guide",
+        "/en/linux-guide/"
+      ],
+      [
+        "OBS Setup Guide",
+        "/en/obs-guide/"
+      ],
+      [
+        "Coding & Office Guide",
+        "/en/desktop-pet-for-coding/"
+      ],
+      [
+        "11 Free Plugins Guide",
+        "/en/kurocat-plugin-guide/"
+      ],
+      [
+        "Gamepad & Keyboard Guide",
+        "/en/gamepad-and-keyboard-pet/"
+      ],
+      [
+        "Open-Source Native Pet Guide",
+        "/en/open-source-desktop-pet/"
+      ],
+      [
+        "Security & SHA-256",
+        "/en/security/"
+      ],
+      [
+        "Official Skin Workshop",
+        "https://workshop.kurocat.cc/",
+        true
+      ]
+    ],
+    "security_href": "/en/security/",
+    "verified_badge": "GitHub Verified Domain"
   }
 }

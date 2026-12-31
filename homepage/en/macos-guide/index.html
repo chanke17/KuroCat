@@ -92,7 +92,7 @@
       "applicationCategory": "UtilitiesApplication",
       "operatingSystem": "macOS 11+ (Apple Silicon arm64 & Intel x86_64)",
       "softwareVersion": "1.10.0",
-      "dateModified": "2026-12-30",
+      "dateModified": "2026-12-31",
       "fileSize": "2157KB",
       "license": "https://opensource.org/licenses/MIT",
       "isAccessibleForFree": true,
@@ -592,7 +592,7 @@
         <li><strong>Step 4 · In-App Updates Without Re-Granting Permissions</strong>: Always keep <code>KuroCat.app</code> in <code>/Applications</code> and update via menu bar <strong>Check for Updates</strong>. KuroCat uses a stable signing identity (since v1.4.3) and verifies official GitHub <code>SHA256SUMS.txt</code> + designated code-signing requirements before replacing the app in place, preserving your existing TCC permissions.</li>
       </ol>
       <pre><code>xattr -dr com.apple.quarantine /Applications/KuroCat.app</code></pre>
-      <div class="note"><strong>Quick fix if typing stops after a macOS upgrade:</strong> In <em>Input Monitoring</em>, select <code>KuroCat</code>, click the <code>-</code> button to remove the stale TCC entry completely, add <code>/Applications/KuroCat.app</code> back with <code>+</code>, and restart KuroCat from the menu bar.</div>
+      <div class="note"><strong>Quick fix if typing stops after a macOS upgrade:</strong> In <em>Input Monitoring</em>, select <code>KuroCat</code>, click the <code>-</code> button to remove the stale TCC entry completely, add <code>/Applications/KuroCat.app</code> back with <code>+</code>, and restart KuroCat from the menu bar. For all 3-OS symptoms, see the <a href="/en/desktop-pet-troubleshooting/">3-OS Troubleshooting Guide</a>.</div>
     </section>
 
     <section class="box" id="macos-features">
@@ -675,6 +675,7 @@
         <a href="/en/changelog/">Changelog (v1.10.0)</a> ·
         <a href="/en/obs-guide/">OBS Guide</a> ·
         <a href="/en/linux-guide/">Linux Guide</a> ·
+        <a href="/en/desktop-pet-troubleshooting/">3-OS Troubleshooting Guide</a> ·
         <a href="/en/custom-cat-skins/">146+ Free Custom Cat Skins</a> ·
         <a href="/en/security/">Security &amp; SHA-256</a> ·
         <a href="https://workshop.kurocat.cc/" target="_blank" rel="noopener">Skin Workshop</a>

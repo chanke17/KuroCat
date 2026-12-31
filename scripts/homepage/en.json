@@ -340,7 +340,7 @@
   "mode_music_d": "Headphones go on by themselves while music plays, notes drift to the beat",
   "nav_plugins_pill": "Plugins",
   "dlp_title": "Download KuroCat v1.10.0 | 1.69 MB Win, 2.11 MB Mac & Linux",
-  "dlp_desc": "Download KuroCat v1.10.0 free (MIT, zero ads): 1.69 MB Windows .exe, 2.11 MB macOS Universal & 448 KB Linux .deb — 146+ skins, 11 plugins & SHA-256.",
+  "dlp_desc": "Instant free download: KuroCat v1.10.0 (MIT, zero Electron/Tauri) — 1.69 MB Win .exe / 853 KB .zip, 2.11 MB Mac, 448 KB Linux, 146+ skins & SHA256SUMS.",
   "dlp_lang_href": "/download/",
   "dlp_home_href": "/en/",
   "dlp_nav_home": "KuroCat Official",
@@ -349,7 +349,7 @@
   "dlp_nav_obs": "OBS Guide",
   "dlp_badge": "Official Direct Origin · Zero Ads · SHA-256 Verified",
   "dlp_h": "Download KuroCat",
-  "dlp_sub": "Official KuroCat v1.10.0 direct download center — 100% free, ad-free MIT open-source native typing cat: 1.69 MB single Windows .exe, 2.11 MB macOS Universal (Apple Silicon & Intel), and 448–513 KB Linux/UOS .deb. Served via high-speed direct origin with GitHub Releases backup and full SHA-256 checksums; v1.10.0 adds auto-mute purr during music & games, one-click Game Mode, native visual Plugin Settings UI & 75%–200% key badge scaling.",
+  "dlp_sub": "Instant direct download for KuroCat v1.10.0 (free MIT, zero Electron/Tauri): 1.69 MB Windows .exe / 853 KB .zip, 2.11 MB macOS Universal & 448–513 KB Linux .deb — verified SHA256SUMS, 146+ skins, 11 plugins & Game Mode.",
   "dlp_meta_ver": "Latest",
   "dlp_meta_date": "Released",
   "dlp_meta_line": "Primary route",
@@ -400,7 +400,7 @@
   "home_support_guide": "How to install skins & plugins",
   "support_qr_cap": "Scan with WeChat to tip",
   "dlp_thanks_title": "Download started for KuroCat v1.10.0",
-  "dlp_thanks_body_html": "Need help with SmartScreen or Gatekeeper? See our <a class=\"dl-thanks-cta\" href=\"/en/security/\">SHA-256 &amp; Security guide</a> — or <a class=\"dl-thanks-cta\" href=\"#support\">buy the author a coffee</a> if KuroCat brightens your desk.",
+  "dlp_thanks_body_html": "Need help with SmartScreen, Gatekeeper, or Wayland permissions? See our <a class=\"dl-thanks-cta\" href=\"/en/desktop-pet-troubleshooting/\">3-OS Troubleshooting Guide</a> or <a class=\"dl-thanks-cta\" href=\"/en/security/\">SHA-256 &amp; Security guide</a> — or <a class=\"dl-thanks-cta\" href=\"#support\">buy the author a coffee</a> if KuroCat brightens your desk.",
   "dlp_thanks_close_aria": "Dismiss notice",
   "dlp_verify_foot_q": "Seeing a Windows 11 Smart App Control / SmartScreen or macOS Gatekeeper prompt?",
   "dlp_verify_foot_link": "Read our full CI provenance & false-positive guide",
@@ -575,5 +575,7 @@
     }
   ],
   "coding_guide_href": "/en/desktop-pet-for-coding/",
-  "foot_coding_guide": "Desktop Pet for Coding Guide"
+  "foot_coding_guide": "Desktop Pet for Coding Guide",
+  "troubleshooting_guide_href": "/en/desktop-pet-troubleshooting/",
+  "foot_troubleshooting_guide": "3-OS Troubleshooting Guide"
 }

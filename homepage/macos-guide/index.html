@@ -92,7 +92,7 @@
       "applicationCategory": "UtilitiesApplication",
       "operatingSystem": "macOS 11+ (Apple Silicon arm64 & Intel x86_64)",
       "softwareVersion": "1.10.0",
-      "dateModified": "2026-12-30",
+      "dateModified": "2026-12-31",
       "fileSize": "2157KB",
       "license": "https://opensource.org/licenses/MIT",
       "isAccessibleForFree": true,
@@ -592,7 +592,7 @@
         <li><strong>步骤 4 · 端内更新免重复授权技巧</strong>：始终从 <code>/Applications/KuroCat.app</code> 启动，并优先使用菜单栏<strong>「检查更新」</strong>完成原地升级。KuroCat 自 v1.4.3 起使用稳定签名证书，且端内更新经官方 GitHub <code>SHA256SUMS.txt</code> 与代码签名校验后原地替换，<strong>升级新版通常无需重新勾选输入监控权限</strong>。</li>
       </ol>
       <pre><code>xattr -dr com.apple.quarantine /Applications/KuroCat.app</code></pre>
-      <div class="note"><strong>排障提示：</strong>如果升级 macOS 大版本或手动替换 App 后出现「列表里明明勾选了 KuroCat 但打字没反应」，请在「输入监控」列表中选中 KuroCat 点击左下角 <code>-</code> 号<strong>彻底移除</strong>，再点 <code>+</code> 重新添加 <code>/Applications/KuroCat.app</code> 并从菜单栏重启一次，macOS TCC 缓存即可刷新。</div>
+      <div class="note"><strong>排障提示：</strong>如果升级 macOS 大版本或手动替换 App 后出现「列表里明明勾选了 KuroCat 但打字没反应」，请在「输入监控」列表中选中 KuroCat 点击左下角 <code>-</code> 号<strong>彻底移除</strong>，再点 <code>+</code> 重新添加 <code>/Applications/KuroCat.app</code> 并从菜单栏重启一次，macOS TCC 缓存即可刷新；更多跨平台症状排查请见 <a href="/desktop-pet-troubleshooting/">三端权限与排障指南</a>。</div>
     </section>
 
     <section class="box" id="macos-features">
@@ -675,6 +675,7 @@
         <a href="/changelog/">更新日志 (v1.10.0)</a> ·
         <a href="/obs-guide/">OBS 直播指南</a> ·
         <a href="/linux-uos-guide/">Linux / UOS 指南</a> ·
+        <a href="/desktop-pet-troubleshooting/">三端排障与权限指南</a> ·
         <a href="/desktop-pet-guide/">轻量开源桌宠选型指南</a> ·
         <a href="/security/">安全与 SHA-256</a> ·
         <a href="https://workshop.kurocat.cc/" target="_blank" rel="noopener">皮肤工坊</a>
