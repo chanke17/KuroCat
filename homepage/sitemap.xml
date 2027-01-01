@@ -8,7 +8,7 @@
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://kurocat.cc/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://kurocat.cc/en/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://kurocat.cc/en/" />
-    <lastmod>2026-12-31</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
@@ -19,7 +19,7 @@
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://kurocat.cc/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://kurocat.cc/en/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://kurocat.cc/en/" />
-    <lastmod>2026-12-31</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
@@ -30,7 +30,7 @@
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://kurocat.cc/download/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://kurocat.cc/en/download/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://kurocat.cc/en/download/" />
-    <lastmod>2026-12-31</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.95</priority>
   </url>
@@ -41,7 +41,7 @@
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://kurocat.cc/download/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://kurocat.cc/en/download/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://kurocat.cc/en/download/" />
-    <lastmod>2026-12-31</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.95</priority>
   </url>
@@ -52,7 +52,7 @@
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://kurocat.cc/macos-guide/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://kurocat.cc/en/macos-guide/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://kurocat.cc/en/macos-guide/" />
-    <lastmod>2026-12-31</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.90</priority>
   </url>
@@ -63,7 +63,7 @@
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://kurocat.cc/macos-guide/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://kurocat.cc/en/macos-guide/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://kurocat.cc/en/macos-guide/" />
-    <lastmod>2026-12-31</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.90</priority>
   </url>
@@ -222,7 +222,7 @@
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://kurocat.cc/faq/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://kurocat.cc/en/faq/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://kurocat.cc/en/faq/" />
-    <lastmod>2026-12-31</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.88</priority>
   </url>
@@ -233,7 +233,7 @@
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://kurocat.cc/faq/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://kurocat.cc/en/faq/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://kurocat.cc/en/faq/" />
-    <lastmod>2026-12-31</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.88</priority>
   </url>
@@ -371,7 +371,7 @@
   </url>
   <url>
     <loc>https://kurocat.cc/desktop-pet-for-coding/</loc>
-    <lastmod>2026-12-31</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="zh" href="https://kurocat.cc/desktop-pet-for-coding/" />
@@ -382,7 +382,7 @@
   </url>
   <url>
     <loc>https://kurocat.cc/en/desktop-pet-for-coding/</loc>
-    <lastmod>2026-12-31</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="zh" href="https://kurocat.cc/desktop-pet-for-coding/" />
@@ -393,7 +393,7 @@
   </url>
   <url>
     <loc>https://kurocat.cc/desktop-pet-troubleshooting/</loc>
-    <lastmod>2026-12-31</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
     <xhtml:link rel="alternate" hreflang="zh" href="https://kurocat.cc/desktop-pet-troubleshooting/" />
@@ -404,7 +404,7 @@
   </url>
   <url>
     <loc>https://kurocat.cc/en/desktop-pet-troubleshooting/</loc>
-    <lastmod>2026-12-31</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
     <xhtml:link rel="alternate" hreflang="zh" href="https://kurocat.cc/desktop-pet-troubleshooting/" />
@@ -412,5 +412,27 @@
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://kurocat.cc/desktop-pet-troubleshooting/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://kurocat.cc/en/desktop-pet-troubleshooting/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://kurocat.cc/en/desktop-pet-troubleshooting/" />
+  </url>
+  <url>
+    <loc>https://kurocat.cc/keyboard-shortcuts-and-settings/</loc>
+    <xhtml:link rel="alternate" hreflang="zh" href="https://kurocat.cc/keyboard-shortcuts-and-settings/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://kurocat.cc/keyboard-shortcuts-and-settings/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://kurocat.cc/keyboard-shortcuts-and-settings/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kurocat.cc/en/keyboard-shortcuts-and-settings/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kurocat.cc/en/keyboard-shortcuts-and-settings/" />
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://kurocat.cc/en/keyboard-shortcuts-and-settings/</loc>
+    <xhtml:link rel="alternate" hreflang="zh" href="https://kurocat.cc/keyboard-shortcuts-and-settings/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://kurocat.cc/keyboard-shortcuts-and-settings/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://kurocat.cc/keyboard-shortcuts-and-settings/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kurocat.cc/en/keyboard-shortcuts-and-settings/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kurocat.cc/en/keyboard-shortcuts-and-settings/" />
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
   </url>
 </urlset>

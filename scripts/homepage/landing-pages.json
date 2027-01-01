@@ -1038,6 +1038,11 @@
             "开源纯原生桌宠架构指南",
             "/open-source-desktop-pet/",
             "alt"
+          ],
+          [
+            "快捷键、托盘菜单与设置速查手册",
+            "/keyboard-shortcuts-and-settings/",
+            "alt"
           ]
         ]
       }
@@ -1153,6 +1158,10 @@
       [
         "更新日志 ({tag})",
         "/changelog/"
+      ],
+      [
+        "快捷键、托盘菜单与设置速查手册",
+        "/keyboard-shortcuts-and-settings/"
       ],
       [
         "安全与 SHA-256",
@@ -1477,6 +1486,11 @@
             "Open-Source Native Pet Guide",
             "/en/open-source-desktop-pet/",
             "alt"
+          ],
+          [
+            "Shortcuts, Tray Menu & Settings Reference",
+            "/en/keyboard-shortcuts-and-settings/",
+            "alt"
           ]
         ]
       }
@@ -1592,6 +1606,10 @@
       [
         "Changelog ({tag})",
         "/en/changelog/"
+      ],
+      [
+        "Shortcuts, Tray Menu & Settings Reference",
+        "/en/keyboard-shortcuts-and-settings/"
       ],
       [
         "Security & SHA-256",
@@ -6900,6 +6918,11 @@
             "安全声明与 SHA-256 校验",
             "/security/",
             "alt"
+          ],
+          [
+            "快捷键、托盘菜单与设置速查手册",
+            "/keyboard-shortcuts-and-settings/",
+            "alt"
           ]
         ]
       }
@@ -6994,6 +7017,10 @@
       [
         "三端排障与权限指南",
         "/desktop-pet-troubleshooting/"
+      ],
+      [
+        "快捷键、托盘菜单与设置速查手册",
+        "/keyboard-shortcuts-and-settings/"
       ],
       [
         "安全与 SHA-256",
@@ -7288,6 +7315,11 @@
             "Security & SHA-256 Verification",
             "/en/security/",
             "alt"
+          ],
+          [
+            "Shortcuts, Tray Menu & Settings Reference",
+            "/en/keyboard-shortcuts-and-settings/",
+            "alt"
           ]
         ]
       }
@@ -7382,6 +7414,10 @@
       [
         "3-OS Troubleshooting Guide",
         "/en/desktop-pet-troubleshooting/"
+      ],
+      [
+        "Shortcuts, Tray Menu & Settings Reference",
+        "/en/keyboard-shortcuts-and-settings/"
       ],
       [
         "Security & SHA-256",
@@ -7824,6 +7860,11 @@
             "查看完整高频问答 FAQ",
             "/faq/",
             "alt"
+          ],
+          [
+            "快捷键、托盘菜单与设置速查手册",
+            "/keyboard-shortcuts-and-settings/",
+            "alt"
           ]
         ]
       }
@@ -7926,6 +7967,10 @@
       [
         "开源纯原生桌宠架构指南",
         "/open-source-desktop-pet/"
+      ],
+      [
+        "快捷键、托盘菜单与设置速查手册",
+        "/keyboard-shortcuts-and-settings/"
       ],
       [
         "安全与 SHA-256",
@@ -8370,6 +8415,11 @@
             "Browse Complete FAQ Hub",
             "/en/faq/",
             "alt"
+          ],
+          [
+            "Shortcuts, Tray Menu & Settings Reference",
+            "/en/keyboard-shortcuts-and-settings/",
+            "alt"
           ]
         ]
       }
@@ -8474,11 +8524,1313 @@
         "/en/open-source-desktop-pet/"
       ],
       [
+        "Shortcuts, Tray Menu & Settings Reference",
+        "/en/keyboard-shortcuts-and-settings/"
+      ],
+      [
         "Security & SHA-256",
         "/en/security/"
       ],
       [
         "Official Skin Workshop",
+        "https://workshop.kurocat.cc/",
+        true
+      ]
+    ],
+    "security_href": "/en/security/",
+    "verified_badge": "GitHub Verified Domain"
+  },
+  "keyboard-shortcuts-and-settings": {
+    "lang": "zh",
+    "out": "homepage/keyboard-shortcuts-and-settings/index.html",
+    "html_lang": "zh-CN",
+    "og_locale": "zh_CN",
+    "og_image": "https://kurocat.cc/assets/og-cover.png",
+    "og_alt": "KuroCat 快捷键、托盘菜单与性能设置速查手册（Win/Mac/Linux）",
+    "site_name": "KuroCat 官网",
+    "canonical": "https://kurocat.cc/keyboard-shortcuts-and-settings/",
+    "hreflang": [
+      [
+        "zh",
+        "https://kurocat.cc/keyboard-shortcuts-and-settings/"
+      ],
+      [
+        "zh-CN",
+        "https://kurocat.cc/keyboard-shortcuts-and-settings/"
+      ],
+      [
+        "zh-Hans",
+        "https://kurocat.cc/keyboard-shortcuts-and-settings/"
+      ],
+      [
+        "en",
+        "https://kurocat.cc/en/keyboard-shortcuts-and-settings/"
+      ],
+      [
+        "x-default",
+        "https://kurocat.cc/en/keyboard-shortcuts-and-settings/"
+      ]
+    ],
+    "title": "KuroCat 快捷键、托盘菜单与性能设置速查手册（Win/Mac/Linux）| KuroCat",
+    "desc": "基于 KuroCat v1.10.0 三端源码核验的速查手册：覆盖 Ctrl+Alt+Shift+P/Option/Alt 穿透唤回、8 项托盘菜单、3 标签设置默认值、30/20/10 与 60 fps 帧率档位、4 档自动瞌睡、呼噜自动静音、游戏模式、开机自启与本地目录及 plugins-state.json。",
+    "keywords": "KuroCat 快捷键,KuroCat 鼠标穿透唤回,Ctrl+Alt+Shift+P,KuroCat 托盘菜单,KuroCat 设置默认值,KuroCat 帧率省电 60fps,KuroCat 自动瞌睡延迟,KuroCat 游戏模式,plugins-state.json,KuroCat 配置文件路径",
+    "crumb_home": "KuroCat 官网",
+    "crumb_page": "快捷键、托盘菜单与设置速查手册",
+    "home_href": "/",
+    "brand_aria": "返回 KuroCat 官网首页",
+    "brand_alt": "KuroCat 官方图标",
+    "brand_label": "KuroCat 官网",
+    "nav_aria": "主导航",
+    "nav": [
+      [
+        "首页",
+        "/",
+        false
+      ],
+      [
+        "下载中心",
+        "/download/",
+        false
+      ],
+      [
+        "快捷键与设置",
+        "/keyboard-shortcuts-and-settings/",
+        true
+      ],
+      [
+        "三端排障",
+        "/desktop-pet-troubleshooting/",
+        false
+      ],
+      [
+        "写代码指南",
+        "/desktop-pet-for-coding/",
+        false
+      ],
+      [
+        "常见问题",
+        "/faq/",
+        false
+      ],
+      [
+        "11 款插件",
+        "/kurocat-plugin-guide/",
+        false
+      ],
+      [
+        "English",
+        "/en/keyboard-shortcuts-and-settings/",
+        false
+      ]
+    ],
+    "kicker": "源码核验参考手册 · 同步 KuroCat {tag} ({date})",
+    "h1": "KuroCat 快捷键、托盘菜单与性能设置速查手册（Windows / macOS / Linux）",
+    "lead_html": "想快速记住穿透唤回热键、查清某项开关的出厂默认值、了解 <strong>30/20/10 fps 与 60 fps</strong> 省电差异，或直接定位 <code>plugins-state.json</code> 与皮肤/键盘目录？本手册每一项键位、菜单名、档位数字、默认值与本地路径均直接核对自 <strong>KuroCat {tag}</strong> 三端源码。",
+    "quick_answer_html": "<strong>核心速查摘要：</strong><strong>KuroCat {tag}</strong>（<code>kurocat.cc</code>）三端均采用纯原生实现、极简 <strong>8 项顶级托盘/右键菜单</strong>与 <strong>3 标签设置窗</strong>（<code>外观与声音</code> / <code>互动与系统</code> / <code>赞赏作者</code>）。开启完全鼠标穿透后，<strong>Windows</strong> 可按全局热键 <code>Ctrl+Alt+Shift+P</code> 切换（或按住 <code>Alt</code> 右键小猫），<strong>macOS</strong> 按住 <code>Option (⌥)</code> 临时解锁拖动与右键（偏好设置 <code>⌘,</code>、退出 <code>⌘Q</code>），<strong>Linux</strong> 按住 <code>Alt</code> 临时解锁或点击托盘图标。",
+    "toc_aria": "页面目录",
+    "toc": [
+      [
+        "01. 全局快捷键与穿透唤回",
+        "#shortcuts-recall"
+      ],
+      [
+        "02. 极简 8 项托盘菜单",
+        "#tray-menu"
+      ],
+      [
+        "03. 3 标签设置与默认值",
+        "#settings-tabs"
+      ],
+      [
+        "04. 帧率与自动瞌睡档位",
+        "#fps-power"
+      ],
+      [
+        "05. 隐私/呼噜/游戏模式/自启",
+        "#privacy-audio-game"
+      ],
+      [
+        "06. 本地目录与 plugins-state.json",
+        "#local-paths"
+      ],
+      [
+        "07. 纯原生技术栈实体表",
+        "#native-stack"
+      ],
+      [
+        "08. 常见速查 FAQ",
+        "#faq"
+      ]
+    ],
+    "stats_aria": "快捷键与设置核心参数",
+    "stats": [
+      [
+        "Ctrl+Alt+Shift+P",
+        "Win 全局穿透唤回 · Mac ⌥ · Linux Alt"
+      ],
+      [
+        "8 项 / 3 标签",
+        "极简顶级菜单 · 零滚动分层设置窗"
+      ],
+      [
+        "30/20/10 · 60 fps",
+        "自适应降帧省电 · 4 档瞌睡延迟"
+      ],
+      [
+        "448 KB–2.11 MB",
+        "三端纯原生 MIT · 零 Electron / 零 Tauri"
+      ]
+    ],
+    "sections": [
+      {
+        "id": "shortcuts-recall",
+        "h2": "1. 三端全局快捷键、鼠标穿透唤回与手势操作",
+        "p_html": "以下按键与手势均已逐行核对 <code>Sources/AppDelegate.swift</code>、<code>Sources/OverlayWindow.swift</code>、<code>windows/src/main.cpp</code> 与 <code>linux/src/main.cpp</code>，绝不混写跨平台不存在的热键：",
+        "table": {
+          "headers": [
+            "操作 / 场景",
+            "Windows (Win32 C++17)",
+            "macOS (Swift / AppKit)",
+            "Linux (GTK3 / X11 & Wayland)"
+          ],
+          "rows": [
+            [
+              "<strong>切换 / 唤回完全鼠标穿透</strong>",
+              "全局热键 <code>Ctrl+Alt+Shift+P</code>（<code>RegisterHotKey</code> 注册）随时切换；或按住 <code>Alt</code> 右键小猫 / 点系统托盘图标",
+              "开启穿透时按住 <code>Option (⌥)</code> 临时解锁拖动与右键；或从顶部菜单栏关闭「完全鼠标穿透」",
+              "开启穿透时按住 <code>Alt</code> 临时解锁拖动与右键；或点击托盘图标关闭穿透"
+            ],
+            [
+              "<strong>打开设置窗 / 退出程序</strong>",
+              "右键小猫或托盘点「⚙️ 设置…」 / 「退出 KuroCat」",
+              "菜单内快捷键：<code>⌘,</code>（设置…）/ <code>⌘Q</code>（退出 KuroCat）",
+              "右键小猫或托盘点「⚙️ 设置…」 / 「退出 KuroCat」"
+            ],
+            [
+              "<strong>移动位置（原位跟手拖拽）</strong>",
+              "左键按住小猫任意位置原位拖动（默认拎起长猫姿态）",
+              "左键按住任意位置原位拖动（穿透态需按住 <code>⌥</code>）",
+              "左键按住任意位置原位拖动（穿透态需按住 <code>Alt</code>）"
+            ],
+            [
+              "<strong>旋转角度与磁吸回正</strong>",
+              "按住右键或编辑态拖转（<code>-180°</code>～<code>+180°</code>），接近 <code>0° / ±90° / ±180°</code>（±5° 内）自动磁吸；设置页点「回正 0°」",
+              "同左侧角度范围，在「外观与声音 → 倾斜角度」微调或点「回正 0°」",
+              "旋转 <code>-180°</code>～<code>+180°</code>，接近 <code>0° / ±90° / ±180°</code>（±5° 内）自动磁吸；设置页点「回正 0°」"
+            ],
+            [
+              "<strong>缩放与重置姿势</strong>",
+              "「外观与声音 → 桌宠大小」滑块或滚轮微调；「重置姿势」一键恢复居中大小",
+              "「外观与声音 → 桌宠大小」滑块；「重置姿势」一键复原",
+              "「外观与声音 → 桌宠大小」滑块范围 <code>45%–250%</code>；「重置姿势」一键复原"
+            ],
+            [
+              "<strong>拖放导入资产</strong>",
+              "解压后的 <code>.kurocat</code> / <code>.kurokb</code> / <code>.kuroplugin</code> 拖到小猫身上（单批 ≤ 16 文件；管理员模式受 UIPI 限制）",
+              "直接拖到小猫窗口（穿透态先按住 <code>⌥</code> 或临时关穿透）",
+              "直接拖到小猫窗口（穿透态先按住 <code>Alt</code> 或临时关穿透）"
+            ]
+          ]
+        },
+        "ctas": [
+          [
+            "遇到穿透或按键无反应？看三端排障指南",
+            "/desktop-pet-troubleshooting/",
+            "primary"
+          ],
+          [
+            "前往官方下载中心 ({tag})",
+            "/download/",
+            "alt"
+          ]
+        ]
+      },
+      {
+        "id": "tray-menu",
+        "h2": "2. 极简 8 项托盘 / 右键菜单结构（v1.9.0+ 三端统一）",
+        "p_html": "从 <code>v1.9.0</code> 起，macOS 顶部菜单栏、Windows 右下角系统托盘与 Linux 托盘/右键菜单统一收敛为<strong>严格 8 项顶级条目</strong>，高频动作一步直达、绝不堆砌冗长选项：",
+        "table": {
+          "headers": [
+            "序号",
+            "顶级菜单项（中 / 英）",
+            "展开内容与真实作用"
+          ],
+          "rows": [
+            [
+              "1",
+              "<strong>状态与今日统计</strong>",
+              "正常态只读显示 <code>🟢 监听中 · 今日 N 键 · KPM X · 摸猫 Y</code>；权限异常时变为可点击警示项（macOS 打开输入监控设置，Windows 可显示「以管理员身份重启」入口）"
+            ],
+            [
+              "2",
+              "<strong>隐藏桌宠 / 显示桌宠</strong>",
+              "快速切换桌面小猫可见性，隐藏后自动降至低频/暂停省电"
+            ],
+            [
+              "3",
+              "<strong>猫咪皮肤 🐱</strong>",
+              "4 款内置经典猫（经典小黑猫 / 挖煤暹罗猫 / 美短银虎斑加白 / 橘白猫）+ 已导入自定义皮肤列表 +「导入皮肤…」+「打开皮肤目录」+「打开皮肤工坊…」"
+            ],
+            [
+              "4",
+              "<strong>插件 🧩</strong>",
+              "已装插件一键勾选启停 +「删除插件…」子菜单（Win/Linux）+「⚙️ 插件设置与管理…」可视化弹窗 +「导入插件 (.kuroplugin)…」+「打开插件目录」+「浏览插件市场…」"
+            ],
+            [
+              "5",
+              "<strong>完全鼠标穿透</strong>",
+              "勾选即让所有点击穿过小猫窗口（提示文案按平台写明 <code>按住 ⌥ 拖动</code> 或 <code>按住 Alt 拖动</code>）"
+            ],
+            [
+              "6",
+              "<strong>⚙️ 设置…</strong>",
+              "打开 3 标签精简分层设置窗口（macOS 支持 <code>⌘,</code>）"
+            ],
+            [
+              "7",
+              "<strong>检查更新 (v1.10.0)</strong>",
+              "优先从官方 GitHub Release 获取 <code>SHA256SUMS.txt</code> / digest 校验后才提示或安装更新；绝不安装未校验字节"
+            ],
+            [
+              "8",
+              "<strong>退出 KuroCat</strong>",
+              "安全注销热键、停止音频并退出进程（macOS 支持 <code>⌘Q</code>）"
+            ]
+          ]
+        }
+      },
+      {
+        "id": "settings-tabs",
+        "h2": "3. 3 标签精简设置窗与全部出厂默认值速查",
+        "p_html": "全部开关均无需重启、<strong>修改即刻生效并持久化保存</strong>。下表逐项核对自 <code>Sources/CatPhysics.swift</code>、<code>windows/src/CatPhysics.hpp</code>、<code>linux/src/CatPhysics.hpp</code> 与 <code>shared/UxBehavior.hpp</code>：",
+        "table": {
+          "headers": [
+            "所属标签页",
+            "设置项名称",
+            "可选值 / 范围",
+            "出厂默认值（新装）"
+          ],
+          "rows": [
+            [
+              "外观与声音",
+              "<strong>猫咪皮肤 / 批量管理…</strong>",
+              "4 内置 + 已导入 <code>.kurocat</code>（模态搜索与多选批量删除）",
+              "经典小黑猫"
+            ],
+            [
+              "外观与声音",
+              "<strong>瞳色</strong>",
+              "6 款内置瞳色 + 可选覆盖自定义皮肤虹膜",
+              "默认不覆盖皮肤虹膜 (<code>false</code>)"
+            ],
+            [
+              "外观与声音",
+              "<strong>键盘配色</strong>",
+              "内置配色 + 已导入 <code>.kurokb</code>（支持导入 / 删除）",
+              "Classic Milk"
+            ],
+            [
+              "外观与声音",
+              "<strong>键盘流光（RGB Glow）</strong>",
+              "开关 + 4 模式（<code>全部轮换</code> / <code>扫光</code> / <code>循环</code> / <code>涟漪</code>）",
+              "开启 (<code>true</code>) · 全部轮换 (<code>3</code>)"
+            ],
+            [
+              "外观与声音",
+              "<strong>轮廓描边（Outline）</strong>",
+              "开关 + 5 预设色点（<code>#FFFFFF</code> / <code>#1F2328</code> / <code>#6B4F3B</code> / <code>#9CA3AF</code> / <code>#E6A23C</code>）+ 自定义拾色器",
+              "开启 (<code>true</code>) · <code>#FFFFFF</code>"
+            ],
+            [
+              "外观与声音",
+              "<strong>桌宠大小 / 倾斜角度</strong>",
+              "大小默认 <code>100%</code>（Linux <code>45%–250%</code>）；倾角 <code>-180°</code>～<code>+180°</code>",
+              "<code>100%</code> · <code>0°</code>"
+            ],
+            [
+              "外观与声音",
+              "<strong>水平翻转 / 水平键盘</strong>",
+              "双独立布尔开关",
+              "翻转关 (<code>false</code>) · 水平键盘开 (<code>true</code>)"
+            ],
+            [
+              "外观与声音",
+              "<strong>键盘音效（Key Sound）</strong>",
+              "关闭 / 红轴（线性）/ 茶轴（段落）/ 青轴（清脆）/ 麻将音（厚润）",
+              "关闭 (<code>0</code>)"
+            ],
+            [
+              "外观与声音",
+              "<strong>呼噜与统一音量（Purr & Vol）</strong>",
+              "呼噜：关闭 / 摸头与睡觉 / 常驻白噪音；单音量滑块 <code>0–100</code>",
+              "呼噜关闭 (<code>0</code>) · 音量 <code>60</code>"
+            ],
+            [
+              "互动与系统",
+              "<strong>游戏模式</strong>",
+              "一键临时联动：始终握鼠标 + 锁定视线居中 + 静音呼噜",
+              "关闭 (<code>false</code>)"
+            ],
+            [
+              "互动与系统",
+              "<strong>听歌/游戏静音呼噜</strong>",
+              "音乐播放或全屏应用时淡出呼噜，退出后原样恢复",
+              "开启 (<code>true</code>)"
+            ],
+            [
+              "互动与系统",
+              "<strong>听歌自动戴耳机 / 始终狩猎姿态</strong>",
+              "双独立开关（音乐靠 Now Playing / SMTC / MPRIS 识别）",
+              "耳机开 (<code>true</code>) · 狩猎关 (<code>false</code>)"
+            ],
+            [
+              "互动与系统",
+              "<strong>手柄模式 / 数位板 / 触控板</strong>",
+              "手柄：自动询问 / 关闭等；数位板与触控板（macOS）：自动 / 始终 / 始终鼠标",
+              "均为自动检测 (<code>0</code>)"
+            ],
+            [
+              "互动与系统",
+              "<strong>全屏上方置顶 / 全屏自动隐藏</strong>",
+              "双独立开关（开启 OBS 捕获时自动暂停全屏隐藏）",
+              "置顶开 (<code>true</code>) · 自动隐藏关 (<code>false</code>)"
+            ],
+            [
+              "互动与系统",
+              "<strong>鼠标穿透 / 开机自动启动</strong>",
+              "完全穿透 + 三端原生自启入口",
+              "穿透关 (<code>false</code>)"
+            ],
+            [
+              "互动与系统",
+              "<strong>OBS 捕获 / 隐藏桌面小猫</strong>",
+              "正常悬浮 (<code>0</code>) / OBS 透明窗口 (<code>1</code>) / OBS 绿幕 <code>#00FF00</code> (<code>2</code>)",
+              "正常悬浮 (<code>0</code>) · 不隐藏 (<code>false</code>)"
+            ],
+            [
+              "互动与系统 → 细节微调",
+              "<strong>按键提示气泡 / 鼠标点击提示 / 气泡字号缩放</strong>",
+              "独立开关 + 缩放 <code>75%–200%</code>",
+              "均开 (<code>true</code>) · <code>100%</code>"
+            ],
+            [
+              "互动与系统 → 细节微调",
+              "<strong>显示键盘字符 / 换肤顶头动画</strong>",
+              "独立开关（字符随系统键盘布局）",
+              "均开 (<code>true</code>)"
+            ],
+            [
+              "互动与系统 → 细节微调",
+              "<strong>握鼠标 / 自动瞌睡延迟 / 锁定视线居中</strong>",
+              "握鼠标 3 态；瞌睡 4 档（<code>45 秒</code> / <code>3 分钟</code> / <code>5 分钟</code> / <code>从不</code>）",
+              "自动 (<code>0</code>) · <code>45 秒</code> (<code>0</code>) · 锁视关"
+            ],
+            [
+              "互动与系统 → 细节微调",
+              "<strong>多键打字方式 / 摸头 / 拎起挣扎 / 快打生气</strong>",
+              "4 档：后脚+尾巴 / 仅后脚 / 仅尾巴 / 仅双前爪",
+              "后脚+尾巴均开 · 摸头/挣扎/生气均开"
+            ],
+            [
+              "赞赏作者",
+              "<strong>内嵌赞赏码与快捷入口</strong>",
+              "零外链内嵌 <code>480×520</code> 微信赞赏码 + 官网 / 工坊 / GitHub / 皮肤目录 / 导入按钮",
+              "静态展示（零后台联网）"
+            ]
+          ]
+        },
+        "ctas": [
+          [
+            "查看 11 款插件与可视化设置窗口指南",
+            "/kurocat-plugin-guide/",
+            "amber"
+          ],
+          [
+            "手柄与 46+ 机械键盘主题指南",
+            "/gamepad-and-keyboard-pet/",
+            "alt"
+          ]
+        ]
+      },
+      {
+        "id": "fps-power",
+        "h2": "4. 帧率档位、自适应省电与 4 档自动瞌睡延迟",
+        "p_html": "为了在轻薄本、老款办公机、虚拟机、120Hz/144Hz/240Hz 高刷屏与统信 UOS / 银河麒麟上保持极低占用，KuroCat 按真实窗口活跃状态自动降帧：",
+        "cards": [
+          {
+            "tag": "Linux 自适应 + 0 fps 静止跳过",
+            "h3": "30 / 20 / 10 / 4 fps，可选 60 fps 高刷",
+            "p_html": "Linux 默认关闭 <code>highFrameRate</code>：打字/移动/摸头/听歌时 <strong>30 fps</strong>（<code>33ms</code>），清醒空闲 <strong>20 fps</strong>（<code>50ms</code>），瞌睡 <strong>10 fps</strong>（<code>100ms</code>），隐藏或全屏隐藏 <strong>4 fps</strong>（<code>250ms</code>）；画面完全静止时脏检查直接跳过重绘（相当于 <strong>0 fps</strong>）。在设置勾选「<strong>高帧率 60fps</strong>」可切换至 <code>16ms</code>（60 fps）。"
+          },
+          {
+            "tag": "Windows 智能节拍",
+            "h3": "活跃 60 Hz · 空闲 20 Hz · 瞌睡 10 Hz · 隐藏 4 Hz",
+            "p_html": "Windows 端在打字、鼠标移动、摸头与动画过渡期按 <strong>60 Hz</strong> 流畅渲染；空闲清醒自动降至 <strong>20 Hz</strong>（<code>50ms</code>），瞌睡降至 <strong>10 Hz</strong>（<code>100ms</code>），隐藏降至 <strong>4 Hz</strong>（<code>250ms</code>）；拖拽时按显示器刷新率自适应节拍防鼠标消息洪泛。"
+          },
+          {
+            "tag": "macOS RenderCadence",
+            "h3": "活跃 60 fps · 空闲 30 fps · 全屏降频 · 隐藏暂停",
+            "p_html": "macOS 端通过 <code>RenderCadence</code> 精确切换定时器：活跃 <strong>60 fps</strong>（<code>1/60s</code>）、空闲 <strong>30 fps</strong>（<code>1/30s</code>）、全屏自动隐藏时降至 <code>0.15s</code> 低频轮询，手动隐藏后完全 <strong>暂停渲染定时器</strong>。"
+          },
+          {
+            "tag": "4 档自动瞌睡延迟 (shared/UxBehavior.hpp)",
+            "h3": "默认 45 秒 · 3 分钟 · 5 分钟 · 从不",
+            "p_html": "默认档位在静默 <strong>42 秒</strong>打哈欠、<strong>45 秒</strong>进入瞌睡降帧；较长档 <code>177s / 180s</code>（3 分钟）；很长档 <code>297s / 300s</code>（5 分钟）；选「<strong>从不自动瞌睡</strong>」后保持清醒不打哈欠。任意按键、移动鼠标或摸头立即唤醒。"
+          }
+        ]
+      },
+      {
+        "id": "privacy-audio-game",
+        "h2": "5. 隐私闭眼、呼噜自动静音、游戏模式与开机自启机制",
+        "items": [
+          "<strong>自动密码框闭眼与零记录隐私边界</strong>：分别通过 macOS <code>Secure Event Input</code> / 辅助功能、Windows <code>UI Automation</code>、Linux <code>AT-SPI</code> 检测密码框焦点。一旦命中立即闭眼并暂停按键动画、键帽气泡、按键音效与今日击键 / KPM 统计；可再按需安装官方插件 <code>paw-cover-privacy</code> 叠加双爪捂眼。",
+          "<strong>听歌戴耳机与呼噜声自动静音（v1.10.0）</strong>：通过 macOS <code>Now Playing</code>、Windows <code>SMTC</code>（要求音频峰值 > 0）、Linux <code>MPRIS</code> 识别正在播放的音频（配合 <code>shared/music-players.json</code> 兜底）。新装默认呼噜声关闭；当你主动开启呼噜声后，默认开启的 <code>autoMutePurrOnMediaOrGame</code> 会在播放音乐或全屏游戏时平滑淡出呼噜声，结束后自动恢复且<strong>绝不篡改已保存的 <code>purrMode</code> / <code>purrVolume</code></strong>。",
+          "<strong>一键「游戏模式」联动覆盖（非破坏性）</strong>：开启「互动与系统 → 游戏模式」时，运行时临时联动 <strong>始终握鼠标 + 锁定视线居中 + 静音呼噜</strong>；关闭游戏模式后 100% 恢复你此前保存的 <code>mouseHoldMode</code>、<code>lockGazeCenter</code> 与呼噜设置。",
+          "<strong>三端原生开机自启（零提权 UAC）</strong>：macOS 写入用户级 <code>~/Library/LaunchAgents/com.chanke.kurocat.plist</code>；Windows 写入普通权限 <code>HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run</code>；Linux 写入 <code>~/.config/autostart/kurocat.desktop</code>（遵循 <code>$XDG_CONFIG_HOME</code>）。"
+        ],
+        "ctas": [
+          [
+            "查看写代码与办公轻量桌面打字猫指南",
+            "/desktop-pet-for-coding/",
+            "primary"
+          ],
+          [
+            "查看安全声明与 SHA-256 三步验真",
+            "/security/",
+            "alt"
+          ]
+        ],
+        "p_html": "围绕写代码、开会共享屏幕、全屏游戏与日常开机场景的隐私保护和行为联动说明："
+      },
+      {
+        "id": "local-paths",
+        "h2": "6. 三端配置、皮肤、键盘、插件与 plugins-state.json 精确路径",
+        "p_html": "换电脑备份或手动排查时，可按以下真实源码路径直接查找全部配置与导入资产（<code>plugins-state.json</code> 保存每个插件的启停状态、源文件名与用户自定义参数）：",
+        "table": {
+          "headers": [
+            "平台",
+            "设置与统计存储",
+            "皮肤（.kurocat）/ 键盘（.kurokb）目录",
+            "插件目录与 plugins-state.json"
+          ],
+          "rows": [
+            [
+              "<strong>macOS</strong>",
+              "<code>UserDefaults</code>（键名前缀 <code>KuroCat.*</code>）",
+              "<code>~/Library/Application Support/KuroCat/skins/</code><br><code>~/Library/Application Support/KuroCat/keyboards/</code>",
+              "<code>~/Library/Application Support/KuroCat/plugins/</code><br><code>.../plugins/plugins-state.json</code>"
+            ],
+            [
+              "<strong>Windows</strong>",
+              "注册表 <code>HKCU\\Software\\KuroCat</code>",
+              "<code>%APPDATA%\\KuroCat\\skins\\</code><br><code>%APPDATA%\\KuroCat\\keyboards\\</code>",
+              "<code>%APPDATA%\\KuroCat\\plugins\\</code><br><code>...\\plugins\\plugins-state.json</code>"
+            ],
+            [
+              "<strong>Linux / UOS / 麒麟</strong>",
+              "<code>~/.config/kurocat/config.ini</code><br><code>stats.ini</code> · <code>permissions.ini</code>（遵循 <code>$XDG_CONFIG_HOME</code>）",
+              "<code>~/.local/share/kurocat/skins/</code>（<code>$XDG_DATA_HOME</code>）<br><code>~/.config/kurocat/keyboards/</code>（<code>$XDG_CONFIG_HOME</code>）",
+              "<code>~/.local/share/kurocat/plugins/</code>（<code>$XDG_DATA_HOME</code>）<br><code>.../plugins/plugins-state.json</code>"
+            ]
+          ]
+        },
+        "ctas": [
+          [
+            "工坊皮肤广场（146+ 免费皮肤）↗",
+            "https://workshop.kurocat.cc/skins/",
+            "amber"
+          ],
+          [
+            "工坊键盘主题目录（46+ .kurokb）↗",
+            "https://workshop.kurocat.cc/keyboards/",
+            "alt"
+          ]
+        ]
+      },
+      {
+        "id": "native-stack",
+        "h2": "7. 纯原生零 Electron / 零 Tauri 技术栈实体速查表",
+        "p_html": "下表汇总 <strong>KuroCat {tag}</strong>（唯一官网 <code>kurocat.cc</code> · 源码仓 <code>github.com/chanke17/KuroCat</code> · MIT 开源）三端真实编译架构与官方安装包体积：",
+        "table": {
+          "headers": [
+            "操作系统",
+            "底层原生技术栈",
+            "WebView / 浏览器内核依赖",
+            "v1.10.0 官方包体与协议"
+          ],
+          "rows": [
+            [
+              "<strong>macOS 11+</strong>（Apple Silicon + Intel）",
+              "<code>Swift + AppKit + CoreGraphics</code>",
+              "默认零依赖；仅在启用可选富交互 <code>.kuroplugin</code> 插件时按需创建系统 <code>WKWebView</code>",
+              "<code>{mac_size_mb}</code> Universal <code>.zip</code> · MIT"
+            ],
+            [
+              "<strong>Windows 7–11</strong>（x64）",
+              "<code>Win32 C++17 + GDI+</code>",
+              "<strong>零 WebView2 · 零 VC++ 运行库</strong>（插件浮层亦由原生 GDI+ 绘制）",
+              "<code>{win_size_mb}</code> 单文件 <code>.exe</code> / <code>853 KB</code> <code>.zip</code> · MIT"
+            ],
+            [
+              "<strong>Linux / 统信 UOS / 银河麒麟</strong>（x86_64 & arm64）",
+              "<code>C++17 + GTK3 + Cairo</code>（Debian 10 <code>glibc 2.28</code>）",
+              "<strong>零 WebKitGTK · 零 Electron · 零 Tauri</strong>",
+              "<code>{debarm_size}–{debamd_size}</code> <code>.deb</code> / <code>584–634 KB</code> <code>.tar.gz</code> · MIT"
+            ]
+          ]
+        }
+      }
+    ],
+    "faq_h": "8. 快捷键与设置高频问答 FAQ",
+    "faq": [
+      [
+        "开启完全鼠标穿透后怎么找回 KuroCat？Ctrl+Alt+Shift+P 在三个系统都有效吗？",
+        "Windows 上注册了全局热键 Ctrl+Alt+Shift+P 可随时切换完全穿透，也可按住 Alt 右键小猫或点右下角系统托盘。macOS 未注册 Ctrl+Alt+Shift+P，正确操作是按住 Option (⌥) 临时解锁拖动与右键，或从顶部菜单栏取消勾选「完全鼠标穿透」。Linux 同样按住 Alt 临时解锁拖动与右键，或通过托盘图标开关穿透。"
+      ],
+      [
+        "KuroCat 的帧率档位是多少？高刷新率显示器会占满 CPU 吗？",
+        "不会。Linux 默认自适应 30 fps（打字/听歌）、20 fps（清醒空闲）、10 fps（瞌睡）、4 fps（隐藏），完全静止时跳过重绘（0 fps），并可选勾选「高帧率 60fps」；Windows 活跃 60 Hz、空闲 20 Hz、瞌睡 10 Hz、隐藏 4 Hz；macOS 活跃 60 fps、空闲 30 fps、隐藏暂停定时器。"
+      ],
+      [
+        "新装 KuroCat 默认开启呼噜声和键盘音效吗？听歌时怎么自动静音？",
+        "默认都关闭（keySoundProfile = 0，purrMode = 0），统一音量滑块默认 60。你开启呼噜声后，默认开启的「听歌/游戏静音呼噜」（autoMutePurrOnMediaOrGame = true）会在音乐播放或全屏游戏时平滑淡出呼噜，结束自动恢复且绝不改写你的持久化设置。"
+      ],
+      [
+        "plugins-state.json 在哪里？改插件参数需要手改 JSON 吗？",
+        "macOS 在 ~/Library/Application Support/KuroCat/plugins/plugins-state.json，Windows 在 %APPDATA%\\KuroCat\\plugins\\plugins-state.json，Linux 在 ~/.local/share/kurocat/plugins/plugins-state.json（遵循 $XDG_DATA_HOME）。无需手改，v1.10.0 三端菜单均提供原生可视化「插件设置与管理…」窗口实时调参热重载。"
+      ],
+      [
+        "KuroCat 是 Electron 或 Tauri 开发的吗？会不会上传按键或统计信息？",
+        "不是。KuroCat 三端均为纯原生实现（macOS Swift/CoreGraphics、Windows Win32 C++17/GDI+、Linux GTK3/Cairo，零 Electron、零 Tauri、零内置 Chromium）。MIT 开源免费，全部键鼠信号仅留在本地内存驱动动画，密码框自动闭眼暂停统计，零日志、零联网上传。"
+      ]
+    ],
+    "howto": {
+      "name": "如何快速掌握 KuroCat 鼠标穿透唤回、8 项菜单、省电帧率与本地目录备份",
+      "description": "按三端穿透唤回键、3 标签设置与省电档位、一键游戏模式与本地数据备份 4 步，高效配置 KuroCat v1.10.0。",
+      "totalTime": "PT2M",
+      "tools": [
+        "KuroCat {tag} 官方安装包（kurocat.cc）",
+        "Windows 7–11 / macOS 11+ / Linux (X11 & Wayland)"
+      ],
+      "steps": [
+        {
+          "name": "记住本平台的鼠标穿透唤回方式",
+          "text": "Windows 使用全局热键 Ctrl+Alt+Shift+P 或按住 Alt 右键小猫；macOS 按住 Option (⌥) 临时解锁拖动与右键；Linux 按住 Alt 临时解锁或点托盘图标。"
+        },
+        {
+          "name": "通过 3 标签设置窗调整外观与声音",
+          "text": "在「外观与声音」配置猫咪皮肤（含批量管理）、键盘配色、4 模式 RGB 流光、描边颜色、缩放倾角与 5 档机械轴音效/呼噜声（统一音量滑块默认 60）。"
+        },
+        {
+          "name": "按需开启游戏模式、自动瞌睡延迟与帧率档位",
+          "text": "在「互动与系统」开启一键游戏模式或听歌静音呼噜；展开细节微调设置 4 档自动瞌睡延迟（45 秒 / 3 分钟 / 5 分钟 / 从不）、气泡字号 75%–200% 与多键/尾巴打字开关；Linux 可按需勾选「高帧率 60fps」。"
+        },
+        {
+          "name": "备份或管理本地皮肤、键盘与 plugins-state.json",
+          "text": "使用可视化「插件设置与管理…」修改插件参数，换机时直接备份对应系统的 skins/、keyboards/、plugins/（含 plugins-state.json）与配置文件即可。"
+        }
+      ]
+    },
+    "footer_links": [
+      [
+        "KuroCat 官网",
+        "/"
+      ],
+      [
+        "官方下载中心",
+        "/download/"
+      ],
+      [
+        "三端排障与权限指南",
+        "/desktop-pet-troubleshooting/"
+      ],
+      [
+        "常见问题 FAQ",
+        "/faq/"
+      ],
+      [
+        "写代码与办公轻量桌宠指南",
+        "/desktop-pet-for-coding/"
+      ],
+      [
+        "macOS 安装与权限指南",
+        "/macos-guide/"
+      ],
+      [
+        "Windows 10/11 桌宠指南",
+        "/windows-desktop-pet/"
+      ],
+      [
+        "Linux 纯 Wayland 指南",
+        "/linux-wayland-desktop-pet/"
+      ],
+      [
+        "11 款插件全览与使用指南",
+        "/kurocat-plugin-guide/"
+      ],
+      [
+        "手柄与机械键盘指南",
+        "/gamepad-and-keyboard-pet/"
+      ],
+      [
+        "开源纯原生桌宠架构指南",
+        "/open-source-desktop-pet/"
+      ],
+      [
+        "安全与 SHA-256",
+        "/security/"
+      ],
+      [
+        "官方皮肤工坊",
+        "https://workshop.kurocat.cc/",
+        true
+      ]
+    ],
+    "security_href": "/security/",
+    "verified_badge": "GitHub 官方认证域名"
+  },
+  "en-keyboard-shortcuts-and-settings": {
+    "lang": "en",
+    "out": "homepage/en/keyboard-shortcuts-and-settings/index.html",
+    "html_lang": "en",
+    "og_locale": "en_US",
+    "og_image": "https://kurocat.cc/assets/og-cover-en.png",
+    "og_alt": "KuroCat Keyboard Shortcuts, Tray Menu & Settings Reference for Windows, macOS & Linux",
+    "site_name": "KuroCat Official Website",
+    "canonical": "https://kurocat.cc/en/keyboard-shortcuts-and-settings/",
+    "hreflang": [
+      [
+        "zh",
+        "https://kurocat.cc/keyboard-shortcuts-and-settings/"
+      ],
+      [
+        "zh-CN",
+        "https://kurocat.cc/keyboard-shortcuts-and-settings/"
+      ],
+      [
+        "zh-Hans",
+        "https://kurocat.cc/keyboard-shortcuts-and-settings/"
+      ],
+      [
+        "en",
+        "https://kurocat.cc/en/keyboard-shortcuts-and-settings/"
+      ],
+      [
+        "x-default",
+        "https://kurocat.cc/en/keyboard-shortcuts-and-settings/"
+      ]
+    ],
+    "title": "KuroCat Keyboard Shortcuts, Tray Menu & Settings Reference (Win/Mac/Linux)",
+    "desc": "Source-verified KuroCat v1.10.0 reference: Ctrl+Alt+Shift+P/Option/Alt click-through recall, 8-item tray menu, 3-tab settings defaults, 30/20/10 & 60 fps tiers, 4-tier sleep delay, auto-mute purr, Game Mode, autostart & plugins-state.json paths.",
+    "keywords": "KuroCat keyboard shortcuts,KuroCat click-through recall,Ctrl+Alt+Shift+P,KuroCat tray menu,KuroCat settings defaults,KuroCat 60fps power saving,KuroCat sleep delay,KuroCat Game Mode,plugins-state.json,KuroCat config path",
+    "crumb_home": "KuroCat Official",
+    "crumb_page": "Shortcuts, Tray Menu & Settings Reference",
+    "home_href": "/en/",
+    "brand_aria": "Back to KuroCat Official Website",
+    "brand_alt": "KuroCat Official Logo",
+    "brand_label": "KuroCat Official",
+    "nav_aria": "Main navigation",
+    "nav": [
+      [
+        "Home",
+        "/en/",
+        false
+      ],
+      [
+        "Downloads",
+        "/en/download/",
+        false
+      ],
+      [
+        "Shortcuts & Settings",
+        "/en/keyboard-shortcuts-and-settings/",
+        true
+      ],
+      [
+        "Troubleshooting",
+        "/en/desktop-pet-troubleshooting/",
+        false
+      ],
+      [
+        "Coding Guide",
+        "/en/desktop-pet-for-coding/",
+        false
+      ],
+      [
+        "FAQ",
+        "/en/faq/",
+        false
+      ],
+      [
+        "11 Plugins",
+        "/en/kurocat-plugin-guide/",
+        false
+      ],
+      [
+        "中文",
+        "/keyboard-shortcuts-and-settings/",
+        false
+      ]
+    ],
+    "kicker": "Source-Verified Reference Manual · KuroCat {tag} ({date})",
+    "h1": "KuroCat Keyboard Shortcuts, Tray Menu & Settings Reference (Windows, macOS & Linux)",
+    "lead_html": "Looking up the exact click-through recall shortcut, default setting values, <strong>30/20/10 vs 60 fps</strong> power-saving cadence, or where <code>plugins-state.json</code> and skin/keyboard folders live? Every hotkey, menu item, numeric tier, default, and path in this sheet is verified directly against the <strong>KuroCat {tag}</strong> source code.",
+    "quick_answer_html": "<strong>Quick Reference:</strong> <strong>KuroCat {tag}</strong> (<code>kurocat.cc</code>) ships an identical <strong>8-item top-level tray/context menu</strong> and a <strong>3-tab Preferences window</strong> (<code>Appearance &amp; Sound</code>, <code>Interaction &amp; System</code>, <code>Support Author</code>) natively on all 3 platforms. To recall Full Click-Through: on <strong>Windows</strong> press the global hotkey <code>Ctrl+Alt+Shift+P</code> (or hold <code>Alt</code> and right-click the cat), on <strong>macOS</strong> hold <code>Option (⌥)</code> to temporarily drag or right-click (Settings <code>⌘,</code>, Quit <code>⌘Q</code>), and on <strong>Linux</strong> hold <code>Alt</code> or click the tray icon.",
+    "toc_aria": "Table of contents",
+    "toc": [
+      [
+        "01. Shortcuts & Click-Through Recall",
+        "#shortcuts-recall"
+      ],
+      [
+        "02. 8-Item Tray & Context Menu",
+        "#tray-menu"
+      ],
+      [
+        "03. 3-Tab Settings & Exact Defaults",
+        "#settings-tabs"
+      ],
+      [
+        "04. FPS Tiers & Auto-Sleep Delay",
+        "#fps-power"
+      ],
+      [
+        "05. Privacy, Purr, Game Mode & Autostart",
+        "#privacy-audio-game"
+      ],
+      [
+        "06. Data Folders & plugins-state.json",
+        "#local-paths"
+      ],
+      [
+        "07. Pure-Native Stack Reference",
+        "#native-stack"
+      ],
+      [
+        "08. Reference FAQ",
+        "#faq"
+      ]
+    ],
+    "stats_aria": "Key shortcuts and settings metrics",
+    "stats": [
+      [
+        "Ctrl+Alt+Shift+P",
+        "Win global recall · Mac ⌥ · Linux Alt"
+      ],
+      [
+        "8 Items / 3 Tabs",
+        "Minimal menu · Zero-scroll layered UI"
+      ],
+      [
+        "30/20/10 · 60 fps",
+        "Adaptive pacing · 4 sleep delay tiers"
+      ],
+      [
+        "448 KB–2.11 MB",
+        "Pure-native MIT · Zero Electron / Tauri"
+      ]
+    ],
+    "sections": [
+      {
+        "id": "shortcuts-recall",
+        "h2": "1. Global Shortcuts, Click-Through Recall & Mouse Gestures",
+        "p_html": "Verified line-by-line against <code>Sources/AppDelegate.swift</code>, <code>Sources/OverlayWindow.swift</code>, <code>windows/src/main.cpp</code>, and <code>linux/src/main.cpp</code> — with platform differences stated accurately:",
+        "table": {
+          "headers": [
+            "Action",
+            "Windows (Win32 C++17)",
+            "macOS (Swift / AppKit)",
+            "Linux (GTK3 / X11 & Wayland)"
+          ],
+          "rows": [
+            [
+              "<strong>Toggle / Recall Full Click-Through</strong>",
+              "Global hotkey <code>Ctrl+Alt+Shift+P</code> (via <code>RegisterHotKey</code>) toggles click-through anytime; or hold <code>Alt</code> + right-click cat / tray icon",
+              "Hold <code>Option (⌥)</code> to temporarily drag or right-click while click-through is on; or uncheck in the menu bar",
+              "Hold <code>Alt</code> to temporarily drag or right-click; or toggle via the tray icon"
+            ],
+            [
+              "<strong>Open Settings / Quit</strong>",
+              "Right-click cat or tray → <code>Settings...</code> / <code>Quit KuroCat</code>",
+              "Menu shortcuts: <code>⌘,</code> (Settings…) / <code>⌘Q</code> (Quit KuroCat)",
+              "Right-click cat or tray → <code>Settings…</code> / <code>Quit KuroCat</code>"
+            ],
+            [
+              "<strong>Drag in Place</strong>",
+              "Left-drag anywhere on the cat (classic front scruff-lift pose, stays anchored to grab point)",
+              "Left-drag anywhere on the cat (hold <code>⌥</code> if click-through is on)",
+              "Left-drag anywhere on the cat (hold <code>Alt</code> if click-through is on)"
+            ],
+            [
+              "<strong>Tilt / Rotation & Snap</strong>",
+              "Rotate between <code>-180°</code> and <code>+180°</code>; snaps within ±5° of <code>0° / ±90° / ±180°</code>; click <code>Reset 0°</code> in Settings",
+              "Same range; adjust in <code>Appearance &amp; Sound → Tilt Angle</code> or click <code>Reset 0°</code>",
+              "<code>-180°</code> to <code>+180°</code> with ±5° snap at <code>0° / ±90° / ±180°</code>; click <code>Reset 0°</code> in Settings"
+            ],
+            [
+              "<strong>Scale & Reset Pose</strong>",
+              "Scale slider in <code>Appearance &amp; Sound</code>; <code>Reset Pose</code> centers and resets size",
+              "Scale slider in <code>Appearance &amp; Sound</code>; <code>Reset Pose</code> restores defaults",
+              "Scale slider <code>45%–250%</code>; <code>Reset Pose</code> restores defaults"
+            ],
+            [
+              "<strong>Drag-and-Drop Import</strong>",
+              "Drop unpacked <code>.kurocat</code> / <code>.kurokb</code> / <code>.kuroplugin</code> files onto the cat (&lt;= 16 per drop; UIPI blocks drops into admin mode)",
+              "Drop onto the cat window (hold <code>⌥</code> or disable click-through first)",
+              "Drop onto the cat window (hold <code>Alt</code> or disable click-through first)"
+            ]
+          ]
+        },
+        "ctas": [
+          [
+            "Stuck with permissions or click-through? Troubleshooting Guide",
+            "/en/desktop-pet-troubleshooting/",
+            "primary"
+          ],
+          [
+            "Download Center ({tag})",
+            "/en/download/",
+            "alt"
+          ]
+        ]
+      },
+      {
+        "id": "tray-menu",
+        "h2": "2. Minimal 8-Item Tray / Context Menu Structure (v1.9.0+)",
+        "p_html": "Across macOS menu bar, Windows system tray, and Linux tray/context menus, KuroCat stays deliberately lean with <strong>exactly 8 top-level items</strong>:",
+        "table": {
+          "headers": [
+            "#",
+            "Top-Level Item",
+            "Submenu & Verified Behavior"
+          ],
+          "rows": [
+            [
+              "1",
+              "<strong>Status &amp; Today Stats</strong>",
+              "Displays <code>🟢 Active · Today N · KPM X · Pets Y</code>; becomes an actionable fix item when permissions need attention (macOS Input Monitoring, Windows Relaunch as Administrator)"
+            ],
+            [
+              "2",
+              "<strong>Hide Pet / Show Pet</strong>",
+              "Toggles pet visibility immediately and drops rendering cadence to save battery"
+            ],
+            [
+              "3",
+              "<strong>Cat Skin 🐱</strong>",
+              "4 built-in coats (Classic Black, Siamese, Silver Tabby Shorthair, Orange &amp; White) + imported skins + <code>Import Skin…</code>, <code>Open Skins Folder</code>, <code>Open Skin Workshop…</code>"
+            ],
+            [
+              "4",
+              "<strong>Plugins 🧩</strong>",
+              "Toggle installed plugins + <code>Delete Plugin…</code> submenu (Win/Linux) + visual <code>⚙️ Plugin Settings…</code> window + <code>Import Plugin (.kuroplugin)…</code> + <code>Open Plugins Folder</code> + <code>Browse Plugin Market…</code>"
+            ],
+            [
+              "5",
+              "<strong>Full Click-Through</strong>",
+              "Passes every click straight through (label reminds <code>Hold ⌥</code> on macOS or <code>Hold Alt</code> on Win/Linux)"
+            ],
+            [
+              "6",
+              "<strong>⚙️ Settings…</strong>",
+              "Opens the 3-tab layered Preferences window (<code>⌘,</code> on macOS)"
+            ],
+            [
+              "7",
+              "<strong>Check for Updates (v1.10.0)</strong>",
+              "Verifies official GitHub Release <code>SHA256SUMS.txt</code> / digest before offering any install; never trusts unverified mirrors"
+            ],
+            [
+              "8",
+              "<strong>Quit KuroCat</strong>",
+              "Unregisters hotkeys, releases audio, and exits cleanly (<code>⌘Q</code> on macOS)"
+            ]
+          ]
+        }
+      },
+      {
+        "id": "settings-tabs",
+        "h2": "3. 3-Tab Settings Window & Every Factory Default",
+        "p_html": "All controls apply live with zero restart required. Defaults verified directly against <code>Sources/CatPhysics.swift</code>, <code>windows/src/CatPhysics.hpp</code>, <code>linux/src/CatPhysics.hpp</code>, and <code>shared/UxBehavior.hpp</code>:",
+        "table": {
+          "headers": [
+            "Tab",
+            "Setting Label",
+            "Options / Range",
+            "Fresh-Install Default"
+          ],
+          "rows": [
+            [
+              "Appearance &amp; Sound",
+              "<strong>Cat Skin / Manage…</strong>",
+              "4 built-in + imported <code>.kurocat</code> (modal search &amp; multi-select batch delete)",
+              "Classic Black Cat"
+            ],
+            [
+              "Appearance &amp; Sound",
+              "<strong>Eye Color</strong>",
+              "6 eye themes + optional custom-skin iris override",
+              "Override off (<code>false</code>)"
+            ],
+            [
+              "Appearance &amp; Sound",
+              "<strong>Keyboard</strong>",
+              "Built-in themes + imported <code>.kurokb</code> (Import / Delete)",
+              "Classic Milk"
+            ],
+            [
+              "Appearance &amp; Sound",
+              "<strong>RGB Glow (Marquee)</strong>",
+              "Toggle + 4 modes (<code>All Auto-Rotate</code> / <code>Sweep</code> / <code>Loop</code> / <code>Ripple</code>)",
+              "On (<code>true</code>) · All (<code>3</code>)"
+            ],
+            [
+              "Appearance &amp; Sound",
+              "<strong>Outline</strong>",
+              "Toggle + 5 presets (<code>#FFFFFF</code>, <code>#1F2328</code>, <code>#6B4F3B</code>, <code>#9CA3AF</code>, <code>#E6A23C</code>) + custom picker",
+              "On (<code>true</code>) · <code>#FFFFFF</code>"
+            ],
+            [
+              "Appearance &amp; Sound",
+              "<strong>Scale / Tilt Angle</strong>",
+              "Default <code>100%</code> (Linux <code>45%–250%</code>); Tilt <code>-180°</code> to <code>+180°</code>",
+              "<code>100%</code> · <code>0°</code>"
+            ],
+            [
+              "Appearance &amp; Sound",
+              "<strong>Flip Horizontal / Level Keyboard</strong>",
+              "Independent toggles",
+              "Flip off · Level on (<code>true</code>)"
+            ],
+            [
+              "Appearance &amp; Sound",
+              "<strong>Key Sound</strong>",
+              "Off / Linear (Red) / Tactile (Brown) / Clicky (Blue) / Mahjong (Thock)",
+              "Off (<code>0</code>)"
+            ],
+            [
+              "Appearance &amp; Sound",
+              "<strong>Purr &amp; Vol</strong>",
+              "Purr: Off / Pet &amp; Sleep / Always On; unified volume slider <code>0–100</code>",
+              "Purr Off (<code>0</code>) · Vol <code>60</code>"
+            ],
+            [
+              "Interaction &amp; System",
+              "<strong>Game Mode</strong>",
+              "Temporary overlay: Always Hold Mouse + Lock Eyes Center + Mute Purr",
+              "Off (<code>false</code>)"
+            ],
+            [
+              "Interaction &amp; System",
+              "<strong>Auto-Mute Purr</strong>",
+              "Smoothly fades purr during music or fullscreen apps without altering saved settings",
+              "On (<code>true</code>)"
+            ],
+            [
+              "Interaction &amp; System",
+              "<strong>Music Headphones / Always Hunt Pose</strong>",
+              "Independent toggles (Now Playing / SMTC / MPRIS detection)",
+              "Headphones on · Hunt off"
+            ],
+            [
+              "Interaction &amp; System",
+              "<strong>Gamepad / Tablet / Trackpad</strong>",
+              "Gamepad: Ask Automatically / Off; Tablet &amp; Trackpad (macOS): Auto / Always / Mouse",
+              "Auto-Detect (<code>0</code>)"
+            ],
+            [
+              "Interaction &amp; System",
+              "<strong>Over Fullscreen / Auto-Hide Fullscreen</strong>",
+              "Independent toggles (auto-hide pauses in OBS capture)",
+              "Over on · Auto-Hide off"
+            ],
+            [
+              "Interaction &amp; System",
+              "<strong>Click-Through / Launch at Login</strong>",
+              "Full click-through + native per-OS autostart",
+              "Click-Through off (<code>false</code>)"
+            ],
+            [
+              "Interaction &amp; System",
+              "<strong>OBS Capture / Hide Desktop</strong>",
+              "Normal (<code>0</code>) / Transparent Window (<code>1</code>) / Green Screen <code>#00FF00</code> (<code>2</code>)",
+              "Normal (<code>0</code>) · Hide off"
+            ],
+            [
+              "Details (Collapsible)",
+              "<strong>Key Badges / Mouse Badges / Badge Size</strong>",
+              "Independent toggles + <code>75%–200%</code> scale slider",
+              "Both on · <code>100%</code>"
+            ],
+            [
+              "Details (Collapsible)",
+              "<strong>Keycap Legends / Skin Swap Anim</strong>",
+              "Independent toggles (legends follow active OS keyboard layout)",
+              "Both on (<code>true</code>)"
+            ],
+            [
+              "Details (Collapsible)",
+              "<strong>Mouse Hold / Sleep Delay / Lock Eyes Center</strong>",
+              "Mouse: 3 states; Sleep: <code>45s</code> / <code>3 min</code> / <code>5 min</code> / <code>Never</code>",
+              "Auto · <code>45s</code> (<code>0</code>) · Lock off"
+            ],
+            [
+              "Details (Collapsible)",
+              "<strong>Multi-Key / Petting / Scruff Lift / Anger</strong>",
+              "4 modes: Hind+Tail / Hind Only / Tail Only / Two Front Paws",
+              "Hind+Tail on · all 3 on"
+            ],
+            [
+              "Support Author",
+              "<strong>Embedded QR &amp; Quick Links</strong>",
+              "Zero-external-request <code>480×520</code> WeChat QR + Website / Workshop / GitHub / Folder / Import",
+              "Static (zero network)"
+            ]
+          ]
+        },
+        "ctas": [
+          [
+            "11 Free .kuroplugin Plugins Guide",
+            "/en/kurocat-plugin-guide/",
+            "amber"
+          ],
+          [
+            "Gamepad & 46+ Keyboard Skins Guide",
+            "/en/gamepad-and-keyboard-pet/",
+            "alt"
+          ]
+        ]
+      },
+      {
+        "id": "fps-power",
+        "h2": "4. Frame-Rate Tiers, Adaptive Power Saving & 4-Tier Sleep Delay",
+        "p_html": "Designed to stay whisper-quiet on laptops, VMs, 120–240 Hz monitors, and Linux desktops, each platform throttles automatically:",
+        "cards": [
+          {
+            "tag": "Linux Adaptive + 0 fps Idle Skip",
+            "h3": "30 / 20 / 10 / 4 fps, Optional 60 fps",
+            "p_html": "<code>highFrameRate</code> defaults to <code>false</code>: <strong>30 fps</strong> (<code>33ms</code>) while typing/petting/listening, <strong>20 fps</strong> (<code>50ms</code>) awake idle, <strong>10 fps</strong> (<code>100ms</code>) asleep, <strong>4 fps</strong> (<code>250ms</code>) hidden — plus dirty-check skipping when static (<strong>0 fps</strong> redraw). Check <code>High FPS (60fps)</code> for <code>16ms</code>."
+          },
+          {
+            "tag": "Windows Dynamic Pacing",
+            "h3": "60 Hz Active · 20 Hz Idle · 10 Hz Sleep · 4 Hz Hidden",
+            "p_html": "Renders at <strong>60 Hz</strong> during active input and animation transitions, drops to <strong>20 Hz</strong> awake idle (<code>50ms</code>), <strong>10 Hz</strong> asleep (<code>100ms</code>), and <strong>4 Hz</strong> hidden (<code>250ms</code>), with display-refresh-aware drag pacing."
+          },
+          {
+            "tag": "macOS RenderCadence",
+            "h3": "60 fps Active · 30 fps Idle · Paused Hidden",
+            "p_html": "<code>RenderCadence</code> switches between <strong>60 fps</strong> active (<code>1/60s</code>), <strong>30 fps</strong> idle (<code>1/30s</code>), <code>0.15s</code> polling during fullscreen auto-hide, and completely <strong>paused</strong> when manually hidden."
+          },
+          {
+            "tag": "4-Tier Sleep Delay (shared/UxBehavior.hpp)",
+            "h3": "45s · 3 min · 5 min · Never Sleep",
+            "p_html": "Default yawns at <strong>42s</strong> and sleeps at <strong>45s</strong>; Long <code>177s / 180s</code> (3 min); Extended <code>297s / 300s</code> (5 min); or <strong>Never Sleep</strong>. Any keystroke, mouse movement, or head pet wakes immediately."
+          }
+        ]
+      },
+      {
+        "id": "privacy-audio-game",
+        "h2": "5. Privacy Shielding, Purr Auto-Mute, Game Mode & Native Autostart",
+        "items": [
+          "<strong>Password-Field Eye-Close &amp; Zero Logging</strong>: Detects password focus via macOS <code>Secure Event Input</code> / Accessibility, Windows <code>UI Automation</code>, and Linux <code>AT-SPI</code>. Immediately closes eyes and pauses animations, key badges, key sounds, and keystroke/KPM counters; pair with the optional <code>paw-cover-privacy</code> plugin for double-paw covering.",
+          "<strong>Music Headphones &amp; Auto-Mute Purr (v1.10.0)</strong>: Reads active playback via macOS <code>Now Playing</code>, Windows <code>SMTC</code> (peak &gt; 0), and Linux <code>MPRIS</code> (fallback list in <code>shared/music-players.json</code>). Fresh installs default purr to Off; when enabled, <code>autoMutePurrOnMediaOrGame</code> (default On) fades purr during music or fullscreen apps without overwriting your saved <code>purrMode</code> / <code>purrVolume</code>.",
+          "<strong>Non-Destructive One-Click Game Mode</strong>: Enabling Game Mode temporarily overlays <strong>Always Hold Mouse + Lock Eyes Center + Mute Purr</strong>. Turning it off restores your persisted preferences unchanged.",
+          "<strong>Native Per-OS Autostart (No UAC Prompt)</strong>: macOS writes <code>~/Library/LaunchAgents/com.chanke.kurocat.plist</code>; Windows writes standard-user <code>HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run</code>; Linux writes <code>~/.config/autostart/kurocat.desktop</code> (respecting <code>$XDG_CONFIG_HOME</code>)."
+        ],
+        "ctas": [
+          [
+            "Desktop Pet for Coding & Office Guide",
+            "/en/desktop-pet-for-coding/",
+            "primary"
+          ],
+          [
+            "Security & SHA-256 Verification",
+            "/en/security/",
+            "alt"
+          ]
+        ],
+        "p_html": "Built-in privacy shielding, media-aware audio control, Game Mode overlay, and standard-user autostart behavior across all 3 platforms:"
+      },
+      {
+        "id": "local-paths",
+        "h2": "6. Config, Skins, Keyboards, Plugins & plugins-state.json Paths",
+        "p_html": "Exact source-verified local directories for backup or manual inspection (<code>plugins-state.json</code> tracks enabled flags, source filenames, and user config for each installed <code>.kuroplugin</code>):",
+        "table": {
+          "headers": [
+            "Platform",
+            "Settings &amp; Stats Storage",
+            "Skins (.kurocat) / Keyboards (.kurokb)",
+            "Plugins Folder &amp; plugins-state.json"
+          ],
+          "rows": [
+            [
+              "<strong>macOS</strong>",
+              "<code>UserDefaults</code> (prefix <code>KuroCat.*</code>)",
+              "<code>~/Library/Application Support/KuroCat/skins/</code><br><code>~/Library/Application Support/KuroCat/keyboards/</code>",
+              "<code>~/Library/Application Support/KuroCat/plugins/</code><br><code>.../plugins/plugins-state.json</code>"
+            ],
+            [
+              "<strong>Windows</strong>",
+              "Registry <code>HKCU\\Software\\KuroCat</code>",
+              "<code>%APPDATA%\\KuroCat\\skins\\</code><br><code>%APPDATA%\\KuroCat\\keyboards\\</code>",
+              "<code>%APPDATA%\\KuroCat\\plugins\\</code><br><code>...\\plugins\\plugins-state.json</code>"
+            ],
+            [
+              "<strong>Linux / UOS / Kylin</strong>",
+              "<code>~/.config/kurocat/config.ini</code><br><code>stats.ini</code> · <code>permissions.ini</code> (<code>$XDG_CONFIG_HOME</code>)",
+              "<code>~/.local/share/kurocat/skins/</code> (<code>$XDG_DATA_HOME</code>)<br><code>~/.config/kurocat/keyboards/</code> (<code>$XDG_CONFIG_HOME</code>)",
+              "<code>~/.local/share/kurocat/plugins/</code> (<code>$XDG_DATA_HOME</code>)<br><code>.../plugins/plugins-state.json</code>"
+            ]
+          ]
+        },
+        "ctas": [
+          [
+            "Browse 146+ Free Cat Skins ↗",
+            "https://workshop.kurocat.cc/skins/",
+            "amber"
+          ],
+          [
+            "Browse 46+ Keyboard Themes ↗",
+            "https://workshop.kurocat.cc/keyboards/",
+            "alt"
+          ]
+        ]
+      },
+      {
+        "id": "native-stack",
+        "h2": "7. Pure-Native Zero-Electron / Zero-Tauri Architecture Reference",
+        "p_html": "Exact runtime stack and official <strong>KuroCat {tag}</strong> binary sizes (official site <code>kurocat.cc</code>, repo <code>github.com/chanke17/KuroCat</code>, MIT License):",
+        "table": {
+          "headers": [
+            "OS",
+            "Native Stack",
+            "WebView / Browser Dependency",
+            "v1.10.0 Size &amp; License"
+          ],
+          "rows": [
+            [
+              "<strong>macOS 11+</strong> (Apple Silicon &amp; Intel)",
+              "<code>Swift + AppKit + CoreGraphics</code>",
+              "Zero by default; zero-dependency system <code>WKWebView</code> created only on demand for optional rich-overlay plugins",
+              "<code>{mac_size_mb}</code> Universal <code>.zip</code> · MIT"
+            ],
+            [
+              "<strong>Windows 7–11</strong> (x64)",
+              "<code>Win32 C++17 + GDI+</code>",
+              "<strong>Zero WebView2 · Zero VC++ runtime</strong> (plugins draw via native GDI+)",
+              "<code>{win_size_mb}</code> portable <code>.exe</code> / <code>853 KB</code> <code>.zip</code> · MIT"
+            ],
+            [
+              "<strong>Linux / UOS / Kylin</strong> (x86_64 &amp; arm64)",
+              "<code>C++17 + GTK3 + Cairo</code> (Debian 10 <code>glibc 2.28</code>)",
+              "<strong>Zero WebKitGTK · Zero Electron · Zero Tauri</strong>",
+              "<code>{debarm_size}–{debamd_size}</code> <code>.deb</code> / <code>584–634 KB</code> <code>.tar.gz</code> · MIT"
+            ]
+          ]
+        }
+      }
+    ],
+    "faq_h": "8. Shortcuts & Settings FAQ",
+    "faq": [
+      [
+        "Does Ctrl+Alt+Shift+P work on macOS and Linux to unlock click-through?",
+        "No — Ctrl+Alt+Shift+P is registered as a global hotkey on Windows only. On macOS, hold Option (⌥) to temporarily drag or right-click (or toggle Full Click-Through from the menu bar). On Linux, hold Alt or use the tray icon."
+      ],
+      [
+        "What are the exact FPS tiers and idle power-saving rules?",
+        "Linux defaults to adaptive 30 fps (active/music), 20 fps (awake idle), 10 fps (asleep), and 4 fps (hidden) with 0 fps dirty-check skipping when static, plus an optional High FPS (60fps) checkbox. Windows paces at 60 Hz active, 20 Hz idle, 10 Hz asleep, and 4 Hz hidden. macOS runs 60 fps active, 30 fps idle, and pauses the render timer when hidden."
+      ],
+      [
+        "Are purring and mechanical key sounds enabled by default on fresh installs?",
+        "No. Both start Off (keySoundProfile = 0, purrMode = 0) with the unified volume slider at 60. When you turn purring on, Auto-Mute Purr (enabled by default) smoothly fades it during music playback or fullscreen games and restores it afterward without changing your saved preferences."
+      ],
+      [
+        "Where is plugins-state.json stored and do I need to edit it manually?",
+        "It lives inside the plugins folder: ~/Library/Application Support/KuroCat/plugins/plugins-state.json (macOS), %APPDATA%\\KuroCat\\plugins\\plugins-state.json (Windows), and ~/.local/share/kurocat/plugins/plugins-state.json (Linux, honoring $XDG_DATA_HOME). In v1.10.0, use the native visual Plugin Settings window instead of editing JSON by hand."
+      ],
+      [
+        "Is KuroCat built with Electron or Tauri, and does it upload any keystrokes?",
+        "No. All three platforms are pure native MIT open-source builds (Swift/CoreGraphics, Win32 C++17/GDI+, and GTK3/Cairo) with zero Electron, zero Tauri, and zero bundled Chromium. Keystrokes stay strictly in local RAM with automatic password-field eye-close protection and zero telemetry."
+      ]
+    ],
+    "howto": {
+      "name": "How to Use KuroCat Click-Through Shortcuts, Settings Defaults, FPS Tiers & Data Backups",
+      "description": "Four quick steps to master click-through recall, 3-tab settings, power-saving FPS/sleep tiers, and local backup directories in KuroCat v1.10.0.",
+      "totalTime": "PT2M",
+      "tools": [
+        "Official KuroCat {tag} binary (kurocat.cc)",
+        "Windows 7–11 / macOS 11+ / Linux (X11 & Wayland)"
+      ],
+      "steps": [
+        {
+          "name": "Learn your platform click-through recall action",
+          "text": "Use Ctrl+Alt+Shift+P on Windows (or hold Alt + right-click), hold Option (⌥) on macOS, or hold Alt / use the tray icon on Linux."
+        },
+        {
+          "name": "Customize look and audio in Appearance & Sound",
+          "text": "Manage built-in and imported .kurocat skins (with batch delete), .kurokb keyboards, 4-mode RGB glow, outline color, scale/tilt, mechanical switch sounds, and purr volume (default 60)."
+        },
+        {
+          "name": "Configure Game Mode, sleep delay, and FPS pacing",
+          "text": "Use Interaction & System for one-click Game Mode and Auto-Mute Purr, expand Details for 4-tier sleep delay (45s / 3 min / 5 min / Never) and 75%–200% badge scaling, and optionally enable High FPS (60fps) on Linux."
+        },
+        {
+          "name": "Back up skins, keyboards, and plugins-state.json",
+          "text": "Edit plugin options through the visual Plugin Settings window and back up skins/, keyboards/, plugins/ (including plugins-state.json), and OS config files when migrating machines."
+        }
+      ]
+    },
+    "footer_links": [
+      [
+        "KuroCat Official",
+        "/en/"
+      ],
+      [
+        "Download Center",
+        "/en/download/"
+      ],
+      [
+        "3-OS Troubleshooting Guide",
+        "/en/desktop-pet-troubleshooting/"
+      ],
+      [
+        "FAQ Hub",
+        "/en/faq/"
+      ],
+      [
+        "Desktop Pet for Coding",
+        "/en/desktop-pet-for-coding/"
+      ],
+      [
+        "macOS Setup Guide",
+        "/en/macos-guide/"
+      ],
+      [
+        "Windows 10/11 Guide",
+        "/en/windows-desktop-pet/"
+      ],
+      [
+        "Linux Wayland Guide",
+        "/en/linux-wayland-desktop-pet/"
+      ],
+      [
+        "11 Free Plugins Guide",
+        "/en/kurocat-plugin-guide/"
+      ],
+      [
+        "Gamepad & Keyboard Guide",
+        "/en/gamepad-and-keyboard-pet/"
+      ],
+      [
+        "Open-Source Architecture Guide",
+        "/en/open-source-desktop-pet/"
+      ],
+      [
+        "Security & SHA-256",
+        "/en/security/"
+      ],
+      [
+        "Skin Workshop",
         "https://workshop.kurocat.cc/",
         true
       ]

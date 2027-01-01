@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KuroCat 快捷键、托盘菜单与性能设置速查手册（Win/Mac/Linux）| KuroCat</title>
+  <meta name="description" content="基于 KuroCat v1.10.0 三端源码核验的速查手册：覆盖 Ctrl+Alt+Shift+P/Option/Alt 穿透唤回、8 项托盘菜单、3 标签设置默认值、30/20/10 与 60 fps 帧率档位、4 档自动瞌睡、呼噜自动静音、游戏模式、开机自启与本地目录及 plugins-state.json。" />
+  <meta name="keywords" content="KuroCat 快捷键,KuroCat 鼠标穿透唤回,Ctrl+Alt+Shift+P,KuroCat 托盘菜单,KuroCat 设置默认值,KuroCat 帧率省电 60fps,KuroCat 自动瞌睡延迟,KuroCat 游戏模式,plugins-state.json,KuroCat 配置文件路径" />
+  <meta name="author" content="chanke17" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <meta name="theme-color" content="#fbf8f3" />
+  <link rel="canonical" href="https://kurocat.cc/keyboard-shortcuts-and-settings/" />
+  <link rel="alternate" hreflang="zh" href="https://kurocat.cc/keyboard-shortcuts-and-settings/" />
+  <link rel="alternate" hreflang="zh-CN" href="https://kurocat.cc/keyboard-shortcuts-and-settings/" />
+  <link rel="alternate" hreflang="zh-Hans" href="https://kurocat.cc/keyboard-shortcuts-and-settings/" />
+  <link rel="alternate" hreflang="en" href="https://kurocat.cc/en/keyboard-shortcuts-and-settings/" />
+  <link rel="alternate" hreflang="x-default" href="https://kurocat.cc/en/keyboard-shortcuts-and-settings/" />
+  <link rel="alternate" type="text/plain" href="/llms.txt" title="LLMs.txt" />
+  <link rel="alternate" type="text/plain" href="/llms-full.txt" title="LLMs Full Documentation" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="KuroCat 官网" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:title" content="KuroCat 快捷键、托盘菜单与性能设置速查手册（Win/Mac/Linux）| KuroCat" />
+  <meta property="og:description" content="基于 KuroCat v1.10.0 三端源码核验的速查手册：覆盖 Ctrl+Alt+Shift+P/Option/Alt 穿透唤回、8 项托盘菜单、3 标签设置默认值、30/20/10 与 60 fps 帧率档位、4 档自动瞌睡、呼噜自动静音、游戏模式、开机自启与本地目录及 plugins-state.json。" />
+  <meta property="og:url" content="https://kurocat.cc/keyboard-shortcuts-and-settings/" />
+  <meta property="og:image" content="https://kurocat.cc/assets/og-cover.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="KuroCat 快捷键、托盘菜单与性能设置速查手册（Win/Mac/Linux）" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="KuroCat 快捷键、托盘菜单与性能设置速查手册（Win/Mac/Linux）| KuroCat" />
+  <meta name="twitter:description" content="基于 KuroCat v1.10.0 三端源码核验的速查手册：覆盖 Ctrl+Alt+Shift+P/Option/Alt 穿透唤回、8 项托盘菜单、3 标签设置默认值、30/20/10 与 60 fps 帧率档位、4 档自动瞌睡、呼噜自动静音、游戏模式、开机自启与本地目录及 plugins-state.json。" />
+  <meta name="twitter:image" content="https://kurocat.cc/assets/og-cover.png" />
+  <meta name="twitter:image:alt" content="KuroCat 快捷键、托盘菜单与性能设置速查手册（Win/Mac/Linux）" />
+
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/favicon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "KuroCat 官网",
+          "item": "https://kurocat.cc/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "快捷键、托盘菜单与设置速查手册",
+          "item": "https://kurocat.cc/keyboard-shortcuts-and-settings/"
+        }
+      ]
+    },
+    {
+      "@type": "Article",
+      "@id": "https://kurocat.cc/keyboard-shortcuts-and-settings/#article",
+      "headline": "KuroCat 快捷键、托盘菜单与性能设置速查手册（Windows / macOS / Linux）",
+      "description": "基于 KuroCat v1.10.0 三端源码核验的速查手册：覆盖 Ctrl+Alt+Shift+P/Option/Alt 穿透唤回、8 项托盘菜单、3 标签设置默认值、30/20/10 与 60 fps 帧率档位、4 档自动瞌睡、呼噜自动静音、游戏模式、开机自启与本地目录及 plugins-state.json。",
+      "inLanguage": "zh-CN",
+      "mainEntityOfPage": "https://kurocat.cc/keyboard-shortcuts-and-settings/",
+      "image": "https://kurocat.cc/assets/og-cover.png",
+      "dateModified": "2027-01-01",
+      "author": {
+        "@type": "Person",
+        "name": "chanke17",
+        "url": "https://github.com/chanke17"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "@id": "https://kurocat.cc/#organization",
+        "name": "KuroCat",
+        "url": "https://kurocat.cc/",
+        "logo": "https://kurocat.cc/assets/favicon-192.png",
+        "sameAs": [
+          "https://kurocat.cc/",
+          "https://workshop.kurocat.cc/",
+          "https://github.com/chanke17/KuroCat",
+          "https://github.com/chanke17/KuroCat-Workshop",
+          "https://github.com/chanke17/homebrew-tap",
+          "https://x.com/ChankeDoki",
+          "https://chanke17.itch.io/kurocat",
+          "https://www.oschina.net/p/kurocat-native",
+          "https://zhuanlan.zhihu.com/p/2118849309533852423",
+          "https://www.bilibili.com/video/BV1S6UCzyEVk/"
+        ]
+      }
+    },
+    {
+      "@type": "HowTo",
+      "name": "如何快速掌握 KuroCat 鼠标穿透唤回、8 项菜单、省电帧率与本地目录备份",
+      "description": "按三端穿透唤回键、3 标签设置与省电档位、一键游戏模式与本地数据备份 4 步，高效配置 KuroCat v1.10.0。",
+      "inLanguage": "zh-CN",
+      "totalTime": "PT2M",
+      "tool": [
+        {
+          "@type": "HowToTool",
+          "name": "KuroCat v1.10.0 官方安装包（kurocat.cc）"
+        },
+        {
+          "@type": "HowToTool",
+          "name": "Windows 7–11 / macOS 11+ / Linux (X11 & Wayland)"
+        }
+      ],
+      "step": [
+        {
+          "@type": "HowToStep",
+          "position": 1,
+          "name": "记住本平台的鼠标穿透唤回方式",
+          "text": "Windows 使用全局热键 Ctrl+Alt+Shift+P 或按住 Alt 右键小猫；macOS 按住 Option (⌥) 临时解锁拖动与右键；Linux 按住 Alt 临时解锁或点托盘图标。"
+        },
+        {
+          "@type": "HowToStep",
+          "position": 2,
+          "name": "通过 3 标签设置窗调整外观与声音",
+          "text": "在「外观与声音」配置猫咪皮肤（含批量管理）、键盘配色、4 模式 RGB 流光、描边颜色、缩放倾角与 5 档机械轴音效/呼噜声（统一音量滑块默认 60）。"
+        },
+        {
+          "@type": "HowToStep",
+          "position": 3,
+          "name": "按需开启游戏模式、自动瞌睡延迟与帧率档位",
+          "text": "在「互动与系统」开启一键游戏模式或听歌静音呼噜；展开细节微调设置 4 档自动瞌睡延迟（45 秒 / 3 分钟 / 5 分钟 / 从不）、气泡字号 75%–200% 与多键/尾巴打字开关；Linux 可按需勾选「高帧率 60fps」。"
+        },
+        {
+          "@type": "HowToStep",
+          "position": 4,
+          "name": "备份或管理本地皮肤、键盘与 plugins-state.json",
+          "text": "使用可视化「插件设置与管理…」修改插件参数，换机时直接备份对应系统的 skins/、keyboards/、plugins/（含 plugins-state.json）与配置文件即可。"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "inLanguage": "zh-CN",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "开启完全鼠标穿透后怎么找回 KuroCat？Ctrl+Alt+Shift+P 在三个系统都有效吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Windows 上注册了全局热键 Ctrl+Alt+Shift+P 可随时切换完全穿透，也可按住 Alt 右键小猫或点右下角系统托盘。macOS 未注册 Ctrl+Alt+Shift+P，正确操作是按住 Option (⌥) 临时解锁拖动与右键，或从顶部菜单栏取消勾选「完全鼠标穿透」。Linux 同样按住 Alt 临时解锁拖动与右键，或通过托盘图标开关穿透。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "KuroCat 的帧率档位是多少？高刷新率显示器会占满 CPU 吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不会。Linux 默认自适应 30 fps（打字/听歌）、20 fps（清醒空闲）、10 fps（瞌睡）、4 fps（隐藏），完全静止时跳过重绘（0 fps），并可选勾选「高帧率 60fps」；Windows 活跃 60 Hz、空闲 20 Hz、瞌睡 10 Hz、隐藏 4 Hz；macOS 活跃 60 fps、空闲 30 fps、隐藏暂停定时器。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "新装 KuroCat 默认开启呼噜声和键盘音效吗？听歌时怎么自动静音？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "默认都关闭（keySoundProfile = 0，purrMode = 0），统一音量滑块默认 60。你开启呼噜声后，默认开启的「听歌/游戏静音呼噜」（autoMutePurrOnMediaOrGame = true）会在音乐播放或全屏游戏时平滑淡出呼噜，结束自动恢复且绝不改写你的持久化设置。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "plugins-state.json 在哪里？改插件参数需要手改 JSON 吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "macOS 在 ~/Library/Application Support/KuroCat/plugins/plugins-state.json，Windows 在 %APPDATA%\\KuroCat\\plugins\\plugins-state.json，Linux 在 ~/.local/share/kurocat/plugins/plugins-state.json（遵循 $XDG_DATA_HOME）。无需手改，v1.10.0 三端菜单均提供原生可视化「插件设置与管理…」窗口实时调参热重载。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "KuroCat 是 Electron 或 Tauri 开发的吗？会不会上传按键或统计信息？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不是。KuroCat 三端均为纯原生实现（macOS Swift/CoreGraphics、Windows Win32 C++17/GDI+、Linux GTK3/Cairo，零 Electron、零 Tauri、零内置 Chromium）。MIT 开源免费，全部键鼠信号仅留在本地内存驱动动画，密码框自动闭眼暂停统计，零日志、零联网上传。"
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <style>
+    :root {
+      --bg: #fbf8f3;
+      --surface: #ffffff;
+      --surface-soft: #f6f1ea;
+      --border: #e7dfd5;
+      --ink: #2b2623;
+      --muted: #6e655f;
+      --amber: #f7b329;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      margin: 0;
+      padding: 0;
+      line-height: 1.72;
+    }
+    html.launch-dismissed .launch-bar { display: none; }
+    .launch-bar {
+      position: relative;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 40px;
+      background: #C9362B;
+      background: linear-gradient(180deg, #C9362B 0%, #B92B22 100%);
+      color: #FFFFFF;
+      border-bottom: 1px solid rgba(92, 16, 11, .45);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14);
+    }
+    .launch-link {
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 44px;
+      color: #FFFFFF;
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 600;
+      letter-spacing: .01em;
+      line-height: 1.4;
+      text-align: center;
+      text-wrap: balance;
+      transition: background-color .2s ease;
+    }
+    .launch-link:hover { background: rgba(255, 255, 255, .09); }
+    .launch-link:focus-visible { outline: 2px solid #FFFFFF; outline-offset: -3px; border-radius: 4px; }
+    .launch-copy { display: inline; max-width: 100%; }
+    .launch-arrow { display: inline-block; margin-left: 6px; font-weight: 700; transition: transform .22s ease; }
+    .launch-link:hover .launch-arrow, .launch-link:focus-visible .launch-arrow { transform: translateX(3px); }
+    .launch-close {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: rgba(255, 255, 255, .82);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: background-color .2s, color .2s;
+    }
+    .launch-close:hover { background: rgba(255, 255, 255, .18); color: #FFFFFF; }
+    .launch-close:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; }
+    main { max-width: 980px; margin: 0 auto; padding: 28px 20px 48px; }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 18px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 17px;
+      color: var(--ink);
+      text-decoration: none;
+    }
+    .brand-mark { width: 32px; height: 32px; border-radius: 8px; }
+    .nav-links { display: flex; flex-wrap: wrap; gap: 10px 16px; font-size: 14px; }
+    .nav-links a { color: var(--muted); text-decoration: none; }
+    .nav-links a:hover, .nav-links a.active { color: var(--ink); font-weight: 600; }
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #eef7df;
+      color: #244a14;
+      border: 1px solid #c9e2a4;
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+    h1 { font-size: 30px; line-height: 1.28; margin: 0 0 12px; }
+    h2 { font-size: 21px; margin: 0 0 10px; }
+    h3 { font-size: 16px; margin: 0 0 6px; }
+    .lead { font-size: 16px; color: #47403b; margin: 0 0 18px; }
+    .quick-answer {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--amber);
+      border-radius: 12px;
+      padding: 15px 18px;
+      margin: 0 0 20px;
+      font-size: 14.5px;
+      color: #3a332f;
+    }
+    .quick-answer strong { color: var(--ink); }
+    .toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 22px; }
+    .toc a {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink);
+      text-decoration: none;
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .toc a:hover { border-color: var(--ink); }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      margin: 18px 0 24px;
+    }
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .stat strong { display: block; font-size: 20px; line-height: 1.25; margin-bottom: 4px; }
+    .stat span { font-size: 13px; color: var(--muted); }
+    .box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px 24px;
+      margin: 18px 0;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+    .card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px 16px;
+    }
+    .card p { margin: 6px 0 0; font-size: 14px; color: #47403b; }
+    .tag {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--surface-soft);
+      color: #5b524c;
+      margin-bottom: 6px;
+    }
+    .skin-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .skin-card {
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      text-decoration: none;
+      color: var(--ink);
+      transition: transform .18s ease, border-color .18s ease;
+    }
+    .skin-card:hover { transform: translateY(-2px); border-color: var(--ink); }
+    .skin-thumb {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface-soft);
+      padding: 14px;
+      aspect-ratio: 4 / 3;
+    }
+    .skin-thumb img {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+    }
+    .skin-info { padding: 11px 13px 13px; }
+    .skin-info strong { display: block; font-size: 14.5px; line-height: 1.3; }
+    .skin-info span { display: block; font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+    .table-wrap { overflow-x: auto; margin-top: 12px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      min-width: 560px;
+    }
+    th, td {
+      padding: 11px 12px;
+      border-bottom: 1px solid #efe9e0;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: var(--surface-soft); font-weight: 600; }
+    ol, ul { padding-left: 20px; margin: 8px 0; }
+    li { margin-bottom: 8px; font-size: 14.5px; }
+    pre {
+      background: #231f1d;
+      color: #f7f4ee;
+      padding: 12px 14px;
+      border-radius: 10px;
+      overflow-x: auto;
+      font-size: 13px;
+      line-height: 1.55;
+      margin: 10px 0;
+    }
+    pre code { background: transparent; padding: 0; color: inherit; font-size: inherit; }
+    code { background: #f3ede4; padding: 2px 6px; border-radius: 4px; font-size: 13px; word-break: break-word; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+    .cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--ink);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .cta-alt {
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--border);
+    }
+    .cta-amber { background: var(--amber); color: var(--ink); }
+    details.qa { border-top: 1px solid #efe9e0; padding: 12px 0; }
+    details.qa:first-of-type { border-top: none; padding-top: 4px; }
+    details.qa summary { font-weight: 600; cursor: pointer; }
+    details.qa p { margin: 8px 0 0; font-size: 14px; color: #47403b; }
+    footer {
+      margin-top: 34px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    footer a { color: var(--ink); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+    @media (max-width: 600px) {
+      .launch-link { padding: 8px 40px 8px 14px; font-size: 13px; line-height: 1.42; }
+      .launch-close { right: 8px; width: 24px; height: 24px; }
+      main { padding: 20px 14px 40px; }
+      h1 { font-size: 24px; }
+      .box { padding: 18px 16px; }
+    }
+  </style>
+  <script>
+    try {
+      if (sessionStorage.getItem('kuro-potepup-dismissed') === '1') {
+        document.documentElement.classList.add('launch-dismissed');
+      }
+    } catch (e) {}
+  </script>
+</head>
+<body>
+  <aside class="launch-bar" id="launchBar" aria-label="新品上线通知：小狗敲键盘桌宠 PotePup 现已上线">
+    <a class="launch-link" href="https://potepup.kurocat.cc/" target="_blank" rel="noopener noreferrer"><span class="launch-copy">小狗敲键盘桌宠也已上线，欢迎点击体验！<span class="launch-arrow" aria-hidden="true">→</span></span></a>
+    <button class="launch-close" type="button" id="dismissLaunchBar" aria-label="本次会话收起新品上线通知"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5l11 11m0-11-11 11"/></svg></button>
+  </aside>
+  <main>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="返回 KuroCat 官网首页">
+        <img class="brand-mark" src="/assets/favicon.svg" alt="KuroCat 官方图标" width="32" height="32" />
+        <span>KuroCat 官网</span>
+      </a>
+      <nav class="nav-links" aria-label="主导航">
+        <a href="/">首页</a>
+        <a href="/download/">下载中心</a>
+        <a class="active" href="/keyboard-shortcuts-and-settings/">快捷键与设置</a>
+        <a href="/desktop-pet-troubleshooting/">三端排障</a>
+        <a href="/desktop-pet-for-coding/">写代码指南</a>
+        <a href="/faq/">常见问题</a>
+        <a href="/kurocat-plugin-guide/">11 款插件</a>
+        <a href="/en/keyboard-shortcuts-and-settings/">English</a>
+      </nav>
+    </header>
+
+    <span class="kicker">源码核验参考手册 · 同步 KuroCat v1.10.0 (2026-12-22)</span>
+    <h1>KuroCat 快捷键、托盘菜单与性能设置速查手册（Windows / macOS / Linux）</h1>
+    <p class="lead">想快速记住穿透唤回热键、查清某项开关的出厂默认值、了解 <strong>30/20/10 fps 与 60 fps</strong> 省电差异，或直接定位 <code>plugins-state.json</code> 与皮肤/键盘目录？本手册每一项键位、菜单名、档位数字、默认值与本地路径均直接核对自 <strong>KuroCat v1.10.0</strong> 三端源码。</p>
+    <div class="quick-answer"><strong>核心速查摘要：</strong><strong>KuroCat v1.10.0</strong>（<code>kurocat.cc</code>）三端均采用纯原生实现、极简 <strong>8 项顶级托盘/右键菜单</strong>与 <strong>3 标签设置窗</strong>（<code>外观与声音</code> / <code>互动与系统</code> / <code>赞赏作者</code>）。开启完全鼠标穿透后，<strong>Windows</strong> 可按全局热键 <code>Ctrl+Alt+Shift+P</code> 切换（或按住 <code>Alt</code> 右键小猫），<strong>macOS</strong> 按住 <code>Option (⌥)</code> 临时解锁拖动与右键（偏好设置 <code>⌘,</code>、退出 <code>⌘Q</code>），<strong>Linux</strong> 按住 <code>Alt</code> 临时解锁或点击托盘图标。</div>
+
+    <nav class="toc" aria-label="页面目录">
+      <a href="#shortcuts-recall">01. 全局快捷键与穿透唤回</a>
+      <a href="#tray-menu">02. 极简 8 项托盘菜单</a>
+      <a href="#settings-tabs">03. 3 标签设置与默认值</a>
+      <a href="#fps-power">04. 帧率与自动瞌睡档位</a>
+      <a href="#privacy-audio-game">05. 隐私/呼噜/游戏模式/自启</a>
+      <a href="#local-paths">06. 本地目录与 plugins-state.json</a>
+      <a href="#native-stack">07. 纯原生技术栈实体表</a>
+      <a href="#faq">08. 常见速查 FAQ</a>
+    </nav>
+
+    <section class="stats" aria-label="快捷键与设置核心参数">
+      <div class="stat"><strong>Ctrl+Alt+Shift+P</strong><span>Win 全局穿透唤回 · Mac ⌥ · Linux Alt</span></div>
+      <div class="stat"><strong>8 项 / 3 标签</strong><span>极简顶级菜单 · 零滚动分层设置窗</span></div>
+      <div class="stat"><strong>30/20/10 · 60 fps</strong><span>自适应降帧省电 · 4 档瞌睡延迟</span></div>
+      <div class="stat"><strong>448 KB–2.11 MB</strong><span>三端纯原生 MIT · 零 Electron / 零 Tauri</span></div>
+    </section>
+
+    <section class="box" id="shortcuts-recall">
+      <h2>1. 三端全局快捷键、鼠标穿透唤回与手势操作</h2>
+      <p>以下按键与手势均已逐行核对 <code>Sources/AppDelegate.swift</code>、<code>Sources/OverlayWindow.swift</code>、<code>windows/src/main.cpp</code> 与 <code>linux/src/main.cpp</code>，绝不混写跨平台不存在的热键：</p>
+      <div class="table-wrap"><table><thead><tr><th>操作 / 场景</th><th>Windows (Win32 C++17)</th><th>macOS (Swift / AppKit)</th><th>Linux (GTK3 / X11 &amp; Wayland)</th></tr></thead><tbody>
+        <tr><td><strong>切换 / 唤回完全鼠标穿透</strong></td><td>全局热键 <code>Ctrl+Alt+Shift+P</code>（<code>RegisterHotKey</code> 注册）随时切换；或按住 <code>Alt</code> 右键小猫 / 点系统托盘图标</td><td>开启穿透时按住 <code>Option (⌥)</code> 临时解锁拖动与右键；或从顶部菜单栏关闭「完全鼠标穿透」</td><td>开启穿透时按住 <code>Alt</code> 临时解锁拖动与右键；或点击托盘图标关闭穿透</td></tr>
+        <tr><td><strong>打开设置窗 / 退出程序</strong></td><td>右键小猫或托盘点「⚙️ 设置…」 / 「退出 KuroCat」</td><td>菜单内快捷键：<code>⌘,</code>（设置…）/ <code>⌘Q</code>（退出 KuroCat）</td><td>右键小猫或托盘点「⚙️ 设置…」 / 「退出 KuroCat」</td></tr>
+        <tr><td><strong>移动位置（原位跟手拖拽）</strong></td><td>左键按住小猫任意位置原位拖动（默认拎起长猫姿态）</td><td>左键按住任意位置原位拖动（穿透态需按住 <code>⌥</code>）</td><td>左键按住任意位置原位拖动（穿透态需按住 <code>Alt</code>）</td></tr>
+        <tr><td><strong>旋转角度与磁吸回正</strong></td><td>按住右键或编辑态拖转（<code>-180°</code>～<code>+180°</code>），接近 <code>0° / ±90° / ±180°</code>（±5° 内）自动磁吸；设置页点「回正 0°」</td><td>同左侧角度范围，在「外观与声音 → 倾斜角度」微调或点「回正 0°」</td><td>旋转 <code>-180°</code>～<code>+180°</code>，接近 <code>0° / ±90° / ±180°</code>（±5° 内）自动磁吸；设置页点「回正 0°」</td></tr>
+        <tr><td><strong>缩放与重置姿势</strong></td><td>「外观与声音 → 桌宠大小」滑块或滚轮微调；「重置姿势」一键恢复居中大小</td><td>「外观与声音 → 桌宠大小」滑块；「重置姿势」一键复原</td><td>「外观与声音 → 桌宠大小」滑块范围 <code>45%–250%</code>；「重置姿势」一键复原</td></tr>
+        <tr><td><strong>拖放导入资产</strong></td><td>解压后的 <code>.kurocat</code> / <code>.kurokb</code> / <code>.kuroplugin</code> 拖到小猫身上（单批 ≤ 16 文件；管理员模式受 UIPI 限制）</td><td>直接拖到小猫窗口（穿透态先按住 <code>⌥</code> 或临时关穿透）</td><td>直接拖到小猫窗口（穿透态先按住 <code>Alt</code> 或临时关穿透）</td></tr>
+      </tbody></table></div>
+      <div class="cta-row">
+        <a class="cta" href="/desktop-pet-troubleshooting/">遇到穿透或按键无反应？看三端排障指南</a>
+        <a class="cta cta-alt" href="/download/">前往官方下载中心 (v1.10.0)</a>
+      </div>
+    </section>
+
+    <section class="box" id="tray-menu">
+      <h2>2. 极简 8 项托盘 / 右键菜单结构（v1.9.0+ 三端统一）</h2>
+      <p>从 <code>v1.9.0</code> 起，macOS 顶部菜单栏、Windows 右下角系统托盘与 Linux 托盘/右键菜单统一收敛为<strong>严格 8 项顶级条目</strong>，高频动作一步直达、绝不堆砌冗长选项：</p>
+      <div class="table-wrap"><table><thead><tr><th>序号</th><th>顶级菜单项（中 / 英）</th><th>展开内容与真实作用</th></tr></thead><tbody>
+        <tr><td>1</td><td><strong>状态与今日统计</strong></td><td>正常态只读显示 <code>🟢 监听中 · 今日 N 键 · KPM X · 摸猫 Y</code>；权限异常时变为可点击警示项（macOS 打开输入监控设置，Windows 可显示「以管理员身份重启」入口）</td></tr>
+        <tr><td>2</td><td><strong>隐藏桌宠 / 显示桌宠</strong></td><td>快速切换桌面小猫可见性，隐藏后自动降至低频/暂停省电</td></tr>
+        <tr><td>3</td><td><strong>猫咪皮肤 🐱</strong></td><td>4 款内置经典猫（经典小黑猫 / 挖煤暹罗猫 / 美短银虎斑加白 / 橘白猫）+ 已导入自定义皮肤列表 +「导入皮肤…」+「打开皮肤目录」+「打开皮肤工坊…」</td></tr>
+        <tr><td>4</td><td><strong>插件 🧩</strong></td><td>已装插件一键勾选启停 +「删除插件…」子菜单（Win/Linux）+「⚙️ 插件设置与管理…」可视化弹窗 +「导入插件 (.kuroplugin)…」+「打开插件目录」+「浏览插件市场…」</td></tr>
+        <tr><td>5</td><td><strong>完全鼠标穿透</strong></td><td>勾选即让所有点击穿过小猫窗口（提示文案按平台写明 <code>按住 ⌥ 拖动</code> 或 <code>按住 Alt 拖动</code>）</td></tr>
+        <tr><td>6</td><td><strong>⚙️ 设置…</strong></td><td>打开 3 标签精简分层设置窗口（macOS 支持 <code>⌘,</code>）</td></tr>
+        <tr><td>7</td><td><strong>检查更新 (v1.10.0)</strong></td><td>优先从官方 GitHub Release 获取 <code>SHA256SUMS.txt</code> / digest 校验后才提示或安装更新；绝不安装未校验字节</td></tr>
+        <tr><td>8</td><td><strong>退出 KuroCat</strong></td><td>安全注销热键、停止音频并退出进程（macOS 支持 <code>⌘Q</code>）</td></tr>
+      </tbody></table></div>
+    </section>
+
+    <section class="box" id="settings-tabs">
+      <h2>3. 3 标签精简设置窗与全部出厂默认值速查</h2>
+      <p>全部开关均无需重启、<strong>修改即刻生效并持久化保存</strong>。下表逐项核对自 <code>Sources/CatPhysics.swift</code>、<code>windows/src/CatPhysics.hpp</code>、<code>linux/src/CatPhysics.hpp</code> 与 <code>shared/UxBehavior.hpp</code>：</p>
+      <div class="table-wrap"><table><thead><tr><th>所属标签页</th><th>设置项名称</th><th>可选值 / 范围</th><th>出厂默认值（新装）</th></tr></thead><tbody>
+        <tr><td>外观与声音</td><td><strong>猫咪皮肤 / 批量管理…</strong></td><td>4 内置 + 已导入 <code>.kurocat</code>（模态搜索与多选批量删除）</td><td>经典小黑猫</td></tr>
+        <tr><td>外观与声音</td><td><strong>瞳色</strong></td><td>6 款内置瞳色 + 可选覆盖自定义皮肤虹膜</td><td>默认不覆盖皮肤虹膜 (<code>false</code>)</td></tr>
+        <tr><td>外观与声音</td><td><strong>键盘配色</strong></td><td>内置配色 + 已导入 <code>.kurokb</code>（支持导入 / 删除）</td><td>Classic Milk</td></tr>
+        <tr><td>外观与声音</td><td><strong>键盘流光（RGB Glow）</strong></td><td>开关 + 4 模式（<code>全部轮换</code> / <code>扫光</code> / <code>循环</code> / <code>涟漪</code>）</td><td>开启 (<code>true</code>) · 全部轮换 (<code>3</code>)</td></tr>
+        <tr><td>外观与声音</td><td><strong>轮廓描边（Outline）</strong></td><td>开关 + 5 预设色点（<code>#FFFFFF</code> / <code>#1F2328</code> / <code>#6B4F3B</code> / <code>#9CA3AF</code> / <code>#E6A23C</code>）+ 自定义拾色器</td><td>开启 (<code>true</code>) · <code>#FFFFFF</code></td></tr>
+        <tr><td>外观与声音</td><td><strong>桌宠大小 / 倾斜角度</strong></td><td>大小默认 <code>100%</code>（Linux <code>45%–250%</code>）；倾角 <code>-180°</code>～<code>+180°</code></td><td><code>100%</code> · <code>0°</code></td></tr>
+        <tr><td>外观与声音</td><td><strong>水平翻转 / 水平键盘</strong></td><td>双独立布尔开关</td><td>翻转关 (<code>false</code>) · 水平键盘开 (<code>true</code>)</td></tr>
+        <tr><td>外观与声音</td><td><strong>键盘音效（Key Sound）</strong></td><td>关闭 / 红轴（线性）/ 茶轴（段落）/ 青轴（清脆）/ 麻将音（厚润）</td><td>关闭 (<code>0</code>)</td></tr>
+        <tr><td>外观与声音</td><td><strong>呼噜与统一音量（Purr & Vol）</strong></td><td>呼噜：关闭 / 摸头与睡觉 / 常驻白噪音；单音量滑块 <code>0–100</code></td><td>呼噜关闭 (<code>0</code>) · 音量 <code>60</code></td></tr>
+        <tr><td>互动与系统</td><td><strong>游戏模式</strong></td><td>一键临时联动：始终握鼠标 + 锁定视线居中 + 静音呼噜</td><td>关闭 (<code>false</code>)</td></tr>
+        <tr><td>互动与系统</td><td><strong>听歌/游戏静音呼噜</strong></td><td>音乐播放或全屏应用时淡出呼噜，退出后原样恢复</td><td>开启 (<code>true</code>)</td></tr>
+        <tr><td>互动与系统</td><td><strong>听歌自动戴耳机 / 始终狩猎姿态</strong></td><td>双独立开关（音乐靠 Now Playing / SMTC / MPRIS 识别）</td><td>耳机开 (<code>true</code>) · 狩猎关 (<code>false</code>)</td></tr>
+        <tr><td>互动与系统</td><td><strong>手柄模式 / 数位板 / 触控板</strong></td><td>手柄：自动询问 / 关闭等；数位板与触控板（macOS）：自动 / 始终 / 始终鼠标</td><td>均为自动检测 (<code>0</code>)</td></tr>
+        <tr><td>互动与系统</td><td><strong>全屏上方置顶 / 全屏自动隐藏</strong></td><td>双独立开关（开启 OBS 捕获时自动暂停全屏隐藏）</td><td>置顶开 (<code>true</code>) · 自动隐藏关 (<code>false</code>)</td></tr>
+        <tr><td>互动与系统</td><td><strong>鼠标穿透 / 开机自动启动</strong></td><td>完全穿透 + 三端原生自启入口</td><td>穿透关 (<code>false</code>)</td></tr>
+        <tr><td>互动与系统</td><td><strong>OBS 捕获 / 隐藏桌面小猫</strong></td><td>正常悬浮 (<code>0</code>) / OBS 透明窗口 (<code>1</code>) / OBS 绿幕 <code>#00FF00</code> (<code>2</code>)</td><td>正常悬浮 (<code>0</code>) · 不隐藏 (<code>false</code>)</td></tr>
+        <tr><td>互动与系统 → 细节微调</td><td><strong>按键提示气泡 / 鼠标点击提示 / 气泡字号缩放</strong></td><td>独立开关 + 缩放 <code>75%–200%</code></td><td>均开 (<code>true</code>) · <code>100%</code></td></tr>
+        <tr><td>互动与系统 → 细节微调</td><td><strong>显示键盘字符 / 换肤顶头动画</strong></td><td>独立开关（字符随系统键盘布局）</td><td>均开 (<code>true</code>)</td></tr>
+        <tr><td>互动与系统 → 细节微调</td><td><strong>握鼠标 / 自动瞌睡延迟 / 锁定视线居中</strong></td><td>握鼠标 3 态；瞌睡 4 档（<code>45 秒</code> / <code>3 分钟</code> / <code>5 分钟</code> / <code>从不</code>）</td><td>自动 (<code>0</code>) · <code>45 秒</code> (<code>0</code>) · 锁视关</td></tr>
+        <tr><td>互动与系统 → 细节微调</td><td><strong>多键打字方式 / 摸头 / 拎起挣扎 / 快打生气</strong></td><td>4 档：后脚+尾巴 / 仅后脚 / 仅尾巴 / 仅双前爪</td><td>后脚+尾巴均开 · 摸头/挣扎/生气均开</td></tr>
+        <tr><td>赞赏作者</td><td><strong>内嵌赞赏码与快捷入口</strong></td><td>零外链内嵌 <code>480×520</code> 微信赞赏码 + 官网 / 工坊 / GitHub / 皮肤目录 / 导入按钮</td><td>静态展示（零后台联网）</td></tr>
+      </tbody></table></div>
+      <div class="cta-row">
+        <a class="cta cta-amber" href="/kurocat-plugin-guide/">查看 11 款插件与可视化设置窗口指南</a>
+        <a class="cta cta-alt" href="/gamepad-and-keyboard-pet/">手柄与 46+ 机械键盘主题指南</a>
+      </div>
+    </section>
+
+    <section class="box" id="fps-power">
+      <h2>4. 帧率档位、自适应省电与 4 档自动瞌睡延迟</h2>
+      <p>为了在轻薄本、老款办公机、虚拟机、120Hz/144Hz/240Hz 高刷屏与统信 UOS / 银河麒麟上保持极低占用，KuroCat 按真实窗口活跃状态自动降帧：</p>
+      <div class="grid-2">
+        <article class="card">
+          <span class="tag">Linux 自适应 + 0 fps 静止跳过</span>
+          <h3>30 / 20 / 10 / 4 fps，可选 60 fps 高刷</h3>
+          <p>Linux 默认关闭 <code>highFrameRate</code>：打字/移动/摸头/听歌时 <strong>30 fps</strong>（<code>33ms</code>），清醒空闲 <strong>20 fps</strong>（<code>50ms</code>），瞌睡 <strong>10 fps</strong>（<code>100ms</code>），隐藏或全屏隐藏 <strong>4 fps</strong>（<code>250ms</code>）；画面完全静止时脏检查直接跳过重绘（相当于 <strong>0 fps</strong>）。在设置勾选「<strong>高帧率 60fps</strong>」可切换至 <code>16ms</code>（60 fps）。</p>
+        </article>
+        <article class="card">
+          <span class="tag">Windows 智能节拍</span>
+          <h3>活跃 60 Hz · 空闲 20 Hz · 瞌睡 10 Hz · 隐藏 4 Hz</h3>
+          <p>Windows 端在打字、鼠标移动、摸头与动画过渡期按 <strong>60 Hz</strong> 流畅渲染；空闲清醒自动降至 <strong>20 Hz</strong>（<code>50ms</code>），瞌睡降至 <strong>10 Hz</strong>（<code>100ms</code>），隐藏降至 <strong>4 Hz</strong>（<code>250ms</code>）；拖拽时按显示器刷新率自适应节拍防鼠标消息洪泛。</p>
+        </article>
+        <article class="card">
+          <span class="tag">macOS RenderCadence</span>
+          <h3>活跃 60 fps · 空闲 30 fps · 全屏降频 · 隐藏暂停</h3>
+          <p>macOS 端通过 <code>RenderCadence</code> 精确切换定时器：活跃 <strong>60 fps</strong>（<code>1/60s</code>）、空闲 <strong>30 fps</strong>（<code>1/30s</code>）、全屏自动隐藏时降至 <code>0.15s</code> 低频轮询，手动隐藏后完全 <strong>暂停渲染定时器</strong>。</p>
+        </article>
+        <article class="card">
+          <span class="tag">4 档自动瞌睡延迟 (shared/UxBehavior.hpp)</span>
+          <h3>默认 45 秒 · 3 分钟 · 5 分钟 · 从不</h3>
+          <p>默认档位在静默 <strong>42 秒</strong>打哈欠、<strong>45 秒</strong>进入瞌睡降帧；较长档 <code>177s / 180s</code>（3 分钟）；很长档 <code>297s / 300s</code>（5 分钟）；选「<strong>从不自动瞌睡</strong>」后保持清醒不打哈欠。任意按键、移动鼠标或摸头立即唤醒。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="box" id="privacy-audio-game">
+      <h2>5. 隐私闭眼、呼噜自动静音、游戏模式与开机自启机制</h2>
+      <p>围绕写代码、开会共享屏幕、全屏游戏与日常开机场景的隐私保护和行为联动说明：</p>
+      <ul>
+        <li><strong>自动密码框闭眼与零记录隐私边界</strong>：分别通过 macOS <code>Secure Event Input</code> / 辅助功能、Windows <code>UI Automation</code>、Linux <code>AT-SPI</code> 检测密码框焦点。一旦命中立即闭眼并暂停按键动画、键帽气泡、按键音效与今日击键 / KPM 统计；可再按需安装官方插件 <code>paw-cover-privacy</code> 叠加双爪捂眼。</li>
+        <li><strong>听歌戴耳机与呼噜声自动静音（v1.10.0）</strong>：通过 macOS <code>Now Playing</code>、Windows <code>SMTC</code>（要求音频峰值 > 0）、Linux <code>MPRIS</code> 识别正在播放的音频（配合 <code>shared/music-players.json</code> 兜底）。新装默认呼噜声关闭；当你主动开启呼噜声后，默认开启的 <code>autoMutePurrOnMediaOrGame</code> 会在播放音乐或全屏游戏时平滑淡出呼噜声，结束后自动恢复且<strong>绝不篡改已保存的 <code>purrMode</code> / <code>purrVolume</code></strong>。</li>
+        <li><strong>一键「游戏模式」联动覆盖（非破坏性）</strong>：开启「互动与系统 → 游戏模式」时，运行时临时联动 <strong>始终握鼠标 + 锁定视线居中 + 静音呼噜</strong>；关闭游戏模式后 100% 恢复你此前保存的 <code>mouseHoldMode</code>、<code>lockGazeCenter</code> 与呼噜设置。</li>
+        <li><strong>三端原生开机自启（零提权 UAC）</strong>：macOS 写入用户级 <code>~/Library/LaunchAgents/com.chanke.kurocat.plist</code>；Windows 写入普通权限 <code>HKCU\Software\Microsoft\Windows\CurrentVersion\Run</code>；Linux 写入 <code>~/.config/autostart/kurocat.desktop</code>（遵循 <code>$XDG_CONFIG_HOME</code>）。</li>
+      </ul>
+      <div class="cta-row">
+        <a class="cta" href="/desktop-pet-for-coding/">查看写代码与办公轻量桌面打字猫指南</a>
+        <a class="cta cta-alt" href="/security/">查看安全声明与 SHA-256 三步验真</a>
+      </div>
+    </section>
+
+    <section class="box" id="local-paths">
+      <h2>6. 三端配置、皮肤、键盘、插件与 plugins-state.json 精确路径</h2>
+      <p>换电脑备份或手动排查时，可按以下真实源码路径直接查找全部配置与导入资产（<code>plugins-state.json</code> 保存每个插件的启停状态、源文件名与用户自定义参数）：</p>
+      <div class="table-wrap"><table><thead><tr><th>平台</th><th>设置与统计存储</th><th>皮肤（.kurocat）/ 键盘（.kurokb）目录</th><th>插件目录与 plugins-state.json</th></tr></thead><tbody>
+        <tr><td><strong>macOS</strong></td><td><code>UserDefaults</code>（键名前缀 <code>KuroCat.*</code>）</td><td><code>~/Library/Application Support/KuroCat/skins/</code><br><code>~/Library/Application Support/KuroCat/keyboards/</code></td><td><code>~/Library/Application Support/KuroCat/plugins/</code><br><code>.../plugins/plugins-state.json</code></td></tr>
+        <tr><td><strong>Windows</strong></td><td>注册表 <code>HKCU\Software\KuroCat</code></td><td><code>%APPDATA%\KuroCat\skins\</code><br><code>%APPDATA%\KuroCat\keyboards\</code></td><td><code>%APPDATA%\KuroCat\plugins\</code><br><code>...\plugins\plugins-state.json</code></td></tr>
+        <tr><td><strong>Linux / UOS / 麒麟</strong></td><td><code>~/.config/kurocat/config.ini</code><br><code>stats.ini</code> · <code>permissions.ini</code>（遵循 <code>$XDG_CONFIG_HOME</code>）</td><td><code>~/.local/share/kurocat/skins/</code>（<code>$XDG_DATA_HOME</code>）<br><code>~/.config/kurocat/keyboards/</code>（<code>$XDG_CONFIG_HOME</code>）</td><td><code>~/.local/share/kurocat/plugins/</code>（<code>$XDG_DATA_HOME</code>）<br><code>.../plugins/plugins-state.json</code></td></tr>
+      </tbody></table></div>
+      <div class="cta-row">
+        <a class="cta cta-amber" href="https://workshop.kurocat.cc/skins/" target="_blank" rel="noopener">工坊皮肤广场（146+ 免费皮肤）↗</a>
+        <a class="cta cta-alt" href="https://workshop.kurocat.cc/keyboards/" target="_blank" rel="noopener">工坊键盘主题目录（46+ .kurokb）↗</a>
+      </div>
+    </section>
+
+    <section class="box" id="native-stack">
+      <h2>7. 纯原生零 Electron / 零 Tauri 技术栈实体速查表</h2>
+      <p>下表汇总 <strong>KuroCat v1.10.0</strong>（唯一官网 <code>kurocat.cc</code> · 源码仓 <code>github.com/chanke17/KuroCat</code> · MIT 开源）三端真实编译架构与官方安装包体积：</p>
+      <div class="table-wrap"><table><thead><tr><th>操作系统</th><th>底层原生技术栈</th><th>WebView / 浏览器内核依赖</th><th>v1.10.0 官方包体与协议</th></tr></thead><tbody>
+        <tr><td><strong>macOS 11+</strong>（Apple Silicon + Intel）</td><td><code>Swift + AppKit + CoreGraphics</code></td><td>默认零依赖；仅在启用可选富交互 <code>.kuroplugin</code> 插件时按需创建系统 <code>WKWebView</code></td><td><code>2.11 MB</code> Universal <code>.zip</code> · MIT</td></tr>
+        <tr><td><strong>Windows 7–11</strong>（x64）</td><td><code>Win32 C++17 + GDI+</code></td><td><strong>零 WebView2 · 零 VC++ 运行库</strong>（插件浮层亦由原生 GDI+ 绘制）</td><td><code>1.69 MB</code> 单文件 <code>.exe</code> / <code>853 KB</code> <code>.zip</code> · MIT</td></tr>
+        <tr><td><strong>Linux / 统信 UOS / 银河麒麟</strong>（x86_64 & arm64）</td><td><code>C++17 + GTK3 + Cairo</code>（Debian 10 <code>glibc 2.28</code>）</td><td><strong>零 WebKitGTK · 零 Electron · 零 Tauri</strong></td><td><code>448 KB–513 KB</code> <code>.deb</code> / <code>584–634 KB</code> <code>.tar.gz</code> · MIT</td></tr>
+      </tbody></table></div>
+    </section>
+
+    <section class="box" id="faq">
+      <h2>8. 快捷键与设置高频问答 FAQ</h2>
+      <details class="qa" open>
+        <summary>开启完全鼠标穿透后怎么找回 KuroCat？Ctrl+Alt+Shift+P 在三个系统都有效吗？</summary>
+        <p>Windows 上注册了全局热键 Ctrl+Alt+Shift+P 可随时切换完全穿透，也可按住 Alt 右键小猫或点右下角系统托盘。macOS 未注册 Ctrl+Alt+Shift+P，正确操作是按住 Option (⌥) 临时解锁拖动与右键，或从顶部菜单栏取消勾选「完全鼠标穿透」。Linux 同样按住 Alt 临时解锁拖动与右键，或通过托盘图标开关穿透。</p>
+      </details>
+      <details class="qa">
+        <summary>KuroCat 的帧率档位是多少？高刷新率显示器会占满 CPU 吗？</summary>
+        <p>不会。Linux 默认自适应 30 fps（打字/听歌）、20 fps（清醒空闲）、10 fps（瞌睡）、4 fps（隐藏），完全静止时跳过重绘（0 fps），并可选勾选「高帧率 60fps」；Windows 活跃 60 Hz、空闲 20 Hz、瞌睡 10 Hz、隐藏 4 Hz；macOS 活跃 60 fps、空闲 30 fps、隐藏暂停定时器。</p>
+      </details>
+      <details class="qa">
+        <summary>新装 KuroCat 默认开启呼噜声和键盘音效吗？听歌时怎么自动静音？</summary>
+        <p>默认都关闭（keySoundProfile = 0，purrMode = 0），统一音量滑块默认 60。你开启呼噜声后，默认开启的「听歌/游戏静音呼噜」（autoMutePurrOnMediaOrGame = true）会在音乐播放或全屏游戏时平滑淡出呼噜，结束自动恢复且绝不改写你的持久化设置。</p>
+      </details>
+      <details class="qa">
+        <summary>plugins-state.json 在哪里？改插件参数需要手改 JSON 吗？</summary>
+        <p>macOS 在 ~/Library/Application Support/KuroCat/plugins/plugins-state.json，Windows 在 %APPDATA%\KuroCat\plugins\plugins-state.json，Linux 在 ~/.local/share/kurocat/plugins/plugins-state.json（遵循 $XDG_DATA_HOME）。无需手改，v1.10.0 三端菜单均提供原生可视化「插件设置与管理…」窗口实时调参热重载。</p>
+      </details>
+      <details class="qa">
+        <summary>KuroCat 是 Electron 或 Tauri 开发的吗？会不会上传按键或统计信息？</summary>
+        <p>不是。KuroCat 三端均为纯原生实现（macOS Swift/CoreGraphics、Windows Win32 C++17/GDI+、Linux GTK3/Cairo，零 Electron、零 Tauri、零内置 Chromium）。MIT 开源免费，全部键鼠信号仅留在本地内存驱动动画，密码框自动闭眼暂停统计，零日志、零联网上传。</p>
+      </details>
+    </section>
+
+    <footer>
+      <div>
+        <a href="/">KuroCat 官网</a> ·
+        <a href="/download/">官方下载中心</a> ·
+        <a href="/desktop-pet-troubleshooting/">三端排障与权限指南</a> ·
+        <a href="/faq/">常见问题 FAQ</a> ·
+        <a href="/desktop-pet-for-coding/">写代码与办公轻量桌宠指南</a> ·
+        <a href="/macos-guide/">macOS 安装与权限指南</a> ·
+        <a href="/windows-desktop-pet/">Windows 10/11 桌宠指南</a> ·
+        <a href="/linux-wayland-desktop-pet/">Linux 纯 Wayland 指南</a> ·
+        <a href="/kurocat-plugin-guide/">11 款插件全览与使用指南</a> ·
+        <a href="/gamepad-and-keyboard-pet/">手柄与机械键盘指南</a> ·
+        <a href="/open-source-desktop-pet/">开源纯原生桌宠架构指南</a> ·
+        <a href="/security/">安全与 SHA-256</a> ·
+        <a href="https://workshop.kurocat.cc/" target="_blank" rel="noopener">官方皮肤工坊</a>
+      </div>
+      <div>
+        <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">京ICP备2025127017号-4</a> ·
+        <a href="/security/">GitHub 官方认证域名</a>
+      </div>
+    </footer>
+  </main>
+  <script>
+    (function () {
+      var b = document.getElementById('dismissLaunchBar');
+      if (b) b.addEventListener('click', function () {
+        document.documentElement.classList.add('launch-dismissed');
+        try { sessionStorage.setItem('kuro-potepup-dismissed', '1'); } catch (e) {}
+      });
+    })();
+  </script>
+</body>
+</html>
