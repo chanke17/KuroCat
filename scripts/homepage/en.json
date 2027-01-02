@@ -579,5 +579,7 @@
   "troubleshooting_guide_href": "/en/desktop-pet-troubleshooting/",
   "foot_troubleshooting_guide": "3-OS Troubleshooting Guide",
   "shortcuts_guide_href": "/en/keyboard-shortcuts-and-settings/",
-  "foot_shortcuts_guide": "Shortcuts & Settings Reference"
+  "foot_shortcuts_guide": "Shortcuts & Settings Reference",
+  "multimon_guide_href": "/en/multi-monitor-and-hidpi-pet/",
+  "foot_multimon_guide": "Multi-Monitor & HiDPI Guide"
 }

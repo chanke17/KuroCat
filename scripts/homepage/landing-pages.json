@@ -648,6 +648,11 @@
             "Popular Cat Skins & Keyboards Guide ↗",
             "https://workshop.kurocat.cc/guides/popular-cat-skins/",
             "alt"
+          ],
+          [
+            "Submit Community Skin Guide ↗",
+            "https://workshop.kurocat.cc/guides/submit-community-skin/",
+            "alt"
           ]
         ]
       }
@@ -3632,6 +3637,11 @@
             "查看 11 款官方插件与皮肤指南",
             "/skins-and-plugins/",
             "alt"
+          ],
+          [
+            "投稿社区皮肤、配饰与键盘指南 ↗",
+            "https://workshop.kurocat.cc/guides/submit-community-skin/",
+            "alt"
           ]
         ]
       },
@@ -4051,6 +4061,11 @@
           [
             "Explore 11 Official Plugins & Skins Guide",
             "/en/skins-and-plugins/",
+            "alt"
+          ],
+          [
+            "Submit Community Skin Guide ↗",
+            "https://workshop.kurocat.cc/guides/submit-community-skin/",
             "alt"
           ]
         ]
@@ -6928,6 +6943,11 @@
             "快捷键、托盘菜单与设置速查手册",
             "/keyboard-shortcuts-and-settings/",
             "alt"
+          ],
+          [
+            "多屏与高分屏适配指南",
+            "/multi-monitor-and-hidpi-pet/",
+            "alt"
           ]
         ]
       }
@@ -6994,6 +7014,10 @@
       [
         "11 款插件全览与使用指南",
         "/kurocat-plugin-guide/"
+      ],
+      [
+        "多屏与高分屏适配指南",
+        "/multi-monitor-and-hidpi-pet/"
       ],
       [
         "开源纯原生桌宠架构指南",
@@ -7325,6 +7349,11 @@
             "Shortcuts, Tray Menu & Settings Reference",
             "/en/keyboard-shortcuts-and-settings/",
             "alt"
+          ],
+          [
+            "Multi-Monitor & HiDPI Guide",
+            "/en/multi-monitor-and-hidpi-pet/",
+            "alt"
           ]
         ]
       }
@@ -7391,6 +7420,10 @@
       [
         "11 Free Plugins Guide",
         "/en/kurocat-plugin-guide/"
+      ],
+      [
+        "Multi-Monitor & HiDPI Guide",
+        "/en/multi-monitor-and-hidpi-pet/"
       ],
       [
         "Open-Source Native Pet Guide",
@@ -7870,6 +7903,11 @@
             "快捷键、托盘菜单与设置速查手册",
             "/keyboard-shortcuts-and-settings/",
             "alt"
+          ],
+          [
+            "多屏、高分屏与全屏适配指南",
+            "/multi-monitor-and-hidpi-pet/",
+            "alt"
           ]
         ]
       }
@@ -7936,6 +7974,10 @@
       [
         "常见问题 FAQ",
         "/faq/"
+      ],
+      [
+        "多屏与高分屏适配指南",
+        "/multi-monitor-and-hidpi-pet/"
       ],
       [
         "macOS 安装与权限指南",
@@ -8425,6 +8467,11 @@
             "Shortcuts, Tray Menu & Settings Reference",
             "/en/keyboard-shortcuts-and-settings/",
             "alt"
+          ],
+          [
+            "Multi-Monitor & HiDPI Guide",
+            "/en/multi-monitor-and-hidpi-pet/",
+            "alt"
           ]
         ]
       }
@@ -8491,6 +8538,10 @@
       [
         "FAQ & Troubleshooting",
         "/en/faq/"
+      ],
+      [
+        "Multi-Monitor & HiDPI Guide",
+        "/en/multi-monitor-and-hidpi-pet/"
       ],
       [
         "macOS Setup Guide",
@@ -9054,6 +9105,11 @@
             "热门猫咪皮肤与键盘精选指南 ↗",
             "https://workshop.kurocat.cc/guides/popular-cat-skins/",
             "alt"
+          ],
+          [
+            "多屏、高分屏与全屏适配指南",
+            "/multi-monitor-and-hidpi-pet/",
+            "alt"
           ]
         ]
       },
@@ -9153,6 +9209,10 @@
       [
         "三端排障与权限指南",
         "/desktop-pet-troubleshooting/"
+      ],
+      [
+        "多屏与高分屏适配指南",
+        "/multi-monitor-and-hidpi-pet/"
       ],
       [
         "常见问题 FAQ",
@@ -9708,6 +9768,11 @@
             "Popular Cat Skins & Keyboards Guide ↗",
             "https://workshop.kurocat.cc/guides/popular-cat-skins/",
             "alt"
+          ],
+          [
+            "Multi-Monitor & HiDPI Guide",
+            "/en/multi-monitor-and-hidpi-pet/",
+            "alt"
           ]
         ]
       },
@@ -9809,6 +9874,10 @@
         "/en/desktop-pet-troubleshooting/"
       ],
       [
+        "Multi-Monitor & HiDPI Guide",
+        "/en/multi-monitor-and-hidpi-pet/"
+      ],
+      [
         "FAQ Hub",
         "/en/faq/"
       ],
@@ -9852,5 +9921,1009 @@
     ],
     "security_href": "/en/security/",
     "verified_badge": "GitHub Verified Domain"
+  },
+  "multi-monitor-and-hidpi-pet": {
+    "lang": "zh",
+    "out": "homepage/multi-monitor-and-hidpi-pet/index.html",
+    "html_lang": "zh-CN",
+    "og_locale": "zh_CN",
+    "og_image": "https://kurocat.cc/assets/og-cover.png",
+    "og_alt": "KuroCat v1.10.0 多屏、高分屏 Retina/4K DPI 与全屏游戏适配指南",
+    "site_name": "KuroCat 官网",
+    "canonical": "https://kurocat.cc/multi-monitor-and-hidpi-pet/",
+    "hreflang": [
+      [
+        "zh",
+        "https://kurocat.cc/multi-monitor-and-hidpi-pet/"
+      ],
+      [
+        "zh-CN",
+        "https://kurocat.cc/multi-monitor-and-hidpi-pet/"
+      ],
+      [
+        "zh-Hans",
+        "https://kurocat.cc/multi-monitor-and-hidpi-pet/"
+      ],
+      [
+        "en",
+        "https://kurocat.cc/en/multi-monitor-and-hidpi-pet/"
+      ],
+      [
+        "x-default",
+        "https://kurocat.cc/en/multi-monitor-and-hidpi-pet/"
+      ]
+    ],
+    "title": "KuroCat 多屏、高分屏 Retina/4K DPI 与全屏游戏适配指南 | 副屏定位·低占用",
+    "desc": "KuroCat v1.10.0 源码核验多屏与高分屏适配指南：Windows Per-Monitor V2 DPI 与休眠唤醒防漂移、macOS backingScaleFactor 与多桌面 Space、Linux/Wayland/统信 UOS 缩放、超宽屏穿透、30/20/10 vs 60 fps 省电策略、一键游戏模式与 OBS 副屏采集。",
+    "keywords": "KuroCat 多屏,桌面宠物多屏,高分屏桌宠,Retina 桌宠,4K DPI 桌宠,Per-Monitor V2,全屏游戏桌宠,超宽屏桌宠,OBS 副屏采集,Wayland 缩放",
+    "crumb_home": "KuroCat 官网",
+    "crumb_page": "多屏与高分屏适配指南",
+    "home_href": "/",
+    "brand_aria": "返回 KuroCat 官网首页",
+    "brand_alt": "KuroCat 官网标志",
+    "brand_label": "KuroCat",
+    "nav_aria": "主导航",
+    "nav": [
+      [
+        "首页",
+        "/",
+        false
+      ],
+      [
+        "下载中心",
+        "/download/",
+        false
+      ],
+      [
+        "多屏与高分屏",
+        "/multi-monitor-and-hidpi-pet/",
+        true
+      ],
+      [
+        "快捷键与设置",
+        "/keyboard-shortcuts-and-settings/",
+        false
+      ],
+      [
+        "三端排障",
+        "/desktop-pet-troubleshooting/",
+        false
+      ],
+      [
+        "写代码指南",
+        "/desktop-pet-for-coding/",
+        false
+      ],
+      [
+        "OBS 指南",
+        "/obs-guide/",
+        false
+      ],
+      [
+        "English",
+        "/en/multi-monitor-and-hidpi-pet/",
+        false
+      ]
+    ],
+    "kicker": "KuroCat v1.10.0 · 源码核验多屏与 HiDPI 适配手册",
+    "h1": "KuroCat 多屏、高分屏 Retina/4K DPI 与全屏游戏适配指南",
+    "lead_html": "围绕双屏/L 型副屏、混合缩放（100% + 150%/200%）、MacBook Retina 外接 4K 显示器、超宽带鱼屏与全屏游戏场景，整理 KuroCat <code>v1.10.0</code> 经三端源码核验的多屏坐标锚点、DPI 缩放、休眠唤醒防漂移、低占用帧率档位与 OBS 副屏捕获方案。全平台零 Electron、零 Tauri、零内置 Chromium 运行时。",
+    "quick_answer_html": "<strong>核心结论速答：</strong>KuroCat 三端共享 <code>shared/ObsGaze.hpp</code> 逻辑桌面锚点与 <code>40 px</code> 最小可见重叠校验，支持负坐标副屏与 L 型双屏布局。Windows 采用三层动态 DPI 感知（Win10 1703+ <code>Per-Monitor V2</code>）并在 <code>WM_DISPLAYCHANGE</code> / 唤醒 / 解锁后自动拉回可见屏而不覆写保存坐标；macOS 随 <code>backingScaleFactor</code> 自动重建 Retina 缓存并支持 <code>canJoinAllSpaces</code> 与 <code>fullScreenAuxiliary</code>；Linux/UOS/麒麟默认自适应 <code>30/20/10/4 fps</code>（静止脏检查 <code>0 fps</code> 重绘），可手动开启 <code>60 fps</code>。点击穿透后可通过 <strong>Windows <code>Ctrl+Alt+Shift+P</code></strong>、<strong>macOS 按住 <code>Option (⌥)</code></strong> 或 <strong>Linux 按住 <code>Alt</code></strong> 随时唤回。",
+    "toc_aria": "目录导航",
+    "toc": [
+      [
+        "01. 共享多屏锚点与防漂移原理",
+        "#shared-anchor"
+      ],
+      [
+        "02. Windows Per-Monitor V2 与唤醒恢复",
+        "#windows-dpi"
+      ],
+      [
+        "03. macOS Retina 与多桌面 Space",
+        "#macos-retina"
+      ],
+      [
+        "04. Linux / Wayland / 统信 UOS 适配",
+        "#linux-wayland"
+      ],
+      [
+        "05. 超宽屏定位与鼠标穿透唤回",
+        "#ultrawide-clickthrough"
+      ],
+      [
+        "06. 30/20/10 vs 60 fps 低占用策略",
+        "#fps-budget"
+      ],
+      [
+        "07. 一键游戏模式与 OBS 副屏采集",
+        "#game-obs"
+      ],
+      [
+        "08. 纯原生技术栈实体速查表",
+        "#native-stack"
+      ],
+      [
+        "09. 常见问题 FAQ",
+        "#faq"
+      ]
+    ],
+    "stats_aria": "多屏与高分屏关键参数",
+    "stats": [
+      [
+        "Per-Monitor V2",
+        "Windows 动态三层 DPI · 高刷整数分频"
+      ],
+      [
+        "backingScaleFactor",
+        "macOS Retina 自动重建缓存 · 跨 Space"
+      ],
+      [
+        "30/20/10 · 0 fps",
+        "Linux 自适应降帧 · 可选高帧率 60 fps"
+      ],
+      [
+        "448 KB–2.11 MB",
+        "三端纯原生 MIT · 零 Electron / 零 Tauri"
+      ]
+    ],
+    "sections": [
+      {
+        "id": "shared-anchor",
+        "h2": "01. 共享多屏锚点与防漂移原理（shared/ObsGaze.hpp）",
+        "p_html": "混合多屏用户最容易遇到的两类问题是“拔掉副屏或改分辨率后小猫消失在屏外”以及“OBS 隐藏桌面时视线追踪偏移”。KuroCat <code>v1.10.0</code> 在 Windows 与 Linux 共用无依赖头文件 <code>shared/ObsGaze.hpp</code>（macOS 端在 <code>CatPhysics.swift</code> 与 <code>OverlayWindow.swift</code> 镜像同一套规则），逻辑画布固定为 <code>360 × 320</code>。",
+        "table": {
+          "headers": [
+            "共享规则 / 常量",
+            "源码实现",
+            "解决的多屏场景痛点"
+          ],
+          "rows": [
+            [
+              "可见重叠阈值",
+              "<code>rectVisibleOnAnyMonitor(..., minOverlap = 40)</code>",
+              "只有当窗口与至少一块真实连接的显示器矩形在水平与垂直方向都重叠 ≥ 40 px 时，才视为可见，避免 L 型排布的空白角或负坐标副屏误判丢屏。"
+            ],
+            [
+              "逻辑桌面锚点",
+              "<code>resolveLogicalDesktopRect(...)</code>",
+              "正常显示与 OBS「隐藏桌面」模式严格共用同一个逻辑桌面锚点；即使窗口被停泊到屏外，小猫头部朝向与眼珠追光依然以桌面原位置计算。"
+            ],
+            [
+              "底边居中缩放",
+              "<code>anchorBottomCenterRect(...)</code>",
+              "在任意副屏调节小猫大小时以底边中点为锚点，键盘和桌边保持贴合不往上跳、不甩出屏幕底边缘。"
+            ],
+            [
+              "气泡防裁切",
+              "<code>clampBadgeCenter(...)</code>（<code>shared/UxBehavior.hpp</code>）",
+              "高分屏将键盘悬浮气泡字号调大到 <code>150%–200%</code> 时，自动钳制中心点留在 <code>360 × 320</code> 画布安全边距内。"
+            ]
+          ]
+        }
+      },
+      {
+        "id": "windows-dpi",
+        "h2": "02. Windows Per-Monitor V2 DPI、副屏定位与休眠唤醒防漂移",
+        "p_html": "<code>windows/src/main.cpp</code> 在启动时通过 <code>enableBestDpiAwareness()</code> 按系统版本动态加载最高可用 DPI 感知级别，既适配 Windows 10/11 混合 100% + 150%/200% 多屏，也兼容 Windows 7/8 老系统不崩溃：",
+        "cards": [
+          {
+            "tag": "动态三层 DPI",
+            "h3": "Per-Monitor V2 → Per-Monitor → System",
+            "p_html": "Windows 10 1703+ 动态调用 <code>SetProcessDpiAwarenessContext(-4)</code>（<code>PER_MONITOR_AWARE_V2</code>）；Windows 8.1+ 回退至 <code>shcore.dll</code> <code>SetProcessDpiAwareness(2)</code>；Vista/7 回退至 <code>SetProcessDPIAware()</code>。"
+          },
+          {
+            "tag": "跨屏拖拽不回弹",
+            "h3": "WM_DPICHANGED 与高刷整数分频",
+            "p_html": "拖拽跨越不同 DPI 显示器时，<code>WM_DPICHANGED</code> 保留当前物理画布尺寸与坐标原点（不读取旧 <code>posX/posY</code> 导致回弹），仅在 OBS 绿幕原生边框模式重算外框，并按显示器刷新率（<code>60–240 Hz</code>）计算整数分频拖拽间隔，消除 75/144/165 Hz 副屏的拍频卡顿。"
+          },
+          {
+            "tag": "唤醒与切换分辨率",
+            "h3": "recoverAfterSystemEvent() 自动自愈",
+            "p_html": "收到 <code>WM_DISPLAYCHANGE</code>（游戏改分辨率/插拔副屏）、<code>WM_POWERBROADCAST</code>（休眠唤醒）或 <code>WTS_SESSION_UNLOCK</code>（<code>Win+L</code> 解锁）后，自动清空卡键、重注 Raw Input/手柄/钩子、重建分层窗口缓冲、重启渲染定时器，并经 <code>EnumDisplayMonitors</code> 把窗口放回可见屏——<strong>不覆写你保存的 <code>posX/posY</code></strong>。"
+          },
+          {
+            "tag": "按屏全屏隐藏",
+            "h3": "coversSelfMonitor 副屏不误伤",
+            "p_html": "开启「全屏时自动隐藏」且未处于 OBS 模式时，会通过 <code>MonitorFromWindow</code> 仅判断前景全屏应用是否覆盖了<strong>小猫所在的那块显示器</strong>；你在主屏全屏玩游戏或放 PPT，停在副屏的小猫仍可正常陪伴。"
+          }
+        ],
+        "ctas": [
+          [
+            "查看 Windows 10/11 专项指南",
+            "/windows-desktop-pet/",
+            "primary"
+          ],
+          [
+            "查看三端权限与排障指南",
+            "/desktop-pet-troubleshooting/",
+            "alt"
+          ]
+        ]
+      },
+      {
+        "id": "macos-retina",
+        "h2": "03. macOS Retina backingScaleFactor、多桌面 Space 与全屏层级",
+        "p_html": "macOS 端（<code>Sources/AppDelegate.swift</code> 与 <code>Sources/OverlayWindow.swift</code>）基于纯原生 Swift + AppKit + CoreGraphics 构建（Universal <code>2.11 MB</code>，零 Rosetta）：",
+        "items": [
+          "<strong>Retina 与 1x 外接屏动态清晰度</strong>：渲染层读取当前窗口的 <code>window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2.0</code>。在 MacBook 内建 Retina 屏（2x）与外接 1080p/2K 副屏（1x）间拖动后，睡眠前景位图缓存会检测到 <code>cachedForegroundBackingScale</code> 变化并自动重建，保持线条锐利。",
+          "<strong>多桌面 Space 与全屏辅助层级</strong>：常规置顶使用 <code>.floating</code> 搭配 <code>[.canJoinAllSpaces, .stationary, .ignoresCycle]</code>，切换全屏桌面或空间时小猫平稳跟随；开启「全屏置顶覆盖」时升至 <code>CGWindowLevelForKey(.popUpMenuWindow)</code>（层级 101）并加入 <code>.fullScreenAuxiliary</code>，可稳定位于 Keynote/WPS 放映与全屏窗口之上，同时低于 Spotlight 与强制退出对话框。",
+          "<strong>合盖与息屏真暂停</strong>：监听 <code>screensDidSleepNotification</code> / <code>willSleepNotification</code> 后立即将 <code>RenderCadence</code> 切为 <code>.paused</code>（0 Hz）、静音呼噜并清空手柄姿态；唤醒后经 <code>screensDidWakeNotification</code> / <code>didWakeNotification</code> 触发 <code>wakeToActive(immediateRedraw: true)</code> 恢复显示。",
+          "<strong>连接显示器边界校验</strong>：使用 <code>NSScreen.screens.first(where: {{ $0.frame.intersects(rect) }})</code> 检测窗口是否仍在有效屏幕上，防止外接显示器断开后小猫丢失。"
+        ],
+        "ctas": [
+          [
+            "查看 macOS 安装与权限指南",
+            "/macos-guide/",
+            "primary"
+          ],
+          [
+            "查看快捷键与设置速查手册",
+            "/keyboard-shortcuts-and-settings/",
+            "alt"
+          ]
+        ]
+      },
+      {
+        "id": "linux-wayland",
+        "h2": "04. Linux / 纯 Wayland / 统信 UOS / 银河麒麟多屏与缩放适配",
+        "p_html": "Linux 端（<code>linux/src/main.cpp</code>）基于 Debian 10（glibc 2.28）基线编译，提供 <code>x86_64</code> 与 <code>ARM64</code> 的 <code>448–513 KB</code> <code>.deb</code> 及免 sudo <code>.tar.gz</code>，零 WebKitGTK 依赖：",
+        "items": [
+          "<strong>整数 HiDPI 缩放与工作区定位</strong>：通过 <code>gtk_widget_get_scale_factor(window)</code> 读取当前显示器缩放因子，结合 <code>gdk_display_get_monitor_at_point</code>、<code>gdk_display_get_primary_monitor</code> 与 <code>gdk_monitor_get_workarea</code> 获取目标显示器可用区域，避开任务栏与 Dock 遮挡。",
+          "<strong>纯 Wayland 与 X11 客观差异</strong>：X11 下窗口定位与透明合成（<code>XInput2</code> + <code>picom</code>/系统混成器）控制最完整；纯 Wayland 会话通过 <code>evdev</code> + <code>udev uaccess</code>（<code>input</code> 组）实现免 root 全局键鼠响应，但部分 Wayland 合成器（如 GNOME/KDE/Hyprland/Sway）出于安全策略会限制应用主动调用全局坐标移动（包括 OBS 隐藏桌面停泊坐标 <code>-10000, -10000</code>），遇到定位受限时可在合成器窗口规则中固定或使用 XWayland 运行。",
+          "<strong>统信 UOS 20 / 银河麒麟 V10 性能友好</strong>：默认自适应降帧并启用静止脏检查（无变化直接跳过 <code>gtk_widget_queue_draw</code>），在核显、国产 GPU 与虚拟机软件合成桌面上依然保持打字跟手。"
+        ],
+        "ctas": [
+          [
+            "查看 Linux 纯 Wayland 专项指南",
+            "/linux-wayland-desktop-pet/",
+            "primary"
+          ],
+          [
+            "查看 UOS / 麒麟安装排障指南",
+            "/linux-uos-guide/",
+            "alt"
+          ]
+        ]
+      },
+      {
+        "id": "ultrawide-clickthrough",
+        "h2": "05. 超宽带鱼屏角落锁定、±180° 贴边旋转与鼠标穿透唤回",
+        "p_html": "在 21:9 / 32:9 超宽屏或竖置副屏写代码、剪视频或打游戏时，可以把小猫锁在任意边角且完全不挡操作：",
+        "items": [
+          "<strong>自由缩放与贴边旋转</strong>：在「编辑布局」或拖动缩放角标即可调整尺寸（底边中点锚定不位移）；支持 ±180° 磁吸旋转，可吸附在屏幕左右侧边或顶部边缘。",
+          "<strong>鼠标穿透与防丢唤回</strong>：开启「完全鼠标穿透」后所有点击直透底层编辑器/游戏。想拖动或打开设置？<strong>Windows 按全局热键 <code>Ctrl+Alt+Shift+P</code></strong>（或按住 <code>Alt</code> / 重新双击 <code>KuroCat.exe</code> 解锁）；<strong>macOS 按住 <code>Option (⌥)</code></strong>（或点菜单栏图标）；<strong>Linux 按住 <code>Alt</code></strong>（或点托盘图标）。",
+          "<strong>键帽气泡字号自适应</strong>：4K/5K 大屏上可在「互动与系统 → 高级微调」将悬浮键帽/手柄气泡缩放至 <code>75%–200%</code>（默认 <code>100%</code>），<code>clampBadgeCenter</code> 确保放大后不贴边裁切。"
+        ]
+      },
+      {
+        "id": "fps-budget",
+        "h2": "06. 30/20/10 fps vs 60 fps 自适应帧率与低占用策略",
+        "p_html": "以下是直接核对自三端源码的渲染调度档位，兼顾打字流畅度与多屏笔记本续航：",
+        "table": {
+          "headers": [
+            "平台",
+            "活跃 / 打字 / 拖动",
+            "听歌摇头（空闲）",
+            "清醒静止",
+            "睡眠 / 全屏隐藏",
+            "特殊省电机制"
+          ],
+          "rows": [
+            [
+              "<strong>Windows</strong><br/><code>windows/src/main.cpp</code>",
+              "<code>60 Hz</code>（拖动时按副屏 <code>60–240 Hz</code> 整数分频）",
+              "<code>30 Hz</code>",
+              "<code>20 Hz</code>",
+              "<code>10 Hz</code> 睡眠 / <code>4 Hz</code> 隐藏",
+              "无活跃动画时自动降低高精度定时器需求"
+            ],
+            [
+              "<strong>macOS</strong><br/><code>Sources/AppDelegate.swift</code>",
+              "<code>60 Hz</code>（<code>.active</code>）",
+              "跟随活动态/闲置态平滑过渡",
+              "<code>30 Hz</code>（<code>.idle</code>）",
+              "<code>15 Hz</code> 睡眠 / <code>2 Hz</code> 全屏隐藏 / <code>0 Hz</code> 息屏暂停",
+              "睡眠前景层按 <code>backingScaleFactor</code> 缓存复用"
+            ],
+            [
+              "<strong>Linux / UOS / 麒麟</strong><br/><code>linux/src/main.cpp</code>",
+              "默认 <code>30 fps</code>（<code>33 ms</code>）；勾选「高帧率 60fps」后为 <code>60 fps</code>（<code>16 ms</code>）",
+              "<code>30 fps</code>（<code>33 ms</code>）",
+              "<code>20 fps</code>（<code>50 ms</code>）",
+              "<code>10 fps</code> 睡眠 / <code>4 fps</code> 隐藏",
+              "<strong>静止脏检查跳过重绘（<code>0 fps</code>）</strong>"
+            ]
+          ]
+        },
+        "items": [
+          "<strong>4 档自动瞌睡延迟</strong>：<code>shared/UxBehavior.hpp</code> 统一提供 <code>45 秒</code>（默认）、<code>3 分钟</code>、<code>5 分钟</code>、<code>从不</code>（42/177/297 秒打哈欠预览），挂机直播或长时间看文档可自由选择省电或常亮。",
+          "<strong>写代码与办公搭配</strong>：配合官方 <code>hover-transparent</code>（悬停自动半透）、<code>edge-peek-hide</code>（贴边探头隐藏）和 <code>pomodoro-timer</code>（番茄钟）插件，可在副屏零干扰常驻。"
+        ]
+      },
+      {
+        "id": "game-obs",
+        "h2": "07. 一键游戏模式与 OBS 副屏透明/绿幕采集配合",
+        "p_html": "双屏游戏主播通常在主屏运行全屏游戏、在副屏运行 OBS Studio。KuroCat <code>v1.10.0</code> 将游戏交互与隐藏桌面直播采集彻底解耦：",
+        "cards": [
+          {
+            "tag": "v1.10.0 新功能",
+            "h3": "一键「游戏模式」无损还原",
+            "p_html": "开启后临时叠加三项状态：<strong>始终握鼠标 + 锁定视线居中 + 静音呼噜声</strong>。通过 <code>resolveEffectiveBehavior()</code> 在运行时合成，绝不篡改已保存的个人设置；退出游戏模式即原样恢复。"
+          },
+          {
+            "tag": "OBS 隐藏桌面",
+            "h3": "离屏停泊仍保持正确视线追踪",
+            "p_html": "开启 OBS 透明窗口模式并勾选「隐藏桌面」时，Windows 将分层窗口停泊到虚拟屏幕右下边缘（<code>SM_XVIRTUALSCREEN + SM_CXVIRTUALSCREEN - 1</code>）并启用 <code>WS_EX_TRANSPARENT</code>；macOS 将窗口沉到桌面图标层之下并开启 <code>ignoresMouseEvents</code>；Linux 移至 <code>(-10000, -10000)</code>。三端均保持逻辑桌面锚点与 OBS 窗口捕获活跃，且自动暂停全屏隐藏。"
+          }
+        ],
+        "ctas": [
+          [
+            "查看 OBS 透明与绿幕教程",
+            "/obs-guide/",
+            "primary"
+          ],
+          [
+            "跨站阅读工坊 OBS 直播叠加指南",
+            "https://workshop.kurocat.cc/guides/obs-stream-overlay/",
+            "alt"
+          ]
+        ]
+      },
+      {
+        "id": "native-stack",
+        "h2": "08. 纯原生零 Electron/Tauri 技术栈实体速查表",
+        "p_html": "之所以能同时驾驭 4K 高分屏、多副屏高刷拖动与低 CPU 占用，核心在于 KuroCat 三端全部直接调用操作系统原生绘图与输入接口，不捆绑任何浏览器内核：",
+        "table": {
+          "headers": [
+            "平台",
+            "原生技术栈与渲染器",
+            "v1.10.0 官方包体",
+            "内置浏览器运行时"
+          ],
+          "rows": [
+            [
+              "<strong>Windows 7–11 (x64)</strong>",
+              "Win32 C++17 + GDI+ + Raw Input + Per-Monitor V2",
+              "单文件 <code>1.69 MB</code> <code>.exe</code> / <code>853 KB</code> <code>.zip</code>",
+              "<strong>零 Electron / 零 Tauri / 零 WebView2</strong>"
+            ],
+            [
+              "<strong>macOS 11+ (Universal)</strong>",
+              "Swift + AppKit + CoreGraphics + IOHIDManager / CGEventTap",
+              "<code>2.11 MB</code> <code>.zip</code>（arm64 + x86_64）",
+              "<strong>零 Electron / 零 Tauri</strong>（仅可选富交互插件按需调用系统 <code>WKWebView</code>）"
+            ],
+            [
+              "<strong>Linux / UOS / 麒麟</strong>",
+              "C++17 + GTK3 + Cairo + XInput2 / Wayland <code>evdev</code>",
+              "<code>448–513 KB</code> <code>.deb</code> / <code>584–634 KB</code> <code>.tar.gz</code>",
+              "<strong>零 Electron / 零 Tauri / 零 WebKitGTK</strong>"
+            ]
+          ]
+        },
+        "ctas": [
+          [
+            "前往官方下载中心 (v1.10.0)",
+            "/download/",
+            "primary"
+          ],
+          [
+            "核对安全声明与 SHA-256",
+            "/security/",
+            "alt"
+          ]
+        ]
+      }
+    ],
+    "howto": {
+      "name": "如何在多屏与高分屏（Retina / 4K DPI）环境下配置 KuroCat 并开启游戏模式与低占用省电",
+      "description": "按三步完成 KuroCat v1.10.0 的跨屏定位防漂移、帧率档位调整与 OBS/全屏游戏适配。",
+      "totalTime": "PT3M",
+      "tools": [
+        "KuroCat v1.10.0（Windows / macOS / Linux）",
+        "双屏、超宽屏或混合 DPI（Retina / 4K）显示器环境"
+      ],
+      "steps": [
+        {
+          "name": "将小猫拖到目标副屏并调校尺寸与气泡字号",
+          "text": "直接按住小猫拖到任意副屏（支持负坐标与混合 DPI，Windows 不会回弹）；在高分屏下打开「设置 → 外观与声音」调整缩放比例，并在「互动与系统 → 高级微调」将键帽气泡缩放至 75%–200%。"
+        },
+        {
+          "name": "按场景选择全屏策略与帧率档位",
+          "text": "日常多屏办公保持默认自适应帧率（Linux 默认 30/20/10/4 fps + 静止 0 fps 跳过重绘，可按需勾选 60 fps；Windows 60/20/10/4 Hz；macOS 60/30/15/2 Hz 与息屏暂停）。若主屏全屏玩游戏且副屏保留小猫，确认「全屏自动隐藏」按当前显示器判定。"
+        },
+        {
+          "name": "开启鼠标穿透、一键游戏模式或 OBS 隐藏桌面捕获",
+          "text": "竞技游戏开启「完全穿透」与一键「游戏模式」（牢记 Windows Ctrl+Alt+Shift+P、macOS Option、Linux Alt 唤回）；主播开启 OBS 透明窗口模式并按需勾选「隐藏桌面」，在副屏 OBS 中添加窗口捕获即可保持正确视线追踪。"
+        }
+      ]
+    },
+    "faq_h": "09. 多屏、高分屏与全屏适配常见问题 FAQ",
+    "faq": [
+      [
+        "Windows 笔记本外接 4K/2K 副屏（100% + 150%/200% 混合缩放），拖动 KuroCat 会模糊或跳回主屏吗？",
+        "不会。KuroCat 在 Windows 10 1703+ 动态启用 Per-Monitor V2 DPI 感知，并在 WM_DPICHANGED 中保留当前物理画布尺寸与坐标原点，不再读取旧 posX/posY 跳回主屏；同时按当前副屏刷新率（60–240 Hz）做整数分频调度，拖动更顺滑。"
+      ],
+      [
+        "拔掉副屏、Win+L 解锁或从休眠唤醒后小猫不见了怎么办？",
+        "Windows 会在 WM_DISPLAYCHANGE、WM_POWERBROADCAST 唤醒和 WTS_SESSION_UNLOCK 时自动触发 recoverAfterSystemEvent()，清空卡键并经 EnumDisplayMonitors 把窗口放回可见屏幕（保留至少 40 px 重叠），同时不覆写你原保存的副屏坐标。macOS 通过 NSScreen.screens 边界检查，Linux 通过 GDK 显示器工作区校验。"
+      ],
+      [
+        "MacBook 从 Retina 内建屏拖到外接 1080p 副屏，或切换到全屏应用 Space 时小猫表现如何？",
+        "macOS 端实时读取窗口 backingScaleFactor，跨屏后睡眠前景位图缓存会自动按新倍率重建；常规置顶配置 .canJoinAllSpaces 跨桌面跟随，开启「全屏置顶覆盖」后加入 .fullScreenAuxiliary（popUpMenuWindow 层级 101）可停在 Keynote/WPS 放映与全屏空间上方。"
+      ],
+      [
+        "Linux 纯 Wayland 下可以把小猫移到副屏并启用 OBS 隐藏桌面吗？",
+        "纯 Wayland 会话通过 evdev + udev uaccess（input 组）正常实现免 root 全局键鼠响应；但部分 Wayland 合成器会限制应用自行设定全局窗口坐标（包含 OBS 隐藏桌面的 -10000,-10000 停泊坐标）。若出现无法跨屏定位或停泊受限，可在合成器窗口规则中指定显示位置或切换至 XWayland 会话。"
+      ],
+      [
+        "开启完全鼠标穿透后点不到小猫，怎么快速唤回？",
+        "Windows 按全局热键 Ctrl+Alt+Shift+P 切换穿透状态（也可按住 Alt 临时解锁或重新双击 KuroCat.exe）；macOS 按住 Option (⌥) 临时操作或点击菜单栏图标；Linux 按住 Alt 临时解锁或点击托盘图标。"
+      ],
+      [
+        "KuroCat 适合在双屏或笔记本长期常驻吗？会不会拖慢全屏游戏或拉高 CPU？",
+        "非常适合。三端纯原生（Linux 448–513 KB、Windows 1.69 MB、macOS 2.11 MB，零 Electron/Tauri/内置 Chromium），闲置自动降帧（Linux 静止脏检查 0 fps 跳过重绘、Windows 20/10/4 Hz、macOS 30/15/2 Hz 与息屏暂停），且支持 4 档自动瞌睡延迟与一键游戏模式静音呼噜。"
+      ]
+    ],
+    "footer_links": [
+      [
+        "KuroCat 官网",
+        "/"
+      ],
+      [
+        "官方下载中心",
+        "/download/"
+      ],
+      [
+        "快捷键与设置速查手册",
+        "/keyboard-shortcuts-and-settings/"
+      ],
+      [
+        "三端排障与权限指南",
+        "/desktop-pet-troubleshooting/"
+      ],
+      [
+        "写代码与办公轻量桌宠指南",
+        "/desktop-pet-for-coding/"
+      ],
+      [
+        "OBS 透明与绿幕指南",
+        "/obs-guide/"
+      ],
+      [
+        "macOS 安装与权限指南",
+        "/macos-guide/"
+      ],
+      [
+        "Windows 10/11 桌宠指南",
+        "/windows-desktop-pet/"
+      ],
+      [
+        "Linux 纯 Wayland 指南",
+        "/linux-wayland-desktop-pet/"
+      ],
+      [
+        "开源纯原生桌宠架构指南",
+        "/open-source-desktop-pet/"
+      ],
+      [
+        "常见问题 FAQ",
+        "/faq/"
+      ],
+      [
+        "安全与 SHA-256",
+        "/security/"
+      ],
+      [
+        "官方皮肤工坊",
+        "https://workshop.kurocat.cc/",
+        true
+      ]
+    ],
+    "security_href": "/security/",
+    "verified_badge": "安全声明 · SHA-256 校验 · 京ICP备2025127017号-4"
+  },
+  "en-multi-monitor-and-hidpi-pet": {
+    "lang": "en",
+    "out": "homepage/en/multi-monitor-and-hidpi-pet/index.html",
+    "html_lang": "en",
+    "og_locale": "en_US",
+    "og_image": "https://kurocat.cc/assets/og-cover-en.png",
+    "og_alt": "KuroCat v1.10.0 multi-monitor, HiDPI Retina/4K DPI & fullscreen gaming setup guide",
+    "site_name": "KuroCat Official Website",
+    "canonical": "https://kurocat.cc/en/multi-monitor-and-hidpi-pet/",
+    "hreflang": [
+      [
+        "zh",
+        "https://kurocat.cc/multi-monitor-and-hidpi-pet/"
+      ],
+      [
+        "zh-CN",
+        "https://kurocat.cc/multi-monitor-and-hidpi-pet/"
+      ],
+      [
+        "zh-Hans",
+        "https://kurocat.cc/multi-monitor-and-hidpi-pet/"
+      ],
+      [
+        "en",
+        "https://kurocat.cc/en/multi-monitor-and-hidpi-pet/"
+      ],
+      [
+        "x-default",
+        "https://kurocat.cc/en/multi-monitor-and-hidpi-pet/"
+      ]
+    ],
+    "title": "KuroCat Multi-Monitor, HiDPI Retina/4K DPI & Fullscreen Game Guide",
+    "desc": "Source-verified KuroCat v1.10.0 guide for dual monitors & HiDPI displays: Windows Per-Monitor V2 DPI & wake recovery, macOS backingScaleFactor & Spaces, Linux/Wayland scaling, click-through recall, 30/20/10 vs 60 fps pacing, Game Mode & OBS capture.",
+    "keywords": "KuroCat multi-monitor,desktop pet dual monitor,HiDPI desktop pet,Retina desktop cat,4K DPI desktop pet,Per-Monitor V2,fullscreen game desktop pet,ultrawide desktop pet,OBS secondary monitor,Wayland scaling",
+    "crumb_home": "KuroCat Official",
+    "crumb_page": "Multi-Monitor & HiDPI Guide",
+    "home_href": "/en/",
+    "brand_aria": "Back to KuroCat Official Homepage",
+    "brand_alt": "KuroCat Official Logo",
+    "brand_label": "KuroCat",
+    "nav_aria": "Primary navigation",
+    "nav": [
+      [
+        "Home",
+        "/en/",
+        false
+      ],
+      [
+        "Downloads",
+        "/en/download/",
+        false
+      ],
+      [
+        "Multi-Monitor & HiDPI",
+        "/en/multi-monitor-and-hidpi-pet/",
+        true
+      ],
+      [
+        "Shortcuts & Settings",
+        "/en/keyboard-shortcuts-and-settings/",
+        false
+      ],
+      [
+        "Troubleshooting",
+        "/en/desktop-pet-troubleshooting/",
+        false
+      ],
+      [
+        "Coding Guide",
+        "/en/desktop-pet-for-coding/",
+        false
+      ],
+      [
+        "OBS Guide",
+        "/en/obs-guide/",
+        false
+      ],
+      [
+        "中文",
+        "/multi-monitor-and-hidpi-pet/",
+        false
+      ]
+    ],
+    "kicker": "KuroCat v1.10.0 · Source-Verified Multi-Monitor & HiDPI Handbook",
+    "h1": "KuroCat Multi-Monitor, HiDPI Retina/4K DPI & Fullscreen Game Guide",
+    "lead_html": "Running mixed-DPI displays (100% + 150%/200%), L-shaped dual monitors, a MacBook Retina paired with an external 4K screen, an ultrawide desk setup, or fullscreen games with OBS on a second monitor? This guide documents KuroCat <code>v1.10.0</code>'s source-verified coordinate anchor, DPI scaling, wake recovery, adaptive FPS budget, and streaming behavior — zero Electron, zero Tauri, zero bundled Chromium.",
+    "quick_answer_html": "<strong>Quick Answer:</strong> KuroCat shares a logical desktop anchor with a <code>40 px</code> minimum visible monitor overlap check (<code>shared/ObsGaze.hpp</code>) so negative secondary coordinates and L-shaped layouts never lose your cat. Windows uses 3-tier dynamic DPI awareness (<code>Per-Monitor V2</code> on Win10 1703+) and restores off-screen windows on <code>WM_DISPLAYCHANGE</code>, wake, and unlock without overwriting saved coordinates; macOS tracks <code>backingScaleFactor</code> per display with <code>canJoinAllSpaces</code> and <code>fullScreenAuxiliary</code>; Linux/UOS/Kylin defaults to adaptive <code>30/20/10/4 fps</code> (with <code>0 fps</code> static dirty-skip) and optional <code>60 fps</code>. Unlock full click-through anytime with <strong><code>Ctrl+Alt+Shift+P</code> (Windows)</strong>, <strong>hold <code>Option (⌥)</code> (macOS)</strong>, or <strong>hold <code>Alt</code> (Linux)</strong>.",
+    "toc_aria": "Table of contents",
+    "toc": [
+      [
+        "01. Shared Multi-Monitor Anchor",
+        "#shared-anchor"
+      ],
+      [
+        "02. Windows Per-Monitor V2 & Wake Recovery",
+        "#windows-dpi"
+      ],
+      [
+        "03. macOS Retina & Multi-Space Behavior",
+        "#macos-retina"
+      ],
+      [
+        "04. Linux, Wayland, UOS & Kylin Scaling",
+        "#linux-wayland"
+      ],
+      [
+        "05. Ultrawide Locking & Click-Through Recall",
+        "#ultrawide-clickthrough"
+      ],
+      [
+        "06. 30/20/10 vs 60 fps Low-Overhead Pacing",
+        "#fps-budget"
+      ],
+      [
+        "07. Game Mode & OBS Secondary-Monitor Capture",
+        "#game-obs"
+      ],
+      [
+        "08. Pure-Native Stack Reference",
+        "#native-stack"
+      ],
+      [
+        "09. FAQ",
+        "#faq"
+      ]
+    ],
+    "stats_aria": "Key multi-monitor and HiDPI specs",
+    "stats": [
+      [
+        "Per-Monitor V2",
+        "Windows 3-tier DPI · refresh-divisor drag"
+      ],
+      [
+        "backingScaleFactor",
+        "macOS Retina rebuild · Space auxiliary"
+      ],
+      [
+        "30/20/10 · 0 fps",
+        "Linux adaptive pacing · optional 60 fps"
+      ],
+      [
+        "448 KB–2.11 MB",
+        "Pure-native MIT · Zero Electron / Tauri"
+      ]
+    ],
+    "sections": [
+      {
+        "id": "shared-anchor",
+        "h2": "01. Shared Multi-Monitor Anchor & Anti-Drift Rules (shared/ObsGaze.hpp)",
+        "p_html": "Two common dual-monitor failures in desktop pets are losing the window off-screen after unplugging a display and broken eye-tracking when parked off-screen for OBS. KuroCat <code>v1.10.0</code> shares header-only <code>shared/ObsGaze.hpp</code> between Windows and Linux (mirrored in macOS <code>CatPhysics.swift</code> and <code>OverlayWindow.swift</code>) on a fixed <code>360 × 320</code> logical canvas.",
+        "table": {
+          "headers": [
+            "Shared Helper / Constant",
+            "Implementation",
+            "Multi-Monitor Problem Solved"
+          ],
+          "rows": [
+            [
+              "Visible overlap guard",
+              "<code>rectVisibleOnAnyMonitor(..., minOverlap = 40)</code>",
+              "Counts the cat as visible only when overlapping a real connected monitor rect by ≥ 40 px on both axes — handles negative secondary monitor coordinates and L-shaped gaps cleanly."
+            ],
+            [
+              "Logical desktop anchor",
+              "<code>resolveLogicalDesktopRect(...)</code>",
+              "Visible mode and OBS Hide-Desktop mode share one logical anchor so head and pupil gaze track accurately even while the real window is parked off-screen."
+            ],
+            [
+              "Bottom-center resize",
+              "<code>anchorBottomCenterRect(...)</code>",
+              "Resizing the pet on any display stays grounded at the bottom-center edge instead of floating upward or clipping past the taskbar."
+            ],
+            [
+              "Badge edge clamp",
+              "<code>clampBadgeCenter(...)</code> (<code>shared/UxBehavior.hpp</code>)",
+              "When scaling floating keycap/gamepad badges up to <code>150%–200%</code> for 4K displays, keeps centers inside safe <code>360 × 320</code> margins."
+            ]
+          ]
+        }
+      },
+      {
+        "id": "windows-dpi",
+        "h2": "02. Windows Per-Monitor V2 DPI, Secondary Placement & Wake Recovery",
+        "p_html": "<code>windows/src/main.cpp</code> calls <code>enableBestDpiAwareness()</code> dynamically at startup so mixed-DPI Windows 10/11 rigs stay crisp while Windows 7/8 remain launch-compatible:",
+        "cards": [
+          {
+            "tag": "3-Tier Dynamic DPI",
+            "h3": "Per-Monitor V2 → Per-Monitor → System",
+            "p_html": "Loads <code>SetProcessDpiAwarenessContext(-4)</code> (<code>PER_MONITOR_AWARE_V2</code>) on Windows 10 1703+, falls back to <code>shcore.dll</code> <code>SetProcessDpiAwareness(2)</code> on Windows 8.1+, and <code>SetProcessDPIAware()</code> on Vista/7."
+          },
+          {
+            "tag": "Smooth Cross-DPI Drag",
+            "h3": "WM_DPICHANGED & Refresh-Rate Divisor",
+            "p_html": "Dragging across monitors with different scaling factors preserves the current physical canvas origin and size (never snaps back to stale <code>posX/posY</code>), only recomputes the outer frame in OBS Green Screen framed mode, and paces dragging at an integer divisor of the active monitor refresh rate (<code>60–240 Hz</code>) to prevent beat-frequency judder on 75/144/165 Hz displays."
+          },
+          {
+            "tag": "Display & Sleep Self-Repair",
+            "h3": "recoverAfterSystemEvent()",
+            "p_html": "Triggered on <code>WM_DISPLAYCHANGE</code> (resolution switches or unplugged monitors), <code>WM_POWERBROADCAST</code> (sleep/resume), and <code>WTS_SESSION_UNLOCK</code> (<code>Win+L</code> unlock): clears stuck keys, re-registers Raw Input/gamepad/hook, rebuilds the layered buffer, restarts the timer, and restores onto a visible display via <code>EnumDisplayMonitors</code> — <strong>without overwriting your saved <code>posX/posY</code></strong>."
+          },
+          {
+            "tag": "Per-Monitor Fullscreen Hide",
+            "h3": "coversSelfMonitor Check",
+            "p_html": "When auto-hide fullscreen is enabled (outside OBS capture), <code>MonitorFromWindow</code> checks whether the foreground fullscreen app covers <strong>the monitor the pet sits on</strong> — so a fullscreen game on your primary screen does not hide a cat parked on your secondary monitor."
+          }
+        ],
+        "ctas": [
+          [
+            "Windows 10/11 Setup Guide",
+            "/en/windows-desktop-pet/",
+            "primary"
+          ],
+          [
+            "3-OS Troubleshooting Guide",
+            "/en/desktop-pet-troubleshooting/",
+            "alt"
+          ]
+        ]
+      },
+      {
+        "id": "macos-retina",
+        "h2": "03. macOS Retina backingScaleFactor, Spaces & Fullscreen Auxiliary",
+        "p_html": "The macOS client (<code>Sources/AppDelegate.swift</code> & <code>Sources/OverlayWindow.swift</code>) is pure Swift + AppKit + CoreGraphics (<code>2.11 MB</code> Universal binary, zero Rosetta):",
+        "items": [
+          "<strong>Per-display Retina clarity</strong>: Reads <code>window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2.0</code>. When dragging between a 2x MacBook Retina display and a 1x external monitor, the cached sleeping foreground bitmap automatically invalidates and rebuilds at the new scale factor.",
+          "<strong>All Spaces & fullscreen overlay levels</strong>: Standard floating mode uses <code>.floating</code> with <code>[.canJoinAllSpaces, .stationary, .ignoresCycle]</code>. Enabling Fullscreen Overlay promotes the window to <code>CGWindowLevelForKey(.popUpMenuWindow)</code> (level 101) with <code>.fullScreenAuxiliary</code> so it floats above Keynote/WPS slideshows and fullscreen spaces while staying beneath Spotlight and Force Quit dialogs.",
+          "<strong>True sleep pause</strong>: Subscribes to <code>screensDidSleepNotification</code> / <code>willSleepNotification</code> to switch <code>RenderCadence</code> to <code>.paused</code> (0 Hz), silence purring, and reset gamepad pose; resumes immediately on <code>screensDidWakeNotification</code> / <code>didWakeNotification</code>.",
+          "<strong>Connected-screen guard</strong>: Validates window bounds against <code>NSScreen.screens.first(where: {{ $0.frame.intersects(rect) }})</code> so disconnecting an external display does not strand the cat."
+        ],
+        "ctas": [
+          [
+            "macOS Setup & Permissions Guide",
+            "/en/macos-guide/",
+            "primary"
+          ],
+          [
+            "Shortcuts & Settings Reference",
+            "/en/keyboard-shortcuts-and-settings/",
+            "alt"
+          ]
+        ]
+      },
+      {
+        "id": "linux-wayland",
+        "h2": "04. Linux, Pure Wayland, UOS & Kylin Multi-Monitor Scaling",
+        "p_html": "Built against Debian 10 (glibc 2.28), the native Linux client (<code>linux/src/main.cpp</code>) ships as <code>448–513 KB</code> <code>.deb</code> and no-sudo <code>.tar.gz</code> packages for both <code>x86_64</code> and <code>ARM64</code> with zero WebKitGTK:",
+        "items": [
+          "<strong>Integer HiDPI scale & workarea placement</strong>: Queries <code>gtk_widget_get_scale_factor(window)</code> alongside <code>gdk_display_get_monitor_at_point</code>, <code>gdk_display_get_primary_monitor</code>, and <code>gdk_monitor_get_workarea</code> to place the pet inside usable monitor bounds clear of docks and panels.",
+          "<strong>Honest X11 vs pure Wayland behavior</strong>: X11 gives full programmatic placement and compositor transparency (<code>XInput2</code> + compositor). Pure Wayland uses rootless <code>evdev</code> + <code>udev uaccess</code> (<code>input</code> group) for global keyboard input, though some Wayland compositors restrict client-initiated global positioning (including OBS Hide-Desktop parking at <code>-10000, -10000</code>). Use compositor window rules or XWayland if you need exact multi-monitor coordinates.",
+          "<strong>Smooth on integrated & VM graphics</strong>: Adaptive frame pacing plus static dirty-check (<code>0 fps</code> redraw when idle) keeps typing responsive on UnionTech UOS 20, Kylin V10, and software-composited desktops."
+        ],
+        "ctas": [
+          [
+            "Linux Pure Wayland Guide",
+            "/en/linux-wayland-desktop-pet/",
+            "primary"
+          ],
+          [
+            "Linux & UOS Setup Guide",
+            "/en/linux-guide/",
+            "alt"
+          ]
+        ]
+      },
+      {
+        "id": "ultrawide-clickthrough",
+        "h2": "05. Ultrawide Corner Locking, ±180° Rotation & Click-Through Recall",
+        "p_html": "On 21:9 / 32:9 ultrawides or vertical side monitors, you can park the cat in any corner or edge with zero accidental clicks:",
+        "items": [
+          "<strong>Anchored scaling & snapped rotation</strong>: Resize cleanly from the bottom-center anchor and rotate ±180° with magnetic snapping to sit along left, right, or top screen edges.",
+          "<strong>Full click-through with guaranteed recall</strong>: When Full Click-Through is active, every click passes straight to your editor or game. Recall instantly via <strong><code>Ctrl+Alt+Shift+P</code> on Windows</strong> (or hold <code>Alt</code> / re-launch <code>KuroCat.exe</code>), <strong>hold <code>Option (⌥)</code> on macOS</strong> (or menu bar icon), or <strong>hold <code>Alt</code> on Linux</strong> (or tray icon).",
+          "<strong>4K badge scaling</strong>: Raise floating keycap/gamepad badge size from <code>75%–200%</code> (default <code>100%</code>) in Interaction & System → Detail Tweaks; <code>clampBadgeCenter</code> keeps badges unclipped."
+        ]
+      },
+      {
+        "id": "fps-budget",
+        "h2": "06. 30/20/10 vs 60 fps Adaptive Pacing & Low-Overhead Strategy",
+        "p_html": "Every frame interval below is verified directly against the current <code>v1.10.0</code> client source:",
+        "table": {
+          "headers": [
+            "Platform",
+            "Active / Typing / Drag",
+            "Music Headphones (Idle)",
+            "Idle Awake",
+            "Sleeping / Hidden",
+            "Extra Power Saver"
+          ],
+          "rows": [
+            [
+              "<strong>Windows</strong><br/><code>windows/src/main.cpp</code>",
+              "<code>60 Hz</code> (drag uses integer divisor of <code>60–240 Hz</code> monitor)",
+              "<code>30 Hz</code>",
+              "<code>20 Hz</code>",
+              "<code>10 Hz</code> asleep / <code>4 Hz</code> hidden",
+              "Drops high-res timer demand when idle"
+            ],
+            [
+              "<strong>macOS</strong><br/><code>Sources/AppDelegate.swift</code>",
+              "<code>60 Hz</code> (<code>.active</code>)",
+              "Smooth active/idle transition",
+              "<code>30 Hz</code> (<code>.idle</code>)",
+              "<code>15 Hz</code> asleep / <code>2 Hz</code> fullscreen hidden / <code>0 Hz</code> screen sleep",
+              "Cached sleeping bitmap keyed by <code>backingScaleFactor</code>"
+            ],
+            [
+              "<strong>Linux / UOS / Kylin</strong><br/><code>linux/src/main.cpp</code>",
+              "Default <code>30 fps</code> (<code>33 ms</code>); optional <code>60 fps</code> (<code>16 ms</code>) toggle",
+              "<code>30 fps</code> (<code>33 ms</code>)",
+              "<code>20 fps</code> (<code>50 ms</code>)",
+              "<code>10 fps</code> asleep / <code>4 fps</code> hidden",
+              "<strong>Static dirty-check skips redraw (<code>0 fps</code>)</strong>"
+            ]
+          ]
+        },
+        "items": [
+          "<strong>4-tier auto-sleep delay</strong>: <code>shared/UxBehavior.hpp</code> provides <code>45 s</code> (default), <code>3 min</code>, <code>5 min</code>, or <code>Never</code> (yawn previews at 42/177/297 s).",
+          "<strong>Zero-distraction coding add-ons</strong>: Pair with official <code>hover-transparent</code>, <code>edge-peek-hide</code>, and <code>pomodoro-timer</code> plugins on your secondary display."
+        ]
+      },
+      {
+        "id": "game-obs",
+        "h2": "07. One-Click Game Mode & OBS Secondary-Monitor Capture",
+        "p_html": "Dual-monitor streamers typically game fullscreen on display 1 while running OBS Studio on display 2. KuroCat <code>v1.10.0</code> cleanly separates Game Mode overlays from Hide-Desktop capture:",
+        "cards": [
+          {
+            "tag": "v1.10.0 Feature",
+            "h3": "One-Click Game Mode (Non-Destructive)",
+            "p_html": "Temporarily overlays <strong>Always Hold Mouse + Lock Eyes Center + Mute Purr</strong> via <code>resolveEffectiveBehavior()</code> without mutating your saved preferences; toggling off restores everything cleanly."
+          },
+          {
+            "tag": "OBS Hide-Desktop",
+            "h3": "Off-Screen Parking With Accurate Gaze",
+            "p_html": "In OBS Transparent Window Capture + Hide Desktop, Windows parks at the virtual-screen bottom-right edge with <code>WS_EX_TRANSPARENT</code>, macOS tucks beneath desktop icons with <code>ignoresMouseEvents</code>, and Linux moves to <code>(-10000, -10000)</code>. All three keep the logical anchor intact for eye tracking and pause fullscreen auto-hide."
+          }
+        ],
+        "ctas": [
+          [
+            "OBS Transparent & Green-Screen Guide",
+            "/en/obs-guide/",
+            "primary"
+          ],
+          [
+            "Workshop OBS Stream Overlay Guide",
+            "https://workshop.kurocat.cc/guides/obs-stream-overlay/",
+            "alt"
+          ]
+        ]
+      },
+      {
+        "id": "native-stack",
+        "h2": "08. Pure-Native Stack Reference (Zero Electron / Zero Tauri)",
+        "p_html": "Calling OS-native drawing and input APIs directly keeps memory tiny across multi-monitor 4K workspaces:",
+        "table": {
+          "headers": [
+            "Platform",
+            "Native Stack & Renderer",
+            "v1.10.0 Official Package",
+            "Bundled Browser Runtime"
+          ],
+          "rows": [
+            [
+              "<strong>Windows 7–11 (x64)</strong>",
+              "Win32 C++17 + GDI+ + Raw Input + Per-Monitor V2",
+              "<code>1.69 MB</code> portable <code>.exe</code> / <code>853 KB</code> <code>.zip</code>",
+              "<strong>Zero Electron / Tauri / WebView2</strong>"
+            ],
+            [
+              "<strong>macOS 11+ (Universal)</strong>",
+              "Swift + AppKit + CoreGraphics + IOHIDManager / CGEventTap",
+              "<code>2.11 MB</code> <code>.zip</code> (arm64 + x86_64)",
+              "<strong>Zero Electron / Tauri</strong> (optional system <code>WKWebView</code> only when a rich-overlay plugin is enabled)"
+            ],
+            [
+              "<strong>Linux / UOS / Kylin</strong>",
+              "C++17 + GTK3 + Cairo + XInput2 / Wayland <code>evdev</code>",
+              "<code>448–513 KB</code> <code>.deb</code> / <code>584–634 KB</code> <code>.tar.gz</code>",
+              "<strong>Zero Electron / Tauri / WebKitGTK</strong>"
+            ]
+          ]
+        },
+        "ctas": [
+          [
+            "Go to Download Center (v1.10.0)",
+            "/en/download/",
+            "primary"
+          ],
+          [
+            "Security & SHA-256 Checksums",
+            "/en/security/",
+            "alt"
+          ]
+        ]
+      }
+    ],
+    "howto": {
+      "name": "How to configure KuroCat for dual monitors, Retina/4K HiDPI displays, and fullscreen games",
+      "description": "Three quick steps to place KuroCat across mixed-DPI screens, tune adaptive FPS, and enable Game Mode or OBS capture.",
+      "totalTime": "PT3M",
+      "tools": [
+        "KuroCat v1.10.0 (Windows / macOS / Linux)",
+        "Multi-monitor, ultrawide, or mixed-DPI Retina/4K display setup"
+      ],
+      "steps": [
+        {
+          "name": "Drag KuroCat to your target monitor and tune scale",
+          "text": "Drag the cat onto any connected monitor (negative coordinates and mixed DPI are supported without snap-back on Windows). Scale from the bottom-center anchor and raise floating badge size (75%–200%) for 4K clarity."
+        },
+        {
+          "name": "Pick your fullscreen and frame-rate policy",
+          "text": "Keep default adaptive pacing (Linux 30/20/10/4 fps with static 0 fps skip, or toggle 60 fps; Windows 60/20/10/4 Hz; macOS 60/30/15/2 Hz with 0 Hz screen-sleep pause). Fullscreen auto-hide checks only the pet's own monitor on Windows."
+        },
+        {
+          "name": "Enable click-through, Game Mode, or OBS Hide-Desktop capture",
+          "text": "Use Full Click-Through and Game Mode during competitive play (recall via Ctrl+Alt+Shift+P on Windows, Option on macOS, or Alt on Linux), or enable OBS Transparent Capture with Hide-Desktop while preserving accurate gaze tracking."
+        }
+      ]
+    },
+    "faq_h": "09. Multi-Monitor, HiDPI & Fullscreen FAQ",
+    "faq": [
+      [
+        "Will dragging KuroCat between a 100% monitor and a 150%/200% 4K monitor on Windows snap it back or look blurry?",
+        "No. Windows 10 1703+ dynamically enables Per-Monitor V2 DPI awareness, preserves physical canvas origin and size inside WM_DPICHANGED without snapping back to stale coordinates, and paces drag updates at an integer divisor of the active monitor refresh rate (60–240 Hz)."
+      ],
+      [
+        "What happens after unplugging a secondary monitor, unlocking Win+L, or waking from sleep?",
+        "Windows runs recoverAfterSystemEvent() on WM_DISPLAYCHANGE, WM_POWERBROADCAST resume, and WTS_SESSION_UNLOCK to clear stuck keys and restore the cat onto a visible monitor (≥ 40 px overlap via EnumDisplayMonitors) without overwriting your saved secondary coordinates. macOS checks NSScreen.screens and Linux checks GDK monitor workareas."
+      ],
+      [
+        "How does KuroCat behave across a Retina MacBook screen, a 1x external display, and fullscreen macOS Spaces?",
+        "macOS reads window backingScaleFactor dynamically and rebuilds the cached sleeping foreground bitmap whenever scale changes. Standard floating mode uses .canJoinAllSpaces; enabling Fullscreen Overlay adds .fullScreenAuxiliary at popUpMenuWindow level (101) to stay above fullscreen Keynote/WPS presentations."
+      ],
+      [
+        "Does OBS Hide-Desktop and multi-monitor positioning work on pure Wayland?",
+        "Rootless global key/mouse capture works on pure Wayland via evdev + udev uaccess (input group). Some Wayland compositors restrict client-initiated global positioning (including off-screen -10000,-10000 parking), so use compositor window rules or XWayland when exact cross-monitor coordinates are required."
+      ],
+      [
+        "How do I recall KuroCat after turning on Full Click-Through?",
+        "Press Ctrl+Alt+Shift+P on Windows (or hold Alt / re-launch KuroCat.exe), hold Option (⌥) on macOS (or click the menu bar icon), or hold Alt on Linux (or click the tray icon)."
+      ],
+      [
+        "Is keeping KuroCat running on a secondary 4K display light on CPU and battery?",
+        "Yes. All three native builds (448–513 KB Linux, 1.69 MB Windows, 2.11 MB macOS; zero Electron/Tauri/Chromium) automatically throttle frame rate when idle (0 fps static skip on Linux, 20/10/4 Hz on Windows, 30/15/2 Hz and 0 Hz screen-sleep pause on macOS) and include 4 auto-sleep delay tiers plus one-click Game Mode."
+      ]
+    ],
+    "footer_links": [
+      [
+        "KuroCat Official",
+        "/en/"
+      ],
+      [
+        "Download Center",
+        "/en/download/"
+      ],
+      [
+        "Shortcuts & Settings Reference",
+        "/en/keyboard-shortcuts-and-settings/"
+      ],
+      [
+        "3-OS Troubleshooting Guide",
+        "/en/desktop-pet-troubleshooting/"
+      ],
+      [
+        "Desktop Pet for Coding",
+        "/en/desktop-pet-for-coding/"
+      ],
+      [
+        "OBS Streaming Guide",
+        "/en/obs-guide/"
+      ],
+      [
+        "macOS Setup Guide",
+        "/en/macos-guide/"
+      ],
+      [
+        "Windows 10/11 Guide",
+        "/en/windows-desktop-pet/"
+      ],
+      [
+        "Linux Wayland Guide",
+        "/en/linux-wayland-desktop-pet/"
+      ],
+      [
+        "Open-Source Architecture Guide",
+        "/en/open-source-desktop-pet/"
+      ],
+      [
+        "FAQ Hub",
+        "/en/faq/"
+      ],
+      [
+        "Security & SHA-256",
+        "/en/security/"
+      ],
+      [
+        "Skin Workshop",
+        "https://workshop.kurocat.cc/",
+        true
+      ]
+    ],
+    "security_href": "/en/security/",
+    "verified_badge": "Security · SHA-256 Verified · 京ICP备2025127017号-4"
   }
 }

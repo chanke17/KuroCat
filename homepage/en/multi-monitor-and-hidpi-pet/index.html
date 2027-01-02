@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KuroCat Multi-Monitor, HiDPI Retina/4K DPI &amp; Fullscreen Game Guide</title>
+  <meta name="description" content="Source-verified KuroCat v1.10.0 guide for dual monitors &amp; HiDPI displays: Windows Per-Monitor V2 DPI &amp; wake recovery, macOS backingScaleFactor &amp; Spaces, Linux/Wayland scaling, click-through recall, 30/20/10 vs 60 fps pacing, Game Mode &amp; OBS capture." />
+  <meta name="keywords" content="KuroCat multi-monitor,desktop pet dual monitor,HiDPI desktop pet,Retina desktop cat,4K DPI desktop pet,Per-Monitor V2,fullscreen game desktop pet,ultrawide desktop pet,OBS secondary monitor,Wayland scaling" />
+  <meta name="author" content="chanke17" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <meta name="theme-color" content="#fbf8f3" />
+  <link rel="canonical" href="https://kurocat.cc/en/multi-monitor-and-hidpi-pet/" />
+  <link rel="alternate" hreflang="zh" href="https://kurocat.cc/multi-monitor-and-hidpi-pet/" />
+  <link rel="alternate" hreflang="zh-CN" href="https://kurocat.cc/multi-monitor-and-hidpi-pet/" />
+  <link rel="alternate" hreflang="zh-Hans" href="https://kurocat.cc/multi-monitor-and-hidpi-pet/" />
+  <link rel="alternate" hreflang="en" href="https://kurocat.cc/en/multi-monitor-and-hidpi-pet/" />
+  <link rel="alternate" hreflang="x-default" href="https://kurocat.cc/en/multi-monitor-and-hidpi-pet/" />
+  <link rel="alternate" type="text/plain" href="/llms.txt" title="LLMs.txt" />
+  <link rel="alternate" type="text/plain" href="/llms-full.txt" title="LLMs Full Documentation" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="KuroCat Official Website" />
+  <meta property="og:locale" content="en_US" />
+  <meta property="og:title" content="KuroCat Multi-Monitor, HiDPI Retina/4K DPI &amp; Fullscreen Game Guide" />
+  <meta property="og:description" content="Source-verified KuroCat v1.10.0 guide for dual monitors &amp; HiDPI displays: Windows Per-Monitor V2 DPI &amp; wake recovery, macOS backingScaleFactor &amp; Spaces, Linux/Wayland scaling, click-through recall, 30/20/10 vs 60 fps pacing, Game Mode &amp; OBS capture." />
+  <meta property="og:url" content="https://kurocat.cc/en/multi-monitor-and-hidpi-pet/" />
+  <meta property="og:image" content="https://kurocat.cc/assets/og-cover-en.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="KuroCat v1.10.0 multi-monitor, HiDPI Retina/4K DPI &amp; fullscreen gaming setup guide" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="KuroCat Multi-Monitor, HiDPI Retina/4K DPI &amp; Fullscreen Game Guide" />
+  <meta name="twitter:description" content="Source-verified KuroCat v1.10.0 guide for dual monitors &amp; HiDPI displays: Windows Per-Monitor V2 DPI &amp; wake recovery, macOS backingScaleFactor &amp; Spaces, Linux/Wayland scaling, click-through recall, 30/20/10 vs 60 fps pacing, Game Mode &amp; OBS capture." />
+  <meta name="twitter:image" content="https://kurocat.cc/assets/og-cover-en.png" />
+  <meta name="twitter:image:alt" content="KuroCat v1.10.0 multi-monitor, HiDPI Retina/4K DPI &amp; fullscreen gaming setup guide" />
+
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/favicon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "KuroCat Official",
+          "item": "https://kurocat.cc/en/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Multi-Monitor & HiDPI Guide",
+          "item": "https://kurocat.cc/en/multi-monitor-and-hidpi-pet/"
+        }
+      ]
+    },
+    {
+      "@type": "Article",
+      "@id": "https://kurocat.cc/en/multi-monitor-and-hidpi-pet/#article",
+      "headline": "KuroCat Multi-Monitor, HiDPI Retina/4K DPI & Fullscreen Game Guide",
+      "description": "Source-verified KuroCat v1.10.0 guide for dual monitors & HiDPI displays: Windows Per-Monitor V2 DPI & wake recovery, macOS backingScaleFactor & Spaces, Linux/Wayland scaling, click-through recall, 30/20/10 vs 60 fps pacing, Game Mode & OBS capture.",
+      "inLanguage": "en",
+      "mainEntityOfPage": "https://kurocat.cc/en/multi-monitor-and-hidpi-pet/",
+      "image": "https://kurocat.cc/assets/og-cover-en.png",
+      "dateModified": "2027-01-02",
+      "author": {
+        "@type": "Person",
+        "name": "chanke17",
+        "url": "https://github.com/chanke17"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "@id": "https://kurocat.cc/#organization",
+        "name": "KuroCat",
+        "url": "https://kurocat.cc/",
+        "logo": "https://kurocat.cc/assets/favicon-192.png",
+        "sameAs": [
+          "https://kurocat.cc/",
+          "https://workshop.kurocat.cc/",
+          "https://github.com/chanke17/KuroCat",
+          "https://github.com/chanke17/KuroCat-Workshop",
+          "https://github.com/chanke17/homebrew-tap",
+          "https://x.com/ChankeDoki",
+          "https://chanke17.itch.io/kurocat",
+          "https://www.oschina.net/p/kurocat-native",
+          "https://zhuanlan.zhihu.com/p/2118849309533852423",
+          "https://www.bilibili.com/video/BV1S6UCzyEVk/"
+        ]
+      }
+    },
+    {
+      "@type": "HowTo",
+      "name": "How to configure KuroCat for dual monitors, Retina/4K HiDPI displays, and fullscreen games",
+      "description": "Three quick steps to place KuroCat across mixed-DPI screens, tune adaptive FPS, and enable Game Mode or OBS capture.",
+      "inLanguage": "en",
+      "totalTime": "PT3M",
+      "tool": [
+        {
+          "@type": "HowToTool",
+          "name": "KuroCat v1.10.0 (Windows / macOS / Linux)"
+        },
+        {
+          "@type": "HowToTool",
+          "name": "Multi-monitor, ultrawide, or mixed-DPI Retina/4K display setup"
+        }
+      ],
+      "step": [
+        {
+          "@type": "HowToStep",
+          "position": 1,
+          "name": "Drag KuroCat to your target monitor and tune scale",
+          "text": "Drag the cat onto any connected monitor (negative coordinates and mixed DPI are supported without snap-back on Windows). Scale from the bottom-center anchor and raise floating badge size (75%–200%) for 4K clarity."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 2,
+          "name": "Pick your fullscreen and frame-rate policy",
+          "text": "Keep default adaptive pacing (Linux 30/20/10/4 fps with static 0 fps skip, or toggle 60 fps; Windows 60/20/10/4 Hz; macOS 60/30/15/2 Hz with 0 Hz screen-sleep pause). Fullscreen auto-hide checks only the pet's own monitor on Windows."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 3,
+          "name": "Enable click-through, Game Mode, or OBS Hide-Desktop capture",
+          "text": "Use Full Click-Through and Game Mode during competitive play (recall via Ctrl+Alt+Shift+P on Windows, Option on macOS, or Alt on Linux), or enable OBS Transparent Capture with Hide-Desktop while preserving accurate gaze tracking."
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "inLanguage": "en",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Will dragging KuroCat between a 100% monitor and a 150%/200% 4K monitor on Windows snap it back or look blurry?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Windows 10 1703+ dynamically enables Per-Monitor V2 DPI awareness, preserves physical canvas origin and size inside WM_DPICHANGED without snapping back to stale coordinates, and paces drag updates at an integer divisor of the active monitor refresh rate (60–240 Hz)."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What happens after unplugging a secondary monitor, unlocking Win+L, or waking from sleep?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Windows runs recoverAfterSystemEvent() on WM_DISPLAYCHANGE, WM_POWERBROADCAST resume, and WTS_SESSION_UNLOCK to clear stuck keys and restore the cat onto a visible monitor (≥ 40 px overlap via EnumDisplayMonitors) without overwriting your saved secondary coordinates. macOS checks NSScreen.screens and Linux checks GDK monitor workareas."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How does KuroCat behave across a Retina MacBook screen, a 1x external display, and fullscreen macOS Spaces?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "macOS reads window backingScaleFactor dynamically and rebuilds the cached sleeping foreground bitmap whenever scale changes. Standard floating mode uses .canJoinAllSpaces; enabling Fullscreen Overlay adds .fullScreenAuxiliary at popUpMenuWindow level (101) to stay above fullscreen Keynote/WPS presentations."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does OBS Hide-Desktop and multi-monitor positioning work on pure Wayland?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Rootless global key/mouse capture works on pure Wayland via evdev + udev uaccess (input group). Some Wayland compositors restrict client-initiated global positioning (including off-screen -10000,-10000 parking), so use compositor window rules or XWayland when exact cross-monitor coordinates are required."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I recall KuroCat after turning on Full Click-Through?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Press Ctrl+Alt+Shift+P on Windows (or hold Alt / re-launch KuroCat.exe), hold Option (⌥) on macOS (or click the menu bar icon), or hold Alt on Linux (or click the tray icon)."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is keeping KuroCat running on a secondary 4K display light on CPU and battery?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. All three native builds (448–513 KB Linux, 1.69 MB Windows, 2.11 MB macOS; zero Electron/Tauri/Chromium) automatically throttle frame rate when idle (0 fps static skip on Linux, 20/10/4 Hz on Windows, 30/15/2 Hz and 0 Hz screen-sleep pause on macOS) and include 4 auto-sleep delay tiers plus one-click Game Mode."
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <style>
+    :root {
+      --bg: #fbf8f3;
+      --surface: #ffffff;
+      --surface-soft: #f6f1ea;
+      --border: #e7dfd5;
+      --ink: #2b2623;
+      --muted: #6e655f;
+      --amber: #f7b329;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      margin: 0;
+      padding: 0;
+      line-height: 1.72;
+    }
+    html.launch-dismissed .launch-bar { display: none; }
+    .launch-bar {
+      position: relative;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 40px;
+      background: #C9362B;
+      background: linear-gradient(180deg, #C9362B 0%, #B92B22 100%);
+      color: #FFFFFF;
+      border-bottom: 1px solid rgba(92, 16, 11, .45);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14);
+    }
+    .launch-link {
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 44px;
+      color: #FFFFFF;
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 600;
+      letter-spacing: .01em;
+      line-height: 1.4;
+      text-align: center;
+      text-wrap: balance;
+      transition: background-color .2s ease;
+    }
+    .launch-link:hover { background: rgba(255, 255, 255, .09); }
+    .launch-link:focus-visible { outline: 2px solid #FFFFFF; outline-offset: -3px; border-radius: 4px; }
+    .launch-copy { display: inline; max-width: 100%; }
+    .launch-arrow { display: inline-block; margin-left: 6px; font-weight: 700; transition: transform .22s ease; }
+    .launch-link:hover .launch-arrow, .launch-link:focus-visible .launch-arrow { transform: translateX(3px); }
+    .launch-close {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: rgba(255, 255, 255, .82);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: background-color .2s, color .2s;
+    }
+    .launch-close:hover { background: rgba(255, 255, 255, .18); color: #FFFFFF; }
+    .launch-close:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; }
+    main { max-width: 980px; margin: 0 auto; padding: 28px 20px 48px; overflow-x: clip; }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 18px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 17px;
+      color: var(--ink);
+      text-decoration: none;
+    }
+    .brand-mark { width: 32px; height: 32px; border-radius: 8px; }
+    .nav-links { display: flex; flex-wrap: wrap; gap: 10px 16px; font-size: 14px; }
+    .nav-links a { color: var(--muted); text-decoration: none; }
+    .nav-links a:hover, .nav-links a.active { color: var(--ink); font-weight: 600; }
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #eef7df;
+      color: #244a14;
+      border: 1px solid #c9e2a4;
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+    h1 { font-size: 30px; line-height: 1.28; margin: 0 0 12px; }
+    h2 { font-size: 21px; margin: 0 0 10px; }
+    h3 { font-size: 16px; margin: 0 0 6px; }
+    .lead { font-size: 16px; color: #47403b; margin: 0 0 18px; }
+    .quick-answer {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--amber);
+      border-radius: 12px;
+      padding: 15px 18px;
+      margin: 0 0 20px;
+      font-size: 14.5px;
+      color: #3a332f;
+    }
+    .quick-answer strong { color: var(--ink); }
+    .toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 22px; }
+    .toc a {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink);
+      text-decoration: none;
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .toc a:hover { border-color: var(--ink); }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      margin: 18px 0 24px;
+    }
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .stat strong { display: block; font-size: 20px; line-height: 1.25; margin-bottom: 4px; }
+    .stat span { font-size: 13px; color: var(--muted); }
+    .box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px 24px;
+      margin: 18px 0;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+    .card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px 16px;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .card p { margin: 6px 0 0; font-size: 14px; color: #47403b; }
+    .tag {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--surface-soft);
+      color: #5b524c;
+      margin-bottom: 6px;
+    }
+    .skin-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .skin-card {
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      text-decoration: none;
+      color: var(--ink);
+      transition: transform .18s ease, border-color .18s ease;
+    }
+    .skin-card:hover { transform: translateY(-2px); border-color: var(--ink); }
+    .skin-thumb {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface-soft);
+      padding: 14px;
+      aspect-ratio: 4 / 3;
+    }
+    .skin-thumb img {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+    }
+    .skin-info { padding: 11px 13px 13px; }
+    .skin-info strong { display: block; font-size: 14.5px; line-height: 1.3; }
+    .skin-info span { display: block; font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+    .table-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; margin-top: 12px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      min-width: 560px;
+    }
+    th, td {
+      padding: 11px 12px;
+      border-bottom: 1px solid #efe9e0;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: var(--surface-soft); font-weight: 600; }
+    ol, ul { padding-left: 20px; margin: 8px 0; }
+    li { margin-bottom: 8px; font-size: 14.5px; }
+    pre {
+      background: #231f1d;
+      color: #f7f4ee;
+      padding: 12px 14px;
+      border-radius: 10px;
+      overflow-x: auto;
+      font-size: 13px;
+      line-height: 1.55;
+      margin: 10px 0;
+    }
+    pre code { background: transparent; padding: 0; color: inherit; font-size: inherit; }
+    code { background: #f3ede4; padding: 2px 6px; border-radius: 4px; font-size: 13px; overflow-wrap: anywhere; word-break: break-word; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+    .cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--ink);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .cta-alt {
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--border);
+    }
+    .cta-amber { background: var(--amber); color: var(--ink); }
+    details.qa { border-top: 1px solid #efe9e0; padding: 12px 0; }
+    details.qa:first-of-type { border-top: none; padding-top: 4px; }
+    details.qa summary { font-weight: 600; cursor: pointer; }
+    details.qa p { margin: 8px 0 0; font-size: 14px; color: #47403b; }
+    footer {
+      margin-top: 34px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    footer a { color: var(--ink); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+    @media (max-width: 600px) {
+      .launch-link { padding: 8px 40px 8px 14px; font-size: 13px; line-height: 1.42; }
+      .launch-close { right: 8px; width: 24px; height: 24px; }
+      main { padding: 20px 14px 40px; }
+      h1 { font-size: 24px; }
+      .box { padding: 18px 16px; }
+    }
+  </style>
+  <script>
+    try {
+      if (sessionStorage.getItem('kuro-potepup-dismissed') === '1') {
+        document.documentElement.classList.add('launch-dismissed');
+      }
+    } catch (e) {}
+  </script>
+</head>
+<body>
+  <aside class="launch-bar" id="launchBar" aria-label="New launch announcement: PotePup typing dog desktop pet is now live">
+    <a class="launch-link" href="https://potepup.kurocat.cc/" target="_blank" rel="noopener noreferrer"><span class="launch-copy">PotePup typing dog desktop pet is now live — try it!<span class="launch-arrow" aria-hidden="true">→</span></span></a>
+    <button class="launch-close" type="button" id="dismissLaunchBar" aria-label="Dismiss launch banner for this session"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5l11 11m0-11-11 11"/></svg></button>
+  </aside>
+  <main>
+    <header class="topbar">
+      <a class="brand" href="/en/" aria-label="Back to KuroCat Official Homepage">
+        <img class="brand-mark" src="/assets/favicon.svg" alt="KuroCat Official Logo" width="32" height="32" />
+        <span>KuroCat</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="/en/">Home</a>
+        <a href="/en/download/">Downloads</a>
+        <a class="active" href="/en/multi-monitor-and-hidpi-pet/">Multi-Monitor &amp; HiDPI</a>
+        <a href="/en/keyboard-shortcuts-and-settings/">Shortcuts &amp; Settings</a>
+        <a href="/en/desktop-pet-troubleshooting/">Troubleshooting</a>
+        <a href="/en/desktop-pet-for-coding/">Coding Guide</a>
+        <a href="/en/obs-guide/">OBS Guide</a>
+        <a href="/multi-monitor-and-hidpi-pet/">中文</a>
+      </nav>
+    </header>
+
+    <span class="kicker">KuroCat v1.10.0 · Source-Verified Multi-Monitor &amp; HiDPI Handbook</span>
+    <h1>KuroCat Multi-Monitor, HiDPI Retina/4K DPI &amp; Fullscreen Game Guide</h1>
+    <p class="lead">Running mixed-DPI displays (100% + 150%/200%), L-shaped dual monitors, a MacBook Retina paired with an external 4K screen, an ultrawide desk setup, or fullscreen games with OBS on a second monitor? This guide documents KuroCat <code>v1.10.0</code>'s source-verified coordinate anchor, DPI scaling, wake recovery, adaptive FPS budget, and streaming behavior — zero Electron, zero Tauri, zero bundled Chromium.</p>
+    <div class="quick-answer"><strong>Quick Answer:</strong> KuroCat shares a logical desktop anchor with a <code>40 px</code> minimum visible monitor overlap check (<code>shared/ObsGaze.hpp</code>) so negative secondary coordinates and L-shaped layouts never lose your cat. Windows uses 3-tier dynamic DPI awareness (<code>Per-Monitor V2</code> on Win10 1703+) and restores off-screen windows on <code>WM_DISPLAYCHANGE</code>, wake, and unlock without overwriting saved coordinates; macOS tracks <code>backingScaleFactor</code> per display with <code>canJoinAllSpaces</code> and <code>fullScreenAuxiliary</code>; Linux/UOS/Kylin defaults to adaptive <code>30/20/10/4 fps</code> (with <code>0 fps</code> static dirty-skip) and optional <code>60 fps</code>. Unlock full click-through anytime with <strong><code>Ctrl+Alt+Shift+P</code> (Windows)</strong>, <strong>hold <code>Option (⌥)</code> (macOS)</strong>, or <strong>hold <code>Alt</code> (Linux)</strong>.</div>
+
+    <nav class="toc" aria-label="Table of contents">
+      <a href="#shared-anchor">01. Shared Multi-Monitor Anchor</a>
+      <a href="#windows-dpi">02. Windows Per-Monitor V2 &amp; Wake Recovery</a>
+      <a href="#macos-retina">03. macOS Retina &amp; Multi-Space Behavior</a>
+      <a href="#linux-wayland">04. Linux, Wayland, UOS &amp; Kylin Scaling</a>
+      <a href="#ultrawide-clickthrough">05. Ultrawide Locking &amp; Click-Through Recall</a>
+      <a href="#fps-budget">06. 30/20/10 vs 60 fps Low-Overhead Pacing</a>
+      <a href="#game-obs">07. Game Mode &amp; OBS Secondary-Monitor Capture</a>
+      <a href="#native-stack">08. Pure-Native Stack Reference</a>
+      <a href="#faq">09. FAQ</a>
+    </nav>
+
+    <section class="stats" aria-label="Key multi-monitor and HiDPI specs">
+      <div class="stat"><strong>Per-Monitor V2</strong><span>Windows 3-tier DPI · refresh-divisor drag</span></div>
+      <div class="stat"><strong>backingScaleFactor</strong><span>macOS Retina rebuild · Space auxiliary</span></div>
+      <div class="stat"><strong>30/20/10 · 0 fps</strong><span>Linux adaptive pacing · optional 60 fps</span></div>
+      <div class="stat"><strong>448 KB–2.11 MB</strong><span>Pure-native MIT · Zero Electron / Tauri</span></div>
+    </section>
+
+    <section class="box" id="shared-anchor">
+      <h2>01. Shared Multi-Monitor Anchor &amp; Anti-Drift Rules (shared/ObsGaze.hpp)</h2>
+      <p>Two common dual-monitor failures in desktop pets are losing the window off-screen after unplugging a display and broken eye-tracking when parked off-screen for OBS. KuroCat <code>v1.10.0</code> shares header-only <code>shared/ObsGaze.hpp</code> between Windows and Linux (mirrored in macOS <code>CatPhysics.swift</code> and <code>OverlayWindow.swift</code>) on a fixed <code>360 × 320</code> logical canvas.</p>
+      <div class="table-wrap"><table><thead><tr><th>Shared Helper / Constant</th><th>Implementation</th><th>Multi-Monitor Problem Solved</th></tr></thead><tbody>
+        <tr><td>Visible overlap guard</td><td><code>rectVisibleOnAnyMonitor(..., minOverlap = 40)</code></td><td>Counts the cat as visible only when overlapping a real connected monitor rect by ≥ 40 px on both axes — handles negative secondary monitor coordinates and L-shaped gaps cleanly.</td></tr>
+        <tr><td>Logical desktop anchor</td><td><code>resolveLogicalDesktopRect(...)</code></td><td>Visible mode and OBS Hide-Desktop mode share one logical anchor so head and pupil gaze track accurately even while the real window is parked off-screen.</td></tr>
+        <tr><td>Bottom-center resize</td><td><code>anchorBottomCenterRect(...)</code></td><td>Resizing the pet on any display stays grounded at the bottom-center edge instead of floating upward or clipping past the taskbar.</td></tr>
+        <tr><td>Badge edge clamp</td><td><code>clampBadgeCenter(...)</code> (<code>shared/UxBehavior.hpp</code>)</td><td>When scaling floating keycap/gamepad badges up to <code>150%–200%</code> for 4K displays, keeps centers inside safe <code>360 × 320</code> margins.</td></tr>
+      </tbody></table></div>
+    </section>
+
+    <section class="box" id="windows-dpi">
+      <h2>02. Windows Per-Monitor V2 DPI, Secondary Placement &amp; Wake Recovery</h2>
+      <p><code>windows/src/main.cpp</code> calls <code>enableBestDpiAwareness()</code> dynamically at startup so mixed-DPI Windows 10/11 rigs stay crisp while Windows 7/8 remain launch-compatible:</p>
+      <div class="grid-2">
+        <article class="card">
+          <span class="tag">3-Tier Dynamic DPI</span>
+          <h3>Per-Monitor V2 → Per-Monitor → System</h3>
+          <p>Loads <code>SetProcessDpiAwarenessContext(-4)</code> (<code>PER_MONITOR_AWARE_V2</code>) on Windows 10 1703+, falls back to <code>shcore.dll</code> <code>SetProcessDpiAwareness(2)</code> on Windows 8.1+, and <code>SetProcessDPIAware()</code> on Vista/7.</p>
+        </article>
+        <article class="card">
+          <span class="tag">Smooth Cross-DPI Drag</span>
+          <h3>WM_DPICHANGED &amp; Refresh-Rate Divisor</h3>
+          <p>Dragging across monitors with different scaling factors preserves the current physical canvas origin and size (never snaps back to stale <code>posX/posY</code>), only recomputes the outer frame in OBS Green Screen framed mode, and paces dragging at an integer divisor of the active monitor refresh rate (<code>60–240 Hz</code>) to prevent beat-frequency judder on 75/144/165 Hz displays.</p>
+        </article>
+        <article class="card">
+          <span class="tag">Display &amp; Sleep Self-Repair</span>
+          <h3>recoverAfterSystemEvent()</h3>
+          <p>Triggered on <code>WM_DISPLAYCHANGE</code> (resolution switches or unplugged monitors), <code>WM_POWERBROADCAST</code> (sleep/resume), and <code>WTS_SESSION_UNLOCK</code> (<code>Win+L</code> unlock): clears stuck keys, re-registers Raw Input/gamepad/hook, rebuilds the layered buffer, restarts the timer, and restores onto a visible display via <code>EnumDisplayMonitors</code> — <strong>without overwriting your saved <code>posX/posY</code></strong>.</p>
+        </article>
+        <article class="card">
+          <span class="tag">Per-Monitor Fullscreen Hide</span>
+          <h3>coversSelfMonitor Check</h3>
+          <p>When auto-hide fullscreen is enabled (outside OBS capture), <code>MonitorFromWindow</code> checks whether the foreground fullscreen app covers <strong>the monitor the pet sits on</strong> — so a fullscreen game on your primary screen does not hide a cat parked on your secondary monitor.</p>
+        </article>
+      </div>
+      <div class="cta-row">
+        <a class="cta" href="/en/windows-desktop-pet/">Windows 10/11 Setup Guide</a>
+        <a class="cta cta-alt" href="/en/desktop-pet-troubleshooting/">3-OS Troubleshooting Guide</a>
+      </div>
+    </section>
+
+    <section class="box" id="macos-retina">
+      <h2>03. macOS Retina backingScaleFactor, Spaces &amp; Fullscreen Auxiliary</h2>
+      <p>The macOS client (<code>Sources/AppDelegate.swift</code> & <code>Sources/OverlayWindow.swift</code>) is pure Swift + AppKit + CoreGraphics (<code>2.11 MB</code> Universal binary, zero Rosetta):</p>
+      <ul>
+        <li><strong>Per-display Retina clarity</strong>: Reads <code>window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2.0</code>. When dragging between a 2x MacBook Retina display and a 1x external monitor, the cached sleeping foreground bitmap automatically invalidates and rebuilds at the new scale factor.</li>
+        <li><strong>All Spaces & fullscreen overlay levels</strong>: Standard floating mode uses <code>.floating</code> with <code>[.canJoinAllSpaces, .stationary, .ignoresCycle]</code>. Enabling Fullscreen Overlay promotes the window to <code>CGWindowLevelForKey(.popUpMenuWindow)</code> (level 101) with <code>.fullScreenAuxiliary</code> so it floats above Keynote/WPS slideshows and fullscreen spaces while staying beneath Spotlight and Force Quit dialogs.</li>
+        <li><strong>True sleep pause</strong>: Subscribes to <code>screensDidSleepNotification</code> / <code>willSleepNotification</code> to switch <code>RenderCadence</code> to <code>.paused</code> (0 Hz), silence purring, and reset gamepad pose; resumes immediately on <code>screensDidWakeNotification</code> / <code>didWakeNotification</code>.</li>
+        <li><strong>Connected-screen guard</strong>: Validates window bounds against <code>NSScreen.screens.first(where: { $0.frame.intersects(rect) })</code> so disconnecting an external display does not strand the cat.</li>
+      </ul>
+      <div class="cta-row">
+        <a class="cta" href="/en/macos-guide/">macOS Setup &amp; Permissions Guide</a>
+        <a class="cta cta-alt" href="/en/keyboard-shortcuts-and-settings/">Shortcuts &amp; Settings Reference</a>
+      </div>
+    </section>
+
+    <section class="box" id="linux-wayland">
+      <h2>04. Linux, Pure Wayland, UOS &amp; Kylin Multi-Monitor Scaling</h2>
+      <p>Built against Debian 10 (glibc 2.28), the native Linux client (<code>linux/src/main.cpp</code>) ships as <code>448–513 KB</code> <code>.deb</code> and no-sudo <code>.tar.gz</code> packages for both <code>x86_64</code> and <code>ARM64</code> with zero WebKitGTK:</p>
+      <ul>
+        <li><strong>Integer HiDPI scale & workarea placement</strong>: Queries <code>gtk_widget_get_scale_factor(window)</code> alongside <code>gdk_display_get_monitor_at_point</code>, <code>gdk_display_get_primary_monitor</code>, and <code>gdk_monitor_get_workarea</code> to place the pet inside usable monitor bounds clear of docks and panels.</li>
+        <li><strong>Honest X11 vs pure Wayland behavior</strong>: X11 gives full programmatic placement and compositor transparency (<code>XInput2</code> + compositor). Pure Wayland uses rootless <code>evdev</code> + <code>udev uaccess</code> (<code>input</code> group) for global keyboard input, though some Wayland compositors restrict client-initiated global positioning (including OBS Hide-Desktop parking at <code>-10000, -10000</code>). Use compositor window rules or XWayland if you need exact multi-monitor coordinates.</li>
+        <li><strong>Smooth on integrated & VM graphics</strong>: Adaptive frame pacing plus static dirty-check (<code>0 fps</code> redraw when idle) keeps typing responsive on UnionTech UOS 20, Kylin V10, and software-composited desktops.</li>
+      </ul>
+      <div class="cta-row">
+        <a class="cta" href="/en/linux-wayland-desktop-pet/">Linux Pure Wayland Guide</a>
+        <a class="cta cta-alt" href="/en/linux-guide/">Linux &amp; UOS Setup Guide</a>
+      </div>
+    </section>
+
+    <section class="box" id="ultrawide-clickthrough">
+      <h2>05. Ultrawide Corner Locking, ±180° Rotation &amp; Click-Through Recall</h2>
+      <p>On 21:9 / 32:9 ultrawides or vertical side monitors, you can park the cat in any corner or edge with zero accidental clicks:</p>
+      <ul>
+        <li><strong>Anchored scaling & snapped rotation</strong>: Resize cleanly from the bottom-center anchor and rotate ±180° with magnetic snapping to sit along left, right, or top screen edges.</li>
+        <li><strong>Full click-through with guaranteed recall</strong>: When Full Click-Through is active, every click passes straight to your editor or game. Recall instantly via <strong><code>Ctrl+Alt+Shift+P</code> on Windows</strong> (or hold <code>Alt</code> / re-launch <code>KuroCat.exe</code>), <strong>hold <code>Option (⌥)</code> on macOS</strong> (or menu bar icon), or <strong>hold <code>Alt</code> on Linux</strong> (or tray icon).</li>
+        <li><strong>4K badge scaling</strong>: Raise floating keycap/gamepad badge size from <code>75%–200%</code> (default <code>100%</code>) in Interaction & System → Detail Tweaks; <code>clampBadgeCenter</code> keeps badges unclipped.</li>
+      </ul>
+    </section>
+
+    <section class="box" id="fps-budget">
+      <h2>06. 30/20/10 vs 60 fps Adaptive Pacing &amp; Low-Overhead Strategy</h2>
+      <p>Every frame interval below is verified directly against the current <code>v1.10.0</code> client source:</p>
+      <div class="table-wrap"><table><thead><tr><th>Platform</th><th>Active / Typing / Drag</th><th>Music Headphones (Idle)</th><th>Idle Awake</th><th>Sleeping / Hidden</th><th>Extra Power Saver</th></tr></thead><tbody>
+        <tr><td><strong>Windows</strong><br/><code>windows/src/main.cpp</code></td><td><code>60 Hz</code> (drag uses integer divisor of <code>60–240 Hz</code> monitor)</td><td><code>30 Hz</code></td><td><code>20 Hz</code></td><td><code>10 Hz</code> asleep / <code>4 Hz</code> hidden</td><td>Drops high-res timer demand when idle</td></tr>
+        <tr><td><strong>macOS</strong><br/><code>Sources/AppDelegate.swift</code></td><td><code>60 Hz</code> (<code>.active</code>)</td><td>Smooth active/idle transition</td><td><code>30 Hz</code> (<code>.idle</code>)</td><td><code>15 Hz</code> asleep / <code>2 Hz</code> fullscreen hidden / <code>0 Hz</code> screen sleep</td><td>Cached sleeping bitmap keyed by <code>backingScaleFactor</code></td></tr>
+        <tr><td><strong>Linux / UOS / Kylin</strong><br/><code>linux/src/main.cpp</code></td><td>Default <code>30 fps</code> (<code>33 ms</code>); optional <code>60 fps</code> (<code>16 ms</code>) toggle</td><td><code>30 fps</code> (<code>33 ms</code>)</td><td><code>20 fps</code> (<code>50 ms</code>)</td><td><code>10 fps</code> asleep / <code>4 fps</code> hidden</td><td><strong>Static dirty-check skips redraw (<code>0 fps</code>)</strong></td></tr>
+      </tbody></table></div>
+      <ul>
+        <li><strong>4-tier auto-sleep delay</strong>: <code>shared/UxBehavior.hpp</code> provides <code>45 s</code> (default), <code>3 min</code>, <code>5 min</code>, or <code>Never</code> (yawn previews at 42/177/297 s).</li>
+        <li><strong>Zero-distraction coding add-ons</strong>: Pair with official <code>hover-transparent</code>, <code>edge-peek-hide</code>, and <code>pomodoro-timer</code> plugins on your secondary display.</li>
+      </ul>
+    </section>
+
+    <section class="box" id="game-obs">
+      <h2>07. One-Click Game Mode &amp; OBS Secondary-Monitor Capture</h2>
+      <p>Dual-monitor streamers typically game fullscreen on display 1 while running OBS Studio on display 2. KuroCat <code>v1.10.0</code> cleanly separates Game Mode overlays from Hide-Desktop capture:</p>
+      <div class="grid-2">
+        <article class="card">
+          <span class="tag">v1.10.0 Feature</span>
+          <h3>One-Click Game Mode (Non-Destructive)</h3>
+          <p>Temporarily overlays <strong>Always Hold Mouse + Lock Eyes Center + Mute Purr</strong> via <code>resolveEffectiveBehavior()</code> without mutating your saved preferences; toggling off restores everything cleanly.</p>
+        </article>
+        <article class="card">
+          <span class="tag">OBS Hide-Desktop</span>
+          <h3>Off-Screen Parking With Accurate Gaze</h3>
+          <p>In OBS Transparent Window Capture + Hide Desktop, Windows parks at the virtual-screen bottom-right edge with <code>WS_EX_TRANSPARENT</code>, macOS tucks beneath desktop icons with <code>ignoresMouseEvents</code>, and Linux moves to <code>(-10000, -10000)</code>. All three keep the logical anchor intact for eye tracking and pause fullscreen auto-hide.</p>
+        </article>
+      </div>
+      <div class="cta-row">
+        <a class="cta" href="/en/obs-guide/">OBS Transparent &amp; Green-Screen Guide</a>
+        <a class="cta cta-alt" href="https://workshop.kurocat.cc/guides/obs-stream-overlay/" target="_blank" rel="noopener">Workshop OBS Stream Overlay Guide</a>
+      </div>
+    </section>
+
+    <section class="box" id="native-stack">
+      <h2>08. Pure-Native Stack Reference (Zero Electron / Zero Tauri)</h2>
+      <p>Calling OS-native drawing and input APIs directly keeps memory tiny across multi-monitor 4K workspaces:</p>
+      <div class="table-wrap"><table><thead><tr><th>Platform</th><th>Native Stack &amp; Renderer</th><th>v1.10.0 Official Package</th><th>Bundled Browser Runtime</th></tr></thead><tbody>
+        <tr><td><strong>Windows 7–11 (x64)</strong></td><td>Win32 C++17 + GDI+ + Raw Input + Per-Monitor V2</td><td><code>1.69 MB</code> portable <code>.exe</code> / <code>853 KB</code> <code>.zip</code></td><td><strong>Zero Electron / Tauri / WebView2</strong></td></tr>
+        <tr><td><strong>macOS 11+ (Universal)</strong></td><td>Swift + AppKit + CoreGraphics + IOHIDManager / CGEventTap</td><td><code>2.11 MB</code> <code>.zip</code> (arm64 + x86_64)</td><td><strong>Zero Electron / Tauri</strong> (optional system <code>WKWebView</code> only when a rich-overlay plugin is enabled)</td></tr>
+        <tr><td><strong>Linux / UOS / Kylin</strong></td><td>C++17 + GTK3 + Cairo + XInput2 / Wayland <code>evdev</code></td><td><code>448–513 KB</code> <code>.deb</code> / <code>584–634 KB</code> <code>.tar.gz</code></td><td><strong>Zero Electron / Tauri / WebKitGTK</strong></td></tr>
+      </tbody></table></div>
+      <div class="cta-row">
+        <a class="cta" href="/en/download/">Go to Download Center (v1.10.0)</a>
+        <a class="cta cta-alt" href="/en/security/">Security &amp; SHA-256 Checksums</a>
+      </div>
+    </section>
+
+    <section class="box" id="faq">
+      <h2>09. Multi-Monitor, HiDPI &amp; Fullscreen FAQ</h2>
+      <details class="qa" open>
+        <summary>Will dragging KuroCat between a 100% monitor and a 150%/200% 4K monitor on Windows snap it back or look blurry?</summary>
+        <p>No. Windows 10 1703+ dynamically enables Per-Monitor V2 DPI awareness, preserves physical canvas origin and size inside WM_DPICHANGED without snapping back to stale coordinates, and paces drag updates at an integer divisor of the active monitor refresh rate (60–240 Hz).</p>
+      </details>
+      <details class="qa">
+        <summary>What happens after unplugging a secondary monitor, unlocking Win+L, or waking from sleep?</summary>
+        <p>Windows runs recoverAfterSystemEvent() on WM_DISPLAYCHANGE, WM_POWERBROADCAST resume, and WTS_SESSION_UNLOCK to clear stuck keys and restore the cat onto a visible monitor (≥ 40 px overlap via EnumDisplayMonitors) without overwriting your saved secondary coordinates. macOS checks NSScreen.screens and Linux checks GDK monitor workareas.</p>
+      </details>
+      <details class="qa">
+        <summary>How does KuroCat behave across a Retina MacBook screen, a 1x external display, and fullscreen macOS Spaces?</summary>
+        <p>macOS reads window backingScaleFactor dynamically and rebuilds the cached sleeping foreground bitmap whenever scale changes. Standard floating mode uses .canJoinAllSpaces; enabling Fullscreen Overlay adds .fullScreenAuxiliary at popUpMenuWindow level (101) to stay above fullscreen Keynote/WPS presentations.</p>
+      </details>
+      <details class="qa">
+        <summary>Does OBS Hide-Desktop and multi-monitor positioning work on pure Wayland?</summary>
+        <p>Rootless global key/mouse capture works on pure Wayland via evdev + udev uaccess (input group). Some Wayland compositors restrict client-initiated global positioning (including off-screen -10000,-10000 parking), so use compositor window rules or XWayland when exact cross-monitor coordinates are required.</p>
+      </details>
+      <details class="qa">
+        <summary>How do I recall KuroCat after turning on Full Click-Through?</summary>
+        <p>Press Ctrl+Alt+Shift+P on Windows (or hold Alt / re-launch KuroCat.exe), hold Option (⌥) on macOS (or click the menu bar icon), or hold Alt on Linux (or click the tray icon).</p>
+      </details>
+      <details class="qa">
+        <summary>Is keeping KuroCat running on a secondary 4K display light on CPU and battery?</summary>
+        <p>Yes. All three native builds (448–513 KB Linux, 1.69 MB Windows, 2.11 MB macOS; zero Electron/Tauri/Chromium) automatically throttle frame rate when idle (0 fps static skip on Linux, 20/10/4 Hz on Windows, 30/15/2 Hz and 0 Hz screen-sleep pause on macOS) and include 4 auto-sleep delay tiers plus one-click Game Mode.</p>
+      </details>
+    </section>
+
+    <footer>
+      <div>
+        <a href="/en/">KuroCat Official</a> ·
+        <a href="/en/download/">Download Center</a> ·
+        <a href="/en/keyboard-shortcuts-and-settings/">Shortcuts &amp; Settings Reference</a> ·
+        <a href="/en/desktop-pet-troubleshooting/">3-OS Troubleshooting Guide</a> ·
+        <a href="/en/desktop-pet-for-coding/">Desktop Pet for Coding</a> ·
+        <a href="/en/obs-guide/">OBS Streaming Guide</a> ·
+        <a href="/en/macos-guide/">macOS Setup Guide</a> ·
+        <a href="/en/windows-desktop-pet/">Windows 10/11 Guide</a> ·
+        <a href="/en/linux-wayland-desktop-pet/">Linux Wayland Guide</a> ·
+        <a href="/en/open-source-desktop-pet/">Open-Source Architecture Guide</a> ·
+        <a href="/en/faq/">FAQ Hub</a> ·
+        <a href="/en/security/">Security &amp; SHA-256</a> ·
+        <a href="https://workshop.kurocat.cc/" target="_blank" rel="noopener">Skin Workshop</a>
+      </div>
+      <div>
+        <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">京ICP备2025127017号-4</a> ·
+        <a href="/en/security/">Security · SHA-256 Verified · 京ICP备2025127017号-4</a>
+      </div>
+    </footer>
+  </main>
+  <script>
+    (function () {
+      var b = document.getElementById('dismissLaunchBar');
+      if (b) b.addEventListener('click', function () {
+        document.documentElement.classList.add('launch-dismissed');
+        try { sessionStorage.setItem('kuro-potepup-dismissed', '1'); } catch (e) {}
+      });
+    })();
+  </script>
+</body>
+</html>
