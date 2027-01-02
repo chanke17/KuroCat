@@ -45,6 +45,7 @@ Workshop Linux Skin Import Guide: https://workshop.kurocat.cc/guides/linux-skin-
 Workshop Windows Skin Import Guide: https://workshop.kurocat.cc/guides/windows-skin-import/
 Workshop macOS Skin Import Guide: https://workshop.kurocat.cc/guides/macos-skin-import/
 Workshop Plugin Development & Submission Guide: https://workshop.kurocat.cc/guides/plugin-development-and-submission/
+Workshop Submit Community Skin, Accessory & Keyboard Guide: https://workshop.kurocat.cc/guides/submit-community-skin/
 Official Plugin Market: https://workshop.kurocat.cc/plugins/
 Official GitHub Repository: https://github.com/chanke17/KuroCat
 Homebrew Tap: https://github.com/chanke17/homebrew-tap
