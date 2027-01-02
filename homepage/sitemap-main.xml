@@ -2,27 +2,27 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://kurocat.cc/</loc>
-    <lastmod>2027-01-01</lastmod>
+    <lastmod>2027-01-02</lastmod>
   </url>
   <url>
     <loc>https://kurocat.cc/en/</loc>
-    <lastmod>2027-01-01</lastmod>
+    <lastmod>2027-01-02</lastmod>
   </url>
   <url>
     <loc>https://kurocat.cc/download/</loc>
-    <lastmod>2027-01-01</lastmod>
+    <lastmod>2027-01-02</lastmod>
   </url>
   <url>
     <loc>https://kurocat.cc/en/download/</loc>
-    <lastmod>2027-01-01</lastmod>
+    <lastmod>2027-01-02</lastmod>
   </url>
   <url>
     <loc>https://kurocat.cc/macos-guide/</loc>
-    <lastmod>2027-01-01</lastmod>
+    <lastmod>2027-01-02</lastmod>
   </url>
   <url>
     <loc>https://kurocat.cc/en/macos-guide/</loc>
-    <lastmod>2027-01-01</lastmod>
+    <lastmod>2027-01-02</lastmod>
   </url>
   <url>
     <loc>https://kurocat.cc/skins-and-plugins/</loc>
@@ -138,26 +138,34 @@
   </url>
   <url>
     <loc>https://kurocat.cc/desktop-pet-for-coding/</loc>
-    <lastmod>2027-01-01</lastmod>
+    <lastmod>2027-01-02</lastmod>
   </url>
   <url>
     <loc>https://kurocat.cc/en/desktop-pet-for-coding/</loc>
-    <lastmod>2027-01-01</lastmod>
+    <lastmod>2027-01-02</lastmod>
   </url>
   <url>
     <loc>https://kurocat.cc/desktop-pet-troubleshooting/</loc>
-    <lastmod>2027-01-01</lastmod>
+    <lastmod>2027-01-02</lastmod>
   </url>
   <url>
     <loc>https://kurocat.cc/en/desktop-pet-troubleshooting/</loc>
-    <lastmod>2027-01-01</lastmod>
+    <lastmod>2027-01-02</lastmod>
   </url>
   <url>
     <loc>https://kurocat.cc/keyboard-shortcuts-and-settings/</loc>
-    <lastmod>2027-01-01</lastmod>
+    <lastmod>2027-01-02</lastmod>
   </url>
   <url>
     <loc>https://kurocat.cc/en/keyboard-shortcuts-and-settings/</loc>
-    <lastmod>2027-01-01</lastmod>
+    <lastmod>2027-01-02</lastmod>
+  </url>
+  <url>
+    <loc>https://kurocat.cc/multi-monitor-and-hidpi-pet/</loc>
+    <lastmod>2027-01-02</lastmod>
+  </url>
+  <url>
+    <loc>https://kurocat.cc/en/multi-monitor-and-hidpi-pet/</loc>
+    <lastmod>2027-01-02</lastmod>
   </url>
 </urlset>

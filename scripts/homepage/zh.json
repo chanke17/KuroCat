@@ -579,5 +579,7 @@
   "troubleshooting_guide_href": "/desktop-pet-troubleshooting/",
   "foot_troubleshooting_guide": "三端排障与权限指南",
   "shortcuts_guide_href": "/keyboard-shortcuts-and-settings/",
-  "foot_shortcuts_guide": "快捷键与设置速查手册"
+  "foot_shortcuts_guide": "快捷键与设置速查手册",
+  "multimon_guide_href": "/multi-monitor-and-hidpi-pet/",
+  "foot_multimon_guide": "多屏、高分屏与全屏适配指南"
 }
